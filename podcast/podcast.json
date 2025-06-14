@@ -1,0 +1,22 @@
+[
+  {
+    "podcast_name": "LANZ & PRECHT",
+    "description": "In dem ZDF-Podcast sprechen Markus Lanz Journalist, Talkshow-Moderator und Richard David Precht Philosoph, Schriftsteller über die gesellschaftlich und politisch relevanten Themen unserer Zeit. Informativ, inspirierend, kontrovers: „LANZ & PRECHT“ ist der wöchentliche Gedankenaustausch zweier Menschen, die sich persönlich zugetan, aber nicht immer einer Meinung sind. Immer freitags, überall wo es Podcasts gibt.",
+    "language": "de",
+    "default_speakers": [
+      {
+        "name": "Markus Lanz",
+        "description": "Markus Lanz ist ein deutscher Journalist, Fernsehmoderator und Produzent. Bekannt durch seine gleichnamige Talkshow im ZDF, zeichnet er sich durch analytische Gesprächsführung, gesellschaftliches Interesse und einen kritischen Blick auf politische Entwicklungen aus.",
+        "voice_sample_segment": {
+          "file": "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.wav",
+          "start": 0.23,
+          "end": 0.43
+        }
+      },
+      {
+        "name": "Richard David Precht",
+        "description": "Richard David Precht ist ein deutscher Philosoph, Publizist und Autor zahlreicher Bestseller. Er verbindet wissenschaftliche Tiefe mit gesellschaftlichem Engagement und hinterfragt gewohnte Denkmuster – stets mit einem Fokus auf Ethik, Bildung und Zukunftsfragen."
+      }
+    ]
+  }
+]
