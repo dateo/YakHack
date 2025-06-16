@@ -552,5 +552,23 @@ def process(mp3_file, withSpeakerAssignment=True):
         f.write(json.dumps(result, ensure_ascii=False, indent=2))
     print(f"🎧 [END] Finished processing: {mp3_file}")
 
-audio_file = os.path.join(INPUT_DIR, "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.mp3")
-process(audio_file)
+def process_all_mp3s(input_dir=INPUT_DIR, withSpeakerAssignment=True):
+    mp3_files = [
+        os.path.join(input_dir, f)
+        for f in os.listdir(input_dir)
+        if f.lower().endswith(".mp3")
+    ]
+    if not mp3_files:
+        print(f"Keine MP3-Dateien im Verzeichnis {input_dir} gefunden.")
+        return
+
+    print(f"Gefundene MP3-Dateien: {mp3_files}")
+
+    for mp3_file in mp3_files:
+        try:
+            process(mp3_file, withSpeakerAssignment=withSpeakerAssignment)
+        except Exception as e:
+            print(f"❌ Fehler bei der Verarbeitung von {mp3_file}: {e}")
+
+if __name__ == "__main__":
+    process_all_mp3s(INPUT_DIR, withSpeakerAssignment=True)
