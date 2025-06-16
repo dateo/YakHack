@@ -9,13 +9,18 @@
         "description": "Markus Lanz ist ein deutscher Journalist, Fernsehmoderator und Produzent. Bekannt durch seine gleichnamige Talkshow im ZDF, zeichnet er sich durch analytische Gesprächsführung, gesellschaftliches Interesse und einen kritischen Blick auf politische Entwicklungen aus.",
         "voice_sample_segment": {
           "file": "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.wav",
-          "start": 0.23,
-          "end": 0.43
+          "start": 23,
+          "end": 43
         }
       },
       {
         "name": "Richard David Precht",
-        "description": "Richard David Precht ist ein deutscher Philosoph, Publizist und Autor zahlreicher Bestseller. Er verbindet wissenschaftliche Tiefe mit gesellschaftlichem Engagement und hinterfragt gewohnte Denkmuster – stets mit einem Fokus auf Ethik, Bildung und Zukunftsfragen."
+        "description": "Richard David Precht ist ein deutscher Philosoph, Publizist und Autor zahlreicher Bestseller. Er verbindet wissenschaftliche Tiefe mit gesellschaftlichem Engagement und hinterfragt gewohnte Denkmuster – stets mit einem Fokus auf Ethik, Bildung und Zukunftsfragen.",
+        "voice_sample_segment": {
+          "file": "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.wav",
+          "start": 44,
+          "end": 74
+        }
       }
     ]
   }

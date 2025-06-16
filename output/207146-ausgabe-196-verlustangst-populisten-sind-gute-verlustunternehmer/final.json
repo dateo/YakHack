@@ -9,13 +9,18 @@
         "description": "Markus Lanz ist ein deutscher Journalist, Fernsehmoderator und Produzent. Bekannt durch seine gleichnamige Talkshow im ZDF, zeichnet er sich durch analytische Gesprächsführung, gesellschaftliches Interesse und einen kritischen Blick auf politische Entwicklungen aus.",
         "voice_sample_segment": {
           "file": "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.wav",
-          "start": 0.23,
-          "end": 0.43
+          "start": 23,
+          "end": 43
         }
       },
       {
         "name": "Richard David Precht",
-        "description": "Richard David Precht ist ein deutscher Philosoph, Publizist und Autor zahlreicher Bestseller. Er verbindet wissenschaftliche Tiefe mit gesellschaftlichem Engagement und hinterfragt gewohnte Denkmuster – stets mit einem Fokus auf Ethik, Bildung und Zukunftsfragen."
+        "description": "Richard David Precht ist ein deutscher Philosoph, Publizist und Autor zahlreicher Bestseller. Er verbindet wissenschaftliche Tiefe mit gesellschaftlichem Engagement und hinterfragt gewohnte Denkmuster – stets mit einem Fokus auf Ethik, Bildung und Zukunftsfragen.",
+        "voice_sample_segment": {
+          "file": "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.wav",
+          "start": 44,
+          "end": 74
+        }
       }
     ]
   },
@@ -4418,6 +4423,6 @@
     ]
   },
   "summary": {
-    "episode": " In diesem Ausschnitt des Interviews spricht die Redaktion mit Friedrich Merz über das Phänomen des Rechtspopulismus in Europa. Merz betont, dass es immer wichtiger wird, die zunehmenden rechtspopulistischen Regierungschefs in Europa zu verstehen und gegen den Rechtspopulismus gerichtet zu werden. Er argumentiert, dass dieser Trend einen potenziell schwerwiegenden Einfluss auf Europa haben könnte und dass die Vertreter eines Europas gegen diese Bewegung agieren müssen. Im Interview gibt es auch einige Diskussionen über das Beispiel von Polen und Ungarn, wo rechtspopulistische Regierungen herrschen, sowie über den Fall von Orbán in Ungarn und die möglichen Auswirkungen auf Europa. Letztlich geht es auch um die Frage, wie man eine antirechtspopulistische Agenda in Europa vertreten kann und welche Strategien verwendet werden können, um diesen Trend zu begrenzen."
+    "episode": " In der Podcast-Episode \"Ausgabe 196 (Verlustangst: Populisten sind gute Verlustunternehmer)\" des Podcasts \"LANZ & PRECHT\" diskutieren Markus Lanz und Richard David Precht über die Bedeutung von Europa im globalen Kontext, mit dem Schwerpunkt auf die Rolle des Vertreters Europas, Friedrich Merz, bei einem geplanten Treffen mit Donald Trump.\n\nLanz stellt zunächst die Frage, welches Europa repräsentiert Friedrich Merz und ob dieses Europa mit dem Amerika von Donald Trump vereinbar ist. Precht erklärt daraufhin, dass es unter völlig veränderten Vorzeichen und Koordinaten handelt und sie den geopolitischen Aspekt der europäischen Seite besprechen sollten.\n\nPrecht führt weiter aus, dass Europas Ziel eine wirtschaftliche Großmacht zu sein und möglichst bleiben, aber auch eine militärische Großmacht werden muss. Er bemerkt jedoch, dass nicht alle Europäer im Gleichschritt mitgehen und die gleichen außenpolitischen Ansichten haben, wie etwa Viktor Orbán und Vizzo (nicht explizit genannt).\n\nPrecht spricht auch über den wachsenden Einfluss von Rechtspopulisten in Europa und meint, dass es möglich ist oder gar sicher ist, dass in zukünftigen Jahren verstärkt rechtspopulistische Regierungschefs in Europa entstehen könnten. Lanz bemerkt daraufhin, dass Friedrich Merz der Vertreter Europas ist, das gegen diesen Rechtspopulismus gerichtet ist.\n\nIn Zusammenfassung: Der Podcast diskutiert über die Rolle von Europa im globalen Kontext und über den Einfluss von Rechtspopulisten in Europa. Markus Lanz und Richard David Precht erörtern die Bedeutung der Rolle des Vertreters Europas, Friedrich Merz, bei geplantem Treffen mit Donald Trump und diskutieren über das Risiko eines wachsenden Einflusses von Rechtspopulisten in Europa."
   }
 }
