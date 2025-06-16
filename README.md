@@ -56,7 +56,6 @@
   - [🔧 Manuall Podcast Definition](#-manuall-podcast-definition)
     - [Example Configuration](#example-configuration)
 - [🗺️ Roadmap](#️-roadmap)
-  - [v1.1.0 (Speaker Intelligence \& Batch Processing)](#v110-speaker-intelligence--batch-processing)
   - [v1.2.0 (OpenSearch Integration)](#v120-opensearch-integration)
   - [v1.3.0 (Visualization \& UI)](#v130-visualization--ui)
   - [v1.4.0 (Guest Speaker Detection)](#v140-guest-speaker-detection)
@@ -480,19 +479,6 @@ The `podcast/podcast.json` file contains metadata about all podcasts you want to
 | +       | New feature           |
 | !       | Infrastructure change |
 | #       | UI/Visualization      |
-
-### v1.1.0 (Speaker Intelligence & Batch Processing)
-
-**🎯 Goal:** Richer speaker context and multi-file support
-
-```diff
-+ Speaker ID Matching: Auto-assign detected speakers to `default_speakers` from podcast.json
-+ Speaker-Centric Summaries: Individual speaker contribution analysis
-+ Smart Labeling:
-  - Topics (e.g., "Politics", "AI Ethics")
-  - Named Entities (Public figures, organizations)
-+ Multi-File Input: Process entire podcast directories at once
-```
 
 ### v1.2.0 (OpenSearch Integration)
 
