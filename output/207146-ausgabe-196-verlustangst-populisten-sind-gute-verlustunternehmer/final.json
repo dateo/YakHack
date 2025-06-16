@@ -4426,6 +4426,30 @@
     ]
   },
   "summary": {
-    "episode": " In der Podcast-Episode \"AUSGABE 196 (Verlustangst: Populisten sind gute Verlustunternehmer)\" von LANZ & PRECHT diskutieren Markus Lanz und Richard David Precht über die Bedeutung des Europas, das Friedrich Merz in seiner Begegnung mit Donald Trump repräsentiert. Sie sehen die Begegnung unter völlig veränderten Vorzeichen und Koordinaten, da sich die amerikanische Seite bereits ausführlich diskutiert hat. Richard Precht betont, dass es ein ernsthaftes philosophisches Problem ist, das Europa, das Friedrich Merz repräsentieren will, näher zu beschreiben, da es diverse Meinungsunterschiede gibt und nicht alle europäischen Länder im gleichen Schritt mitgehen werden. Markus Lanz erwähnt, dass der Fokus auf der Verteidigung des europäischen Projekts liegt, einschließlich einer militärischen Großmachtstellung, und dass es sehr wahrscheinlich sein wird, dass in zukünftigen Europa vermehrt rechtspopulistische Regierungschefs kandidieren werden. Hierbei stellt sich der Fall des rechtspopulistischen Kandidaten in Rumänien als Beispiel dar, der gegenüber einem anderen europäischen Politiker deutlich andere Ansichten vertrat."
-  }
+    "episode": " In der 196. Ausgabe des Podcasts „LANZ & PRECHT“ diskutieren Markus Lanz und Richard David Precht über das Treffen von Friedrich Merz mit Donald Trump. Der Schwerpunkt dieser Diskussion liegt auf der europäischen Seite, die in Veränderung begriffen ist.\n\nLanz stellt anfangs die Frage, welches Europa trifft Merz auf welches Amerika. Precht sieht dieses Treffen unter völlig veränderten Vorzeichen und Koordinaten und bemerkt, dass auch die amerikanische Seite bereits oft besprochen wurde. Er ist daher interessiert daran, das europäische Geschehen zu erhellen.\n\nPrecht glaubt, dass Merz gerne das europäische Projekt fortsetzen möchte, allerdings unter veränderten Vorzeichen. Europa müsse neben einer wirtschaftlichen Großmacht auch militärisch stark werden. Er weiß jedoch, dass nicht alle Europäer mit in diesem Schritt gehen und dass es unterschiedliche außenpolitische Ansichten gibt. Unter anderem gibt es politische Führungspersonen wie Viktor Orbán oder Vizzo, die Rechtspopulisten sind.\n\nIn Zukunft muss daher mit der Möglichkeit gerechnet werden, dass Europa zunehmend rechtspopulistische Regierungschefs haben könnte. Merz ist Vertreter eines Europas, das gegen diesen Rechtspopulismus gerichtet ist.\n\nDie Episode endet mit einer Analyse des aktuellen gesellschaftlichen und politischen Zustands in Europa, der aufgrund der steigenden Popularität von Rechtspopulisten besonders umstritten ist."
+  },
+  "categorize": {
+    "genre": "Political Analysis",
+    "topics": [
+      "European Politics",
+      "American Politics",
+      "Right-wing Populism"
+    ],
+    "public_persons": [
+      "Friedrich Merz",
+      "Donald Trump"
+    ]
+  },
+  "speakers": [
+    {
+      "id": "SPEAKER_01",
+      "name": "Markus Lanz",
+      "summary": "1. Stichpunkt: Markus Lanz sieht das Treffen zwischen Friedrich Merz und Donald Trump unter völlig veränderten Vorzeichen und Koordinaten.\n\n2. Stichpunkt: Für Lanz ist das nicht nur ein Treffen zweier Staatsoberhäupter, sondern vielmehr eine große, umstrittene Veranstaltung, bei der sich zwei unterschiedliche Welten treffen.\n\n3. Haltung des Sprechers: Markus Lanz sieht sich in diesem Treffen nicht nur ein politisches Geschehen an, sondern auch einen Beitrag zur Erhellung des aktuellen Zustands Europas und der Vereinigten Staaten."
+    },
+    {
+      "id": "SPEAKER_00",
+      "name": "Richard David Precht",
+      "summary": "1. Richard David Precht sieht das Treffen zwischen Friedrich Merz und Donald Trump unter völlig veränderten Vorzeichen und Koordinaten.\n2. Er meint, dass Europa nicht nur wirtschaftlich, sondern auch militärisch stark werden muss, um als Großmacht auftrumpfen zu können.\n3. Precht weiß jedoch, dass es unterschiedliche außenpolitische Ansichten in Europa gibt und dass nicht alle Europäer mit diesem Schritt in Einklang sind. Er nennt Beispiele wie Viktor Orbán oder Vizzo, die Rechtspopulisten sind.\n4. Es muss mit der Möglichkeit gerechnet werden, dass Europa zunehmend rechtspopulistische Regierungschefs haben könnte.\n5. Friedrich Merz ist Vertreter eines Europas, das gegen den Rechtspopulismus gerichtet ist."
+    }
+  ]
 }

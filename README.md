@@ -48,6 +48,8 @@
   - [Code Workflow](#code-workflow)
   - [📂 Output Formats](#-output-formats)
   - [Common Structure (Both Formats)](#common-structure-both-formats)
+    - [📖 Field Descriptions](#-field-descriptions)
+    - [When to Use Which?](#when-to-use-which)
   - [1. Without Speaker Assignment](#1-without-speaker-assignment)
   - [2. With Speaker Assignment](#2-with-speaker-assignment)
   - [🖥️ Example Terminal Output:](#️-example-terminal-output)
@@ -200,19 +202,107 @@ YakHack generates structured JSON outputs in two flavors, depending on whether y
 
 ### Common Structure (Both Formats)
 
+> This is the unified output format used for both diarized and non-diarized podcast transcript processing.
+
 ```json
 {
-  "podcast": {}, // Metadata from podcast.json
-  "episodeMetadata": {}, // Technical + ID3 tag info
-  "content": {}, // Segments vary by mode
+  "podcast": {
+    "podcast_name": "string",
+    "description": "string",
+    "language": "string (ISO 639-1)",
+    "default_speakers": [
+      {
+        "name": "string",
+        "description": "string",
+        "voice_sample_segment": {
+          "file": "string (audio filename)",
+          "start": number (seconds),
+          "end": number (seconds)
+        },
+        "test": {
+          "Speaker Name": "string (summary or test data)"
+        }
+      }
+    ]
+  },
+  "episodeMetadata": {
+    "title": "string",
+    "album": "string",
+    "date": "string (YYYY or ISO date)",
+    "genre": "string",
+    "duration_seconds": number,
+    "bitrate_kbps": number,
+    "sample_rate_hz": number,
+    "channels": number
+  },
+  "content": {},              // Transcript content (diarized or plain text with timestamps)
   "summary": {
-    // AI-generated overview
-    "episode": "In dieser Folge diskutieren Lanz und Precht..."
+    "episode": "AI-generated summary of the entire episode"
+  },
+  "categorize": {
+    "genre": "string",                     // e.g., "Technology", "History", "Health"
+    "topics": ["topic1", "topic2"],        // Extracted topics (e.g., "Quantum Computing")
+    "public_persons": ["name1", "name2"]   // Mentioned public figures or organizations
+  },
+  "speakers": {
+    "id": "speaker_id",                    // Internal or WhisperX speaker ID
+    "name": "Speaker Name",                // Mapped from `podcast.default_speakers` or detected
+    "summary": "AI-generated summary of this speaker’s point of view"
   }
 }
 ```
 
-**When to Use Which?**
+#### 📖 Field Descriptions
+
+**🧾 `podcast`**
+
+| Field                  | Type   | Description                                                            |
+| ---------------------- | ------ | ---------------------------------------------------------------------- |
+| `podcast_name`         | string | Official name of the podcast show.                                     |
+| `description`          | string | Longform description of the podcast's theme and style.                 |
+| `language`             | string | Language code (e.g., en, de).                                          |
+| `default_speakers`     | array  | List of recurring speakers with metadata.                              |
+| `name`                 | string | Full name of the speaker.                                              |
+| `description`          | string | Speaker bio or background.                                             |
+| `voice_sample_segment` | object | Sample segment for speaker identification (includes file, start, end). |
+| `test`                 | object | Optional: sample speaker-related test outputs or summaries.            |
+
+**🎙️ `episodeMetadata`**
+
+| Field              | Type   | Description                           |
+| ------------------ | ------ | ------------------------------------- |
+| `title`            | string | Episode title.                        |
+| `album`            | string | Podcast album or show name.           |
+| `date`             | string | Release year or full date.            |
+| `genre`            | string | Genre tag from metadata.              |
+| `duration_seconds` | number | Duration in seconds.                  |
+| `bitrate_kbps`     | number | Audio bitrate in kilobits per second. |
+| `sample_rate_hz`   | number | Sample rate in Hz.                    |
+| `channels`         | number | Audio channels (e.g., 2 = stereo).    |
+
+**🧠 `summary`**
+
+| Field     | Type   | Description                               |
+| --------- | ------ | ----------------------------------------- |
+| `episode` | string | AI-generated summary of the full episode. |
+
+**🗂️ `categorize`**
+
+| Field            | Type      | Description                                             |
+| ---------------- | --------- | ------------------------------------------------------- |
+| `genre`          | string    | Main genre classification (e.g., Education & Learning). |
+| `topics`         | string\[] | List of key discussed topics.                           |
+| `public_persons` | string\[] | Public figures or institutions mentioned.               |
+
+**🧑‍🤝‍🧑 `speakers`**
+
+| Field     | Type   | Description                                                   |
+| --------- | ------ | ------------------------------------------------------------- |
+| `id`      | string | WhisperX or internal speaker ID.                              |
+| `name`    | string | Name resolved from `default_speakers` or speaker diarization. |
+| `summary` | string | AI-generated summary of the speaker's contribution.           |
+
+#### When to Use Which?
 
 | Feature  | With Speaker ID               | Without Speaker ID |
 | -------- | ----------------------------- | ------------------ |
@@ -344,6 +434,8 @@ The `podcast/podcast.json` file contains metadata about all podcasts you want to
 
 - Podcast names
 - Default speakers
+  - Name
+  - Example of the voice to Map the speaker ID to an speaker
 - Descriptions
 - Languages
 
@@ -358,11 +450,21 @@ The `podcast/podcast.json` file contains metadata about all podcasts you want to
     "default_speakers": [
       {
         "name": "Markus Lanz",
-        "description": "Markus Lanz ist ein deutscher Journalist, Fernsehmoderator und Produzent. Bekannt durch seine gleichnamige Talkshow im ZDF, zeichnet er sich durch analytische Gesprächsführung, gesellschaftliches Interesse und einen kritischen Blick auf politische Entwicklungen aus."
+        "description": "Markus Lanz ist ein deutscher Journalist, Fernsehmoderator und Produzent. Bekannt durch seine gleichnamige Talkshow im ZDF, zeichnet er sich durch analytische Gesprächsführung, gesellschaftliches Interesse und einen kritischen Blick auf politische Entwicklungen aus.",
+        "voice_sample_segment": {
+          "file": "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.wav",
+          "start": 23,
+          "end": 43
+        }
       },
       {
         "name": "Richard David Precht",
-        "description": "Richard David Precht ist ein deutscher Philosoph, Publizist und Autor zahlreicher Bestseller. Er verbindet wissenschaftliche Tiefe mit gesellschaftlichem Engagement und hinterfragt gewohnte Denkmuster – stets mit einem Fokus auf Ethik, Bildung und Zukunftsfragen."
+        "description": "Richard David Precht ist ein deutscher Philosoph, Publizist und Autor zahlreicher Bestseller. Er verbindet wissenschaftliche Tiefe mit gesellschaftlichem Engagement und hinterfragt gewohnte Denkmuster – stets mit einem Fokus auf Ethik, Bildung und Zukunftsfragen.",
+        "voice_sample_segment": {
+          "file": "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.wav",
+          "start": 44,
+          "end": 74
+        }
       }
     ]
   }
@@ -433,13 +535,14 @@ The `podcast/podcast.json` file contains metadata about all podcasts you want to
 ```
 
 ### v1.5.0 (Cross-Podcast Citation Tracking)
+
 **🎯 Goal:** Map reference networks across shows
 
 ```diff
-+ Entity Resolution:  
-  - Link mentioned people/orgs to knowledge base  
-+ Citation Graphs:  
-  - Visualize "who cites whom" relationships  
-+ Contextual Analysis:  
-  - Detect supportive/contrasting references  
++ Entity Resolution:
+  - Link mentioned people/orgs to knowledge base
++ Citation Graphs:
+  - Visualize "who cites whom" relationships
++ Contextual Analysis:
+  - Detect supportive/contrasting references
 ```

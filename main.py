@@ -298,7 +298,6 @@ def summarize_with_ollama(diarized_segments, podcast, metadata,withSpeakerAssign
     segments = diarized_segments.get("segments", [])
     transcript = " ".join(seg.get("text", "") for seg in segments)
     
-    print(transcript)
     podcast_info = (
         f"Titel des Podcasts: {podcast.get('podcast_name', 'Unbekannt')}\n"
         f"Podcast-Beschreibung: {podcast.get('description', '')}\n"
@@ -483,7 +482,7 @@ Respond in valid **JSON only** with this format:
 Transcript:
 {transcript}
 """
-    print(prompt)
+    
     try:
         response = ollama.chat(model=model, messages=[
             {"role": "user", "content": prompt}
@@ -524,9 +523,18 @@ def process(mp3_file, withSpeakerAssignment=True):
     
     episodeSummary = summarize_with_ollama(transcript, podcast, metadata, withSpeakerAssignment, language=podcast["language"])
 
+    speakers_section = []
     if withSpeakerAssignment:
         speaker_summaries = summarize_speaker_opinion_from_transcript(transcript,speaker_mapping, episodeSummary)
         print(speaker_summaries)
+        for speaker_id, speaker_name in speaker_mapping.items():
+            summary = speaker_summaries.get(speaker_name, "")
+            speakers_section.append({
+                "id": speaker_id,
+                "name": speaker_name,
+                "summary": summary
+            })
+
     result = {
         "podcast": podcast,
         "episodeMetadata": metadata,
@@ -534,7 +542,8 @@ def process(mp3_file, withSpeakerAssignment=True):
         "summary": {
             "episode": episodeSummary
         },
-        "categorize": categorize
+        "categorize": categorize,
+        "speakers": speakers_section
     }
 
 
