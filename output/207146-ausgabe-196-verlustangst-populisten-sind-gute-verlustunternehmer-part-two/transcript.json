@@ -1,0 +1,5078 @@
+{
+  "segments": [
+    {
+      "start": 0.031,
+      "end": 2.354,
+      "text": " legaler Inhalte wirksam zu bekämpfen.",
+      "words": [
+        {
+          "word": "legaler",
+          "start": 0.031,
+          "end": 0.652,
+          "score": 0.699,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Inhalte",
+          "start": 0.692,
+          "end": 1.152,
+          "score": 0.886,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "wirksam",
+          "start": 1.192,
+          "end": 1.573,
+          "score": 0.931,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "zu",
+          "start": 1.613,
+          "end": 1.713,
+          "score": 0.937,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "bekämpfen.",
+          "start": 1.753,
+          "end": 2.354,
+          "score": 0.691,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "start": 2.374,
+      "end": 5.157,
+      "text": "Das ist der entscheidende Punkt und das der Kontext.",
+      "words": [
+        {
+          "word": "Das",
+          "start": 2.374,
+          "end": 2.654,
+          "score": 0.377,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ist",
+          "start": 2.674,
+          "end": 2.734,
+          "score": 0.282,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "der",
+          "start": 2.774,
+          "end": 2.894,
+          "score": 0.676,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "entscheidende",
+          "start": 2.934,
+          "end": 3.415,
+          "score": 0.73,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Punkt",
+          "start": 3.435,
+          "end": 3.655,
+          "score": 0.799,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "und",
+          "start": 3.695,
+          "end": 3.815,
+          "score": 0.661,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "das",
+          "start": 3.835,
+          "end": 4.015,
+          "score": 0.645,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "der",
+          "start": 4.055,
+          "end": 4.156,
+          "score": 0.799,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Kontext.",
+          "start": 4.196,
+          "end": 5.157,
+          "score": 0.866,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "start": 5.197,
+      "end": 14.767,
+      "text": "Das schwierige ist, man kann das ja nachvollziehen, dass wir keinen rechtspopulistischen oder manche meinen ja sogar rechtsextremen Präsidenten haben wollen in Rumänien.",
+      "words": [
+        {
+          "word": "Das",
+          "start": 5.197,
+          "end": 5.297,
+          "score": 0.844,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "schwierige",
+          "start": 5.337,
+          "end": 5.777,
+          "score": 0.8,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ist,",
+          "start": 5.857,
+          "end": 6.278,
+          "score": 0.578,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "man",
+          "start": 6.298,
+          "end": 6.378,
+          "score": 0.915,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "kann",
+          "start": 6.398,
+          "end": 6.538,
+          "score": 0.874,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "das",
+          "start": 6.578,
+          "end": 6.678,
+          "score": 0.86,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ja",
+          "start": 6.698,
+          "end": 6.819,
+          "score": 0.831,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "nachvollziehen,",
+          "start": 6.839,
+          "end": 7.399,
+          "score": 0.889,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "dass",
+          "start": 7.439,
+          "end": 7.599,
+          "score": 0.919,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "wir",
+          "start": 7.619,
+          "end": 8.26,
+          "score": 0.811,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "keinen",
+          "start": 8.28,
+          "end": 8.56,
+          "score": 0.716,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "rechtspopulistischen",
+          "start": 8.601,
+          "end": 9.782,
+          "score": 0.879,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "oder",
+          "start": 9.802,
+          "end": 10.342,
+          "score": 0.854,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "manche",
+          "start": 10.362,
+          "end": 10.643,
+          "score": 0.762,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "meinen",
+          "start": 10.683,
+          "end": 10.843,
+          "score": 0.586,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ja",
+          "start": 10.863,
+          "end": 10.983,
+          "score": 0.88,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "sogar",
+          "start": 11.023,
+          "end": 11.243,
+          "score": 0.954,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "rechtsextremen",
+          "start": 11.263,
+          "end": 12.305,
+          "score": 0.868,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Präsidenten",
+          "start": 12.345,
+          "end": 12.845,
+          "score": 0.929,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "haben",
+          "start": 12.885,
+          "end": 13.126,
+          "score": 0.944,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "wollen",
+          "start": 13.166,
+          "end": 13.566,
+          "score": 0.901,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "in",
+          "start": 13.606,
+          "end": 13.866,
+          "score": 0.858,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Rumänien.",
+          "start": 13.926,
+          "end": 14.767,
+          "score": 0.808,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "start": 14.787,
+      "end": 22.596,
+      "text": "Das ist ja nicht unnachvollziehbar, aber die EU ist in dieser Rolle auf der einen Seite parteiisch, sie will den nicht, weil der kein liberaler Demokrat ist,",
+      "words": [
+        {
+          "word": "Das",
+          "start": 14.787,
+          "end": 14.907,
+          "score": 0.878,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ist",
+          "start": 14.948,
+          "end": 15.028,
+          "score": 0.919,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ja",
+          "start": 15.048,
+          "end": 15.148,
+          "score": 0.619,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "nicht",
+          "start": 15.168,
+          "end": 15.328,
+          "score": 0.755,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "unnachvollziehbar,",
+          "start": 15.368,
+          "end": 16.169,
+          "score": 0.896,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "aber",
+          "start": 16.209,
+          "end": 16.369,
+          "score": 0.93,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "die",
+          "start": 16.409,
+          "end": 16.529,
+          "score": 0.852,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "EU",
+          "start": 16.569,
+          "end": 16.83,
+          "score": 0.988,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ist",
+          "start": 16.87,
+          "end": 17.03,
+          "score": 0.826,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "in",
+          "start": 17.07,
+          "end": 17.19,
+          "score": 0.892,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "dieser",
+          "start": 17.23,
+          "end": 17.45,
+          "score": 0.727,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Rolle",
+          "start": 17.49,
+          "end": 17.831,
+          "score": 0.822,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "auf",
+          "start": 17.871,
+          "end": 17.991,
+          "score": 0.95,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "der",
+          "start": 18.031,
+          "end": 18.111,
+          "score": 0.805,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "einen",
+          "start": 18.131,
+          "end": 18.271,
+          "score": 0.712,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Seite",
+          "start": 18.291,
+          "end": 18.532,
+          "score": 0.79,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "parteiisch,",
+          "start": 18.572,
+          "end": 19.473,
+          "score": 0.777,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "sie",
+          "start": 19.513,
+          "end": 19.613,
+          "score": 0.86,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "will",
+          "start": 19.653,
+          "end": 19.853,
+          "score": 0.57,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "den",
+          "start": 19.873,
+          "end": 20.013,
+          "score": 0.513,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "nicht,",
+          "start": 20.033,
+          "end": 20.434,
+          "score": 0.798,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "weil",
+          "start": 20.454,
+          "end": 20.574,
+          "score": 0.911,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "der",
+          "start": 20.614,
+          "end": 20.754,
+          "score": 0.802,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "kein",
+          "start": 20.774,
+          "end": 20.914,
+          "score": 0.705,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "liberaler",
+          "start": 20.954,
+          "end": 21.395,
+          "score": 0.923,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Demokrat",
+          "start": 21.435,
+          "end": 21.895,
+          "score": 0.944,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ist,",
+          "start": 21.955,
+          "end": 22.596,
+          "score": 0.52,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "start": 22.576,
+      "end": 31.735,
+      "text": " Und auf der anderen Seite muss sie ja Gesetze machen, die die Meinungsfreiheit bewahren, die den Grundsatz der Demokratie nicht infrage stellen und so weiter.",
+      "words": [
+        {
+          "word": "Und",
+          "start": 22.576,
+          "end": 22.897,
+          "score": 0.85,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "auf",
+          "start": 22.937,
+          "end": 23.037,
+          "score": 0.814,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "der",
+          "start": 23.077,
+          "end": 23.217,
+          "score": 0.672,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "anderen",
+          "start": 23.257,
+          "end": 23.518,
+          "score": 0.779,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Seite",
+          "start": 23.558,
+          "end": 23.799,
+          "score": 0.899,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "muss",
+          "start": 23.839,
+          "end": 23.979,
+          "score": 0.895,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "sie",
+          "start": 23.999,
+          "end": 24.099,
+          "score": 0.71,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ja",
+          "start": 24.119,
+          "end": 24.28,
+          "score": 0.896,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Gesetze",
+          "start": 24.3,
+          "end": 24.72,
+          "score": 0.958,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "machen,",
+          "start": 24.76,
+          "end": 25.502,
+          "score": 0.786,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "die",
+          "start": 25.522,
+          "end": 25.642,
+          "score": 0.778,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "die",
+          "start": 25.682,
+          "end": 25.803,
+          "score": 0.833,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Meinungsfreiheit",
+          "start": 25.823,
+          "end": 26.644,
+          "score": 0.914,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "bewahren,",
+          "start": 26.664,
+          "end": 27.446,
+          "score": 0.457,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "die",
+          "start": 27.466,
+          "end": 27.847,
+          "score": 0.811,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "den",
+          "start": 27.867,
+          "end": 28.087,
+          "score": 0.763,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Grundsatz",
+          "start": 28.127,
+          "end": 28.789,
+          "score": 0.858,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "der",
+          "start": 28.829,
+          "end": 28.929,
+          "score": 0.785,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Demokratie",
+          "start": 28.989,
+          "end": 29.59,
+          "score": 0.893,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "nicht",
+          "start": 29.631,
+          "end": 29.791,
+          "score": 0.825,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "infrage",
+          "start": 29.831,
+          "end": 30.292,
+          "score": 0.856,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "stellen",
+          "start": 30.332,
+          "end": 30.673,
+          "score": 0.887,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "und",
+          "start": 30.713,
+          "end": 30.853,
+          "score": 0.761,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "so",
+          "start": 30.893,
+          "end": 31.013,
+          "score": 0.383,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "weiter.",
+          "start": 31.033,
+          "end": 31.735,
+          "score": 0.756,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "start": 31.755,
+      "end": 38.348,
+      "text": "Und da gerät die EU mehr und mehr in eine Defensive und geht gleichzeitig in die Offensive.",
+      "words": [
+        {
+          "word": "Und",
+          "start": 31.755,
+          "end": 31.855,
+          "score": 0.568,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "da",
+          "start": 31.875,
+          "end": 31.995,
+          "score": 0.896,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "gerät",
+          "start": 32.015,
+          "end": 32.276,
+          "score": 0.762,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "die",
+          "start": 32.296,
+          "end": 32.396,
+          "score": 0.826,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "EU",
+          "start": 32.416,
+          "end": 32.777,
+          "score": 0.722,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "mehr",
+          "start": 32.797,
+          "end": 33.078,
+          "score": 0.704,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "und",
+          "start": 33.098,
+          "end": 33.158,
+          "score": 0.213,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "mehr",
+          "start": 33.198,
+          "end": 33.659,
+          "score": 0.601,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "in",
+          "start": 33.679,
+          "end": 33.719,
+          "score": 0.366,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "eine",
+          "start": 33.759,
+          "end": 34.04,
+          "score": 0.794,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Defensive",
+          "start": 34.08,
+          "end": 34.741,
+          "score": 0.967,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "und",
+          "start": 34.781,
+          "end": 34.901,
+          "score": 0.763,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "geht",
+          "start": 34.941,
+          "end": 35.222,
+          "score": 0.903,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "gleichzeitig",
+          "start": 35.282,
+          "end": 36.124,
+          "score": 0.772,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "in",
+          "start": 36.164,
+          "end": 36.244,
+          "score": 0.532,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "die",
+          "start": 36.264,
+          "end": 36.344,
+          "score": 0.821,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Offensive.",
+          "start": 36.384,
+          "end": 38.348,
+          "score": 0.881,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "start": 38.389,
+      "end": 40.172,
+      "text": "Und da ist sie in einer ganz schwierigen Situation.",
+      "words": [
+        {
+          "word": "Und",
+          "start": 38.389,
+          "end": 38.469,
+          "score": 0.68,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "da",
+          "start": 38.509,
+          "end": 38.709,
+          "score": 0.778,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ist",
+          "start": 38.749,
+          "end": 38.829,
+          "score": 0.95,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "sie",
+          "start": 38.87,
+          "end": 38.97,
+          "score": 0.88,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "in",
+          "start": 39.01,
+          "end": 39.05,
+          "score": 0.97,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "einer",
+          "start": 39.07,
+          "end": 39.17,
+          "score": 0.392,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ganz",
+          "start": 39.19,
+          "end": 39.331,
+          "score": 0.991,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "schwierigen",
+          "start": 39.351,
+          "end": 39.691,
+          "score": 0.742,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Situation.",
+          "start": 39.751,
+          "end": 40.172,
+          "score": 0.872,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "start": 40.212,
+      "end": 43.96,
+      "text": "Und wenn ich das jetzt so aus der Vogelschau-Perspektive mir angucke,",
+      "words": [
+        {
+          "word": "Und",
+          "start": 40.212,
+          "end": 40.313,
+          "score": 0.797,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "wenn",
+          "start": 40.333,
+          "end": 40.453,
+          "score": 0.991,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ich",
+          "start": 40.493,
+          "end": 40.573,
+          "score": 0.819,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "das",
+          "start": 40.613,
+          "end": 40.753,
+          "score": 0.845,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "jetzt",
+          "start": 40.773,
+          "end": 40.914,
+          "score": 0.725,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "so",
+          "start": 40.954,
+          "end": 41.014,
+          "score": 0.753,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "aus",
+          "start": 41.054,
+          "end": 41.134,
+          "score": 0.932,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "der",
+          "start": 41.174,
+          "end": 41.275,
+          "score": 0.907,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Vogelschau-Perspektive",
+          "start": 41.295,
+          "end": 42.477,
+          "score": 0.766,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "mir",
+          "start": 42.497,
+          "end": 42.597,
+          "score": 0.46,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "angucke,",
+          "start": 42.657,
+          "end": 43.96,
+          "score": 0.402,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "start": 43.94,
+      "end": 46.184,
+      "text": " stellt sich mir auch noch eine interessante Frage.",
+      "words": [
+        {
+          "word": "stellt",
+          "start": 43.94,
+          "end": 44.461,
+          "score": 0.835,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "sich",
+          "start": 44.501,
+          "end": 44.621,
+          "score": 0.81,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "mir",
+          "start": 44.661,
+          "end": 44.741,
+          "score": 0.882,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "auch",
+          "start": 44.781,
+          "end": 44.902,
+          "score": 0.831,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "noch",
+          "start": 44.942,
+          "end": 45.122,
+          "score": 0.922,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "eine",
+          "start": 45.182,
+          "end": 45.322,
+          "score": 0.837,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "interessante",
+          "start": 45.342,
+          "end": 45.863,
+          "score": 0.839,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Frage.",
+          "start": 45.903,
+          "end": 46.184,
+          "score": 0.927,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "start": 46.745,
+      "end": 70.504,
+      "text": "Also die Europäische Union, ein Projekt, wo ich jetzt mal ausdrücklich sage, dass ich es sehr, sehr begrüße und dass ich es für eine ganz große Errungenschaft halte, dass es zur EU gekommen ist, über den langen Weg, Kohle- und Stahlunion, Montanunion, EWG, die Älteren mögen sich erinnern, EG, EU, also das Zusammenwachsen Europas, ein Zusammenschluss liberaler Demokratien, halte ich für eine ganz große Sache.",
+      "words": [
+        {
+          "word": "Also",
+          "start": 46.745,
+          "end": 46.925,
+          "score": 0.83,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "die",
+          "start": 46.965,
+          "end": 47.045,
+          "score": 0.809,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Europäische",
+          "start": 47.065,
+          "end": 47.486,
+          "score": 0.811,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Union,",
+          "start": 47.526,
+          "end": 47.927,
+          "score": 0.936,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ein",
+          "start": 47.947,
+          "end": 48.067,
+          "score": 0.715,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Projekt,",
+          "start": 48.107,
+          "end": 48.407,
+          "score": 0.844,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "wo",
+          "start": 48.427,
+          "end": 48.508,
+          "score": 0.828,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ich",
+          "start": 48.528,
+          "end": 48.608,
+          "score": 0.8,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "jetzt",
+          "start": 48.628,
+          "end": 48.748,
+          "score": 0.721,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "mal",
+          "start": 48.808,
+          "end": 48.908,
+          "score": 0.831,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ausdrücklich",
+          "start": 48.948,
+          "end": 49.409,
+          "score": 0.863,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "sage,",
+          "start": 49.449,
+          "end": 49.69,
+          "score": 0.978,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "dass",
+          "start": 49.73,
+          "end": 49.87,
+          "score": 0.868,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ich",
+          "start": 49.93,
+          "end": 50.05,
+          "score": 0.893,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "es",
+          "start": 50.09,
+          "end": 50.25,
+          "score": 0.931,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "sehr,",
+          "start": 50.291,
+          "end": 50.491,
+          "score": 0.817,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "sehr",
+          "start": 50.511,
+          "end": 50.671,
+          "score": 0.783,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "begrüße",
+          "start": 50.711,
+          "end": 51.232,
+          "score": 0.929,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "und",
+          "start": 51.272,
+          "end": 51.412,
+          "score": 0.825,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "dass",
+          "start": 51.452,
+          "end": 51.573,
+          "score": 0.761,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ich",
+          "start": 51.613,
+          "end": 51.693,
+          "score": 0.563,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "es",
+          "start": 51.733,
+          "end": 51.773,
+          "score": 0.699,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "für",
+          "start": 51.793,
+          "end": 51.873,
+          "score": 0.582,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "eine",
+          "start": 51.893,
+          "end": 52.013,
+          "score": 0.69,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ganz",
+          "start": 52.053,
+          "end": 52.194,
+          "score": 0.958,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "große",
+          "start": 52.234,
+          "end": 52.494,
+          "score": 0.972,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Errungenschaft",
+          "start": 52.534,
+          "end": 53.235,
+          "score": 0.842,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "halte,",
+          "start": 53.296,
+          "end": 54.197,
+          "score": 0.813,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "dass",
+          "start": 54.217,
+          "end": 54.357,
+          "score": 0.756,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "es",
+          "start": 54.397,
+          "end": 54.518,
+          "score": 0.928,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "zur",
+          "start": 54.538,
+          "end": 54.798,
+          "score": 0.918,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "EU",
+          "start": 54.838,
+          "end": 55.098,
+          "score": 0.869,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "gekommen",
+          "start": 55.139,
+          "end": 55.519,
+          "score": 0.943,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ist,",
+          "start": 55.559,
+          "end": 55.74,
+          "score": 0.663,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "über",
+          "start": 55.76,
+          "end": 55.88,
+          "score": 0.926,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "den",
+          "start": 55.92,
+          "end": 56.08,
+          "score": 0.781,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "langen",
+          "start": 56.1,
+          "end": 56.381,
+          "score": 0.967,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Weg,",
+          "start": 56.421,
+          "end": 56.801,
+          "score": 0.925,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Kohle-",
+          "start": 56.821,
+          "end": 57.062,
+          "score": 0.85,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "und",
+          "start": 57.102,
+          "end": 57.242,
+          "score": 0.74,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Stahlunion,",
+          "start": 57.282,
+          "end": 58.284,
+          "score": 0.923,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Montanunion,",
+          "start": 58.324,
+          "end": 60.007,
+          "score": 0.893,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "EWG,",
+          "start": 60.047,
+          "end": 60.928,
+          "score": 0.862,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "die",
+          "start": 60.948,
+          "end": 61.048,
+          "score": 0.67,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Älteren",
+          "start": 61.068,
+          "end": 61.369,
+          "score": 0.759,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "mögen",
+          "start": 61.409,
+          "end": 61.649,
+          "score": 0.953,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "sich",
+          "start": 61.689,
+          "end": 61.81,
+          "score": 0.666,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "erinnern,",
+          "start": 61.87,
+          "end": 62.351,
+          "score": 0.544,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "EG,",
+          "start": 62.411,
+          "end": 62.972,
+          "score": 0.775,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "EU,",
+          "start": 62.992,
+          "end": 63.613,
+          "score": 0.68,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "also",
+          "start": 63.633,
+          "end": 63.833,
+          "score": 0.747,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "das",
+          "start": 63.853,
+          "end": 64.053,
+          "score": 0.92,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Zusammenwachsen",
+          "start": 64.073,
+          "end": 64.855,
+          "score": 0.885,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Europas,",
+          "start": 64.915,
+          "end": 66.117,
+          "score": 0.947,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ein",
+          "start": 66.137,
+          "end": 66.297,
+          "score": 0.812,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Zusammenschluss",
+          "start": 66.337,
+          "end": 66.898,
+          "score": 0.939,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "liberaler",
+          "start": 66.938,
+          "end": 67.419,
+          "score": 0.892,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Demokratien,",
+          "start": 67.459,
+          "end": 68.12,
+          "score": 0.833,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "halte",
+          "start": 68.14,
+          "end": 68.3,
+          "score": 0.896,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ich",
+          "start": 68.34,
+          "end": 68.421,
+          "score": 0.782,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "für",
+          "start": 68.441,
+          "end": 68.641,
+          "score": 0.72,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "eine",
+          "start": 68.681,
+          "end": 68.821,
+          "score": 0.683,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ganz",
+          "start": 68.861,
+          "end": 69.062,
+          "score": 0.811,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "große",
+          "start": 69.102,
+          "end": 69.402,
+          "score": 0.884,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Sache.",
+          "start": 69.462,
+          "end": 70.504,
+          "score": 0.938,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "start": 70.484,
+      "end": 81.555,
+      "text": " Aber man hat sich in dem Moment, wo die EU entstand, natürlich überhaupt keine Gedanken darüber gemacht, wie sich die Welt in den nächsten Jahrzehnten mal verändern könnte.",
+      "words": [
+        {
+          "word": "Aber",
+          "start": 70.484,
+          "end": 71.445,
+          "score": 0.786,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "man",
+          "start": 71.485,
+          "end": 71.605,
+          "score": 0.873,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "hat",
+          "start": 71.645,
+          "end": 71.825,
+          "score": 0.961,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "sich",
+          "start": 71.845,
+          "end": 72.106,
+          "score": 0.792,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "in",
+          "start": 72.146,
+          "end": 72.226,
+          "score": 0.698,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "dem",
+          "start": 72.246,
+          "end": 72.406,
+          "score": 0.895,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Moment,",
+          "start": 72.446,
+          "end": 72.726,
+          "score": 0.841,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "wo",
+          "start": 72.746,
+          "end": 72.866,
+          "score": 0.936,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "die",
+          "start": 72.886,
+          "end": 73.067,
+          "score": 0.926,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "EU",
+          "start": 73.107,
+          "end": 73.427,
+          "score": 0.976,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "entstand,",
+          "start": 73.447,
+          "end": 73.967,
+          "score": 0.861,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "natürlich",
+          "start": 74.007,
+          "end": 74.368,
+          "score": 0.851,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "überhaupt",
+          "start": 74.408,
+          "end": 75.069,
+          "score": 0.821,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "keine",
+          "start": 75.109,
+          "end": 75.309,
+          "score": 0.946,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Gedanken",
+          "start": 75.349,
+          "end": 75.849,
+          "score": 0.926,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "darüber",
+          "start": 75.869,
+          "end": 76.21,
+          "score": 0.92,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "gemacht,",
+          "start": 76.27,
+          "end": 77.111,
+          "score": 0.954,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "wie",
+          "start": 77.151,
+          "end": 77.311,
+          "score": 0.975,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "sich",
+          "start": 77.331,
+          "end": 77.551,
+          "score": 0.867,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "die",
+          "start": 77.571,
+          "end": 77.731,
+          "score": 0.702,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Welt",
+          "start": 77.751,
+          "end": 78.092,
+          "score": 0.903,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "in",
+          "start": 78.132,
+          "end": 78.232,
+          "score": 0.695,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "den",
+          "start": 78.272,
+          "end": 78.352,
+          "score": 0.795,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "nächsten",
+          "start": 78.392,
+          "end": 78.712,
+          "score": 0.899,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Jahrzehnten",
+          "start": 78.732,
+          "end": 79.253,
+          "score": 0.701,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "mal",
+          "start": 79.313,
+          "end": 79.513,
+          "score": 0.97,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "verändern",
+          "start": 79.553,
+          "end": 80.053,
+          "score": 0.948,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "könnte.",
+          "start": 80.094,
+          "end": 81.555,
+          "score": 0.888,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "start": 81.595,
+      "end": 92.246,
+      "text": "Und dass es vielleicht denkbar ist, dass irgendwann in der Europäischen Union die Mehrheit der Bevölkerung bestimmte liberale Grundsätze ablehnt.",
+      "words": [
+        {
+          "word": "Und",
+          "start": 81.595,
+          "end": 81.695,
+          "score": 0.77,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "dass",
+          "start": 81.715,
+          "end": 81.835,
+          "score": 0.706,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "es",
+          "start": 81.895,
+          "end": 81.995,
+          "score": 0.797,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "vielleicht",
+          "start": 82.015,
+          "end": 82.436,
+          "score": 0.809,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "denkbar",
+          "start": 82.496,
+          "end": 82.996,
+          "score": 0.936,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ist,",
+          "start": 83.056,
+          "end": 83.277,
+          "score": 0.847,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "dass",
+          "start": 83.297,
+          "end": 83.577,
+          "score": 0.924,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "irgendwann",
+          "start": 83.617,
+          "end": 84.178,
+          "score": 0.742,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "in",
+          "start": 84.198,
+          "end": 84.278,
+          "score": 0.796,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "der",
+          "start": 84.298,
+          "end": 84.418,
+          "score": 0.849,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Europäischen",
+          "start": 84.458,
+          "end": 85.118,
+          "score": 0.807,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Union",
+          "start": 85.159,
+          "end": 86.34,
+          "score": 0.888,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "die",
+          "start": 86.36,
+          "end": 86.6,
+          "score": 0.919,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Mehrheit",
+          "start": 86.64,
+          "end": 87.1,
+          "score": 0.879,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "der",
+          "start": 87.14,
+          "end": 87.261,
+          "score": 0.938,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Bevölkerung",
+          "start": 87.321,
+          "end": 88.422,
+          "score": 0.802,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "bestimmte",
+          "start": 88.462,
+          "end": 88.982,
+          "score": 0.954,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "liberale",
+          "start": 89.022,
+          "end": 89.683,
+          "score": 0.951,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Grundsätze",
+          "start": 89.723,
+          "end": 90.484,
+          "score": 0.951,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ablehnt.",
+          "start": 90.524,
+          "end": 92.246,
+          "score": 0.853,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "start": 92.286,
+      "end": 94.668,
+      "text": "Und was ist dann?",
+      "words": [
+        {
+          "word": "Und",
+          "start": 92.286,
+          "end": 92.486,
+          "score": 0.843,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "was",
+          "start": 92.546,
+          "end": 92.846,
+          "score": 0.961,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ist",
+          "start": 92.906,
+          "end": 93.186,
+          "score": 0.929,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "dann?",
+          "start": 93.226,
+          "end": 94.668,
+          "score": 0.871,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "start": 94.728,
+      "end": 99.833,
+      "text": "Es ist ja immer das große Problem, wenn man etwas weltanschaulich auf Ewigkeit stellen will.",
+      "words": [
+        {
+          "word": "Es",
+          "start": 94.728,
+          "end": 94.788,
+          "score": 0.968,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ist",
+          "start": 94.828,
+          "end": 94.908,
+          "score": 0.801,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ja",
+          "start": 94.948,
+          "end": 95.068,
+          "score": 0.92,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "immer",
+          "start": 95.088,
+          "end": 95.289,
+          "score": 0.868,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "das",
+          "start": 95.329,
+          "end": 95.489,
+          "score": 0.896,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "große",
+          "start": 95.529,
+          "end": 95.809,
+          "score": 0.75,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Problem,",
+          "start": 95.849,
+          "end": 96.269,
+          "score": 0.83,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "wenn",
+          "start": 96.29,
+          "end": 96.43,
+          "score": 0.768,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "man",
+          "start": 96.47,
+          "end": 96.61,
+          "score": 0.907,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "etwas",
+          "start": 96.65,
+          "end": 96.95,
+          "score": 0.863,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "weltanschaulich",
+          "start": 96.97,
+          "end": 97.871,
+          "score": 0.904,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "auf",
+          "start": 97.911,
+          "end": 98.071,
+          "score": 0.776,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Ewigkeit",
+          "start": 98.131,
+          "end": 98.692,
+          "score": 0.968,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "stellen",
+          "start": 98.732,
+          "end": 99.052,
+          "score": 0.88,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "will.",
+          "start": 99.112,
+          "end": 99.833,
+          "score": 0.637,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "start": 99.813,
+      "end": 109.731,
+      "text": " Die Europäische Union ist geboren einerseits aus dem Gedanken heraus des Zweiten Weltkrieges, des Ersten und des Zweiten Weltkrieges, nie wieder Krieg in Europa.",
+      "words": [
+        {
+          "word": "Die",
+          "start": 99.813,
+          "end": 100.374,
+          "score": 0.373,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Europäische",
+          "start": 100.414,
+          "end": 100.875,
+          "score": 0.755,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Union",
+          "start": 100.935,
+          "end": 101.296,
+          "score": 0.969,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ist",
+          "start": 101.336,
+          "end": 101.576,
+          "score": 0.972,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "geboren",
+          "start": 101.616,
+          "end": 102.077,
+          "score": 0.965,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "einerseits",
+          "start": 102.117,
+          "end": 102.818,
+          "score": 0.835,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "aus",
+          "start": 102.858,
+          "end": 102.999,
+          "score": 0.979,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "dem",
+          "start": 103.039,
+          "end": 103.259,
+          "score": 0.967,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Gedanken",
+          "start": 103.279,
+          "end": 103.78,
+          "score": 0.871,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "heraus",
+          "start": 103.82,
+          "end": 105.042,
+          "score": 0.852,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "des",
+          "start": 105.082,
+          "end": 105.203,
+          "score": 0.838,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Zweiten",
+          "start": 105.243,
+          "end": 105.503,
+          "score": 0.962,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Weltkrieges,",
+          "start": 105.543,
+          "end": 106.084,
+          "score": 0.832,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "des",
+          "start": 106.104,
+          "end": 106.265,
+          "score": 0.884,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Ersten",
+          "start": 106.325,
+          "end": 106.565,
+          "score": 0.837,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "und",
+          "start": 106.605,
+          "end": 106.705,
+          "score": 0.919,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "des",
+          "start": 106.745,
+          "end": 106.846,
+          "score": 0.929,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Zweiten",
+          "start": 106.866,
+          "end": 107.126,
+          "score": 0.851,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Weltkrieges,",
+          "start": 107.166,
+          "end": 107.727,
+          "score": 0.884,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "nie",
+          "start": 107.747,
+          "end": 107.907,
+          "score": 0.901,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "wieder",
+          "start": 107.948,
+          "end": 108.168,
+          "score": 0.857,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Krieg",
+          "start": 108.188,
+          "end": 108.428,
+          "score": 0.898,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "in",
+          "start": 108.468,
+          "end": 108.589,
+          "score": 0.937,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Europa.",
+          "start": 108.629,
+          "end": 109.731,
+          "score": 0.849,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "start": 109.751,
+      "end": 116.743,
+      "text": "Aus ehemaligen Feinden, Frankreich der Erbfeind und Deutschland sollten Freunde werden, dauerhaft Freunde werden.",
+      "words": [
+        {
+          "word": "Aus",
+          "start": 109.751,
+          "end": 109.871,
+          "score": 0.933,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ehemaligen",
+          "start": 109.911,
+          "end": 110.412,
+          "score": 0.841,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Feinden,",
+          "start": 110.452,
+          "end": 111.153,
+          "score": 0.74,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Frankreich",
+          "start": 111.173,
+          "end": 111.594,
+          "score": 0.83,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "der",
+          "start": 111.634,
+          "end": 111.734,
+          "score": 0.733,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Erbfeind",
+          "start": 111.774,
+          "end": 112.456,
+          "score": 0.923,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "und",
+          "start": 112.496,
+          "end": 112.636,
+          "score": 0.949,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Deutschland",
+          "start": 112.676,
+          "end": 114.079,
+          "score": 0.804,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "sollten",
+          "start": 114.099,
+          "end": 114.379,
+          "score": 0.964,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Freunde",
+          "start": 114.399,
+          "end": 114.74,
+          "score": 0.744,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "werden,",
+          "start": 114.76,
+          "end": 115.16,
+          "score": 0.932,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "dauerhaft",
+          "start": 115.201,
+          "end": 115.681,
+          "score": 0.934,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Freunde",
+          "start": 115.721,
+          "end": 116.062,
+          "score": 0.828,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "werden.",
+          "start": 116.082,
+          "end": 116.743,
+          "score": 0.975,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "start": 116.783,
+      "end": 124.437,
+      "text": "Der zweite Gedanke, der hinter der Europäischen Union stand, war zu sagen, es gibt eigentlich keine Bodenschätze in Europa, wofür sich das Krieg führen noch lohnt.",
+      "words": [
+        {
+          "word": "Der",
+          "start": 116.783,
+          "end": 116.904,
+          "score": 0.827,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "zweite",
+          "start": 116.944,
+          "end": 117.224,
+          "score": 0.793,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Gedanke,",
+          "start": 117.264,
+          "end": 117.665,
+          "score": 0.976,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "der",
+          "start": 117.685,
+          "end": 117.785,
+          "score": 0.853,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "hinter",
+          "start": 117.805,
+          "end": 117.945,
+          "score": 0.33,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "der",
+          "start": 117.965,
+          "end": 118.066,
+          "score": 0.944,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Europäischen",
+          "start": 118.086,
+          "end": 118.587,
+          "score": 0.796,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Union",
+          "start": 118.627,
+          "end": 119.007,
+          "score": 0.878,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "stand,",
+          "start": 119.047,
+          "end": 119.328,
+          "score": 0.816,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "war",
+          "start": 119.368,
+          "end": 119.989,
+          "score": 0.831,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "zu",
+          "start": 120.029,
+          "end": 120.129,
+          "score": 0.966,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "sagen,",
+          "start": 120.169,
+          "end": 120.47,
+          "score": 0.874,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "es",
+          "start": 120.51,
+          "end": 120.61,
+          "score": 0.925,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "gibt",
+          "start": 120.65,
+          "end": 120.851,
+          "score": 0.975,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "eigentlich",
+          "start": 120.871,
+          "end": 121.231,
+          "score": 0.818,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "keine",
+          "start": 121.271,
+          "end": 121.452,
+          "score": 0.871,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Bodenschätze",
+          "start": 121.492,
+          "end": 122.073,
+          "score": 0.805,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "in",
+          "start": 122.113,
+          "end": 122.253,
+          "score": 0.77,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Europa,",
+          "start": 122.273,
+          "end": 122.654,
+          "score": 0.859,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "wofür",
+          "start": 122.674,
+          "end": 122.974,
+          "score": 0.91,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "sich",
+          "start": 122.994,
+          "end": 123.115,
+          "score": 0.784,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "das",
+          "start": 123.215,
+          "end": 123.335,
+          "score": 0.929,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Krieg",
+          "start": 123.355,
+          "end": 123.555,
+          "score": 0.862,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "führen",
+          "start": 123.596,
+          "end": 123.776,
+          "score": 0.843,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "noch",
+          "start": 123.816,
+          "end": 123.936,
+          "score": 0.893,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "lohnt.",
+          "start": 123.976,
+          "end": 124.437,
+          "score": 0.793,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "start": 124.417,
+      "end": 131.946,
+      "text": " Lasst uns gemeinsame Sachen machen, um ein starkes Europa in einer zukünftigen Weltordnung zu werden, weil wir als Nationalstaaten zu klein sind.",
+      "words": [
+        {
+          "word": "Lasst",
+          "start": 124.417,
+          "end": 125.303,
+          "score": 0.729,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "uns",
+          "start": 125.343,
+          "end": 125.544,
+          "score": 0.964,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "gemeinsame",
+          "start": 125.605,
+          "end": 126.168,
+          "score": 0.783,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Sachen",
+          "start": 126.209,
+          "end": 126.45,
+          "score": 0.743,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "machen,",
+          "start": 126.631,
+          "end": 126.893,
+          "score": 0.891,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "um",
+          "start": 126.933,
+          "end": 127.074,
+          "score": 0.972,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "ein",
+          "start": 127.115,
+          "end": 127.276,
+          "score": 0.829,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "starkes",
+          "start": 127.316,
+          "end": 127.779,
+          "score": 0.935,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Europa",
+          "start": 127.819,
+          "end": 128.222,
+          "score": 0.984,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "in",
+          "start": 128.262,
+          "end": 128.343,
+          "score": 0.694,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "einer",
+          "start": 128.383,
+          "end": 128.604,
+          "score": 0.778,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "zukünftigen",
+          "start": 128.645,
+          "end": 129.208,
+          "score": 0.968,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Weltordnung",
+          "start": 129.249,
+          "end": 129.873,
+          "score": 0.811,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "zu",
+          "start": 129.913,
+          "end": 129.993,
+          "score": 0.746,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "werden,",
+          "start": 130.034,
+          "end": 130.255,
+          "score": 0.898,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "weil",
+          "start": 130.275,
+          "end": 130.396,
+          "score": 0.932,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "wir",
+          "start": 130.416,
+          "end": 130.497,
+          "score": 0.632,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "als",
+          "start": 130.537,
+          "end": 130.698,
+          "score": 0.975,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "Nationalstaaten",
+          "start": 130.738,
+          "end": 131.483,
+          "score": 0.894,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "zu",
+          "start": 131.523,
+          "end": 131.705,
+          "score": 0.79,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "klein",
+          "start": 131.725,
+          "end": 131.825,
+          "score": 0.002,
+          "speaker": "SPEAKER_01"
+        },
+        {
+          "word": "sind.",
+          "start": 131.845,
+          "end": 131.946,
+          "score": 0.2,
+          "speaker": "SPEAKER_01"
+        }
+      ],
+      "speaker": "SPEAKER_01"
+    }
+  ],
+  "word_segments": [
+    {
+      "word": "legaler",
+      "start": 0.031,
+      "end": 0.652,
+      "score": 0.699,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Inhalte",
+      "start": 0.692,
+      "end": 1.152,
+      "score": 0.886,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "wirksam",
+      "start": 1.192,
+      "end": 1.573,
+      "score": 0.931,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "zu",
+      "start": 1.613,
+      "end": 1.713,
+      "score": 0.937,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "bekämpfen.",
+      "start": 1.753,
+      "end": 2.354,
+      "score": 0.691,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Das",
+      "start": 2.374,
+      "end": 2.654,
+      "score": 0.377,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ist",
+      "start": 2.674,
+      "end": 2.734,
+      "score": 0.282,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "der",
+      "start": 2.774,
+      "end": 2.894,
+      "score": 0.676,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "entscheidende",
+      "start": 2.934,
+      "end": 3.415,
+      "score": 0.73,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Punkt",
+      "start": 3.435,
+      "end": 3.655,
+      "score": 0.799,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "und",
+      "start": 3.695,
+      "end": 3.815,
+      "score": 0.661,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "das",
+      "start": 3.835,
+      "end": 4.015,
+      "score": 0.645,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "der",
+      "start": 4.055,
+      "end": 4.156,
+      "score": 0.799,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Kontext.",
+      "start": 4.196,
+      "end": 5.157,
+      "score": 0.866,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Das",
+      "start": 5.197,
+      "end": 5.297,
+      "score": 0.844,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "schwierige",
+      "start": 5.337,
+      "end": 5.777,
+      "score": 0.8,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ist,",
+      "start": 5.857,
+      "end": 6.278,
+      "score": 0.578,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "man",
+      "start": 6.298,
+      "end": 6.378,
+      "score": 0.915,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "kann",
+      "start": 6.398,
+      "end": 6.538,
+      "score": 0.874,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "das",
+      "start": 6.578,
+      "end": 6.678,
+      "score": 0.86,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ja",
+      "start": 6.698,
+      "end": 6.819,
+      "score": 0.831,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "nachvollziehen,",
+      "start": 6.839,
+      "end": 7.399,
+      "score": 0.889,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "dass",
+      "start": 7.439,
+      "end": 7.599,
+      "score": 0.919,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "wir",
+      "start": 7.619,
+      "end": 8.26,
+      "score": 0.811,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "keinen",
+      "start": 8.28,
+      "end": 8.56,
+      "score": 0.716,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "rechtspopulistischen",
+      "start": 8.601,
+      "end": 9.782,
+      "score": 0.879,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "oder",
+      "start": 9.802,
+      "end": 10.342,
+      "score": 0.854,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "manche",
+      "start": 10.362,
+      "end": 10.643,
+      "score": 0.762,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "meinen",
+      "start": 10.683,
+      "end": 10.843,
+      "score": 0.586,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ja",
+      "start": 10.863,
+      "end": 10.983,
+      "score": 0.88,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "sogar",
+      "start": 11.023,
+      "end": 11.243,
+      "score": 0.954,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "rechtsextremen",
+      "start": 11.263,
+      "end": 12.305,
+      "score": 0.868,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Präsidenten",
+      "start": 12.345,
+      "end": 12.845,
+      "score": 0.929,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "haben",
+      "start": 12.885,
+      "end": 13.126,
+      "score": 0.944,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "wollen",
+      "start": 13.166,
+      "end": 13.566,
+      "score": 0.901,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "in",
+      "start": 13.606,
+      "end": 13.866,
+      "score": 0.858,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Rumänien.",
+      "start": 13.926,
+      "end": 14.767,
+      "score": 0.808,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Das",
+      "start": 14.787,
+      "end": 14.907,
+      "score": 0.878,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ist",
+      "start": 14.948,
+      "end": 15.028,
+      "score": 0.919,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ja",
+      "start": 15.048,
+      "end": 15.148,
+      "score": 0.619,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "nicht",
+      "start": 15.168,
+      "end": 15.328,
+      "score": 0.755,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "unnachvollziehbar,",
+      "start": 15.368,
+      "end": 16.169,
+      "score": 0.896,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "aber",
+      "start": 16.209,
+      "end": 16.369,
+      "score": 0.93,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "die",
+      "start": 16.409,
+      "end": 16.529,
+      "score": 0.852,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "EU",
+      "start": 16.569,
+      "end": 16.83,
+      "score": 0.988,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ist",
+      "start": 16.87,
+      "end": 17.03,
+      "score": 0.826,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "in",
+      "start": 17.07,
+      "end": 17.19,
+      "score": 0.892,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "dieser",
+      "start": 17.23,
+      "end": 17.45,
+      "score": 0.727,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Rolle",
+      "start": 17.49,
+      "end": 17.831,
+      "score": 0.822,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "auf",
+      "start": 17.871,
+      "end": 17.991,
+      "score": 0.95,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "der",
+      "start": 18.031,
+      "end": 18.111,
+      "score": 0.805,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "einen",
+      "start": 18.131,
+      "end": 18.271,
+      "score": 0.712,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Seite",
+      "start": 18.291,
+      "end": 18.532,
+      "score": 0.79,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "parteiisch,",
+      "start": 18.572,
+      "end": 19.473,
+      "score": 0.777,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "sie",
+      "start": 19.513,
+      "end": 19.613,
+      "score": 0.86,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "will",
+      "start": 19.653,
+      "end": 19.853,
+      "score": 0.57,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "den",
+      "start": 19.873,
+      "end": 20.013,
+      "score": 0.513,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "nicht,",
+      "start": 20.033,
+      "end": 20.434,
+      "score": 0.798,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "weil",
+      "start": 20.454,
+      "end": 20.574,
+      "score": 0.911,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "der",
+      "start": 20.614,
+      "end": 20.754,
+      "score": 0.802,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "kein",
+      "start": 20.774,
+      "end": 20.914,
+      "score": 0.705,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "liberaler",
+      "start": 20.954,
+      "end": 21.395,
+      "score": 0.923,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Demokrat",
+      "start": 21.435,
+      "end": 21.895,
+      "score": 0.944,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ist,",
+      "start": 21.955,
+      "end": 22.596,
+      "score": 0.52,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Und",
+      "start": 22.576,
+      "end": 22.897,
+      "score": 0.85,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "auf",
+      "start": 22.937,
+      "end": 23.037,
+      "score": 0.814,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "der",
+      "start": 23.077,
+      "end": 23.217,
+      "score": 0.672,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "anderen",
+      "start": 23.257,
+      "end": 23.518,
+      "score": 0.779,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Seite",
+      "start": 23.558,
+      "end": 23.799,
+      "score": 0.899,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "muss",
+      "start": 23.839,
+      "end": 23.979,
+      "score": 0.895,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "sie",
+      "start": 23.999,
+      "end": 24.099,
+      "score": 0.71,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ja",
+      "start": 24.119,
+      "end": 24.28,
+      "score": 0.896,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Gesetze",
+      "start": 24.3,
+      "end": 24.72,
+      "score": 0.958,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "machen,",
+      "start": 24.76,
+      "end": 25.502,
+      "score": 0.786,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "die",
+      "start": 25.522,
+      "end": 25.642,
+      "score": 0.778,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "die",
+      "start": 25.682,
+      "end": 25.803,
+      "score": 0.833,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Meinungsfreiheit",
+      "start": 25.823,
+      "end": 26.644,
+      "score": 0.914,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "bewahren,",
+      "start": 26.664,
+      "end": 27.446,
+      "score": 0.457,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "die",
+      "start": 27.466,
+      "end": 27.847,
+      "score": 0.811,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "den",
+      "start": 27.867,
+      "end": 28.087,
+      "score": 0.763,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Grundsatz",
+      "start": 28.127,
+      "end": 28.789,
+      "score": 0.858,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "der",
+      "start": 28.829,
+      "end": 28.929,
+      "score": 0.785,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Demokratie",
+      "start": 28.989,
+      "end": 29.59,
+      "score": 0.893,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "nicht",
+      "start": 29.631,
+      "end": 29.791,
+      "score": 0.825,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "infrage",
+      "start": 29.831,
+      "end": 30.292,
+      "score": 0.856,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "stellen",
+      "start": 30.332,
+      "end": 30.673,
+      "score": 0.887,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "und",
+      "start": 30.713,
+      "end": 30.853,
+      "score": 0.761,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "so",
+      "start": 30.893,
+      "end": 31.013,
+      "score": 0.383,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "weiter.",
+      "start": 31.033,
+      "end": 31.735,
+      "score": 0.756,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Und",
+      "start": 31.755,
+      "end": 31.855,
+      "score": 0.568,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "da",
+      "start": 31.875,
+      "end": 31.995,
+      "score": 0.896,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "gerät",
+      "start": 32.015,
+      "end": 32.276,
+      "score": 0.762,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "die",
+      "start": 32.296,
+      "end": 32.396,
+      "score": 0.826,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "EU",
+      "start": 32.416,
+      "end": 32.777,
+      "score": 0.722,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "mehr",
+      "start": 32.797,
+      "end": 33.078,
+      "score": 0.704,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "und",
+      "start": 33.098,
+      "end": 33.158,
+      "score": 0.213,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "mehr",
+      "start": 33.198,
+      "end": 33.659,
+      "score": 0.601,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "in",
+      "start": 33.679,
+      "end": 33.719,
+      "score": 0.366,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "eine",
+      "start": 33.759,
+      "end": 34.04,
+      "score": 0.794,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Defensive",
+      "start": 34.08,
+      "end": 34.741,
+      "score": 0.967,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "und",
+      "start": 34.781,
+      "end": 34.901,
+      "score": 0.763,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "geht",
+      "start": 34.941,
+      "end": 35.222,
+      "score": 0.903,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "gleichzeitig",
+      "start": 35.282,
+      "end": 36.124,
+      "score": 0.772,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "in",
+      "start": 36.164,
+      "end": 36.244,
+      "score": 0.532,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "die",
+      "start": 36.264,
+      "end": 36.344,
+      "score": 0.821,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Offensive.",
+      "start": 36.384,
+      "end": 38.348,
+      "score": 0.881,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Und",
+      "start": 38.389,
+      "end": 38.469,
+      "score": 0.68,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "da",
+      "start": 38.509,
+      "end": 38.709,
+      "score": 0.778,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ist",
+      "start": 38.749,
+      "end": 38.829,
+      "score": 0.95,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "sie",
+      "start": 38.87,
+      "end": 38.97,
+      "score": 0.88,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "in",
+      "start": 39.01,
+      "end": 39.05,
+      "score": 0.97,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "einer",
+      "start": 39.07,
+      "end": 39.17,
+      "score": 0.392,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ganz",
+      "start": 39.19,
+      "end": 39.331,
+      "score": 0.991,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "schwierigen",
+      "start": 39.351,
+      "end": 39.691,
+      "score": 0.742,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Situation.",
+      "start": 39.751,
+      "end": 40.172,
+      "score": 0.872,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Und",
+      "start": 40.212,
+      "end": 40.313,
+      "score": 0.797,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "wenn",
+      "start": 40.333,
+      "end": 40.453,
+      "score": 0.991,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ich",
+      "start": 40.493,
+      "end": 40.573,
+      "score": 0.819,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "das",
+      "start": 40.613,
+      "end": 40.753,
+      "score": 0.845,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "jetzt",
+      "start": 40.773,
+      "end": 40.914,
+      "score": 0.725,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "so",
+      "start": 40.954,
+      "end": 41.014,
+      "score": 0.753,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "aus",
+      "start": 41.054,
+      "end": 41.134,
+      "score": 0.932,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "der",
+      "start": 41.174,
+      "end": 41.275,
+      "score": 0.907,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Vogelschau-Perspektive",
+      "start": 41.295,
+      "end": 42.477,
+      "score": 0.766,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "mir",
+      "start": 42.497,
+      "end": 42.597,
+      "score": 0.46,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "angucke,",
+      "start": 42.657,
+      "end": 43.96,
+      "score": 0.402,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "stellt",
+      "start": 43.94,
+      "end": 44.461,
+      "score": 0.835,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "sich",
+      "start": 44.501,
+      "end": 44.621,
+      "score": 0.81,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "mir",
+      "start": 44.661,
+      "end": 44.741,
+      "score": 0.882,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "auch",
+      "start": 44.781,
+      "end": 44.902,
+      "score": 0.831,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "noch",
+      "start": 44.942,
+      "end": 45.122,
+      "score": 0.922,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "eine",
+      "start": 45.182,
+      "end": 45.322,
+      "score": 0.837,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "interessante",
+      "start": 45.342,
+      "end": 45.863,
+      "score": 0.839,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Frage.",
+      "start": 45.903,
+      "end": 46.184,
+      "score": 0.927,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Also",
+      "start": 46.745,
+      "end": 46.925,
+      "score": 0.83,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "die",
+      "start": 46.965,
+      "end": 47.045,
+      "score": 0.809,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Europäische",
+      "start": 47.065,
+      "end": 47.486,
+      "score": 0.811,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Union,",
+      "start": 47.526,
+      "end": 47.927,
+      "score": 0.936,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ein",
+      "start": 47.947,
+      "end": 48.067,
+      "score": 0.715,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Projekt,",
+      "start": 48.107,
+      "end": 48.407,
+      "score": 0.844,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "wo",
+      "start": 48.427,
+      "end": 48.508,
+      "score": 0.828,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ich",
+      "start": 48.528,
+      "end": 48.608,
+      "score": 0.8,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "jetzt",
+      "start": 48.628,
+      "end": 48.748,
+      "score": 0.721,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "mal",
+      "start": 48.808,
+      "end": 48.908,
+      "score": 0.831,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ausdrücklich",
+      "start": 48.948,
+      "end": 49.409,
+      "score": 0.863,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "sage,",
+      "start": 49.449,
+      "end": 49.69,
+      "score": 0.978,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "dass",
+      "start": 49.73,
+      "end": 49.87,
+      "score": 0.868,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ich",
+      "start": 49.93,
+      "end": 50.05,
+      "score": 0.893,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "es",
+      "start": 50.09,
+      "end": 50.25,
+      "score": 0.931,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "sehr,",
+      "start": 50.291,
+      "end": 50.491,
+      "score": 0.817,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "sehr",
+      "start": 50.511,
+      "end": 50.671,
+      "score": 0.783,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "begrüße",
+      "start": 50.711,
+      "end": 51.232,
+      "score": 0.929,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "und",
+      "start": 51.272,
+      "end": 51.412,
+      "score": 0.825,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "dass",
+      "start": 51.452,
+      "end": 51.573,
+      "score": 0.761,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ich",
+      "start": 51.613,
+      "end": 51.693,
+      "score": 0.563,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "es",
+      "start": 51.733,
+      "end": 51.773,
+      "score": 0.699,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "für",
+      "start": 51.793,
+      "end": 51.873,
+      "score": 0.582,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "eine",
+      "start": 51.893,
+      "end": 52.013,
+      "score": 0.69,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ganz",
+      "start": 52.053,
+      "end": 52.194,
+      "score": 0.958,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "große",
+      "start": 52.234,
+      "end": 52.494,
+      "score": 0.972,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Errungenschaft",
+      "start": 52.534,
+      "end": 53.235,
+      "score": 0.842,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "halte,",
+      "start": 53.296,
+      "end": 54.197,
+      "score": 0.813,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "dass",
+      "start": 54.217,
+      "end": 54.357,
+      "score": 0.756,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "es",
+      "start": 54.397,
+      "end": 54.518,
+      "score": 0.928,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "zur",
+      "start": 54.538,
+      "end": 54.798,
+      "score": 0.918,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "EU",
+      "start": 54.838,
+      "end": 55.098,
+      "score": 0.869,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "gekommen",
+      "start": 55.139,
+      "end": 55.519,
+      "score": 0.943,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ist,",
+      "start": 55.559,
+      "end": 55.74,
+      "score": 0.663,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "über",
+      "start": 55.76,
+      "end": 55.88,
+      "score": 0.926,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "den",
+      "start": 55.92,
+      "end": 56.08,
+      "score": 0.781,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "langen",
+      "start": 56.1,
+      "end": 56.381,
+      "score": 0.967,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Weg,",
+      "start": 56.421,
+      "end": 56.801,
+      "score": 0.925,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Kohle-",
+      "start": 56.821,
+      "end": 57.062,
+      "score": 0.85,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "und",
+      "start": 57.102,
+      "end": 57.242,
+      "score": 0.74,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Stahlunion,",
+      "start": 57.282,
+      "end": 58.284,
+      "score": 0.923,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Montanunion,",
+      "start": 58.324,
+      "end": 60.007,
+      "score": 0.893,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "EWG,",
+      "start": 60.047,
+      "end": 60.928,
+      "score": 0.862,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "die",
+      "start": 60.948,
+      "end": 61.048,
+      "score": 0.67,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Älteren",
+      "start": 61.068,
+      "end": 61.369,
+      "score": 0.759,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "mögen",
+      "start": 61.409,
+      "end": 61.649,
+      "score": 0.953,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "sich",
+      "start": 61.689,
+      "end": 61.81,
+      "score": 0.666,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "erinnern,",
+      "start": 61.87,
+      "end": 62.351,
+      "score": 0.544,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "EG,",
+      "start": 62.411,
+      "end": 62.972,
+      "score": 0.775,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "EU,",
+      "start": 62.992,
+      "end": 63.613,
+      "score": 0.68,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "also",
+      "start": 63.633,
+      "end": 63.833,
+      "score": 0.747,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "das",
+      "start": 63.853,
+      "end": 64.053,
+      "score": 0.92,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Zusammenwachsen",
+      "start": 64.073,
+      "end": 64.855,
+      "score": 0.885,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Europas,",
+      "start": 64.915,
+      "end": 66.117,
+      "score": 0.947,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ein",
+      "start": 66.137,
+      "end": 66.297,
+      "score": 0.812,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Zusammenschluss",
+      "start": 66.337,
+      "end": 66.898,
+      "score": 0.939,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "liberaler",
+      "start": 66.938,
+      "end": 67.419,
+      "score": 0.892,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Demokratien,",
+      "start": 67.459,
+      "end": 68.12,
+      "score": 0.833,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "halte",
+      "start": 68.14,
+      "end": 68.3,
+      "score": 0.896,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ich",
+      "start": 68.34,
+      "end": 68.421,
+      "score": 0.782,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "für",
+      "start": 68.441,
+      "end": 68.641,
+      "score": 0.72,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "eine",
+      "start": 68.681,
+      "end": 68.821,
+      "score": 0.683,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ganz",
+      "start": 68.861,
+      "end": 69.062,
+      "score": 0.811,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "große",
+      "start": 69.102,
+      "end": 69.402,
+      "score": 0.884,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Sache.",
+      "start": 69.462,
+      "end": 70.504,
+      "score": 0.938,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Aber",
+      "start": 70.484,
+      "end": 71.445,
+      "score": 0.786,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "man",
+      "start": 71.485,
+      "end": 71.605,
+      "score": 0.873,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "hat",
+      "start": 71.645,
+      "end": 71.825,
+      "score": 0.961,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "sich",
+      "start": 71.845,
+      "end": 72.106,
+      "score": 0.792,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "in",
+      "start": 72.146,
+      "end": 72.226,
+      "score": 0.698,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "dem",
+      "start": 72.246,
+      "end": 72.406,
+      "score": 0.895,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Moment,",
+      "start": 72.446,
+      "end": 72.726,
+      "score": 0.841,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "wo",
+      "start": 72.746,
+      "end": 72.866,
+      "score": 0.936,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "die",
+      "start": 72.886,
+      "end": 73.067,
+      "score": 0.926,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "EU",
+      "start": 73.107,
+      "end": 73.427,
+      "score": 0.976,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "entstand,",
+      "start": 73.447,
+      "end": 73.967,
+      "score": 0.861,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "natürlich",
+      "start": 74.007,
+      "end": 74.368,
+      "score": 0.851,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "überhaupt",
+      "start": 74.408,
+      "end": 75.069,
+      "score": 0.821,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "keine",
+      "start": 75.109,
+      "end": 75.309,
+      "score": 0.946,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Gedanken",
+      "start": 75.349,
+      "end": 75.849,
+      "score": 0.926,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "darüber",
+      "start": 75.869,
+      "end": 76.21,
+      "score": 0.92,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "gemacht,",
+      "start": 76.27,
+      "end": 77.111,
+      "score": 0.954,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "wie",
+      "start": 77.151,
+      "end": 77.311,
+      "score": 0.975,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "sich",
+      "start": 77.331,
+      "end": 77.551,
+      "score": 0.867,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "die",
+      "start": 77.571,
+      "end": 77.731,
+      "score": 0.702,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Welt",
+      "start": 77.751,
+      "end": 78.092,
+      "score": 0.903,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "in",
+      "start": 78.132,
+      "end": 78.232,
+      "score": 0.695,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "den",
+      "start": 78.272,
+      "end": 78.352,
+      "score": 0.795,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "nächsten",
+      "start": 78.392,
+      "end": 78.712,
+      "score": 0.899,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Jahrzehnten",
+      "start": 78.732,
+      "end": 79.253,
+      "score": 0.701,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "mal",
+      "start": 79.313,
+      "end": 79.513,
+      "score": 0.97,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "verändern",
+      "start": 79.553,
+      "end": 80.053,
+      "score": 0.948,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "könnte.",
+      "start": 80.094,
+      "end": 81.555,
+      "score": 0.888,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Und",
+      "start": 81.595,
+      "end": 81.695,
+      "score": 0.77,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "dass",
+      "start": 81.715,
+      "end": 81.835,
+      "score": 0.706,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "es",
+      "start": 81.895,
+      "end": 81.995,
+      "score": 0.797,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "vielleicht",
+      "start": 82.015,
+      "end": 82.436,
+      "score": 0.809,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "denkbar",
+      "start": 82.496,
+      "end": 82.996,
+      "score": 0.936,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ist,",
+      "start": 83.056,
+      "end": 83.277,
+      "score": 0.847,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "dass",
+      "start": 83.297,
+      "end": 83.577,
+      "score": 0.924,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "irgendwann",
+      "start": 83.617,
+      "end": 84.178,
+      "score": 0.742,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "in",
+      "start": 84.198,
+      "end": 84.278,
+      "score": 0.796,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "der",
+      "start": 84.298,
+      "end": 84.418,
+      "score": 0.849,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Europäischen",
+      "start": 84.458,
+      "end": 85.118,
+      "score": 0.807,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Union",
+      "start": 85.159,
+      "end": 86.34,
+      "score": 0.888,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "die",
+      "start": 86.36,
+      "end": 86.6,
+      "score": 0.919,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Mehrheit",
+      "start": 86.64,
+      "end": 87.1,
+      "score": 0.879,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "der",
+      "start": 87.14,
+      "end": 87.261,
+      "score": 0.938,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Bevölkerung",
+      "start": 87.321,
+      "end": 88.422,
+      "score": 0.802,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "bestimmte",
+      "start": 88.462,
+      "end": 88.982,
+      "score": 0.954,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "liberale",
+      "start": 89.022,
+      "end": 89.683,
+      "score": 0.951,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Grundsätze",
+      "start": 89.723,
+      "end": 90.484,
+      "score": 0.951,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ablehnt.",
+      "start": 90.524,
+      "end": 92.246,
+      "score": 0.853,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Und",
+      "start": 92.286,
+      "end": 92.486,
+      "score": 0.843,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "was",
+      "start": 92.546,
+      "end": 92.846,
+      "score": 0.961,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ist",
+      "start": 92.906,
+      "end": 93.186,
+      "score": 0.929,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "dann?",
+      "start": 93.226,
+      "end": 94.668,
+      "score": 0.871,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Es",
+      "start": 94.728,
+      "end": 94.788,
+      "score": 0.968,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ist",
+      "start": 94.828,
+      "end": 94.908,
+      "score": 0.801,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ja",
+      "start": 94.948,
+      "end": 95.068,
+      "score": 0.92,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "immer",
+      "start": 95.088,
+      "end": 95.289,
+      "score": 0.868,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "das",
+      "start": 95.329,
+      "end": 95.489,
+      "score": 0.896,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "große",
+      "start": 95.529,
+      "end": 95.809,
+      "score": 0.75,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Problem,",
+      "start": 95.849,
+      "end": 96.269,
+      "score": 0.83,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "wenn",
+      "start": 96.29,
+      "end": 96.43,
+      "score": 0.768,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "man",
+      "start": 96.47,
+      "end": 96.61,
+      "score": 0.907,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "etwas",
+      "start": 96.65,
+      "end": 96.95,
+      "score": 0.863,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "weltanschaulich",
+      "start": 96.97,
+      "end": 97.871,
+      "score": 0.904,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "auf",
+      "start": 97.911,
+      "end": 98.071,
+      "score": 0.776,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Ewigkeit",
+      "start": 98.131,
+      "end": 98.692,
+      "score": 0.968,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "stellen",
+      "start": 98.732,
+      "end": 99.052,
+      "score": 0.88,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "will.",
+      "start": 99.112,
+      "end": 99.833,
+      "score": 0.637,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Die",
+      "start": 99.813,
+      "end": 100.374,
+      "score": 0.373,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Europäische",
+      "start": 100.414,
+      "end": 100.875,
+      "score": 0.755,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Union",
+      "start": 100.935,
+      "end": 101.296,
+      "score": 0.969,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ist",
+      "start": 101.336,
+      "end": 101.576,
+      "score": 0.972,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "geboren",
+      "start": 101.616,
+      "end": 102.077,
+      "score": 0.965,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "einerseits",
+      "start": 102.117,
+      "end": 102.818,
+      "score": 0.835,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "aus",
+      "start": 102.858,
+      "end": 102.999,
+      "score": 0.979,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "dem",
+      "start": 103.039,
+      "end": 103.259,
+      "score": 0.967,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Gedanken",
+      "start": 103.279,
+      "end": 103.78,
+      "score": 0.871,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "heraus",
+      "start": 103.82,
+      "end": 105.042,
+      "score": 0.852,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "des",
+      "start": 105.082,
+      "end": 105.203,
+      "score": 0.838,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Zweiten",
+      "start": 105.243,
+      "end": 105.503,
+      "score": 0.962,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Weltkrieges,",
+      "start": 105.543,
+      "end": 106.084,
+      "score": 0.832,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "des",
+      "start": 106.104,
+      "end": 106.265,
+      "score": 0.884,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Ersten",
+      "start": 106.325,
+      "end": 106.565,
+      "score": 0.837,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "und",
+      "start": 106.605,
+      "end": 106.705,
+      "score": 0.919,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "des",
+      "start": 106.745,
+      "end": 106.846,
+      "score": 0.929,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Zweiten",
+      "start": 106.866,
+      "end": 107.126,
+      "score": 0.851,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Weltkrieges,",
+      "start": 107.166,
+      "end": 107.727,
+      "score": 0.884,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "nie",
+      "start": 107.747,
+      "end": 107.907,
+      "score": 0.901,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "wieder",
+      "start": 107.948,
+      "end": 108.168,
+      "score": 0.857,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Krieg",
+      "start": 108.188,
+      "end": 108.428,
+      "score": 0.898,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "in",
+      "start": 108.468,
+      "end": 108.589,
+      "score": 0.937,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Europa.",
+      "start": 108.629,
+      "end": 109.731,
+      "score": 0.849,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Aus",
+      "start": 109.751,
+      "end": 109.871,
+      "score": 0.933,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ehemaligen",
+      "start": 109.911,
+      "end": 110.412,
+      "score": 0.841,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Feinden,",
+      "start": 110.452,
+      "end": 111.153,
+      "score": 0.74,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Frankreich",
+      "start": 111.173,
+      "end": 111.594,
+      "score": 0.83,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "der",
+      "start": 111.634,
+      "end": 111.734,
+      "score": 0.733,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Erbfeind",
+      "start": 111.774,
+      "end": 112.456,
+      "score": 0.923,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "und",
+      "start": 112.496,
+      "end": 112.636,
+      "score": 0.949,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Deutschland",
+      "start": 112.676,
+      "end": 114.079,
+      "score": 0.804,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "sollten",
+      "start": 114.099,
+      "end": 114.379,
+      "score": 0.964,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Freunde",
+      "start": 114.399,
+      "end": 114.74,
+      "score": 0.744,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "werden,",
+      "start": 114.76,
+      "end": 115.16,
+      "score": 0.932,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "dauerhaft",
+      "start": 115.201,
+      "end": 115.681,
+      "score": 0.934,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Freunde",
+      "start": 115.721,
+      "end": 116.062,
+      "score": 0.828,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "werden.",
+      "start": 116.082,
+      "end": 116.743,
+      "score": 0.975,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Der",
+      "start": 116.783,
+      "end": 116.904,
+      "score": 0.827,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "zweite",
+      "start": 116.944,
+      "end": 117.224,
+      "score": 0.793,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Gedanke,",
+      "start": 117.264,
+      "end": 117.665,
+      "score": 0.976,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "der",
+      "start": 117.685,
+      "end": 117.785,
+      "score": 0.853,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "hinter",
+      "start": 117.805,
+      "end": 117.945,
+      "score": 0.33,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "der",
+      "start": 117.965,
+      "end": 118.066,
+      "score": 0.944,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Europäischen",
+      "start": 118.086,
+      "end": 118.587,
+      "score": 0.796,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Union",
+      "start": 118.627,
+      "end": 119.007,
+      "score": 0.878,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "stand,",
+      "start": 119.047,
+      "end": 119.328,
+      "score": 0.816,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "war",
+      "start": 119.368,
+      "end": 119.989,
+      "score": 0.831,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "zu",
+      "start": 120.029,
+      "end": 120.129,
+      "score": 0.966,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "sagen,",
+      "start": 120.169,
+      "end": 120.47,
+      "score": 0.874,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "es",
+      "start": 120.51,
+      "end": 120.61,
+      "score": 0.925,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "gibt",
+      "start": 120.65,
+      "end": 120.851,
+      "score": 0.975,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "eigentlich",
+      "start": 120.871,
+      "end": 121.231,
+      "score": 0.818,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "keine",
+      "start": 121.271,
+      "end": 121.452,
+      "score": 0.871,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Bodenschätze",
+      "start": 121.492,
+      "end": 122.073,
+      "score": 0.805,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "in",
+      "start": 122.113,
+      "end": 122.253,
+      "score": 0.77,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Europa,",
+      "start": 122.273,
+      "end": 122.654,
+      "score": 0.859,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "wofür",
+      "start": 122.674,
+      "end": 122.974,
+      "score": 0.91,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "sich",
+      "start": 122.994,
+      "end": 123.115,
+      "score": 0.784,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "das",
+      "start": 123.215,
+      "end": 123.335,
+      "score": 0.929,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Krieg",
+      "start": 123.355,
+      "end": 123.555,
+      "score": 0.862,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "führen",
+      "start": 123.596,
+      "end": 123.776,
+      "score": 0.843,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "noch",
+      "start": 123.816,
+      "end": 123.936,
+      "score": 0.893,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "lohnt.",
+      "start": 123.976,
+      "end": 124.437,
+      "score": 0.793,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Lasst",
+      "start": 124.417,
+      "end": 125.303,
+      "score": 0.729,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "uns",
+      "start": 125.343,
+      "end": 125.544,
+      "score": 0.964,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "gemeinsame",
+      "start": 125.605,
+      "end": 126.168,
+      "score": 0.783,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Sachen",
+      "start": 126.209,
+      "end": 126.45,
+      "score": 0.743,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "machen,",
+      "start": 126.631,
+      "end": 126.893,
+      "score": 0.891,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "um",
+      "start": 126.933,
+      "end": 127.074,
+      "score": 0.972,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "ein",
+      "start": 127.115,
+      "end": 127.276,
+      "score": 0.829,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "starkes",
+      "start": 127.316,
+      "end": 127.779,
+      "score": 0.935,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Europa",
+      "start": 127.819,
+      "end": 128.222,
+      "score": 0.984,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "in",
+      "start": 128.262,
+      "end": 128.343,
+      "score": 0.694,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "einer",
+      "start": 128.383,
+      "end": 128.604,
+      "score": 0.778,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "zukünftigen",
+      "start": 128.645,
+      "end": 129.208,
+      "score": 0.968,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Weltordnung",
+      "start": 129.249,
+      "end": 129.873,
+      "score": 0.811,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "zu",
+      "start": 129.913,
+      "end": 129.993,
+      "score": 0.746,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "werden,",
+      "start": 130.034,
+      "end": 130.255,
+      "score": 0.898,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "weil",
+      "start": 130.275,
+      "end": 130.396,
+      "score": 0.932,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "wir",
+      "start": 130.416,
+      "end": 130.497,
+      "score": 0.632,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "als",
+      "start": 130.537,
+      "end": 130.698,
+      "score": 0.975,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "Nationalstaaten",
+      "start": 130.738,
+      "end": 131.483,
+      "score": 0.894,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "zu",
+      "start": 131.523,
+      "end": 131.705,
+      "score": 0.79,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "klein",
+      "start": 131.725,
+      "end": 131.825,
+      "score": 0.002,
+      "speaker": "SPEAKER_01"
+    },
+    {
+      "word": "sind.",
+      "start": 131.845,
+      "end": 131.946,
+      "score": 0.2,
+      "speaker": "SPEAKER_01"
+    }
+  ]
+}

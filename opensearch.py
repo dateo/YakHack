@@ -1,11 +1,6 @@
 from opensearchpy import OpenSearch
 from sentence_transformers import SentenceTransformer
-import os
-from dotenv import load_dotenv
-
-load_dotenv()
-
-HUGGING_FACE_TOKEN=os.getenv("HUGGING_FACE_TOKEN")
+from config import HUGGING_FACE_TOKEN
 
 def init_open_search():
     client = OpenSearch(
