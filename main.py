@@ -8,7 +8,55 @@ from audio_utils import assign_speakers_by_voice_sample
 from summarization import categorize_podcast, summarize_with_ollama, summarize_speaker_opinion_from_transcript
 from hardware import check_ollama_and_models, detect_hardware
 from config import OUTPUT_DIR, INPUT_DIR
+from dataclasses import dataclass, field
+from typing import List, Optional
+from metadata import PodcastEntry, Metadata
 
+@dataclass
+class EpisodeSummary:
+    episode: str
+
+@dataclass
+class SpeakerSummary:
+    id: str
+    name: str
+    summary: str
+
+@dataclass
+class Categorize:
+    genre: str
+    topics: List[str]
+    public_persons: List[str]
+
+@dataclass
+class WordSegment:
+    word: str
+    start: float
+    end: float
+    score: float
+    speaker: str
+
+@dataclass
+class Segment:
+    start: float
+    end: float
+    text: str
+    words: List[WordSegment]
+    speaker: str
+
+@dataclass
+class Content:
+    segments: List[Segment]
+    word_segments: List[WordSegment]
+
+@dataclass
+class Result:
+    podcast: PodcastEntry
+    episodeMetadata: Metadata
+    content: Content
+    summary: EpisodeSummary
+    categorize: Optional[Categorize]
+    speakers: List[SpeakerSummary]
 
 def process(mp3_file, withSpeakerAssignment=True, hw=any):
     print(f"🎧 [START] Processing: {mp3_file}")
@@ -24,8 +72,8 @@ def process(mp3_file, withSpeakerAssignment=True, hw=any):
     print("🔍 [START] Loading podcast metadata...")
 
     metadata = extract_metadata(mp3_file)
-    podcast = find_podcast_entry(metadata["album"])
-    speaker_mapping = assign_speakers_by_voice_sample(transcript,podcast.get("default_speakers"))
+    podcast = find_podcast_entry(metadata.album)
+    speaker_mapping = assign_speakers_by_voice_sample(transcript,podcast.default_speakers)
     categorize = categorize_podcast(transcript)
     
     episodeSummary = summarize_with_ollama(transcript, podcast, metadata, withSpeakerAssignment, language=podcast["language"])
@@ -42,7 +90,7 @@ def process(mp3_file, withSpeakerAssignment=True, hw=any):
                 "summary": summary
             })
 
-    result = {
+    result: Result = {
         "podcast": podcast,
         "episodeMetadata": metadata,
         "content": transcript,
