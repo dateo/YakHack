@@ -25,7 +25,7 @@ services:
       - opensearch-data1:/usr/share/opensearch/data
     ports:
       - 9200:9200
-      - 9600:9600 F
+      - 9600:9600
     networks:
       - opensearch-net
   opensearch-dashboards:
