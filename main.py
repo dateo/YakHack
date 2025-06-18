@@ -11,6 +11,7 @@ from resemblyzer import VoiceEncoder
 import numpy as np
 from pydub import AudioSegment
 import numpy as np
+from opensearch import insert_segment, init_open_search
 
 load_dotenv()
 
@@ -219,7 +220,7 @@ def transcribeWithSpeakerAssignment(audio_file, hw):
     print(f"📝 [START] Transcribing with speaker assignment: {audio_file}")
 
     print("🔄 [STEP] Running base transcription...")
-    audio, plainTranscribe = transcribe(audio_file)
+    audio, plainTranscribe = transcribe(audio_file, hw)
     print("✅ [STEP] Base transcription complete.")
 
     print("🔄 [STEP] Initializing diarization pipeline...")
@@ -240,9 +241,8 @@ def transcribeWithSpeakerAssignment(audio_file, hw):
         f.write(json.dumps(result, ensure_ascii=False, indent=2))
     print(f"✅ [END] Transcript with speaker assignment saved: {output_path}")
 
-def runTranscribe(mp3_file, withSpeakerAssignment, fullPath):
+def runTranscribe(mp3_file, withSpeakerAssignment, fullPath, hw):
     mp3_to_wav(mp3_file, fullPath)
-    hw = detect_hardware()
     if withSpeakerAssignment:
         output_path = f"{fullPath}/transcript.json"
         if os.path.exists(output_path):
@@ -499,11 +499,7 @@ Transcript:
 
     return None
 
-def process(mp3_file, withSpeakerAssignment=True):
-    ollamaRunning = check_ollama_and_models()
-    if ollamaRunning == False:
-        exit(1)
-
+def process(mp3_file, withSpeakerAssignment=True, hw=any):
     print(f"🎧 [START] Processing: {mp3_file}")
     print(f"📁 [PATH] Checking/creating output directory for: {mp3_file}")
     base = os.path.splitext(os.path.basename(mp3_file))[0]
@@ -512,7 +508,7 @@ def process(mp3_file, withSpeakerAssignment=True):
     os.makedirs(fullPath, exist_ok=True)
     print(f"📁 [PATH] Output directory ready: {fullPath}")
 
-    transcript = runTranscribe(mp3_file, withSpeakerAssignment, fullPath)
+    transcript = runTranscribe(mp3_file, withSpeakerAssignment, fullPath, hw)
 
     print("🔍 [START] Loading podcast metadata...")
 
@@ -546,13 +542,13 @@ def process(mp3_file, withSpeakerAssignment=True):
         "speakers": speakers_section
     }
 
-
+    insert_segment(result)
     output_path = f"{OUTPUT_DIR}/{base}/final.json"
     with open(output_path, "w", encoding="utf-8") as f:
         f.write(json.dumps(result, ensure_ascii=False, indent=2))
     print(f"🎧 [END] Finished processing: {mp3_file}")
 
-def process_all_mp3s(input_dir=INPUT_DIR, withSpeakerAssignment=True):
+def process_all_mp3s(input_dir=INPUT_DIR, withSpeakerAssignment=True, hw= any):
     mp3_files = [
         os.path.join(input_dir, f)
         for f in os.listdir(input_dir)
@@ -566,9 +562,14 @@ def process_all_mp3s(input_dir=INPUT_DIR, withSpeakerAssignment=True):
 
     for mp3_file in mp3_files:
         try:
-            process(mp3_file, withSpeakerAssignment=withSpeakerAssignment)
+            process(mp3_file, withSpeakerAssignment=withSpeakerAssignment, hw=hw)
         except Exception as e:
             print(f"❌ Fehler bei der Verarbeitung von {mp3_file}: {e}")
 
 if __name__ == "__main__":
-    process_all_mp3s(INPUT_DIR, withSpeakerAssignment=True)
+    ollamaRunning = check_ollama_and_models()
+    if ollamaRunning == False:
+        exit(1)
+    hw = detect_hardware()
+
+    process_all_mp3s(INPUT_DIR, withSpeakerAssignment=True, hw=hw)

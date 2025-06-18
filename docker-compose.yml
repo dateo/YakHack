@@ -1,4 +1,5 @@
 version: "3"
+
 services:
   opensearch-node1:
     image: opensearchproject/opensearch:2.19.2
@@ -7,11 +8,12 @@ services:
       - cluster.name=opensearch-cluster
       - node.name=opensearch-node1
       - discovery.seed_hosts=opensearch-node1
-      - cluster.initial_cluster_manager_nodes=opensearch-node1
+      - cluster.initial_master_nodes=opensearch-node1
       - bootstrap.memory_lock=true
       - "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m"
-      - "OPENSEARCH_INITIAL_ADMIN_PASSWORD=Start123!fhuihc879U)(kh)"
-      - DISABLE_SECURITY_PLUGIN=true
+    env_file:
+      - .env
+
     ulimits:
       memlock:
         soft: -1
@@ -23,12 +25,24 @@ services:
       - opensearch-data1:/usr/share/opensearch/data
     ports:
       - 9200:9200
-      - 9600:9600
+      - 9600:9600 F
+    networks:
+      - opensearch-net
+  opensearch-dashboards:
+    image: opensearchproject/opensearch-dashboards:2.19.2
+    container_name: opensearch-dashboards
+    ports:
+      - 5601:5601
+    expose:
+      - "5601"
+    environment:
+      OPENSEARCH_HOSTS: '["https://opensearch-node1:9200"]'
     networks:
       - opensearch-net
 
 volumes:
   opensearch-data1:
+  opensearch-data2:
 
 networks:
   opensearch-net:
