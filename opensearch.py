@@ -25,13 +25,96 @@ def init_open_search():
         },
         "mappings": {
             "properties": {
-                "podcast_name":   { "type": "keyword" },
-                "episode_title":  { "type": "text" },
-                "episode_date":   { "type": "keyword" },
-                "segment_start":  { "type": "float" },
-                "segment_end":    { "type": "float" },
-                "segment_text":   { "type": "text" },
-                "speaker":        { "type": "keyword" },
+                "podcast": {
+                    "properties": {
+                        "podcast_name": { "type": "keyword" },
+                        "description": { "type": "text" },
+                        "language": { "type": "keyword" },
+                        "banner": { "type": "keyword" },
+                        "default_speakers": {
+                            "type": "nested",
+                            "properties": {
+                                "name": { "type": "keyword" },
+                                "description": { "type": "text" },
+                                "avatar": { "type": "keyword" },
+                                "voice_sample_segment": {
+                                    "properties": {
+                                        "file": { "type": "keyword" },
+                                        "start": { "type": "integer" },
+                                        "end": { "type": "integer" }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "episodeMetadata": {
+                    "properties": {
+                        "title": { "type": "text" },
+                        "artist": { "type": "keyword" },
+                        "album": { "type": "keyword" },
+                        "date": { "type": "date" },
+                        "genre": { "type": "keyword" },
+                        "comment": { "type": "text" },
+                        "duration_seconds": { "type": "float" },
+                        "bitrate_kbps": { "type": "integer" },
+                        "sample_rate_hz": { "type": "integer" },
+                        "channels": { "type": "integer" }
+                    }
+                },
+                "content": {
+                    "properties": {
+                        "segments": {
+                            "type": "nested",
+                            "properties": {
+                                "start": { "type": "float" },
+                                "end": { "type": "float" },
+                                "text": { "type": "text" },
+                                "speaker": { "type": "keyword" },
+                                "words": {
+                                    "type": "nested",
+                                    "properties": {
+                                        "word": { "type": "keyword" },
+                                        "start": { "type": "float" },
+                                        "end": { "type": "float" },
+                                        "score": { "type": "float" },
+                                        "speaker": { "type": "keyword" }
+                                    }
+                                }
+                            }
+                        },
+                        "word_segments": {
+                            "type": "nested",
+                            "properties": {
+                                "word": { "type": "keyword" },
+                                "start": { "type": "float" },
+                                "end": { "type": "float" },
+                                "score": { "type": "float" },
+                                "speaker": { "type": "keyword" }
+                            }
+                        }
+                    }
+                },
+                "summary": {
+                    "properties": {
+                        "episode": { "type": "text" }
+                    }
+                },
+                "categorize": {
+                    "properties": {
+                        "genre": { "type": "keyword" },
+                        "topics": { "type": "keyword" },
+                        "public_persons": { "type": "keyword" }
+                    }
+                },
+                "speakers": {
+                    "type": "nested",
+                    "properties": {
+                        "id": { "type": "keyword" },
+                        "name": { "type": "keyword" },
+                        "summary": { "type": "text" }
+                    }
+                },
                 "embedding": {
                     "type": "knn_vector",
                     "dimension": embedding_dim,         
@@ -44,6 +127,7 @@ def init_open_search():
             }
         }
     }
+
 
     if client.indices.exists(index=index_name):
         print(f"Index '{index_name}' exists.")

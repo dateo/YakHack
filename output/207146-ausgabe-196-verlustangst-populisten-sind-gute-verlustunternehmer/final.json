@@ -3,22 +3,22 @@
     "podcast_name": "LANZ & PRECHT",
     "description": "In dem ZDF-Podcast sprechen Markus Lanz Journalist, Talkshow-Moderator und Richard David Precht Philosoph, Schriftsteller über die gesellschaftlich und politisch relevanten Themen unserer Zeit. Informativ, inspirierend, kontrovers: „LANZ & PRECHT“ ist der wöchentliche Gedankenaustausch zweier Menschen, die sich persönlich zugetan, aber nicht immer einer Meinung sind. Immer freitags, überall wo es Podcasts gibt.",
     "language": "de",
+    "banner": "https://i.scdn.co/image/ab6765630000ba8a0d8e569498db7015461a6038",
     "default_speakers": [
       {
         "name": "Markus Lanz",
         "description": "Markus Lanz ist ein deutscher Journalist, Fernsehmoderator und Produzent. Bekannt durch seine gleichnamige Talkshow im ZDF, zeichnet er sich durch analytische Gesprächsführung, gesellschaftliches Interesse und einen kritischen Blick auf politische Entwicklungen aus.",
+        "avatar": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/2021_Markus_Lanz.jpg/250px-2021_Markus_Lanz.jpg",
         "voice_sample_segment": {
           "file": "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.wav",
           "start": 23,
           "end": 43
-        },
-        "test": {
-          "Markus Lanz": "1. Markus Lanz begrüßt Richard David Precht und bemerkt, dass es eine besondere Woche ist, da Friedrich Merz mit Donald Trump trifft.\n\n2. Nach Meinung von Richard Precht handelt es sich bei diesem Treffen um ein Treffen unter völlig veränderten Vorzeichen und Koordinaten, denn die amerikanische Seite wurde bereits oft diskutiert und jetzt soll der Fokus auf die europäische Seite gelegt werden.\n\n3. Precht stellt die Frage, welches Europa Friedrich Merz repräsentiert: ein Europa, das gerne das europäische Projekt fortsetzen möchte, aber unter veränderten Vorzeichen, und zwar auch militärisch. Er fragt, ob alle Europäer im Gleichschritt mitgehen werden oder die gleichen außenpolitischen Ansichten haben werden wie Merz.\n\n4. Markus Lanz meint, es wird erwartet oder es muss mit erwartet werden, dass vielleicht in zukünftigen Europa zunehmend rechtspopulistische Regierungschefs haben könnten. Friedrich Merz ist Vertreter eines Europas, das gegen diesen Rechtspopulismus gerichtet ist.\n\n5. Der Gesprächsverlauf reflektiert die aktuelle politische Lage in Europa und der Welt.', 'Richard David Precht': '1. Richard David Precht sieht den Treffpunkt zwischen Friedrich Merz und Donald Trump unter „völlig veränderten Vorzeichen und Koordinaten“: Die Aufmerksamkeit liegt nun auf der europäischen Seite.\n2. Er stellt die Frage, was für ein Europa repräsentiert Friedrich Merz. Dieser möchte das europäische Projekt fortführen, aber unter veränderten Vorzeichen und auch militärisch.\n3. Precht merkt an, dass nicht alle Europäer im Gleichschritt mitgehen werden oder die gleichen außenpolitischen Ansichten haben wie Merz. Stichworte sind hierbei Viktor Orbán, Vizzo sowie der polnische Präsident, der eine andere Weltanschauung hat als der polnische Ministerpräsident.\n4. Er schätzt es als ernsthaftes philosophisches Problem an.\n5. Precht meint, dass man wahrscheinlich mit erwarten muss, dass vielleicht in zukünftigen Europa zunehmend rechtspopulistische Regierungschefs haben werden können.\n6. Friedrich Merz ist Vertreter eines Europas, das gegen diesen Rechtspopulismus gerichtet ist."
         }
       },
       {
         "name": "Richard David Precht",
         "description": "Richard David Precht ist ein deutscher Philosoph, Publizist und Autor zahlreicher Bestseller. Er verbindet wissenschaftliche Tiefe mit gesellschaftlichem Engagement und hinterfragt gewohnte Denkmuster – stets mit einem Fokus auf Ethik, Bildung und Zukunftsfragen.",
+        "avatar": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Richard_David_Precht_2015-02-20.jpg/250px-Richard_David_Precht_2015-02-20.jpg",
         "voice_sample_segment": {
           "file": "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.wav",
           "start": 44,
@@ -29,9 +29,11 @@
   },
   "episodeMetadata": {
     "title": "AUSGABE 196 (Verlustangst: Populisten sind gute Verlustunternehmer)",
+    "artist": "",
     "album": "LANZ & PRECHT",
     "date": "2025",
     "genre": "Podcast",
+    "comment": "",
     "duration_seconds": 3417.25,
     "bitrate_kbps": 112,
     "sample_rate_hz": 44100,
@@ -4426,7 +4428,7 @@
     ]
   },
   "summary": {
-    "episode": " In der Podcast-Episode \"LANZ & PRECHT\" unter dem Titel \"Verlustangst: Populisten sind gute Verlustunternehmer\", sprechen Markus Lanz und Richard David Precht über die repräsentierten Europa durch den Kandidaten Friedrich Merz bei seinem Treffen mit Donald Trump.\n\nMarkus Lanz stellt angesichts des Geschehens auf der Fahrt ins Studio die Frage, was das Treffen zwischen diesen beiden wirklich sein werde und ob Friedrich Merz eigentlich auf ein anderes Amerika trifft. Richard Precht merkt daraufhin an, dass es unter völlig veränderten Vorzeichen und Koordinaten stattfindet.\n\nRichard betont das Interesse an der europäischen Seite des Geschehens und fragt, welches Europa Friedrich Merz repräsentiert. Er bemerkt, dass dieses Europa unter veränderten Vorzeichen nicht allein eine wirtschaftliche Großmacht sein, sondern auch eine militärische werden müsse. Es werde sich also herausstellen, dass nicht alle Europäer im Gleichschritt mitgehen oder die gleichen außenpolitischen Ansichten haben werden wie Merz. Beispielsweise gibt es rechtspopulistische Politiker wie Viktor Orbán und Vizzo sowie einen rumänischen Kandidaten, der ganz haarscharf unterlegen ist. Es werde auch in zukünftigen Europa wahrscheinlich mehr rechtspopulistische Regierungschefs geben können. Richard sieht also Friedrich Merz als Vertreter eines Europas, das gegen diesen Rechtspopulismus gerichtet ist.\n\nInsgesamt wird die Episode ein philosophisches Problem zur Debatte gestellt und beleuchtet die Herausforderungen, die sich für Europa mit der zunehmenden Aufgabe einer militärischen Großmacht ergeben."
+    "episode": " In der Podcast-Episode \"LANZ & PRECHT\" aus dem Jahr 2025 mit Markus Lanz und Richard David Precht wurde das Thema \"Land und Recht\" behandelt. Dieses Gespräch fokussierte sich auf die Frage, wie Europa von der Perspektive einer möglichen Zusammenarbeit mit den USA unter Donald Trump gesehen werden könnte und welche Repräsentanz Europas sich dabei befindet.\n\nRichard Precht erklärte, dass dieses Treffen völlig veränderten Vorzeichen und Koordinaten unterliegt. Er bemerkte, dass die Frage nach der wahren Natur des Amerika sehr interessant ist. Markus Lanz stellte daraufhin klar, dass sich Friedrich Merz als Repräsentant Europas bei diesem Treffen mit Donald Trump befinden wird. Dieser will das europäische Projekt unter veränderten Vorzeichen fortführen und Europa nicht nur zu einer wirtschaftlichen Großmacht werden lassen, sondern auch eine militärische Großmacht werden wollen.\n\nEs wurde erwähnt, dass in diesem Europa nicht alle im Gleichschritt mitgehen und auch nicht die gleichen außenpolitischen Ansichten haben. Als Beispiele wurden die Regierungschefs Viktor Orbán und Vizzo genannt, die ebenfalls rechtspopulistische Tendenzen aufweisen.\n\nWeitere Erwähnung fand der rechtspopulistische Präsident Polens, der die Welt deutlich anders sieht als der polnische Ministerpräsident. Es wurde vermutet, dass es in Europa möglicherweise zunehmend rechtspopulistische Regierungschefs geben könnte. Richard Precht merkte hierbei an, dass Friedrich Merz ein Vertreter eines Europas ist, das sich gegen diesen Rechtspopulismus gerichtet ist."
   },
   "categorize": {
     "genre": "Politics and Current Affairs",
@@ -4443,12 +4445,12 @@
     {
       "id": "SPEAKER_01",
       "name": "Markus Lanz",
-      "summary": "1. Eintrag: Frage der Identität\n   - Markus Lanz stellt die Frage, ob Friedrich Merz auf ein anderes Amerika trifft als es wirklich ist.\n\n2. Eintrag: Veränderte Umstände und Koordinaten\n   - Richard Precht betont, dass das Treffen unter völlig veränderten Vorzeichen stattfindet.\n\n3. Eintrag: Europas Rolle im Wandel\n   - Erwähnung eines Europa, das nicht nur eine wirtschaftliche Großmacht sein muss, sondern auch eine militärische werden müsse.\n\n4. Eintrag: Rechtspopulistische Politik\n   - Vorhersage von mehr rechtspopulistischen Regierungschefs in Europa, wobei Richard Orbán und Vizzo als Beispiele genannt wurden.\n\n5. Eintrag: Friedrich Merz als Vertreter eines Europas\n   - Sichtung von Friedrich Merz als Vertreter eines Europas, das gegen den Rechtspopulismus gerichtet ist.\n\n6. Eintrag: Philosophisches Problem und Herausforderungen\n   - Die Debatte stellt ein philosophisches Problem dar und beleuchtet die Herausforderungen für Europa, die sich mit der zunehmenden Aufgabe einer militärischen Großmacht ergeben."
+      "summary": "1. Ein besonderer Moment: Friedrich Merz trifft sich mit Donald Trump.\n2. Markus Lanz fragt, welches Europa tatsächlich sich auf welchem Amerika treffen werde. Es geht darum, viel mehr als einen Treffpunkt zweier Staatsoberhäupter.\n3. Für Merz ist dieses Gespräch von veränderten Vorzeichen und Koordinaten.\n4. Der Frage nach der wahren Natur des Amerika ist sehr interessant.\n5. Merz wird das europäische Projekt unter veränderten Vorzeichen fortführen, es soll neben einer wirtschaftlichen Großmacht auch eine militärische Großmacht werden.\n6. Es gibt jedoch nicht alleinheitlich im Europa, wie sich dieses mit Trump verhalten wird, manche Regierungschefs wie Viktor Orbán und Vizzo zeigen rechtspopulistische Tendenzen.\n7. Markus Lanz sieht in Merz einen Vertreter eines Europas, das sich gegen den Rechtspopulismus richtet."
     },
     {
       "id": "SPEAKER_00",
       "name": "Richard David Precht",
-      "summary": "1. Richard Precht sieht das Treffen von Friedrich Merz mit Donald Trump unter völlig veränderten Vorzeichen und Koordinaten.\n\n2. Er fragt, welches Europa Friedrich Merz repräsentiert, da es unter diesen Verhältnissen sehr viele Fragezeichen gibt.\n\n3. Er betont, dass das Europa von Friedrich Merz nicht nur eine wirtschaftliche Großmacht sein sollte, sondern auch eine militärische werden müsse.\n\n4. Er weist auf die Präsenz von Rechtspopulistischen Politikern wie Viktor Orbán und Vizzo sowie den rumänischen Kandidaten hin, der ganz haarscharf unterlegen ist.\n\n5. Er vermutet, dass es in zukünftigen Europa wahrscheinlich mehr Rechtspopulistische Regierungschefs gibt.\n\n6. Richard Precht sieht Friedrich Merz als Vertreter eines Europas, das gegen diesen Rechtspopulismus gerichtet ist."
+      "summary": "1. Richard Precht sieht das Treffen mit den USA unter Donald Trump unter völlig veränderten Vorzeichen und Koordinaten.\n2. Er erklärt, dass Friedrich Merz als Repräsentant Europas bei diesem Treffen erscheint und das europäische Projekt unter veränderten Vorzeichen fortführen will.\n3. Europa sollte nicht nur eine wirtschaftliche Großmacht werden, sondern auch militärisch mächtig werden.\n4. Precht betont, dass nicht alle Europäer mitgehen und die gleichen außenpolitischen Ansichten haben, nennt Beispiele wie Viktor Orbán und Vizzo.\n5. Es wird spekuliert, dass es in Zukunft möglicherweise zunehmend rechtspopulistische Regierungschefs in Europa geben könnte.\n6. Friedrich Merz vertritt ein Europa, das sich gegen diesen Rechtspopulismus richtet."
     }
   ]
 }

@@ -7,7 +7,6 @@ from audio_utils import mp3_to_wav
 
 def transcribe(audio_file, hw):
     print(f"📝 [START] Transcribing audio: {audio_file}")
-    base = os.path.splitext(os.path.basename(audio_file))[0]
    
     language = "de"
    
@@ -31,19 +30,10 @@ def transcribe(audio_file, hw):
     result = whisperx.align(result["segments"], model_a, metadata, audio, hw["device"], return_char_alignments=False)
     print("✅ [STEP] Alignment complete.")
 
-    output_path = f"{OUTPUT_DIR}/{base}/raw_transcript.json"
-    print(f"💾 [STEP] Saving raw transcript to {output_path}")
-    with open(output_path, "w", encoding="utf-8") as f:
-        f.write(json.dumps(result, ensure_ascii=False, indent=2))
-    print(f"✅ [END] Raw transcript saved: {output_path}")
-
     return audio, result
 
 def transcribeWithSpeakerAssignment(audio_file, hw):
     print(f"📝 [START] Transcribing with speaker assignment: {audio_file}")
-    base = os.path.splitext(os.path.basename(audio_file))[0]
-
-    print("🔄 [STEP] Running base transcription...")
     audio, plainTranscribe = transcribe(audio_file, hw)
     print("✅ [STEP] Base transcription complete.")
 
@@ -59,11 +49,7 @@ def transcribeWithSpeakerAssignment(audio_file, hw):
     result = whisperx.assign_word_speakers(diarize_segments, plainTranscribe)
     print("✅ [STEP] Speaker assignment complete.")
 
-    output_path = f"{OUTPUT_DIR}/{base}/transcript.json"
-    print(f"💾 [STEP] Saving result to {output_path}")
-    with open(output_path, "w", encoding="utf-8") as f:
-        f.write(json.dumps(result, ensure_ascii=False, indent=2))
-    print(f"✅ [END] Transcript with speaker assignment saved: {output_path}")
+    return result
 
 def runTranscribe(mp3_file, withSpeakerAssignment, fullPath, hw):
     mp3_to_wav(mp3_file, fullPath)
@@ -75,8 +61,9 @@ def runTranscribe(mp3_file, withSpeakerAssignment, fullPath, hw):
                 content = json.load(f)
             return content
         print(f"🗣️ [MODE] Running with speaker assignment for: {mp3_file}")
-        transcribeWithSpeakerAssignment(mp3_file, hw)
+        result = transcribeWithSpeakerAssignment(mp3_file, hw)
         print(f"✅ [DONE] Speaker assignment transcription complete for: {mp3_file}")
+        return result
     else:
         output_path = f"{fullPath}/raw_transcript.json"
         if os.path.exists(output_path):
@@ -85,5 +72,5 @@ def runTranscribe(mp3_file, withSpeakerAssignment, fullPath, hw):
                 content = json.load(f)
             return content
         print(f"📝 [MODE] Running plain transcription for: {mp3_file}")
-        transcribe(mp3_file, hw)
+        _, result = transcribe(mp3_file, hw)
         print(f"✅ [DONE] Plain transcription complete for: {mp3_file}")

@@ -3,22 +3,22 @@
     "podcast_name": "LANZ & PRECHT",
     "description": "In dem ZDF-Podcast sprechen Markus Lanz Journalist, Talkshow-Moderator und Richard David Precht Philosoph, Schriftsteller über die gesellschaftlich und politisch relevanten Themen unserer Zeit. Informativ, inspirierend, kontrovers: „LANZ & PRECHT“ ist der wöchentliche Gedankenaustausch zweier Menschen, die sich persönlich zugetan, aber nicht immer einer Meinung sind. Immer freitags, überall wo es Podcasts gibt.",
     "language": "de",
+    "banner": "https://i.scdn.co/image/ab6765630000ba8a0d8e569498db7015461a6038",
     "default_speakers": [
       {
         "name": "Markus Lanz",
         "description": "Markus Lanz ist ein deutscher Journalist, Fernsehmoderator und Produzent. Bekannt durch seine gleichnamige Talkshow im ZDF, zeichnet er sich durch analytische Gesprächsführung, gesellschaftliches Interesse und einen kritischen Blick auf politische Entwicklungen aus.",
+        "avatar": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/2021_Markus_Lanz.jpg/250px-2021_Markus_Lanz.jpg",
         "voice_sample_segment": {
           "file": "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.wav",
           "start": 23,
           "end": 43
-        },
-        "test": {
-          "Markus Lanz": "1. Markus Lanz begrüßt Richard David Precht und bemerkt, dass es eine besondere Woche ist, da Friedrich Merz mit Donald Trump trifft.\n\n2. Nach Meinung von Richard Precht handelt es sich bei diesem Treffen um ein Treffen unter völlig veränderten Vorzeichen und Koordinaten, denn die amerikanische Seite wurde bereits oft diskutiert und jetzt soll der Fokus auf die europäische Seite gelegt werden.\n\n3. Precht stellt die Frage, welches Europa Friedrich Merz repräsentiert: ein Europa, das gerne das europäische Projekt fortsetzen möchte, aber unter veränderten Vorzeichen, und zwar auch militärisch. Er fragt, ob alle Europäer im Gleichschritt mitgehen werden oder die gleichen außenpolitischen Ansichten haben werden wie Merz.\n\n4. Markus Lanz meint, es wird erwartet oder es muss mit erwartet werden, dass vielleicht in zukünftigen Europa zunehmend rechtspopulistische Regierungschefs haben könnten. Friedrich Merz ist Vertreter eines Europas, das gegen diesen Rechtspopulismus gerichtet ist.\n\n5. Der Gesprächsverlauf reflektiert die aktuelle politische Lage in Europa und der Welt.', 'Richard David Precht': '1. Richard David Precht sieht den Treffpunkt zwischen Friedrich Merz und Donald Trump unter „völlig veränderten Vorzeichen und Koordinaten“: Die Aufmerksamkeit liegt nun auf der europäischen Seite.\n2. Er stellt die Frage, was für ein Europa repräsentiert Friedrich Merz. Dieser möchte das europäische Projekt fortführen, aber unter veränderten Vorzeichen und auch militärisch.\n3. Precht merkt an, dass nicht alle Europäer im Gleichschritt mitgehen werden oder die gleichen außenpolitischen Ansichten haben wie Merz. Stichworte sind hierbei Viktor Orbán, Vizzo sowie der polnische Präsident, der eine andere Weltanschauung hat als der polnische Ministerpräsident.\n4. Er schätzt es als ernsthaftes philosophisches Problem an.\n5. Precht meint, dass man wahrscheinlich mit erwarten muss, dass vielleicht in zukünftigen Europa zunehmend rechtspopulistische Regierungschefs haben werden können.\n6. Friedrich Merz ist Vertreter eines Europas, das gegen diesen Rechtspopulismus gerichtet ist."
         }
       },
       {
         "name": "Richard David Precht",
         "description": "Richard David Precht ist ein deutscher Philosoph, Publizist und Autor zahlreicher Bestseller. Er verbindet wissenschaftliche Tiefe mit gesellschaftlichem Engagement und hinterfragt gewohnte Denkmuster – stets mit einem Fokus auf Ethik, Bildung und Zukunftsfragen.",
+        "avatar": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Richard_David_Precht_2015-02-20.jpg/250px-Richard_David_Precht_2015-02-20.jpg",
         "voice_sample_segment": {
           "file": "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.wav",
           "start": 44,
@@ -29,9 +29,11 @@
   },
   "episodeMetadata": {
     "title": "AUSGABE 196 (Verlustangst: Populisten sind gute Verlustunternehmer)",
+    "artist": "",
     "album": "LANZ & PRECHT",
     "date": "2025",
     "genre": "Podcast",
+    "comment": "",
     "duration_seconds": 131.92,
     "bitrate_kbps": 112,
     "sample_rate_hz": 44100,
@@ -5116,25 +5118,24 @@
     ]
   },
   "summary": {
-    "episode": " In der Podcast-Episode \"AUSGABE 196 (Verlustangst: Populisten sind gute Verlustunternehmer)\" von LANZ & PRECHT werden die aktuellen gesellschaftspolitischen Themen diskutiert, insbesondere die Rolle der Europäischen Union (EU) im Hinblick auf den möglichen Wechsel in den politischen Meinungsverteilung in Rumänien. Markus Lanz und Richard David Precht beschreiben die EU als eine liberal-demokratische Zusammenarbeit, die als große Errungenschaft angesehen wird. Sie kritisieren jedoch, dass der EU nicht vorhergesehen wurde, wie sich die Welt in den kommenden Jahrzehnten ändern könnte, und dass es vielleicht möglich sein könnte, dass die Mehrheit der Bevölkerung innerhalb der EU bestimmte liberale Grundsätze ablehnt. Die EU befindet sich damit auf einer schwierigen Position, denn sie muss sowohl parteiisch gegen einen nicht-liberalen Demokraten sein als auch Gesetze erlassen, die die Meinungsfreiheit bewahren. Es wird hervorgehoben, dass das Europäische Projekt aus dem Gedanken der nach dem Zweiten Weltkrieg geborenen Idee entstand, nie wieder Krieg in Europa zu erleben, und die Idee, durch gemeinsame Aktivitäten ein starkes Europa für eine zukünftige Weltordnung zu schaffen."
+    "episode": " In der 196. Ausgabe des Podcasts „LANZ & PRECHT“ diskutieren Markus Lanz und Richard David Precht über die Situation Rumäniens, wo es möglicherweise einen nicht-liberalen Demokraten im Amt haben könnte. Die EU steht in einer schwierigen Position, da sie als Parteiisch wahrgenommen wird, weil der Kandidat nicht den liberalen Prinzipien entspricht, gleichzeitig aber Gesetze machen muss, die die Meinungsfreiheit gewährleisten und demokratischen Grundsätzen nicht schaden.\n\nMarkus Lanz betont, dass er die Europäische Union sehr schätzt und sie als eine große Errungenschaft ansieht, gleichzeitig bemerkt er jedoch, dass sich die Welt in den nächsten Jahrzehnten wohl verändern wird und es vielleicht passieren könnte, dass eine Mehrheit der Bevölkerung liberale Grundsätze ablehnt. Richard David Precht sieht die Europäische Union als das Ergebnis zweier Gedanken: Erstens, um nie wieder Krieg in Europa zu haben, und zweitens, weil sich nationale Staaten zu klein für gemeinsame Aufgaben sind.\n\nIn dieser Episode des Podcasts werden also wichtige Fragen über die zukünftige Rolle der Europäischen Union diskutiert, insbesondere in einer Welt, in der liberale Werte und Demokratie schwinden könnten."
   },
   "categorize": {
-    "genre": "Political Analysis",
+    "genre": "Politics and Society",
     "topics": [
       "European Union",
-      "Rumania's Presidential Politics",
-      "Liberal Democracy",
-      "Geopolitics"
+      "Rumania's politics",
+      "Liberal democracy",
+      "Public policy",
+      "International relations"
     ],
-    "public_persons": [
-      "unknown"
-    ]
+    "public_persons": []
   },
   "speakers": [
     {
       "id": "SPEAKER_01",
-      "name": "Markus Lanz",
-      "summary": "1. Die EU wird kritisiert, weil sie nicht vorhergesehen hat, wie sich die Welt verändern könnte, und dass es vielleicht möglich sein könnte, dass die Mehrheit der Bevölkerung innerhalb der EU bestimmte liberale Grundsätze ablehnt.\n2. Die EU befindet sich auf einer schwierigen Position, denn sie muss sowohl parteiisch gegen einen nicht-liberalen Demokraten sein als auch Gesetze erlassen, die die Meinungsfreiheit bewahren.\n3. Markus Lanz begrüßt das Europäische Projekt sehr und hält es für eine große Errungenschaft, jedoch ist der Grundsatz der Demokratie infrage gestellt, wenn ein Großteil der EU-Bevölkerung liberale Grundsätze ablehnt.\n4. Die Europäische Union entstand nach dem Zweiten Weltkrieg mit den Gedanken, nie wieder Krieg in Europa zu erleben und durch gemeinsame Aktivitäten ein starkes Europa für eine zukünftige Weltordnung zu schaffen."
+      "name": "Richard David Precht",
+      "summary": "1. Richard David Precht betont, dass er die Europäische Union sehr begrüße und sie als eine große Errungenschaft ansieht.\n2. Er sieht das Zusammenschluss Europas von liberalen Demokratien als eine großartige Sache.\n3. Kritisiert jedoch, dass man sich beim Entstehen der EU nicht überdacht hat, wie sich die Welt in den nächsten Jahrzehnten ändern könnte.\n4. Es ist möglich, dass irgendwann in der Europäischen Union die Mehrheit der Bevölkerung bestimmte liberale Grundsätze ablehnt und was dann?\n5. Er sieht die EU als das Ergebnis zweier Gedanken: Erstens, um nie wieder Krieg in Europa zu haben, und zweitens, weil sich nationale Staaten zu klein für gemeinsame Aufgaben sind.\n6. Die Europäische Union ist auf der einen Seite parteiisch, sie will den nicht-liberalen Demokraten in Rumänien nicht sehen, gleichzeitig muss sie aber Gesetze machen, die Meinungsfreiheit und demokratischen Grundsätzen garantieren.\n7. Die EU ist in einer schwierigen Situation, wenn es eine Mehrheit der Bevölkerung gibt, die liberale Werte ablehnt.\n8. Es ist immer das große Problem, wenn man etwas weltanschaulich auf Ewigkeit stellen will, denn sichere Sätze in einer verändernden Welt sind nicht möglich."
     }
   ]
 }

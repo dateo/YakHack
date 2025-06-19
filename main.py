@@ -7,7 +7,8 @@ from audio_utils import assign_speakers_by_voice_sample
 from summarization import categorize_podcast, summarize_with_ollama, summarize_speaker_opinion_from_transcript
 from hardware import check_ollama_and_models, detect_hardware
 from config import OUTPUT_DIR, INPUT_DIR
-from typesavtey import Result
+from typesavtey import Result, EpisodeSummary
+from dataclasses import asdict
 
 def process(mp3_file, withSpeakerAssignment=True, hw=any):
     print(f"🎧 [START] Processing: {mp3_file}")
@@ -41,21 +42,21 @@ def process(mp3_file, withSpeakerAssignment=True, hw=any):
                 "summary": summary
             })
 
-    result: Result = {
-        "podcast": podcast,
-        "episodeMetadata": metadata,
-        "content": transcript,
-        "summary": {
-            "episode": episodeSummary
-        },
-        "categorize": categorize,
-        "speakers": speakers_section
-    }
+    result = Result(
+        podcast=podcast,
+        episodeMetadata=metadata,
+        content=transcript,
+        summary=EpisodeSummary(episode=episodeSummary),
+        categorize=categorize,
+        speakers=speakers_section
+    )
+    result_dict = asdict(result)
 
-    insert_segment(result)
     output_path = f"{OUTPUT_DIR}/{base}/final.json"
     with open(output_path, "w", encoding="utf-8") as f:
-        f.write(json.dumps(result, ensure_ascii=False, indent=2))
+        f.write(json.dumps(result_dict, ensure_ascii=False, indent=2))
+
+    insert_segment(result_dict)
     print(f"🎧 [END] Finished processing: {mp3_file}")
 
 def process_all_mp3s(input_dir=INPUT_DIR, withSpeakerAssignment=True, hw= any):
