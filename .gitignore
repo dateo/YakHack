@@ -5,5 +5,5 @@ __pycache__
 input/
 # Python env
 ponywurst/
-OpenSearch-Dashboards/
-!OpenSearch-Dashboards/plugins/yahack-dashboard-plugin
+OpenSearch-Dashboards/*
+!OpenSearch-Dashboards/plugins/yahack-dashboard-plugin/
