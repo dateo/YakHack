@@ -11,7 +11,7 @@ def transcribe(audio_file, hw):
    
     language = "de"
    
-    print(f"🌐 [STEP] Loading WhisperX model (large-v2) for language: {language} (device: {hw['device']}, compute_type: {hw['compute_type']})")
+    print(f"🌐 [STEP] Loading WhisperX model (large-v2) for language: {language} (device: {hw.device}, compute_type: {hw.compute_type})")
     model = whisperx.load_model("large-v2", hw["device"], compute_type=hw["compute_type"], language=language)
     print("✅ [STEP] Model loaded.")
 

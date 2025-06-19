@@ -1,6 +1,6 @@
 from opensearchpy import OpenSearch
 from sentence_transformers import SentenceTransformer
-from config import HUGGING_FACE_TOKEN
+from config import HUGGING_FACE_TOKEN, OPENSEARCH_INITIAL_ADMIN_PASSWORD
 
 def init_open_search():
     client = OpenSearch(
@@ -8,7 +8,7 @@ def init_open_search():
         http_compress=True,
         use_ssl=True,
         verify_certs=False,
-        http_auth=("admin", "Start123!fhuihc879U)(kh)")
+        http_auth=("admin", OPENSEARCH_INITIAL_ADMIN_PASSWORD)
     )
 
     model = SentenceTransformer("all-MiniLM-L6-v2", use_auth_token=HUGGING_FACE_TOKEN)

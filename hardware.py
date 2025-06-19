@@ -1,13 +1,7 @@
 import torch
 import ollama
 from typing import Dict, Any,  List
-from dataclasses import dataclass
-
-@dataclass
-class HardwareConfig:
-    device: str
-    batch_size: int
-    compute_type: str
+from typesavtey import HardwareConfig
 
 def detect_hardware() -> HardwareConfig:
     """

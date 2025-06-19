@@ -1,43 +1,12 @@
 from datetime import datetime
 from mutagen.mp3 import MP3
 import json
-from dataclasses import dataclass, field
-from typing import Optional, Dict, List, Any, Tuple, Union
+from typing import Optional, Dict, List, Any, Tuple
 import os
 from pydub import AudioSegment
 import numpy as np
+from typesavtey import Metadata, PodcastEntry, Speaker, VoiceSampleSegment
 
-@dataclass
-class Metadata:
-    title: str
-    artist: str
-    album: str
-    date: str
-    genre: str
-    comment: str
-    duration_seconds: float
-    bitrate_kbps: int
-    sample_rate_hz: int
-    channels: int
-
-@dataclass
-class VoiceSampleSegment:
-    file: str
-    start: int
-    end: int
-
-@dataclass
-class Speaker:
-    name: str
-    description: str
-    voice_sample_segment: Optional[VoiceSampleSegment] = None
-
-@dataclass
-class PodcastEntry:
-    podcast_name: str
-    description: str
-    language: str
-    default_speakers: List[Speaker] = field(default_factory=list)
 
 def extract_metadata(mp3_path: str) -> Metadata:
     print(f"🔍 [START] Extracting metadata from: {mp3_path}")
@@ -106,6 +75,7 @@ def load_podcasts(json_path: str = "podcast/podcast.json") -> List[PodcastEntry]
             Speaker(
                 name=s["name"],
                 description=s["description"],
+                avatar=s["avatar"],
                 voice_sample_segment=VoiceSampleSegment(**s["voice_sample_segment"]) if s.get("voice_sample_segment") else None
             )
             for s in entry.get("default_speakers", [])
@@ -115,6 +85,7 @@ def load_podcasts(json_path: str = "podcast/podcast.json") -> List[PodcastEntry]
                 podcast_name=entry["podcast_name"],
                 description=entry["description"],
                 language=entry["language"],
+                banner=entry["banner"],
                 default_speakers=speakers
             )
         )
