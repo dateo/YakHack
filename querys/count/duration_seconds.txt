@@ -1,0 +1,11 @@
+GET yakhack_index/_search
+{
+  "size": 0,
+  "aggs": {
+    "avg_duration": {
+      "avg": {
+        "field": "episodeMetadata.duration_seconds"
+      }
+    }
+  }
+}

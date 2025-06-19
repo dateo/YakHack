@@ -1,0 +1,11 @@
+GET yakhack_index/_search
+{
+  "size": 0,
+  "aggs": {
+    "common_topics": {
+      "terms": {
+        "field": "categorize.topics"
+      }
+    }
+  }
+}

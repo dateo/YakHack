@@ -60,6 +60,7 @@
   - [v1.3.0 (Visualization \& UI)](#v130-visualization--ui)
   - [v1.4.0 (Guest Speaker Detection)](#v140-guest-speaker-detection)
   - [v1.5.0 (Cross-Podcast Citation Tracking)](#v150-cross-podcast-citation-tracking)
+- [Local Dev](#local-dev)
 
 ---
 
@@ -532,3 +533,12 @@ The `podcast/podcast.json` file contains metadata about all podcasts you want to
 + Contextual Analysis:
   - Detect supportive/contrasting references
 ```
+
+## Local Dev
+
+> For Local Development you have to pull the official [OpenSearch Dashboard](https://github.com/opensearch-project/OpenSearch-Dashboards/tree/2.19.2) and add the plugins:
+
+- git checkout 2.19.2
+
+- [Security Dashboard Plugin](https://github.com/opensearch-project/security-dashboards-plugin/tree/2.19.2.0)
+  - git checkout 2.19.2.0
