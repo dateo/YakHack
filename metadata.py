@@ -1,12 +1,11 @@
 from datetime import datetime
 from mutagen.mp3 import MP3
-import json
 from typing import Optional, Dict, List, Any, Tuple
 import os
 from pydub import AudioSegment
 import numpy as np
 from typesavtey import Metadata, PodcastEntry, Speaker, VoiceSampleSegment
-
+from opensearch import init_open_search 
 
 def extract_metadata(mp3_path: str) -> Metadata:
     print(f"🔍 [START] Extracting metadata from: {mp3_path}")
@@ -65,12 +64,25 @@ def extract_metadata(mp3_path: str) -> Metadata:
     print(f"✅ [END] Metadata extraction complete. Keys: {list(metadata.__dataclass_fields__.keys())}")
     return metadata
 
-def load_podcasts(json_path: str = "podcast/podcast.json") -> List[PodcastEntry]:
-    print(f"📂 [START] Loading podcasts from: {json_path}")
-    with open(json_path, "r", encoding="utf-8") as f:
-        podcasts_raw: List[Dict[str, Any]] = json.load(f)
+def load_podcasts(
+    index: str = "yakhack-podcasts"
+) -> List[PodcastEntry]:
+    client, _, _, _ = init_open_search()
+    
+    print(f"📂 [START] Loading podcasts from OpenSearch index: {index}")
+
+    resp = client.search(
+        index=index,
+        size=1000,
+        body={
+            "query": {"match_all": {}}
+        }
+    )
+
     podcasts: List[PodcastEntry] = []
-    for entry in podcasts_raw:
+    for hit in resp["hits"]["hits"]:
+        entry = hit["_source"]
+        entry_id = hit["_id"]
         speakers = [
             Speaker(
                 name=s["name"],
@@ -86,10 +98,11 @@ def load_podcasts(json_path: str = "podcast/podcast.json") -> List[PodcastEntry]
                 description=entry["description"],
                 language=entry["language"],
                 banner=entry["banner"],
-                default_speakers=speakers
+                default_speakers=speakers,
+                id=entry_id
             )
         )
-    print(f"✅ [END] Loaded {len(podcasts)} podcast entries.")
+    print(f"✅ [END] Loaded {len(podcasts)} podcast entries from OpenSearch.")
     return podcasts
 
 def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None) -> Optional[PodcastEntry]:

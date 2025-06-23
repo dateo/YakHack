@@ -1,10 +1,10 @@
 from opensearchpy import OpenSearch
 from sentence_transformers import SentenceTransformer
-from config import HUGGING_FACE_TOKEN, OPENSEARCH_INITIAL_ADMIN_PASSWORD
+from config import HUGGING_FACE_TOKEN, OPENSEARCH_INITIAL_ADMIN_PASSWORD, OPENSEARCH_ENDPOINT
 
 def init_open_search():
     client = OpenSearch(
-        hosts=[{"host": "localhost", "port": 9200}],
+        hosts=[{"host": OPENSEARCH_ENDPOINT, "port": 9200}],
         http_compress=True,
         use_ssl=True,
         verify_certs=False,
