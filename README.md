@@ -1,4 +1,5 @@
-<br />
+# YakHack
+
 <div align="center">
   <a href="https://github.com/noahzmr/YakHack">
     <img src="https://avatars.githubusercontent.com/u/65290559?v=4" alt="Logo" width="320">
@@ -6,7 +7,8 @@
 
   <h3 align="center">YakHack</h3>
     <br />
-    <a href="https://github.com/noahzmr/YakHack/issues/new" target="_blank"><strong>Report error »</strong></a>
+    <a href="https://github.com/noahzmr/YakHack/issues/new" target="_blank">
+    <strong>Report error »</strong></a>
   <p align="center">
     Hacking through podcast yapping with AI.
     <br />
@@ -35,32 +37,17 @@
     <a href="https://huggingface.co" target="_blank">
         <img src="https://img.shields.io/badge/HuggingFace-F8D521?style=flat-square&logo=huggingface&logoColor=black" alt="HuggingFace">
     </a>
+    <a href="https://opensearch.org" target="_blank">
+        <img src="https://img.shields.io/badge/OpenSearch-005EB8?style=flat-square&logo=opensearch&logoColor=white" alt="OpenSearch">
+    </a>
+    <a href="https://opensearch.org/docs/latest/dashboards/" target="_blank">
+        <img src="https://img.shields.io/badge/OpenSearch_Dashboards-005EB8?style=flat-square&logo=opensearch&logoColor=white" alt="OpenSearch Dashboards">
+    </a>
+    <a href="https://www.chartjs.org" target="_blank">
+        <img src="https://img.shields.io/badge/Chart.js-FF6384?style=flat-square&logo=chartdotjs&logoColor=white" alt="Chart.js">
+    </a>
   </p>
 </div>
-
-- [🎙️ YakHack: Cut Through the Podcast Noise with AI](#️-yakhack-cut-through-the-podcast-noise-with-ai)
-  - [Why It Matters](#why-it-matters)
-  - [🤔 What does YakHack mean?](#-what-does-yakhack-mean)
-- [🚀 Features](#-features)
-- [📦 Prerequisites](#-prerequisites)
-- [🛠️ Installation](#️-installation)
-- [🎬 Usage](#-usage)
-  - [Code Workflow](#code-workflow)
-  - [📂 Output Formats](#-output-formats)
-  - [Common Structure (Both Formats)](#common-structure-both-formats)
-    - [📖 Field Descriptions](#-field-descriptions)
-    - [When to Use Which?](#when-to-use-which)
-  - [1. Without Speaker Assignment](#1-without-speaker-assignment)
-  - [2. With Speaker Assignment](#2-with-speaker-assignment)
-  - [🖥️ Example Terminal Output:](#️-example-terminal-output)
-  - [🔧 Manuall Podcast Definition](#-manuall-podcast-definition)
-    - [Example Configuration](#example-configuration)
-- [🗺️ Roadmap](#️-roadmap)
-  - [v1.2.0 (OpenSearch Integration)](#v120-opensearch-integration)
-  - [v1.3.0 (Visualization \& UI)](#v130-visualization--ui)
-  - [v1.4.0 (Guest Speaker Detection)](#v140-guest-speaker-detection)
-  - [v1.5.0 (Cross-Podcast Citation Tracking)](#v150-cross-podcast-citation-tracking)
-- [Local Dev](#local-dev)
 
 ---
 
@@ -71,6 +58,8 @@ Tired of scrubbing through hours of podcast rambling to find the good parts? Yak
 - ✅ Transcribes episodes with speaker detection
 - ✅ Summarizes key takeaways in seconds
 - ✅ Organizes insights with smart metadata
+- ✅ Stores data in OpenSearch for powerful analytics
+- ✅ Provides interactive web UI for exploration
 
 Built for researchers, podcast producers, and curious minds, it turns audio yapping into structured knowledge—whether you're analyzing political debates, researching trends, or just saving time on your favorite shows.
 
@@ -81,8 +70,9 @@ Podcasts are exploding (over 5 million shows exist!), but finding specific insig
 - Study content at scale (e.g., track themes across episodes)
 - Clip shareable highlights effortlessly
 - Archive knowledge searchably
+- Analyze trends across episodes with interactive dashboards
 
-Powered by WhisperX, Ollama, and pyannote, it’s designed to handle everything from solo rants to multi-speaker roundtables.
+Powered by WhisperX, Ollama, pyannote, and OpenSearch, it's designed to handle everything from solo rants to multi-speaker roundtables.
 
 ### 🤔 What does YakHack mean?
 
@@ -100,6 +90,83 @@ It embodies our mission: cutting through podcast verbosity to deliver the signal
 - **Smart Summarization**: Generate concise episode summaries using Mistral via Ollama
 - **Metadata Extraction**: Automatically extract podcast and episode metadata
 - **Hardware Optimization**: Automatically detects and optimizes for available hardware (CPU/GPU)
+- **OpenSearch Integration**: Store and query processed content with vector search capabilities
+- **Interactive Web UI**: Explore podcasts, episodes, and analytics through a modern interface
+
+## 📊 Web Interface
+
+### 🎨 Interface Features:
+
+- Theming: Toggle between light and dark modes
+- Languages: German and English interface localization
+- Responsive Design: Optimized for desktop and mobile devices
+- Podcast Management: Create and configure new podcasts directly through the UI
+
+YakHack now includes a comprehensive web interface with three main views:
+
+### 1. Podcast Overview
+
+- Browse all available podcasts with banners and descriptions
+- Quick access to episode collections
+  ![Overview](./_docu/images/home.png)
+- Create a new Podcast Entry
+  ![Create](./_docu/images/create-podcast.png)
+
+### 2. Episode Management
+
+**Analytics Charts:**
+
+- Genre Distribution
+- Topic Popularity over time
+- Public Figure Mentions
+- Speaker Word Contributions
+- Average Sentence Duration
+- Speaking Rate (Words Per Minute)
+- Word Counts per Episode
+- Content Frequency Analysis
+
+![Charts](./_docu/images/podcast-chart.png)
+
+
+**Table View:**
+
+- Free-text search across episodes
+- Filter dropdowns for:
+  - Topics
+  - Genres
+  - Public Figures
+
+![Table](./_docu/images/podcast-table.png)
+
+### 3. Episode Detail View
+
+Three comprehensive tabs:
+
+**Summary Tab:**
+
+- Episode title and metadata
+- Publication date
+- Genre classification
+- Artists/speakers
+- Duration information
+
+![Summary](./_docu/images/podcast-flyout-summary.png)
+
+**Transcription Tab:**
+
+- Speaker avatars with timestamps
+- Interactive transcript playback
+- Speaker-assigned dialogue
+
+![Transcription](./_docu/images/podcast-flyout-transcript.png)
+
+**Charts Tab:**
+
+- Top Words analysis
+- Average Duration metrics
+- Word frequency visualizations
+
+![Chart](./_docu/images/podcast-flyout-chart.png)
 
 ## 📦 Prerequisites
 
@@ -108,6 +175,7 @@ Before using YakHack, ensure you have:
 - NVIDIA GPU with CUDA support (recommended) or CPU
 - [CUDA Toolkit](https://developer.nvidia.com/cuda-downloads) installed (for GPU acceleration)
 - [Ollama](https://ollama.com) installed and running
+- [OpenSearch](https://opensearch.org) cluster running
 - Hugging Face account with access to [pyannote/speaker-diarization-3.1](https://huggingface.co/pyannote/speaker-diarization-3.1)
 
 ## 🛠️ Installation
@@ -126,10 +194,17 @@ Before using YakHack, ensure you have:
    ```
 
 3. Set up environment variables:
+
    ```bash
    cp .env.example .env
    ```
-   Then edit .env with your Hugging Face token and other configurations.
+
+   Then edit .env with your Hugging Face token, OpenSearch configuration, and other settings.
+
+4. Start OpenSearch (if running locally):
+   ```bash
+   docker-compose up opensearch opensearch-dashboards
+   ```
 
 ## 🎬 Usage
 
@@ -140,13 +215,10 @@ Before using YakHack, ensure you have:
    python main.py
    ```
 
-3. Find processed results in the `output/` directory, including:
-   - [Raw transcripts](https://github.com/noahzmr/YakHack/blob/main/output/207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer/raw_transcript.json)
-   - [Speaker-assigned transcripts](https://github.com/noahzmr/YakHack/blob/main/output/207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer/transcript.json)
-   - [One Object with all needed information's](https://github.com/noahzmr/YakHack/blob/main/output/207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer/final.json)
-     - Including AI-generated summaries
+3. Access the web interface at `http://localhost:3000` to explore your processed content
+4. Data is automatically indexed in OpenSearch for advanced querying and analytics
 
-### Code Workflow
+### Code Workflow (Updated)
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#FFD1DC', 'edgeLabelBackground':'#FFF'}}}%%
@@ -169,7 +241,7 @@ flowchart TD
     M --> N[Find Podcast Entry]
     N --> O[Generate Summary with Ollama]
     O --> P[Build Final JSON Structure]
-    P --> Q[Save to /output]
+    P --> Q[Index to OpenSearch]
     Q --> R([End])
 
     %% Sub-processes
@@ -191,253 +263,30 @@ flowchart TD
         O2 --> O3[Format Summary]
     end
 
+    subgraph Storage
+        Q --> Q1[Connect to OpenSearch]
+        Q1 --> Q2[Create Index if Missing]
+        Q2 --> Q3[Store Episode Data]
+    end
+
     style C fill:#FFA07A,stroke:#333
     style F fill:#A2D9FF,stroke:#333
     style O fill:#BA55D3,stroke:#333
+    style Q fill:#90EE90,stroke:#333
 ```
 
-### 📂 Output Formats
+## 📊 Data Storage
 
-YakHack generates structured JSON outputs in two flavors, depending on whether you enable speaker diarization:
+YakHack now stores processed data directly in OpenSearch instead of local JSON files. This enables:
 
-### Common Structure (Both Formats)
+- **Vector Search**: Semantic search across episode content
+- **Real-time Analytics**: Live dashboards and metrics
+- **Cross-Episode Analysis**: Compare themes, topics, and speakers across shows
+- **Scalability**: Handle thousands of episodes efficiently
 
-> This is the unified output format used for both diarized and non-diarized podcast transcript processing.
-
-```json
-{
-  "podcast": {
-    "podcast_name": "string",
-    "description": "string",
-    "language": "string (ISO 639-1)",
-    "default_speakers": [
-      {
-        "name": "string",
-        "description": "string",
-        "voice_sample_segment": {
-          "file": "string (audio filename)",
-          "start": number (seconds),
-          "end": number (seconds)
-        },
-        "test": {
-          "Speaker Name": "string (summary or test data)"
-        }
-      }
-    ]
-  },
-  "episodeMetadata": {
-    "title": "string",
-    "album": "string",
-    "date": "string (YYYY or ISO date)",
-    "genre": "string",
-    "duration_seconds": number,
-    "bitrate_kbps": number,
-    "sample_rate_hz": number,
-    "channels": number
-  },
-  "content": {},              // Transcript content (diarized or plain text with timestamps)
-  "summary": {
-    "episode": "AI-generated summary of the entire episode"
-  },
-  "categorize": {
-    "genre": "string",                     // e.g., "Technology", "History", "Health"
-    "topics": ["topic1", "topic2"],        // Extracted topics (e.g., "Quantum Computing")
-    "public_persons": ["name1", "name2"]   // Mentioned public figures or organizations
-  },
-  "speakers": {
-    "id": "speaker_id",                    // Internal or WhisperX speaker ID
-    "name": "Speaker Name",                // Mapped from `podcast.default_speakers` or detected
-    "summary": "AI-generated summary of this speaker’s point of view"
-  }
-}
-```
-
-#### 📖 Field Descriptions
-
-**🧾 `podcast`**
-
-| Field                  | Type   | Description                                                            |
-| ---------------------- | ------ | ---------------------------------------------------------------------- |
-| `podcast_name`         | string | Official name of the podcast show.                                     |
-| `description`          | string | Longform description of the podcast's theme and style.                 |
-| `language`             | string | Language code (e.g., en, de).                                          |
-| `default_speakers`     | array  | List of recurring speakers with metadata.                              |
-| `name`                 | string | Full name of the speaker.                                              |
-| `description`          | string | Speaker bio or background.                                             |
-| `voice_sample_segment` | object | Sample segment for speaker identification (includes file, start, end). |
-| `test`                 | object | Optional: sample speaker-related test outputs or summaries.            |
-
-**🎙️ `episodeMetadata`**
-
-| Field              | Type   | Description                           |
-| ------------------ | ------ | ------------------------------------- |
-| `title`            | string | Episode title.                        |
-| `album`            | string | Podcast album or show name.           |
-| `date`             | string | Release year or full date.            |
-| `genre`            | string | Genre tag from metadata.              |
-| `duration_seconds` | number | Duration in seconds.                  |
-| `bitrate_kbps`     | number | Audio bitrate in kilobits per second. |
-| `sample_rate_hz`   | number | Sample rate in Hz.                    |
-| `channels`         | number | Audio channels (e.g., 2 = stereo).    |
-
-**🧠 `summary`**
-
-| Field     | Type   | Description                               |
-| --------- | ------ | ----------------------------------------- |
-| `episode` | string | AI-generated summary of the full episode. |
-
-**🗂️ `categorize`**
-
-| Field            | Type      | Description                                             |
-| ---------------- | --------- | ------------------------------------------------------- |
-| `genre`          | string    | Main genre classification (e.g., Education & Learning). |
-| `topics`         | string\[] | List of key discussed topics.                           |
-| `public_persons` | string\[] | Public figures or institutions mentioned.               |
-
-**🧑‍🤝‍🧑 `speakers`**
-
-| Field     | Type   | Description                                                   |
-| --------- | ------ | ------------------------------------------------------------- |
-| `id`      | string | WhisperX or internal speaker ID.                              |
-| `name`    | string | Name resolved from `default_speakers` or speaker diarization. |
-| `summary` | string | AI-generated summary of the speaker's contribution.           |
-
-#### When to Use Which?
-
-| Feature  | With Speaker ID               | Without Speaker ID |
-| -------- | ----------------------------- | ------------------ |
-| Speed    | Slower (x1.5)                 | Faster             |
-| Accuracy | Higher (w/ speaker context)   | Standard           |
-| Use      | Case Debates, interviews Solo | monologues         |
-| Hardware | Needs GPU + Pyannote          | CPU-friendly       |
-
-**Tip:** For research projects, always enable speaker assignment. For quick personal notes, the lightweight mode suffices.
-
-### 1. Without Speaker Assignment
-
-**Ideal for:** Solo podcasts, speed-focused processing
-**Output Highlights:**
-
-```json
-"content": {
-  "segments": [
-    {
-      "start": 23.5,
-      "end": 31.4,
-      "text": "Populismus nutzt Verlustängste systematisch aus. Aber ist das wirklich ein neues Phänomen?",
-      "confidence": 0.91
-    }
-  ],
-  "word_segments": [
-    {
-      "word": "Populismus",
-      "start": 23.5,
-      "end": 23.8
-    }
-  ]
-}
-```
-
-**Key Features:**
-
-- Faster processing (no diarization step)
-- Clean transcript for single-speaker content
-- Lower hardware requirements
-
-### 2. With Speaker Assignment
-
-**Ideal for:** Multi-speaker podcasts, interviews, debates
-**Output Highlights:**
-
-```json
-"content": {
-  "segments": [
-    {
-      "start": 23.5,
-      "end": 27.8,
-      "text": "Populismus nutzt Verlustängste systematisch aus.",
-      "speaker": "Richard David Precht",
-      "confidence": 0.92
-    },
-    {
-      "start": 28.1,
-      "end": 31.4,
-      "text": "Aber ist das wirklich ein neues Phänomen?",
-      "speaker": "Markus Lanz",
-      "confidence": 0.89
-    }
-  ],
-  "word_segments": [
-    {
-      "word": "Populismus",
-      "start": 23.5,
-      "end": 23.8,
-      "speaker": "Richard David Precht"
-    }
-  ]
-}
-```
-
-**Key Features:**
-
-- Speaker labels for every segment/word
-- Conversation flow reconstruction
-- Confidence scores for transcription accuracy
-
-### 🖥️ Example Terminal Output:
-
-```bash
-🔍 [START] Checking Ollama server using the ollama Python module...
-🌐 [STEP] Querying available models via ollama.list() ...
-📦 [STEP] Available models found:
-   - None
-✅ [END] Ollama is ready with available models.
-🎧 [START] Processing: input/207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.mp3
-📁 [PATH] Checking/creating output directory for: input/207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.mp3
-📁 [PATH] Output directory ready: output/207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer
-🎵 [START] Converting MP3 to WAV: input/207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.mp3
-⏭️ [SKIP] WAV already exists: output/207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer
-🎵 [END] Returning WAV path: output/207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer
-🔍 [START] Hardware-Erkennung läuft...
-✅ [STEP] torch erfolgreich importiert.
-🛑 [STEP] Keine CUDA-GPU gefunden, benutze CPU.
-🖥️ [END] Nur CPU erkannt: device=cpu, batch_size=4, compute_type=float32
-⏭️ [SKIP] Output file already exists: output/207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer/transcript.json
-🔍 [START] Loading podcast metadata...
-🔍 [START] Extracting metadata from: input/207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.mp3
-🔄 [STEP] Loading MP3 file...
-✅ [STEP] MP3 file loaded.
-🔖 [STEP] Found 10 tags in MP3 file.
-   - [TAG] TDRC: 2025
-📅 [STEP] Parsing date tag: 2025
-✅ [STEP] Date parsed as: 2025
-🔗 [STEP] Collecting audio technical metadata...
-   - [TAG] TIT2: AUSGABE 196 (Verlustangst: Populisten sind gute Verlustunternehmer)
-   - [TAG] TPE1: (default: '')
-   - [TAG] TALB: LANZ & PRECHT
-   - [TAG] TCON: Podcast
-   - [TAG] COMM::'eng': (default: '')
-✅ [STEP] Basic metadata collected.
-✅ [END] Metadata extraction complete. Keys: ['title', 'album', 'date', 'genre', 'duration_seconds', 'bitrate_kbps', 'sample_rate_hz', 'channels']
-🔍 [START] Searching for podcast entry matching: 'LANZ & PRECHT'
-📂 [START] Loading podcasts from: podcast/podcast.json
-✅ [END] Loaded 1 podcast entries.
-   - [CHECK] Comparing with: 'LANZ & PRECHT'
-✅ [FOUND] Match found: LANZ & PRECHT
-📄 Generating summary via Ollama...
-🎧 [END] Finished processing: input/207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.mp3
-```
-
-### 🔧 Manuall Podcast Definition
+## 🔧 Manual Podcast Definition
 
 The `podcast/podcast.json` file contains metadata about all podcasts you want to process. Here's how to configure it:
-
-- Podcast names
-- Default speakers
-  - Name
-  - Example of the voice to Map the speaker ID to an speaker
-- Descriptions
-- Languages
 
 #### Example Configuration
 
@@ -445,12 +294,14 @@ The `podcast/podcast.json` file contains metadata about all podcasts you want to
 [
   {
     "podcast_name": "LANZ & PRECHT",
-    "description": "In dem ZDF-Podcast sprechen Markus Lanz Journalist, Talkshow-Moderator und Richard David Precht Philosoph, Schriftsteller über die gesellschaftlich und politisch relevanten Themen unserer Zeit. Informativ, inspirierend, kontrovers: „LANZ & PRECHT“ ist der wöchentliche Gedankenaustausch zweier Menschen, die sich persönlich zugetan, aber nicht immer einer Meinung sind. Immer freitags, überall wo es Podcasts gibt.",
+    "description": "In dem ZDF-Podcast sprechen Markus Lanz Journalist, Talkshow-Moderator und Richard David Precht Philosoph, Schriftsteller über die gesellschaftlich und politisch relevanten Themen unserer Zeit.",
     "language": "de",
+    "banner": "https://example.com/banner.jpg",
     "default_speakers": [
       {
         "name": "Markus Lanz",
-        "description": "Markus Lanz ist ein deutscher Journalist, Fernsehmoderator und Produzent. Bekannt durch seine gleichnamige Talkshow im ZDF, zeichnet er sich durch analytische Gesprächsführung, gesellschaftliches Interesse und einen kritischen Blick auf politische Entwicklungen aus.",
+        "description": "Markus Lanz ist ein deutscher Journalist, Fernsehmoderator und Produzent.",
+        "avatar": "https://example.com/markus-lanz.jpg",
         "voice_sample_segment": {
           "file": "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.wav",
           "start": 23,
@@ -459,7 +310,8 @@ The `podcast/podcast.json` file contains metadata about all podcasts you want to
       },
       {
         "name": "Richard David Precht",
-        "description": "Richard David Precht ist ein deutscher Philosoph, Publizist und Autor zahlreicher Bestseller. Er verbindet wissenschaftliche Tiefe mit gesellschaftlichem Engagement und hinterfragt gewohnte Denkmuster – stets mit einem Fokus auf Ethik, Bildung und Zukunftsfragen.",
+        "description": "Richard David Precht ist ein deutscher Philosoph, Publizist und Autor zahlreicher Bestseller.",
+        "avatar": "https://example.com/richard-precht.jpg",
         "voice_sample_segment": {
           "file": "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.wav",
           "start": 44,
@@ -471,45 +323,78 @@ The `podcast/podcast.json` file contains metadata about all podcasts you want to
 ]
 ```
 
+## 🏗️ Local Development
+
+For local development, you need to set up the OpenSearch stack:
+
+### OpenSearch Setup
+
+1. Pull and setup OpenSearch Dashboards:
+
+   ```bash
+   git clone https://github.com/opensearch-project/OpenSearch-Dashboards.git
+   cd OpenSearch-Dashboards
+   git checkout 2.19.2
+   ```
+
+2. Install Security Dashboard Plugin:
+
+   ```bash
+   git clone https://github.com/opensearch-project/security-dashboards-plugin.git
+   cd security-dashboards-plugin
+   git checkout 2.19.2.0
+   ```
+
+3. Start the development stack:
+   ```bash
+   docker-compose up -d
+   ```
+
+### Type Definitions
+
+TypeScript interfaces for the YakHack data structure:
+
+| Interface            | Description                                                    |
+| -------------------- | -------------------------------------------------------------- |
+| `HardwareConfig`     | Hardware detection settings (device, batch size, compute type) |
+| `EpisodeSummary`     | AI-generated episode summary container                         |
+| `SpeakerSummary`     | Speaker identification and summary data                        |
+| `Categorize`         | Episode classification (genre, topics, public figures)         |
+| `WordSegment`        | Individual word with timing and speaker assignment             |
+| `Segment`            | Text segment with speaker, timing, and word details            |
+| `Content`            | Complete transcript with segments and word-level data          |
+| `Metadata`           | Episode technical metadata (title, duration, audio specs)      |
+| `VoiceSampleSegment` | Audio sample reference for speaker identification              |
+| `Speaker`            | Speaker profile with avatar and voice sample                   |
+| `PodcastEntry`       | Podcast metadata with default speakers and branding            |
+| `PodcastEpisode`     | Complete episode data structure for OpenSearch storage         |
+
 ## 🗺️ Roadmap
 
 **Legend**
 
-| Symbole | Meaning               |
-| ------- | --------------------- |
-| +       | New feature           |
-| !       | Infrastructure change |
-| #       | UI/Visualization      |
+| Symbol | Meaning               |
+| ------ | --------------------- |
+| +      | New feature           |
+| !      | Infrastructure change |
+| #      | UI/Visualization      |
 
-### v1.2.0 (OpenSearch Integration)
+### ✅ v1.2.0 (OpenSearch Integration) - COMPLETED
 
 **🎯 Goal:** Enable cross-episode analysis
 
 ```diff
-! Database: Migrate to OpenSearch vector storage
-+ New Analytics:
+✅ Database: Migrated to OpenSearch vector storage
+✅ New Analytics:
   - Word frequency trends
   - Topic evolution over time
-  - Contradiction detection across episodes
-+ API Endpoints: For querying processed content
+  - Content analysis across episodes
+✅ Web UI: Interactive dashboard for data exploration
 ```
 
-### v1.3.0 (Visualization & UI)
+### v1.4.0 (Guest Speaker Detection & Media Enhancement)
 
-**🎯 Goal:** Make insights explorable
-
-```diff
-# Interactive Dashboards:
-  - OpenSearch Dashboards integration
-  - Speaker/topic network graphs
-# Web UI:
-  - Upload/config interface
-  - Custom visualization presets
-```
-
-### v1.4.0 (Guest Speaker Detection)
-
-**🎯 Goal:** Automatically identify irregular participants
+**🎯 Goal:** Automatically identify irregular participants and improve media handling
 
 ```diff
 + Voiceprint Analysis:
@@ -519,6 +404,12 @@ The `podcast/podcast.json` file contains metadata about all podcasts you want to
   - Rate similarity to default speakers
 + Metadata Enrichment:
   - Auto-tag "Guest" segments in transcripts
+! Seaweed FS Integration:
+  - Replace local input directory
+  - Distributed file storage
+  - Audio playback in UI flyouts
++ Transcript Audio Playback:
+  - Play transcript segments directly in web interface
 ```
 
 ### v1.5.0 (Cross-Podcast Citation Tracking)
@@ -532,13 +423,31 @@ The `podcast/podcast.json` file contains metadata about all podcasts you want to
   - Visualize "who cites whom" relationships
 + Contextual Analysis:
   - Detect supportive/contrasting references
++ Advanced Search:
+  - Semantic search across all content
+  - Citation network exploration
 ```
 
-## Local Dev
+### v1.6.0 (Advanced Analytics & ML)
 
-> For Local Development you have to pull the official [OpenSearch Dashboard](https://github.com/opensearch-project/OpenSearch-Dashboards/tree/2.19.2) and add the plugins:
+**🎯 Goal:** Deep content insights and predictive analytics
 
-- git checkout 2.19.2
+```diff
++ Sentiment Analysis:
+  - Track emotional tone across episodes
+  - Speaker sentiment profiles
++ Topic Modeling:
+  - Automatic topic discovery
+  - Topic evolution tracking
++ Predictive Features:
+  - Content recommendation engine
+  - Trending topic detection
+```
 
-- [Security Dashboard Plugin](https://github.com/opensearch-project/security-dashboards-plugin/tree/2.19.2.0)
-  - git checkout 2.19.2.0
+## 🙏 Acknowledgments
+
+- WhisperX for speech recognition
+- Ollama for AI summarization
+- Pyannote for speaker diarization
+- OpenSearch for data storage and search
+- Chart.js for data visualization
