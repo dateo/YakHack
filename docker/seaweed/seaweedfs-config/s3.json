@@ -1,0 +1,36 @@
+{
+  "identities": [
+    {
+      "name": "admin",
+      "credentials": [
+        {
+          "accessKey": "admin-MOsUqiSBYzmr",
+          "secretKey": "ZOOsjMiEVvl9bOVACD18Xr6INqbLHD6e"
+        }
+      ],
+      "actions": [
+        "Admin",
+        "Read",
+        "ReadAcp",
+        "List",
+        "Tagging",
+        "Write",
+        "WriteAcp"
+      ]
+    },
+    {
+      "name": "user",
+      "credentials": [
+        {
+          "accessKey": "user-t8U6DiWWobBb",
+          "secretKey": "kukbq9FtgR3nWWrugHlU06v1wjrZtQut"
+        }
+      ],
+      "actions": [
+        "Read",
+        "List",
+        "Write"
+      ]
+    }
+  ]
+}
