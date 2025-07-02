@@ -127,7 +127,6 @@ YakHack now includes a comprehensive web interface with three main views:
 
 ![Charts](./_docu/images/podcast-chart.png)
 
-
 **Table View:**
 
 - Free-text search across episodes
@@ -283,6 +282,99 @@ YakHack now stores processed data directly in OpenSearch instead of local JSON f
 - **Real-time Analytics**: Live dashboards and metrics
 - **Cross-Episode Analysis**: Compare themes, topics, and speakers across shows
 - **Scalability**: Handle thousands of episodes efficiently
+
+### 🗄️ SeaweedFS: S3-Compatible Storage Deployment
+
+YakHack uses [SeaweedFS](https://github.com/seaweedfs/seaweedfs) for scalable, S3-compatible storage of audio files and transcripts. This section describes how to deploy SeaweedFS alongside YakHack using Docker Compose and a configuration script.
+
+1. Generate Secure Configuration
+   Run the provided script to generate secure secrets and configuration files for SeaweedFS and OpenSearch. This will create a .env file (if not present) and generate all required credentials.
+
+```sh
+# Make the script executable
+chmod +x seaweed/generate-config.sh
+
+# Run the script to generate secrets and config files
+./seaweed/generate-config.sh
+```
+
+- The script creates:
+  - OpenSearch admin password (if not already set)
+  - `seaweed/seaweedfs-config/security.toml` – JWT authentication config
+  - `seaweed/seaweedfs-config/s3.json` – S3 users, keys, and permissions
+
+All secrets are saved to your `.env` file and will be used by Docker Compose.
+
+2. Deploy SeaweedFS with Docker Compose
+
+Add the following services to your `docker-compose.yml` (or use as a separate file):
+
+```yaml
+version: "3"
+
+services:
+  seaweedfs-master:
+    image: chrislusf/seaweedfs:latest
+    container_name: seaweedfs-master
+    command: "master -ip=seaweedfs-master -port=9333 -mdir=/data/master"
+    env_file:
+      - ../.env
+    volumes:
+      - seaweedfs-master-data:/data/master
+      - ./seaweed/seaweedfs-config:/etc/seaweedfs
+    ports:
+      - "9333:9333"
+    networks:
+      - opensearch-net
+
+  seaweedfs-volume:
+    image: chrislusf/seaweedfs:latest
+    container_name: seaweedfs-volume
+    command: "volume -ip=seaweedfs-volume -port=8080 -mserver=seaweedfs-master:9333 -dir=/data/volume"
+    env_file:
+      - ../.env
+    volumes:
+      - seaweedfs-volume-data:/data/volume
+      - ./seaweed/seaweedfs-config:/etc/seaweedfs
+    ports:
+      - "8080:8080"
+    depends_on:
+      - seaweedfs-master
+    networks:
+      - opensearch-net
+
+  seaweedfs-filer:
+    image: chrislusf/seaweedfs:latest
+    container_name: seaweedfs-filer
+    command: "filer -ip=seaweedfs-filer -port=8888 -master=seaweedfs-master:9333 -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json"
+    env_file:
+      - ../.env
+    volumes:
+      - seaweedfs-filer-data:/data/filer
+      - ./seaweed/seaweedfs-config:/etc/seaweedfs
+    ports:
+      - "8888:8888"
+      - "8333:8333" # S3 API port
+    depends_on:
+      - seaweedfs-master
+      - seaweedfs-volume
+    networks:
+      - opensearch-net
+
+volumes:
+  seaweedfs-master-data:
+  seaweedfs-volume-data:
+  seaweedfs-filer-data:
+
+networks:
+  opensearch-net:
+```
+
+3. Access & Usage
+
+- S3 endpoint: http://localhost:8333
+- Admin Access Key/Secret: See values in your .env file
+- User Access Key/Secret: See values in your .env file
 
 ## 🔧 Manual Podcast Definition
 
