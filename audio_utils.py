@@ -5,17 +5,18 @@ import os
 import numpy as np
 from resemblyzer import VoiceEncoder
 from metadata import Speaker, VoiceSampleSegment
-from seaweed_storage import SeaweedStorage
 import tempfile
 import logging
 
 logger = logging.getLogger(__name__)
 
-# Initialize SeaweedFS storage
-storage = SeaweedStorage(
-os.getenv("SEAWEED_MASTER_URL", "http://localhost:8888"),
-"yakhack"
-)
+def _get_storage():
+    """Get SeaweedFS storage instance when needed."""
+    from seaweed_storage import SeaweedStorage
+    return SeaweedStorage(
+        os.getenv("SEAWEED_MASTER_URL", "http://localhost:8888"),
+        "yakhack"
+    )
 
 def mp3_to_wav(mp3_path: str, output_path: str) -> str:
     """
@@ -40,6 +41,7 @@ def mp3_to_wav(mp3_path: str, output_path: str) -> str:
         # Check if mp3_path is a SeaweedFS path
         if mp3_path.startswith("output/") or mp3_path.startswith("input/"):
             # Download from SeaweedFS to temporary file
+            storage = _get_storage()
             with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp_mp3:
                 mp3_content = storage.read_file(mp3_path)
                 if not mp3_content:
@@ -84,6 +86,8 @@ def load_audio_segment_from_seaweed(
         Tuple of (audio samples as numpy array, sample rate)
     """
     print(f"📥 Loading audio segment from SeaweedFS: {file_path}")
+    
+    storage = _get_storage()
     
     # Download audio file to temporary location
     with tempfile.NamedTemporaryFile(suffix=os.path.splitext(file_path)[1], delete=False) as tmp_file:

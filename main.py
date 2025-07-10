@@ -179,47 +179,6 @@ def process_all_mp3s_from_seaweed(input_prefix="input/", withSpeakerAssignment=T
         except Exception as e:
             logger.error(f"❌ Error processing {mp3_file}: {e}", exc_info=True)
 
-def upload_local_mp3s_to_seaweed(local_dir=INPUT_DIR, seaweed_prefix="input/"):
-    """
-    Upload MP3 files from local directory to SeaweedFS.
-    
-    Args:
-        local_dir: Local directory containing MP3 files
-        seaweed_prefix: Prefix path in SeaweedFS where files should be uploaded
-    """
-    if not os.path.exists(local_dir):
-        print(f"❌ Local directory does not exist: {local_dir}")
-        return
-    
-    mp3_files = [
-        f for f in os.listdir(local_dir)
-        if f.lower().endswith(".mp3")
-    ]
-    
-    if not mp3_files:
-        print(f"❌ No MP3 files found in {local_dir}")
-        return
-    
-    print(f"📤 Uploading {len(mp3_files)} MP3 files to SeaweedFS...")
-    
-    for mp3_file in mp3_files:
-        local_path = os.path.join(local_dir, mp3_file)
-        seaweed_path = f"{seaweed_prefix}{mp3_file}"
-        
-        if storage.file_exists(seaweed_path):
-            print(f"⏭️ [SKIP] Already exists in SeaweedFS: {seaweed_path}")
-            continue
-        
-        success = storage.save_file_from_path(
-            local_path, seaweed_path, "audio/mpeg",
-            metadata={"source": "local_upload"}
-        )
-        
-        if success:
-            print(f"✅ [UPLOAD] {mp3_file} -> {seaweed_path}")
-        else:
-            print(f"❌ [ERROR] Failed to upload {mp3_file}")
-
 if __name__ == "__main__":
     # Check Ollama
     ollamaRunning = check_ollama_and_models()
@@ -228,9 +187,6 @@ if __name__ == "__main__":
     
     # Detect hardware
     hw = detect_hardware()
-    
-    # Option 1: Upload local MP3s to SeaweedFS first (one-time migration)
-    # upload_local_mp3s_to_seaweed(INPUT_DIR, "input/")
     
     # Option 2: Process MP3s directly from SeaweedFS
     process_all_mp3s_from_seaweed("input/", withSpeakerAssignment=True, hw=hw)
