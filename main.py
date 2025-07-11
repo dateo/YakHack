@@ -4,7 +4,8 @@ from opensearch import insert_segment, test_opensearch_connection
 from transcription import runTranscribe
 from metadata import extract_metadata, find_podcast_entry
 from audio_utils import assign_speakers_by_voice_sample
-from summarization import categorize_podcast, summarize_with_ollama, summarize_speaker_opinion_from_transcript
+from summarization import categorize_podcast_enhanced, summarize_with_ollama, summarize_speaker_opinion_from_transcript
+from speakerMerger import apply_final_transcript_cleanup  # Import your speaker merger
 from hardware import check_ollama_and_models, detect_hardware
 from config import OUTPUT_DIR, INPUT_DIR
 from typesavtey import Result, EpisodeSummary
@@ -21,9 +22,51 @@ logger = logging.getLogger(__name__)
 # Initialize SeaweedFS storage with JWT authentication
 storage = SeaweedStorage()
 
+def apply_post_processing_cleanup(transcript_data, speaker_mapping=None):
+    """
+    Apply post-processing cleanup including speaker merging and optional re-assignment.
+    
+    Args:
+        transcript_data: Raw transcript data from transcription
+        speaker_mapping: Optional speaker ID to name mapping
+        
+    Returns:
+        Cleaned and optimized transcript data
+    """
+    print("🔧 [POST-PROCESS] Starting post-processing cleanup...")
+    post_start = time.time()
+    
+    # Step 1: Apply speaker merger cleanup
+    cleaned_data = apply_final_transcript_cleanup(transcript_data)
+    
+    # Step 2: If we have speaker mapping, ensure consistency in merged segments
+    if speaker_mapping:
+        print("👥 [POST-PROCESS] Applying speaker name mapping to merged segments...")
+        segments = cleaned_data.get("segments", [])
+        word_segments = cleaned_data.get("word_segments", [])
+        
+        # Update segment speaker IDs to names
+        for segment in segments:
+            speaker_id = segment.get("speaker")
+            if speaker_id in speaker_mapping:
+                segment["speaker_name"] = speaker_mapping[speaker_id]
+                segment["speaker_id"] = speaker_id  # Keep original ID for reference
+        
+        # Update word segments too
+        for word in word_segments:
+            speaker_id = word.get("speaker")
+            if speaker_id in speaker_mapping:
+                word["speaker_name"] = speaker_mapping[speaker_id]
+                word["speaker_id"] = speaker_id
+    
+    post_time = time.time() - post_start
+    print(f"✅ [POST-PROCESS] Post-processing completed in {post_time:.2f}s")
+    
+    return cleaned_data
+
 def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
     """
-    Process a podcast file from SeaweedFS.
+    Process a podcast file from SeaweedFS with enhanced speaker merging.
     
     Args:
         mp3_file_path: Path to MP3 file in SeaweedFS (e.g., "LANZ_PRECHT/podcast1.mp3")
@@ -71,27 +114,6 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         transcription_time = time.time() - transcription_start
         print(f"✅ [TRANSCRIPTION] Pipeline completed in {transcription_time:.2f}s")
         
-        # Upload transcript to SeaweedFS
-        transcript_filename = "transcript.json" if withSpeakerAssignment else "raw_transcript.json"
-        transcript_path = f"{seaweed_output_dir}/{transcript_filename}"
-        if storage.save_json(transcript_path, transcript):
-            print(f"📤 [UPLOAD] Transcript uploaded to SeaweedFS: {transcript_path}")
-        else:
-            print(f"❌ [ERROR] Failed to upload transcript: {transcript_path}")
-        
-        # Upload WAV file if it was created
-        wav_filename = f"{base}.wav"
-        local_wav_path = os.path.join(local_output_dir, wav_filename)
-        if os.path.exists(local_wav_path):
-            seaweed_wav_path = f"{seaweed_output_dir}/{wav_filename}"
-            upload_start = time.time()
-            if storage.save_file_from_path(local_wav_path, seaweed_wav_path, "audio/wav"):
-                upload_time = time.time() - upload_start
-                wav_size = os.path.getsize(local_wav_path) / (1024 * 1024)
-                print(f"📤 [UPLOAD] WAV file uploaded to SeaweedFS: {seaweed_wav_path} ({wav_size:.1f}MB in {upload_time:.2f}s)")
-            else:
-                print(f"❌ [ERROR] Failed to upload WAV file: {seaweed_wav_path}")
-        
         # Continue with metadata extraction and processing
         print("🔍 [METADATA] Loading podcast metadata...")
         metadata_start = time.time()
@@ -105,6 +127,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
             print("   Continuing without speaker assignment...")
         
         # For speaker assignment, we need to handle voice samples from SeaweedFS
+        speaker_mapping = {}
         if withSpeakerAssignment and podcast and podcast.default_speakers:
             print(f"🔊 [VOICE SAMPLES] Processing voice samples for {len(podcast.default_speakers)} speakers...")
             # Download voice samples temporarily for processing
@@ -128,10 +151,8 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
                             print(f"📥 [DOWNLOAD] Voice sample downloaded: {vs_file}")
                     else:
                         print(f"⚠️ [WARNING] Voice sample not found in SeaweedFS: {seaweed_vs_path}")
-        
-        # Perform speaker assignment
-        speaker_mapping = {}
-        if withSpeakerAssignment and podcast:
+            
+            # Perform speaker assignment
             print("🎭 [SPEAKER ASSIGNMENT] Starting speaker identification...")
             speaker_start = time.time()
             speaker_mapping = assign_speakers_by_voice_sample(transcript, podcast.default_speakers)
@@ -139,16 +160,63 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
             print(f"✅ [SPEAKER ASSIGNMENT] Completed in {speaker_time:.2f}s")
             print(f"   📊 Speaker mapping: {speaker_mapping}")
         
+        # Apply post-processing cleanup with speaker merger
+        print("🔧 [POST-PROCESSING] Applying final cleanup and speaker merging...")
+        postprocess_start = time.time()
+        transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
+        postprocess_time = time.time() - postprocess_start
+        print(f"✅ [POST-PROCESSING] Cleanup and merging completed in {postprocess_time:.2f}s")
+        
+        # Upload processed transcript to SeaweedFS
+        transcript_filename = "transcript.json" if withSpeakerAssignment else "raw_transcript.json"
+        transcript_path = f"{seaweed_output_dir}/{transcript_filename}"
+        if storage.save_json(transcript_path, transcript):
+            print(f"📤 [UPLOAD] Processed transcript uploaded to SeaweedFS: {transcript_path}")
+        else:
+            print(f"❌ [ERROR] Failed to upload transcript: {transcript_path}")
+        
+        # Upload WAV file if it was created
+        wav_filename = f"{base}.wav"
+        local_wav_path = os.path.join(local_output_dir, wav_filename)
+        if os.path.exists(local_wav_path):
+            seaweed_wav_path = f"{seaweed_output_dir}/{wav_filename}"
+            upload_start = time.time()
+            if storage.save_file_from_path(local_wav_path, seaweed_wav_path, "audio/wav"):
+                upload_time = time.time() - upload_start
+                wav_size = os.path.getsize(local_wav_path) / (1024 * 1024)
+                print(f"📤 [UPLOAD] WAV file uploaded to SeaweedFS: {seaweed_wav_path} ({wav_size:.1f}MB in {upload_time:.2f}s)")
+            else:
+                print(f"❌ [ERROR] Failed to upload WAV file: {seaweed_wav_path}")
+        
         # Continue with categorization and summarization
-        print("🏷️ [CATEGORIZATION] Analyzing content categories...")
+        print("🏷️ [CATEGORIZATION] Analyzing content with enhanced categorization...")
         categorize_start = time.time()
-        categorize = categorize_podcast(transcript)
+        
+        # Use enhanced categorization with speaker merging and OpenSearch context
+        categorize = categorize_podcast_enhanced(
+            transcript,
+            model='mistral',
+            use_opensearch_context=True,    # Enable OpenSearch-aware categorization
+            apply_speaker_merging=False     # Already merged in post-processing
+        )
+        
         categorize_time = time.time() - categorize_start
         print(f"✅ [CATEGORIZATION] Completed in {categorize_time:.2f}s")
+        
         if categorize:
-            print(f"   📊 Genre: {categorize.get('genre', 'unknown')}")
-            print(f"   📊 Topics: {categorize.get('topics', [])}")
-            print(f"   📊 Public figures: {categorize.get('public_persons', [])}")
+            print(f"   📊 Results:")
+            print(f"      - Genre: {categorize.get('genre', 'unknown')}")
+            topics = categorize.get('topics', [])
+            print(f"      - Topics ({len(topics)}): {topics}")
+            public_persons = categorize.get('public_persons', [])
+            print(f"      - Public figures ({len(public_persons)}): {public_persons}")
+        else:
+            print("   ⚠️ Categorization failed, using defaults")
+            categorize = {
+                "genre": "unknown",
+                "topics": [],
+                "public_persons": []
+            }
         
         print("📝 [SUMMARIZATION] Generating episode summary...")
         summary_start = time.time()
@@ -219,6 +287,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         print(f"      - Metadata: {metadata_time:.2f}s ({(metadata_time/total_time)*100:.1f}%)")
         if withSpeakerAssignment and speaker_mapping:
             print(f"      - Speaker assignment: {speaker_time:.2f}s ({(speaker_time/total_time)*100:.1f}%)")
+        print(f"      - Post-processing: {postprocess_time:.2f}s ({(postprocess_time/total_time)*100:.1f}%)")
         print(f"      - Categorization: {categorize_time:.2f}s ({(categorize_time/total_time)*100:.1f}%)")
         print(f"      - Summarization: {summary_time:.2f}s ({(summary_time/total_time)*100:.1f}%)")
         
@@ -348,8 +417,8 @@ def test_seaweed_connection():
 
 
 if __name__ == "__main__":
-    print("🚀 SeaweedFS Podcast Processor with Enhanced Monitoring")
-    print("=" * 65)
+    print("🚀 Enhanced YakHack Processor with Speaker Merging")
+    print("=" * 55)
     
     # Test OpenSearch connection first
     print("\n🔍 Testing OpenSearch connection...")
@@ -390,11 +459,12 @@ if __name__ == "__main__":
     print(f"✅ Hardware detection completed in {hw_time:.2f}s")
     
     # Process MP3 files
-    print("\n🎵 Starting MP3 processing...")
+    print("\n🎵 Starting enhanced MP3 processing...")
     print(f"   Hardware: {hw.device}")
     print(f"   Batch size: {hw.batch_size}")
     print(f"   Compute type: {hw.compute_type}")
     print(f"   Speaker assignment: Enabled")
+    print(f"   🔗 Speaker merging: Enabled")
     print()
     
     processing_start = time.time()
