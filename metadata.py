@@ -71,49 +71,82 @@ def load_podcasts(
     
     print(f"📂 [START] Loading podcasts from OpenSearch index: {index}")
 
-    resp = client.search(
-        index=index,
-        size=1000,
-        body={
-            "query": {"match_all": {}}
-        }
-    )
+    try:
+        resp = client.search(
+            index=index,
+            size=1000,
+            body={
+                "query": {"match_all": {}}
+            }
+        )
+        print(f"✅ [OPENSEARCH] Query successful, found {len(resp['hits']['hits'])} podcast entries")
+    except Exception as e:
+        print(f"❌ [OPENSEARCH] Error querying podcasts index: {e}")
+        print(f"⚠️ [OPENSEARCH] This might be because the podcast index doesn't exist yet")
+        return []
 
     podcasts: List[PodcastEntry] = []
     for hit in resp["hits"]["hits"]:
         entry = hit["_source"]
         entry_id = hit["_id"]
-        speakers = [
-            Speaker(
-                name=s["name"],
-                description=s["description"],
-                avatar=s["avatar"],
-                voice_sample_segment=VoiceSampleSegment(**s["voice_sample_segment"]) if s.get("voice_sample_segment") else None
-            )
-            for s in entry.get("default_speakers", [])
-        ]
-        podcasts.append(
-            PodcastEntry(
+        print(f"🔍 [PODCAST] Processing podcast: {entry.get('podcast_name', 'Unknown')} (ID: {entry_id})")
+        
+        try:
+            speakers = []
+            for s in entry.get("default_speakers", []):
+                print(f"   👤 [SPEAKER] Processing speaker: {s.get('name', 'Unknown')}")
+                voice_sample = None
+                if s.get("voice_sample_segment"):
+                    voice_sample = VoiceSampleSegment(**s["voice_sample_segment"])
+                
+                speaker = Speaker(
+                    name=s["name"],
+                    description=s["description"],
+                    avatar=s["avatar"],
+                    voice_sample_segment=voice_sample
+                )
+                speakers.append(speaker)
+            
+            # Note: Removed 'id' parameter as it's not part of PodcastEntry dataclass
+            podcast_entry = PodcastEntry(
                 podcast_name=entry["podcast_name"],
                 description=entry["description"],
                 language=entry["language"],
                 banner=entry["banner"],
-                default_speakers=speakers,
-                id=entry_id
+                default_speakers=speakers
             )
-        )
+            
+            # Store the ID separately if needed
+            # You could add it as a custom attribute: podcast_entry._id = entry_id
+            
+            podcasts.append(podcast_entry)
+            print(f"✅ [PODCAST] Successfully loaded: {entry['podcast_name']}")
+            
+        except Exception as e:
+            print(f"❌ [PODCAST] Error processing podcast {entry.get('podcast_name', 'Unknown')}: {e}")
+            continue
+    
     print(f"✅ [END] Loaded {len(podcasts)} podcast entries from OpenSearch.")
     return podcasts
 
 def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None) -> Optional[PodcastEntry]:
     print(f"🔍 [START] Searching for podcast entry matching: '{name}'")
+    
     if podcasts is None:
+        print("📂 [STEP] Loading podcasts from OpenSearch...")
         podcasts = load_podcasts()
+    
+    if not podcasts:
+        print("⚠️ [WARNING] No podcasts loaded from OpenSearch")
+        return None
+    
+    print(f"🔍 [STEP] Searching through {len(podcasts)} podcast entries...")
     for entry in podcasts:
         print(f"   - [CHECK] Comparing with: '{entry.podcast_name}'")
         if entry.podcast_name.lower() in name.lower():
             print(f"✅ [FOUND] Match found: {entry.podcast_name}")
             return entry
+    
     print("⚠️ [END] No matching podcast entry found.")
     return None
 

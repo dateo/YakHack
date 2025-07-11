@@ -2,7 +2,40 @@ from opensearchpy import OpenSearch
 from sentence_transformers import SentenceTransformer
 from config import HUGGING_FACE_TOKEN, OPENSEARCH_INITIAL_ADMIN_PASSWORD, OPENSEARCH_ENDPOINT
 
+def test_opensearch_connection():
+    """Test OpenSearch connection and return status."""
+    print("🔍 [TEST] Testing OpenSearch connection...")
+    
+    try:
+        client = OpenSearch(
+            hosts=[{"host": OPENSEARCH_ENDPOINT, "port": 9200}],
+            http_compress=True,
+            use_ssl=True,
+            verify_certs=False,
+            http_auth=("admin", OPENSEARCH_INITIAL_ADMIN_PASSWORD),
+            timeout=10  # Add timeout
+        )
+        
+        # Test basic connectivity
+        health = client.cluster.health()
+        print(f"✅ [TEST] OpenSearch cluster status: {health.get('status', 'unknown')}")
+        print(f"   Cluster name: {health.get('cluster_name', 'unknown')}")
+        print(f"   Number of nodes: {health.get('number_of_nodes', 0)}")
+        
+        # Test if we can list indices
+        indices = client.indices.get_alias()
+        print(f"   Existing indices: {len(indices)}")
+        
+        return True, "OpenSearch connection successful"
+        
+    except Exception as e:
+        print(f"❌ [TEST] OpenSearch connection failed: {e}")
+        return False, str(e)
+
 def init_open_search():
+    """Initialize OpenSearch with connection validation."""
+    print("🔧 [INIT] Initializing OpenSearch...")
+    
     client = OpenSearch(
         hosts=[{"host": OPENSEARCH_ENDPOINT, "port": 9200}],
         http_compress=True,
@@ -11,8 +44,15 @@ def init_open_search():
         http_auth=("admin", OPENSEARCH_INITIAL_ADMIN_PASSWORD)
     )
 
-    model = SentenceTransformer("all-MiniLM-L6-v2", use_auth_token=HUGGING_FACE_TOKEN)
+    print("🤖 [INIT] Loading SentenceTransformer model...")
+    # Fix the deprecated warning by removing use_auth_token if None
+    if HUGGING_FACE_TOKEN:
+        model = SentenceTransformer("all-MiniLM-L6-v2", token=HUGGING_FACE_TOKEN)
+    else:
+        model = SentenceTransformer("all-MiniLM-L6-v2")
+    
     embedding_dim = model.get_sentence_embedding_dimension()
+    print(f"✅ [INIT] SentenceTransformer loaded with embedding dimension: {embedding_dim}")
 
     index_name = "yakhack_index"
     index_body = {
@@ -128,13 +168,12 @@ def init_open_search():
         }
     }
 
-
     if client.indices.exists(index=index_name):
-        print(f"Index '{index_name}' exists.")
+        print(f"✅ [INIT] Index '{index_name}' already exists.")
     else:
-        print(f"Index '{index_name}' does not exist.")
+        print(f"🔨 [INIT] Creating index '{index_name}'...")
         client.indices.create(index=index_name, body=index_body)
-        print(f"Index '{index_name}' created.")
+        print(f"✅ [INIT] Index '{index_name}' created successfully.")
         
     return client, model, index_name, index_body
 
@@ -147,7 +186,13 @@ def insert_segment(segment_doc):
     Returns:
         dict: The response from OpenSearch.
     """
+    print("📝 [OPENSEARCH] Inserting segment document...")
     client, model, index_name, index_body = init_open_search()
 
-    response = client.index(index=index_name, body=segment_doc)
-    return response
+    try:
+        response = client.index(index=index_name, body=segment_doc)
+        print(f"✅ [OPENSEARCH] Document inserted successfully. ID: {response.get('_id', 'unknown')}")
+        return response
+    except Exception as e:
+        print(f"❌ [OPENSEARCH] Failed to insert document: {e}")
+        raise

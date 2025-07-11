@@ -39,6 +39,7 @@ class SeaweedStorage:
         # Initialize S3 client if credentials are available
         self.s3_client = None
         self.s3_available = False
+        print("=" * 60)
         
         if self.use_s3 and self.s3_access_key and self.s3_secret_key and self.s3_endpoint:
             try:
