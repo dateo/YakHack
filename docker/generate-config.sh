@@ -4,7 +4,7 @@
 # Create the seaweedfs-config directory if it doesn't exist
 mkdir -p seaweed/seaweedfs-config
 
-env_file="../.env"
+env_file="./.env"
 
 # Function to generate secure random string
 generate_secure_string() {
@@ -87,8 +87,8 @@ echo "=== Generating SeaweedFS and OpenSearch Secrets ==="
 echo ""
 
 # Generate or check OpenSearch password
-if [ -f "../.env" ]; then
-    source ../.env
+if [ -f "$env_file" ]; then
+    source $env_file
 fi
 
 if [ -z "$OPENSEARCH_INITIAL_ADMIN_PASSWORD" ] || [ "$OPENSEARCH_INITIAL_ADMIN_PASSWORD" = "MySecurePass123!" ]; then

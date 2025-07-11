@@ -9,7 +9,7 @@ from hardware import check_ollama_and_models, detect_hardware
 from config import OUTPUT_DIR, INPUT_DIR
 from typesavtey import Result, EpisodeSummary
 from dataclasses import asdict
-from seaweed_storage import SeaweedStorage
+from seaweed_storage import SeaweedStorage 
 import tempfile
 import logging
 
@@ -17,18 +17,15 @@ import logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Initialize SeaweedFS storage
-storage = SeaweedStorage(
-os.getenv("SEAWEED_MASTER_URL", "http://localhost:8888"),
-"yakhack"
-)
+# Initialize SeaweedFS storage with JWT authentication
+storage = SeaweedStorage()
 
 def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
     """
     Process a podcast file from SeaweedFS.
     
     Args:
-        mp3_file_path: Path to MP3 file in SeaweedFS (e.g., "input/podcast1.mp3")
+        mp3_file_path: Path to MP3 file in SeaweedFS (e.g., "LANZ_PRECHT/podcast1.mp3")
         withSpeakerAssignment: Whether to perform speaker diarization
         hw: Hardware configuration
     """
@@ -61,7 +58,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         
         with open(local_mp3_path, 'wb') as f:
             f.write(mp3_content)
-        print(f"✅ [DOWNLOAD] MP3 downloaded to temporary location")
+        print(f"✅ [DOWNLOAD] MP3 downloaded to temporary location ({len(mp3_content)} bytes)")
         
         # Run transcription (this will create local files)
         transcript = runTranscribe(local_mp3_path, withSpeakerAssignment, local_output_dir, hw)
@@ -69,16 +66,20 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         # Upload transcript to SeaweedFS
         transcript_filename = "transcript.json" if withSpeakerAssignment else "raw_transcript.json"
         transcript_path = f"{seaweed_output_dir}/{transcript_filename}"
-        storage.save_json(transcript_path, transcript)
-        print(f"📤 [UPLOAD] Transcript uploaded to SeaweedFS: {transcript_path}")
+        if storage.save_json(transcript_path, transcript):
+            print(f"📤 [UPLOAD] Transcript uploaded to SeaweedFS: {transcript_path}")
+        else:
+            print(f"❌ [ERROR] Failed to upload transcript: {transcript_path}")
         
         # Upload WAV file if it was created
         wav_filename = f"{base}.wav"
         local_wav_path = os.path.join(local_output_dir, wav_filename)
         if os.path.exists(local_wav_path):
             seaweed_wav_path = f"{seaweed_output_dir}/{wav_filename}"
-            storage.save_file_from_path(local_wav_path, seaweed_wav_path, "audio/wav")
-            print(f"📤 [UPLOAD] WAV file uploaded to SeaweedFS: {seaweed_wav_path}")
+            if storage.save_file_from_path(local_wav_path, seaweed_wav_path, "audio/wav"):
+                print(f"📤 [UPLOAD] WAV file uploaded to SeaweedFS: {seaweed_wav_path}")
+            else:
+                print(f"❌ [ERROR] Failed to upload WAV file: {seaweed_wav_path}")
         
         # Continue with metadata extraction and processing
         print("🔍 [START] Loading podcast metadata...")
@@ -145,41 +146,140 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         result_dict = asdict(result)
         
         # Save final result to SeaweedFS
-        storage.save_json(final_json_path, result_dict)
-        print(f"📤 [UPLOAD] Final result uploaded to SeaweedFS: {final_json_path}")
+        if storage.save_json(final_json_path, result_dict):
+            print(f"📤 [UPLOAD] Final result uploaded to SeaweedFS: {final_json_path}")
+        else:
+            print(f"❌ [ERROR] Failed to upload final result: {final_json_path}")
         
         # Index to OpenSearch
-        insert_segment(result_dict)
+        try:
+            insert_segment(result_dict)
+            print(f"🔍 [OPENSEARCH] Successfully indexed to OpenSearch")
+        except Exception as e:
+            print(f"❌ [OPENSEARCH] Failed to index: {e}")
+        
         print(f"🎧 [END] Finished processing: {mp3_file_path}")
 
-def process_all_mp3s_from_seaweed(input_prefix="input/", withSpeakerAssignment=True, hw=any):
+
+def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", withSpeakerAssignment=True, hw=any):
     """
-    Process all MP3 files from SeaweedFS.
+    Recursively process all MP3 files from SeaweedFS including subdirectories.
     
     Args:
-        input_prefix: Prefix path in SeaweedFS where MP3 files are stored
+        bucket: SeaweedFS bucket/directory name
+        input_prefix: Subdirectory within bucket to scan (empty = scan entire bucket)
         withSpeakerAssignment: Whether to perform speaker diarization
         hw: Hardware configuration
     """
-    print(f"🔍 [SCAN] Looking for MP3 files in SeaweedFS with prefix: {input_prefix}")
+    print(f"🌊 [SEAWEED] Scanning bucket '{bucket}' for MP3 files...")
+    if input_prefix:
+        print(f"   Starting from subdirectory: '{input_prefix}'")
     
-    # List all files in the input directory
-    files = storage.list_files(input_prefix)
-    mp3_files = [f for f in files if f.lower().endswith(".mp3")]
-    
-    if not mp3_files:
-        print(f"❌ No MP3 files found in SeaweedFS under {input_prefix}")
+    # Test connection first
+    print(f"🔗 [TEST] Testing SeaweedFS connection...")
+    test_entries = storage.list_files_s3("")
+    if not test_entries and input_prefix == "":
+        print(f"❌ [ERROR] Cannot connect to SeaweedFS or bucket is empty")
+        print(f"   URL: {storage.filer_url}")
+        print(f"   Bucket: {storage.bucket}")
         return
     
-    print(f"📋 Found {len(mp3_files)} MP3 files: {mp3_files}")
+    # Find all MP3 files recursively
+    print(f"🔍 [SCAN] Starting recursive scan...")
+    mp3_files = storage.find_files_recursive(
+        dir_path=input_prefix, 
+        file_extensions=['.mp3']
+    )
     
-    for mp3_file in mp3_files:
+    if not mp3_files:
+        print(f"❌ No MP3 files found in SeaweedFS bucket '{bucket}'")
+        if input_prefix:
+            print(f"   Searched in subdirectory: '{input_prefix}'")
+        
+        # Show what we did find
+        all_files = storage.find_files_recursive(dir_path=input_prefix)
+        if all_files:
+            print(f"📋 Found {len(all_files)} total files:")
+            for file_info in all_files[:10]:  # Show first 10
+                print(f"   📄 {file_info['path']}")
+        return
+    
+    print(f"📋 Found {len(mp3_files)} MP3 files:")
+    
+    # Display found files with details
+    total_size = 0
+    for i, file_info in enumerate(mp3_files, 1):
+        size_mb = file_info['size'] / (1024 * 1024) if file_info['size'] > 0 else 0
+        total_size += file_info['size']
+        print(f"   {i:2d}. {file_info['path']} ({size_mb:.1f} MB)")
+    
+    total_size_mb = total_size / (1024 * 1024)
+    print(f"📊 Total size: {total_size_mb:.1f} MB")
+    print()
+    
+    # Process each MP3 file
+    processed_count = 0
+    failed_count = 0
+    
+    for i, file_info in enumerate(mp3_files, 1):
+        file_path = file_info['path']
+        file_name = file_info['name']
+        
+        print(f"🎵 [{i}/{len(mp3_files)}] Processing: {file_path}")
+        
         try:
-            process(mp3_file, withSpeakerAssignment=withSpeakerAssignment, hw=hw)
+            # Use the file path from SeaweedFS
+            process(file_path, withSpeakerAssignment=withSpeakerAssignment, hw=hw)
+            processed_count += 1
+            print(f"✅ Successfully processed: {file_name}")
+            
         except Exception as e:
-            logger.error(f"❌ Error processing {mp3_file}: {e}", exc_info=True)
+            failed_count += 1
+            logger.error(f"❌ Error processing {file_name}: {e}", exc_info=True)
+    
+    print()
+    print(f"📊 Processing Summary:")
+    print(f"   ✅ Successfully processed: {processed_count}")
+    print(f"   ❌ Failed: {failed_count}")
+    print(f"   📁 Bucket: {bucket}")
+    if input_prefix:
+        print(f"   📂 Subdirectory: {input_prefix}")
+
+
+def test_seaweed_connection():
+    """Test SeaweedFS connection and JWT authentication."""
+    print("🧪 [TEST] Testing SeaweedFS connection and authentication...")
+    
+    # Test connection
+    try:
+        entries = storage.list_files_s3("")
+        print(f"✅ [TEST] Connection successful, found {len(entries)} entries")
+        
+        # Show some entries
+        for entry in entries[:3]:
+            name = entry.get("Name", "Unknown")
+            is_dir = entry.get("Attributes", {}).get("IsDirectory", False)
+            print(f"   {'📁' if is_dir else '📄'} {name}")
+        
+        return True
+        
+    except Exception as e:
+        print(f"❌ [TEST] Connection failed: {e}")
+        return False
+
 
 if __name__ == "__main__":
+    print("🚀 SeaweedFS Podcast Processor with JWT Authentication")
+    print("=" * 60)
+    
+    # Test connection first
+    if not test_seaweed_connection():
+        print("❌ Cannot connect to SeaweedFS. Please check:")
+        print("   1. SeaweedFS is running")
+        print("   2. JWT secret key is correct")
+        print("   3. Network connectivity")
+        exit(1)
+    
     # Check Ollama
     ollamaRunning = check_ollama_and_models()
     if not ollamaRunning:
@@ -188,5 +288,11 @@ if __name__ == "__main__":
     # Detect hardware
     hw = detect_hardware()
     
-    # Option 2: Process MP3s directly from SeaweedFS
-    process_all_mp3s_from_seaweed("input/", withSpeakerAssignment=True, hw=hw)
+    # Process MP3 files
+    print("\n🎵 Starting MP3 processing...")
+    process_all_mp3s_from_seaweed_recursive(
+        bucket="yakhack",
+        input_prefix="",  # Empty = scan entire bucket
+        withSpeakerAssignment=True,
+        hw=hw
+    )
