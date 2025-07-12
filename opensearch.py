@@ -177,12 +177,39 @@ def init_open_search():
         
     return client, model, index_name, index_body
 
-def insert_segment(segment_doc):
+def check_episode_exists(episode_id: str, index_name: str = "yakhack_index") -> bool:
+    """
+    Check if an episode already exists in OpenSearch.
+    
+    Args:
+        episode_id: Unique episode identifier
+        index_name: OpenSearch index name
+        
+    Returns:
+        True if episode exists, False otherwise
+    """
+    try:
+        client, _, _, _ = init_open_search()
+        
+        # Try to get the document by ID
+        response = client.get(index=index_name, id=episode_id)
+        return True
+        
+    except Exception as e:
+        # Document doesn't exist or other error
+        if "not_found" in str(e).lower():
+            return False
+        else:
+            print(f"⚠️ [OPENSEARCH] Error checking episode existence: {e}")
+            return False
+
+def insert_segment(segment_doc, episode_id: str = None):
     """
     Inserts a segment document into the specified OpenSearch index.
 
     Args:
         segment_doc (dict): Document to insert (should match your index mapping).
+        episode_id (str): Optional custom document ID
     Returns:
         dict: The response from OpenSearch.
     """
@@ -190,9 +217,15 @@ def insert_segment(segment_doc):
     client, model, index_name, index_body = init_open_search()
 
     try:
-        response = client.index(index=index_name, body=segment_doc)
-        print(f"✅ [OPENSEARCH] Document inserted successfully. ID: {response.get('_id', 'unknown')}")
+        # Use custom ID if provided, otherwise let OpenSearch generate one
+        if episode_id:
+            response = client.index(index=index_name, id=episode_id, body=segment_doc)
+            print(f"✅ [OPENSEARCH] Document inserted with custom ID: {episode_id}")
+        else:
+            response = client.index(index=index_name, body=segment_doc)
+            print(f"✅ [OPENSEARCH] Document inserted with auto-generated ID: {response.get('_id', 'unknown')}")
+        
         return response
     except Exception as e:
         print(f"❌ [OPENSEARCH] Failed to insert document: {e}")
-        raise
+        raise   

@@ -1,6 +1,6 @@
 import os
 import json
-from opensearch import insert_segment, test_opensearch_connection
+from opensearch import insert_segment, test_opensearch_connection, check_episode_exists
 from transcription import runTranscribe
 from metadata import extract_metadata, find_podcast_entry
 from audio_utils import assign_speakers_by_voice_sample
@@ -14,6 +14,7 @@ from seaweed_storage import SeaweedStorage
 import tempfile
 import logging
 import time
+import hashlib
 
 # Initialize logger
 logging.basicConfig(level=logging.INFO)
@@ -21,6 +22,28 @@ logger = logging.getLogger(__name__)
 
 # Initialize SeaweedFS storage with JWT authentication
 storage = SeaweedStorage()
+
+def generate_episode_id(mp3_file_path: str, metadata=None) -> str:
+    """
+    Generate a unique ID for an episode based on file path and metadata.
+    
+    Args:
+        mp3_file_path: Path to the MP3 file
+        metadata: Optional metadata object
+        
+    Returns:
+        Unique episode ID
+    """
+    # Use file path as base
+    base_content = mp3_file_path
+    
+    # Add metadata if available
+    if metadata:
+        base_content += f"_{metadata.title}_{metadata.artist}_{metadata.date}"
+    
+    # Generate hash-based ID
+    episode_id = hashlib.sha256(base_content.encode()).hexdigest()[:16]
+    return episode_id
 
 def apply_post_processing_cleanup(transcript_data, speaker_mapping=None):
     """
@@ -66,7 +89,7 @@ def apply_post_processing_cleanup(transcript_data, speaker_mapping=None):
 
 def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
     """
-    Process a podcast file from SeaweedFS with enhanced speaker merging.
+    Process a podcast file from SeaweedFS - OpenSearch only, no file creation.
     
     Args:
         mp3_file_path: Path to MP3 file in SeaweedFS (e.g., "LANZ_PRECHT/podcast1.mp3")
@@ -76,18 +99,8 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
     print(f"🎧 [START] Processing: {mp3_file_path}")
     process_start_time = time.time()
     
-    # Extract base name for output directory
+    # Extract base name for identification
     base = os.path.splitext(os.path.basename(mp3_file_path))[0]
-    seaweed_output_dir = f"output/{base}"
-    
-    # Create output directory in SeaweedFS
-    storage.create_directory(seaweed_output_dir)
-    
-    # Check if already processed
-    final_json_path = f"{seaweed_output_dir}/final.json"
-    if storage.file_exists(final_json_path):
-        print(f"⏭️ [SKIP] Already processed: {final_json_path}")
-        return
     
     # Download MP3 file to temporary location for processing
     with tempfile.TemporaryDirectory() as temp_dir:
@@ -107,14 +120,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         download_time = time.time() - download_start
         print(f"✅ [DOWNLOAD] MP3 downloaded to temporary location ({len(mp3_content)} bytes) in {download_time:.2f}s")
         
-        # Run transcription (this will create local files)
-        print(f"🎙️ [TRANSCRIPTION] Starting transcription pipeline...")
-        transcription_start = time.time()
-        transcript = runTranscribe(local_mp3_path, withSpeakerAssignment, local_output_dir, hw)
-        transcription_time = time.time() - transcription_start
-        print(f"✅ [TRANSCRIPTION] Pipeline completed in {transcription_time:.2f}s")
-        
-        # Continue with metadata extraction and processing
+        # Continue with metadata extraction first to generate episode ID
         print("🔍 [METADATA] Loading podcast metadata...")
         metadata_start = time.time()
         metadata = extract_metadata(local_mp3_path)
@@ -122,9 +128,34 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         metadata_time = time.time() - metadata_start
         print(f"✅ [METADATA] Metadata extraction completed in {metadata_time:.2f}s")
         
+        # Generate unique episode ID
+        episode_id = generate_episode_id(mp3_file_path, metadata)
+        print(f"🆔 [ID] Generated episode ID: {episode_id}")
+        
+        # Check if episode already exists in OpenSearch
+        print(f"🔍 [CHECK] Checking if episode exists in OpenSearch...")
+        check_start = time.time()
+        exists = check_episode_exists(episode_id)
+        check_time = time.time() - check_start
+        
+        if exists:
+            print(f"⏭️ [SKIP] Episode already exists in OpenSearch (checked in {check_time:.2f}s)")
+            print(f"   Episode ID: {episode_id}")
+            print(f"   File: {mp3_file_path}")
+            return
+        
+        print(f"✅ [CHECK] Episode not found, proceeding with processing ({check_time:.2f}s)")
+        
         if not podcast:
             print(f"⚠️ [WARNING] No podcast configuration found for album: '{metadata.album}'")
             print("   Continuing without speaker assignment...")
+        
+        # Run transcription (this will create local files)
+        print(f"🎙️ [TRANSCRIPTION] Starting transcription pipeline...")
+        transcription_start = time.time()
+        transcript = runTranscribe(local_mp3_path, withSpeakerAssignment, local_output_dir, hw)
+        transcription_time = time.time() - transcription_start
+        print(f"✅ [TRANSCRIPTION] Pipeline completed in {transcription_time:.2f}s")
         
         # For speaker assignment, we need to handle voice samples from SeaweedFS
         speaker_mapping = {}
@@ -166,27 +197,6 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
         postprocess_time = time.time() - postprocess_start
         print(f"✅ [POST-PROCESSING] Cleanup and merging completed in {postprocess_time:.2f}s")
-        
-        # Upload processed transcript to SeaweedFS
-        transcript_filename = "transcript.json" if withSpeakerAssignment else "raw_transcript.json"
-        transcript_path = f"{seaweed_output_dir}/{transcript_filename}"
-        if storage.save_json(transcript_path, transcript):
-            print(f"📤 [UPLOAD] Processed transcript uploaded to SeaweedFS: {transcript_path}")
-        else:
-            print(f"❌ [ERROR] Failed to upload transcript: {transcript_path}")
-        
-        # Upload WAV file if it was created
-        wav_filename = f"{base}.wav"
-        local_wav_path = os.path.join(local_output_dir, wav_filename)
-        if os.path.exists(local_wav_path):
-            seaweed_wav_path = f"{seaweed_output_dir}/{wav_filename}"
-            upload_start = time.time()
-            if storage.save_file_from_path(local_wav_path, seaweed_wav_path, "audio/wav"):
-                upload_time = time.time() - upload_start
-                wav_size = os.path.getsize(local_wav_path) / (1024 * 1024)
-                print(f"📤 [UPLOAD] WAV file uploaded to SeaweedFS: {seaweed_wav_path} ({wav_size:.1f}MB in {upload_time:.2f}s)")
-            else:
-                print(f"❌ [ERROR] Failed to upload WAV file: {seaweed_wav_path}")
         
         # Continue with categorization and summarization
         print("🏷️ [CATEGORIZATION] Analyzing content with enhanced categorization...")
@@ -258,45 +268,47 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         )
         result_dict = asdict(result)
         
-        # Save final result to SeaweedFS
-        upload_start = time.time()
-        if storage.save_json(final_json_path, result_dict):
-            upload_time = time.time() - upload_start
-            result_size = len(json.dumps(result_dict)) / 1024
-            print(f"📤 [UPLOAD] Final result uploaded to SeaweedFS: {final_json_path} ({result_size:.1f}KB in {upload_time:.2f}s)")
-        else:
-            print(f"❌ [ERROR] Failed to upload final result: {final_json_path}")
+        # Add episode ID to the result for OpenSearch
+        result_dict["episode_id"] = episode_id
+        result_dict["source_file"] = mp3_file_path
         
-        # Index to OpenSearch
+        # Index to OpenSearch ONLY (no file creation)
         print("🔍 [OPENSEARCH] Indexing to OpenSearch...")
         index_start = time.time()
         try:
-            insert_segment(result_dict)
+            response = insert_segment(result_dict, episode_id)
             index_time = time.time() - index_start
             print(f"✅ [OPENSEARCH] Successfully indexed in {index_time:.2f}s")
+            print(f"   Document ID: {response.get('_id', 'unknown')}")
+            print(f"   Index: {response.get('_index', 'unknown')}")
         except Exception as e:
             index_time = time.time() - index_start
             print(f"❌ [OPENSEARCH] Failed to index after {index_time:.2f}s: {e}")
+            raise  # Re-raise to mark as failed
         
         # Final timing summary
         total_time = time.time() - process_start_time
         print(f"🎯 [SUMMARY] Total processing time: {total_time:.2f}s")
         print(f"   📊 Breakdown:")
         print(f"      - Download: {download_time:.2f}s ({(download_time/total_time)*100:.1f}%)")
-        print(f"      - Transcription: {transcription_time:.2f}s ({(transcription_time/total_time)*100:.1f}%)")
+        print(f"      - Existence check: {check_time:.2f}s ({(check_time/total_time)*100:.1f}%)")
         print(f"      - Metadata: {metadata_time:.2f}s ({(metadata_time/total_time)*100:.1f}%)")
+        print(f"      - Transcription: {transcription_time:.2f}s ({(transcription_time/total_time)*100:.1f}%)")
         if withSpeakerAssignment and speaker_mapping:
             print(f"      - Speaker assignment: {speaker_time:.2f}s ({(speaker_time/total_time)*100:.1f}%)")
         print(f"      - Post-processing: {postprocess_time:.2f}s ({(postprocess_time/total_time)*100:.1f}%)")
         print(f"      - Categorization: {categorize_time:.2f}s ({(categorize_time/total_time)*100:.1f}%)")
         print(f"      - Summarization: {summary_time:.2f}s ({(summary_time/total_time)*100:.1f}%)")
+        print(f"      - OpenSearch indexing: {index_time:.2f}s ({(index_time/total_time)*100:.1f}%)")
         
         print(f"🎧 [END] Finished processing: {mp3_file_path}")
+        print(f"📊 [RESULT] Episode indexed with ID: {episode_id}")
 
 
 def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", withSpeakerAssignment=True, hw=any):
     """
     Recursively process all MP3 files from SeaweedFS including subdirectories.
+    Only creates OpenSearch entries, no file storage.
     
     Args:
         bucket: SeaweedFS bucket/directory name
@@ -350,11 +362,13 @@ def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", w
     
     total_size_mb = total_size / (1024 * 1024)
     print(f"📊 Total size: {total_size_mb:.1f} MB")
+    print(f"🎯 Processing mode: OpenSearch indexing only (no file creation)")
     print()
     
     # Process each MP3 file
     processed_count = 0
     failed_count = 0
+    skipped_count = 0
     total_processing_time = 0
     
     for i, file_info in enumerate(mp3_files, 1):
@@ -375,18 +389,26 @@ def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", w
         except Exception as e:
             file_time = time.time() - file_start_time
             total_processing_time += file_time
-            failed_count += 1
-            logger.error(f"❌ Error processing {file_name} after {file_time:.2f}s: {e}", exc_info=True)
+            
+            # Check if this was a "skip" (already exists) vs real error
+            if "already exists" in str(e).lower() or "skip" in str(e).lower():
+                skipped_count += 1
+                print(f"⏭️ Skipped (already exists): {file_name} in {file_time:.2f}s")
+            else:
+                failed_count += 1
+                logger.error(f"❌ Error processing {file_name} after {file_time:.2f}s: {e}", exc_info=True)
     
     # Final summary
     avg_time = total_processing_time / len(mp3_files) if mp3_files else 0
     print()
     print(f"📊 Processing Summary:")
     print(f"   ✅ Successfully processed: {processed_count}")
+    print(f"   ⏭️ Skipped (already exist): {skipped_count}")
     print(f"   ❌ Failed: {failed_count}")
     print(f"   ⏱️  Total time: {total_processing_time:.2f}s")
     print(f"   📊 Average time per file: {avg_time:.2f}s")
     print(f"   📁 Bucket: {bucket}")
+    print(f"   🎯 Mode: OpenSearch indexing only")
     if input_prefix:
         print(f"   📂 Subdirectory: {input_prefix}")
 
@@ -417,8 +439,10 @@ def test_seaweed_connection():
 
 
 if __name__ == "__main__":
-    print("🚀 Enhanced YakHack Processor with Speaker Merging")
+    print("🚀 Streamlined YakHack Processor - OpenSearch Only")
     print("=" * 55)
+    print("🎯 Mode: Direct OpenSearch indexing (no file storage)")
+    print("✅ Features: Duplicate detection, speaker merging, enhanced categorization")
     
     # Test OpenSearch connection first
     print("\n🔍 Testing OpenSearch connection...")
@@ -459,12 +483,15 @@ if __name__ == "__main__":
     print(f"✅ Hardware detection completed in {hw_time:.2f}s")
     
     # Process MP3 files
-    print("\n🎵 Starting enhanced MP3 processing...")
+    print("\n🎵 Starting streamlined MP3 processing...")
     print(f"   Hardware: {hw.device}")
     print(f"   Batch size: {hw.batch_size}")
     print(f"   Compute type: {hw.compute_type}")
     print(f"   Speaker assignment: Enabled")
     print(f"   🔗 Speaker merging: Enabled")
+    print(f"   💾 File storage: Disabled")
+    print(f"   🔍 OpenSearch only: Enabled")
+    print(f"   ✅ Duplicate detection: Enabled")
     print()
     
     processing_start = time.time()
