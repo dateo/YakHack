@@ -150,12 +150,32 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
             print(f"⚠️ [WARNING] No podcast configuration found for album: '{metadata.album}'")
             print("   Continuing without speaker assignment...")
         
-        # Run transcription (this will create local files)
-        print(f"🎙️ [TRANSCRIPTION] Starting transcription pipeline...")
+        # Run word-for-word transcription (no LLM modifications)
+        print(f"🎙️ [TRANSCRIPTION] Starting word-for-word transcription pipeline...")
         transcription_start = time.time()
-        transcript = runTranscribe(local_mp3_path, withSpeakerAssignment, local_output_dir, hw)
+        
+        # Get audio duration for performance tracking
+        import whisperx
+        temp_audio = whisperx.load_audio(local_mp3_path)
+        audio_duration = len(temp_audio) / 16000
+        del temp_audio  # Free memory
+        
+        print(f"📊 [AUDIO] Duration: {audio_duration:.1f}s ({audio_duration/60:.1f} minutes)")
+        print(f"📝 [MODE] Word-for-word transcription (preserving exact WhisperX output)")
+        
+        # Run word-for-word transcription (no LLM post-processing)
+        transcript = runTranscribe(
+            local_mp3_path, 
+            withSpeakerAssignment, 
+            local_output_dir, 
+            hw, 
+            enable_post_processing=False  # Disable LLM modifications
+        )
+        
         transcription_time = time.time() - transcription_start
-        print(f"✅ [TRANSCRIPTION] Pipeline completed in {transcription_time:.2f}s")
+        realtime_factor = transcription_time / audio_duration
+        print(f"✅ [TRANSCRIPTION] Word-for-word pipeline completed in {transcription_time:.2f}s ({realtime_factor:.2f}x realtime)")
+        print(f"   📝 Result: Exact WhisperX output with speaker assignments")
         
         # For speaker assignment, we need to handle voice samples from SeaweedFS
         speaker_mapping = {}
