@@ -1,6 +1,148 @@
 from opensearchpy import OpenSearch
+from datetime import datetime
 from sentence_transformers import SentenceTransformer
 from config import HUGGING_FACE_TOKEN, OPENSEARCH_INITIAL_ADMIN_PASSWORD, OPENSEARCH_ENDPOINT
+
+def validate_and_clean_document(segment_doc: dict) -> dict:
+    """
+    Validate and clean document data before inserting into OpenSearch.
+    
+    Args:
+        segment_doc: Document to validate and clean
+        
+    Returns:
+        Cleaned document with valid data types
+    """
+    print("🧹 [VALIDATION] Cleaning document for OpenSearch...")
+    
+    cleaned_doc = segment_doc.copy()
+    
+    # Handle episodeMetadata.date validation
+    if "episodeMetadata" in cleaned_doc and "date" in cleaned_doc["episodeMetadata"]:
+        date_value = cleaned_doc["episodeMetadata"]["date"]
+        
+        if not date_value or date_value.strip() == "":
+            # Use current date as fallback
+            current_date = datetime.now().strftime("%Y-%m-%d")
+            cleaned_doc["episodeMetadata"]["date"] = current_date
+            print(f"   📅 [DATE] Empty date replaced with current date: {current_date}")
+        else:
+            # Validate date format
+            date_str = str(date_value).strip()
+            
+            # Try to parse and reformat date to ensure it's valid
+            valid_date = None
+            date_formats = [
+                "%Y-%m-%d",
+                "%Y-%m-%dT%H:%M:%S",
+                "%Y-%m-%d %H:%M:%S", 
+                "%Y/%m/%d",
+                "%d.%m.%Y",
+                "%Y-%m",
+                "%Y"
+            ]
+            
+            for fmt in date_formats:
+                try:
+                    parsed_date = datetime.strptime(date_str, fmt)
+                    valid_date = parsed_date.strftime("%Y-%m-%d")
+                    break
+                except ValueError:
+                    continue
+            
+            if valid_date:
+                cleaned_doc["episodeMetadata"]["date"] = valid_date
+                print(f"   📅 [DATE] Date validated and formatted: {valid_date}")
+            else:
+                # Fallback to current date if parsing fails
+                current_date = datetime.now().strftime("%Y-%m-%d")
+                cleaned_doc["episodeMetadata"]["date"] = current_date
+                print(f"   📅 [DATE] Invalid date '{date_str}' replaced with current date: {current_date}")
+    
+    # Clean other potential problematic fields
+    
+    # Ensure numeric fields are properly typed
+    if "episodeMetadata" in cleaned_doc:
+        metadata = cleaned_doc["episodeMetadata"]
+        
+        # Convert numeric fields to proper types
+        numeric_fields = ["duration_seconds", "bitrate_kbps", "sample_rate_hz", "channels"]
+        for field in numeric_fields:
+            if field in metadata:
+                try:
+                    if field == "duration_seconds":
+                        metadata[field] = float(metadata[field]) if metadata[field] is not None else 0.0
+                    else:
+                        metadata[field] = int(metadata[field]) if metadata[field] is not None else 0
+                except (ValueError, TypeError):
+                    metadata[field] = 0.0 if field == "duration_seconds" else 0
+                    print(f"   🔢 [NUMERIC] Invalid {field} replaced with default")
+        
+        # Ensure string fields are not None
+        string_fields = ["title", "artist", "album", "genre", "comment"]
+        for field in string_fields:
+            if field in metadata:
+                if metadata[field] is None:
+                    metadata[field] = ""
+                else:
+                    metadata[field] = str(metadata[field])
+    
+    # Clean segment data
+    if "content" in cleaned_doc and "segments" in cleaned_doc["content"]:
+        segments = cleaned_doc["content"]["segments"]
+        for segment in segments:
+            # Ensure timing fields are floats
+            for time_field in ["start", "end"]:
+                if time_field in segment:
+                    try:
+                        segment[time_field] = float(segment[time_field])
+                    except (ValueError, TypeError):
+                        segment[time_field] = 0.0
+            
+            # Ensure text is string
+            if "text" in segment:
+                segment["text"] = str(segment["text"]) if segment["text"] is not None else ""
+            
+            # Ensure speaker is string
+            if "speaker" in segment:
+                segment["speaker"] = str(segment["speaker"]) if segment["speaker"] is not None else ""
+    
+    # Clean word segments
+    if "content" in cleaned_doc and "word_segments" in cleaned_doc["content"]:
+        word_segments = cleaned_doc["content"]["word_segments"]
+        for word in word_segments:
+            # Ensure timing and score fields are floats
+            for float_field in ["start", "end", "score"]:
+                if float_field in word:
+                    try:
+                        word[float_field] = float(word[float_field])
+                    except (ValueError, TypeError):
+                        word[float_field] = 0.0
+            
+            # Ensure word and speaker are strings
+            for str_field in ["word", "speaker"]:
+                if str_field in word:
+                    word[str_field] = str(word[str_field]) if word[str_field] is not None else ""
+    
+    # Ensure categorize fields are proper types
+    if "categorize" in cleaned_doc:
+        categorize = cleaned_doc["categorize"]
+        
+        # Ensure genre is string
+        if "genre" in categorize:
+            categorize["genre"] = str(categorize["genre"]) if categorize["genre"] is not None else "unknown"
+        
+        # Ensure topics and public_persons are lists of strings
+        for list_field in ["topics", "public_persons"]:
+            if list_field in categorize:
+                if not isinstance(categorize[list_field], list):
+                    categorize[list_field] = []
+                else:
+                    categorize[list_field] = [str(item) for item in categorize[list_field] if item is not None]
+    
+    print("✅ [VALIDATION] Document validation and cleaning completed")
+    return cleaned_doc
+
 
 def test_opensearch_connection():
     """Test OpenSearch connection and return status."""
@@ -191,12 +333,10 @@ def check_episode_exists(episode_id: str, index_name: str = "yakhack_index") -> 
     try:
         client, _, _, _ = init_open_search()
         
-        # Try to get the document by ID
         response = client.get(index=index_name, id=episode_id)
         return True
         
     except Exception as e:
-        # Document doesn't exist or other error
         if "not_found" in str(e).lower():
             return False
         else:
@@ -205,7 +345,7 @@ def check_episode_exists(episode_id: str, index_name: str = "yakhack_index") -> 
 
 def insert_segment(segment_doc, episode_id: str = None):
     """
-    Inserts a segment document into the specified OpenSearch index.
+    Inserts a segment document into the specified OpenSearch index with validation.
 
     Args:
         segment_doc (dict): Document to insert (should match your index mapping).
@@ -217,15 +357,21 @@ def insert_segment(segment_doc, episode_id: str = None):
     client, model, index_name, index_body = init_open_search()
 
     try:
-        # Use custom ID if provided, otherwise let OpenSearch generate one
+        cleaned_doc = validate_and_clean_document(segment_doc)
+        
         if episode_id:
-            response = client.index(index=index_name, id=episode_id, body=segment_doc)
+            response = client.index(index=index_name, id=episode_id, body=cleaned_doc)
             print(f"✅ [OPENSEARCH] Document inserted with custom ID: {episode_id}")
         else:
-            response = client.index(index=index_name, body=segment_doc)
+            response = client.index(index=index_name, body=cleaned_doc)
             print(f"✅ [OPENSEARCH] Document inserted with auto-generated ID: {response.get('_id', 'unknown')}")
         
         return response
     except Exception as e:
         print(f"❌ [OPENSEARCH] Failed to insert document: {e}")
-        raise   
+        
+        if "date" in str(e) and "episodeMetadata" in segment_doc:
+            date_value = segment_doc.get("episodeMetadata", {}).get("date")
+            print(f"🔍 [DEBUG] Problematic date value: '{date_value}' (type: {type(date_value)})")
+        
+        raise
