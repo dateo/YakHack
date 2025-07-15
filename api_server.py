@@ -26,7 +26,6 @@ import os
 import sys
 import json
 import time
-import threading
 import logging
 from datetime import datetime
 from typing import Dict, Any, List, Optional
@@ -34,14 +33,25 @@ from dataclasses import asdict
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 
+import tempfile
+import hashlib
+from main import extract_metadata_with_original_path, apply_post_processing_cleanup
+from opensearch import insert_segment
+from transcription import runTranscribe
+from audio_utils import assign_speakers_by_voice_sample
+from summarization import categorize_podcast_enhanced, summarize_with_ollama, summarize_speaker_opinion_from_transcript
+from metadata import find_podcast_entry
+from typesavtey import Result, EpisodeSummary
+from dataclasses import asdict
+
 # FastAPI imports
 from fastapi import FastAPI, HTTPException, BackgroundTasks, Query
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import uvicorn
 
-# Initialize logging first
+
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
@@ -52,7 +62,6 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# Global state (defined early to avoid import issues)
 processing_status = {
     "is_processing": False,
     "current_file": None,
@@ -83,11 +92,9 @@ def add_log(message: str, level: str = "info"):
     
     processing_logs.append(log_entry)
     
-    # Keep only last 1000 log entries
     if len(processing_logs) > 1000:
         processing_logs = processing_logs[-1000:]
     
-    # Also log to file
     if level == "error":
         logger.error(message)
     elif level == "warning":
@@ -95,7 +102,6 @@ def add_log(message: str, level: str = "info"):
     else:
         logger.info(message)
 
-# Now import YakHack modules after defining add_log
 try:
     from opensearch import test_opensearch_connection, init_open_search, check_episode_exists
     from hardware import detect_hardware, check_ollama_and_models
@@ -144,7 +150,6 @@ processing_logs = []
 hardware_config = None
 storage = None
 
-# Pydantic models
 class ProcessFileRequest(BaseModel):
     file_path: str
     with_speaker_assignment: bool = True
@@ -234,7 +239,6 @@ async def startup_event():
         add_log(f"❌ Startup failed: {str(e)}", "error")
         raise
 
-# Helper functions for episode scanning (moved before endpoints that use them)
 def extract_podcast_name_from_path(mp3_path: str) -> str:
     """Extract podcast name from file path (moved here for API use)."""
     try:
@@ -301,6 +305,232 @@ async def check_for_new_episodes(mp3_files: List[Dict]) -> List[Dict]:
     
     add_log(f"✅ Check complete: {len(new_files)} new files found")
     return new_files
+
+async def run_force_file_processing(file_path: str, with_speaker_assignment: bool):
+   """Run force processing for a single file (skip duplicate check)."""
+   global processing_status, hardware_config
+   
+   processing_status.update({
+       "is_processing": True,
+       "current_file": file_path,
+       "progress": {
+           "total_files": 1,
+           "processed_files": 0,
+           "failed_files": 0,
+           "current_stage": "force_processing"
+       },
+       "start_time": datetime.now().isoformat(),
+       "estimated_completion": None,
+       "last_error": None
+   })
+   
+   try:
+       add_log(f"🔄 FORCE processing single file: {file_path}")
+       processing_status["progress"]["current_stage"] = "processing"
+       
+       loop = asyncio.get_event_loop()
+       with ThreadPoolExecutor() as executor:
+           await loop.run_in_executor(
+               executor,
+               process_file_force,
+               file_path,
+               with_speaker_assignment,
+               hardware_config
+           )
+       
+       processing_status["progress"]["processed_files"] = 1
+       processing_status["progress"]["current_stage"] = "completed"
+       add_log(f"✅ Successfully FORCE processed: {file_path}")
+       
+   except Exception as e:
+       processing_status["progress"]["failed_files"] = 1
+       processing_status["progress"]["current_stage"] = "failed"
+       processing_status["last_error"] = str(e)
+       add_log(f"❌ Failed to FORCE process {file_path}: {str(e)}", "error")
+   
+   finally:
+       processing_status["is_processing"] = False
+       processing_status["current_file"] = None
+def process_file_force(mp3_file_path, with_speaker_assignment, hw):
+   """
+   Process a file in FORCE mode - skips duplicate checking and overwrites existing entries.
+   This is a wrapper around the main process function that bypasses the existence check.
+   """
+   print(f"🔄 [FORCE] Processing: {mp3_file_path}")
+   print(f"⚠️ [FORCE] Skipping duplicate check - will overwrite existing entries")
+      
+   process_start_time = time.time()
+   
+   import os
+   base = os.path.splitext(os.path.basename(mp3_file_path))[0]
+   
+   with tempfile.TemporaryDirectory() as temp_dir:
+       local_mp3_path = os.path.join(temp_dir, os.path.basename(mp3_file_path))
+       local_output_dir = os.path.join(temp_dir, "output", base)
+       os.makedirs(local_output_dir, exist_ok=True)
+       
+       print(f"📥 [FORCE] Downloading MP3 from SeaweedFS...")
+       mp3_content = storage.read_file(mp3_file_path)
+       if not mp3_content:
+           print(f"❌ [FORCE] Failed to download {mp3_file_path}")
+           return
+       
+       with open(local_mp3_path, 'wb') as f:
+           f.write(mp3_content)
+       print(f"✅ [FORCE] MP3 downloaded ({len(mp3_content)} bytes)")
+       
+       print("🔍 [FORCE] Loading podcast metadata...")
+       metadata = extract_metadata_with_original_path(local_mp3_path, mp3_file_path)
+       podcast = find_podcast_entry(metadata.album)
+       
+       if not podcast:
+           from typesavtey import PodcastEntry
+           podcast_name_from_path = extract_podcast_name_from_path(mp3_file_path)
+           podcast = PodcastEntry(
+               podcast_name=podcast_name_from_path,
+               description=f"Auto-generated entry for {podcast_name_from_path}",
+               language="de",
+               banner="",
+               default_speakers=[]
+           )
+           with_speaker_assignment = False
+       
+       episode_id = hashlib.sha256(f"{mp3_file_path}_{metadata.title}_{metadata.artist}_{metadata.date}".encode()).hexdigest()[:16]
+       print(f"🆔 [FORCE] Generated episode ID: {episode_id}")
+       
+       print(f"⚠️ [FORCE] Skipping existence check - processing regardless")
+       
+       print(f"🎙️ [FORCE] Starting transcription...")
+       transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False)
+       
+       speaker_mapping = {}
+       if with_speaker_assignment and podcast and podcast.default_speakers:
+           print("🎭 [FORCE] Starting speaker identification...")
+           speaker_mapping = assign_speakers_by_voice_sample(transcript, podcast.default_speakers)
+       
+       print("🔧 [FORCE] Applying cleanup...")
+       transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
+       
+       print("🏷️ [FORCE] Analyzing content...")
+       categorize = categorize_podcast_enhanced(transcript, model='mistral', use_opensearch_context=True, apply_speaker_merging=False)
+       if not categorize:
+           categorize = {"genre": "unknown", "topics": [], "public_persons": []}
+       
+       print("📝 [FORCE] Generating summary...")
+       episodeSummary = summarize_with_ollama(transcript, podcast, metadata, with_speaker_assignment, language=podcast.language if podcast else "de")
+       
+       speakers_section = []
+       if with_speaker_assignment and speaker_mapping:
+           speaker_summaries = summarize_speaker_opinion_from_transcript(transcript, speaker_mapping, episodeSummary)
+           for speaker_id, speaker_name in speaker_mapping.items():
+               summary = speaker_summaries.get(speaker_name, "")
+               speakers_section.append({"id": speaker_id, "name": speaker_name, "summary": summary})
+       
+       result = Result(
+           podcast=podcast,
+           episodeMetadata=metadata,
+           content=transcript,
+           summary=EpisodeSummary(episode=episodeSummary),
+           categorize=categorize,
+           speakers=speakers_section
+       )
+       result_dict = asdict(result)
+       result_dict["episode_id"] = episode_id
+       result_dict["source_file"] = mp3_file_path
+       
+       print("🔍 [FORCE] Indexing to OpenSearch (will overwrite existing)...")
+       try:
+           response = insert_segment(result_dict, episode_id)
+           print(f"✅ [FORCE] Successfully indexed/overwritten: {response.get('_id', 'unknown')}")
+       except Exception as e:
+           print(f"❌ [FORCE] Failed to index: {e}")
+           raise
+       
+       total_time = time.time() - process_start_time
+       print(f"🎯 [FORCE] FORCE processing completed in {total_time:.2f}s")
+       print(f"📊 [FORCE] Episode processed with ID: {episode_id} (overwritten if existed)")
+
+async def run_force_podcast_scan(all_files: List[Dict], podcast_name: str, bucket: str, with_speaker_assignment: bool):
+   """Run force processing of ALL episodes for a specific podcast (alternative implementation)."""
+   global processing_status, hardware_config
+   
+   processing_status.update({
+       "is_processing": True,
+       "current_file": None,
+       "progress": {
+           "total_files": len(all_files),
+           "processed_files": 0,
+           "failed_files": 0,
+           "current_stage": "force_podcast_scanning",
+           "podcast_name": podcast_name
+       },
+       "start_time": datetime.now().isoformat(),
+       "estimated_completion": None,
+       "last_error": None
+   })
+   
+   try:
+       add_log(f"🔄 Starting FORCE podcast processing: '{podcast_name}' ({len(all_files)} episodes)")
+       processing_status["progress"]["current_stage"] = "force_processing"
+       
+       processed_count = 0
+       failed_count = 0
+       
+       for i, file_info in enumerate(all_files, 1):
+           file_path = file_info['path']
+           file_name = file_info['name']
+           
+           try:
+               processing_status["current_file"] = file_path
+               processing_status["progress"]["current_stage"] = f"force_processing {i}/{len(all_files)} - {podcast_name}"
+               
+               add_log(f"🔄 [{i}/{len(all_files)}] FORCE Processing '{podcast_name}': {file_name}")
+               
+               if i > 1:
+                   elapsed = (datetime.now() - datetime.fromisoformat(processing_status["start_time"])).total_seconds()
+                   avg_time_per_file = elapsed / (i - 1)
+                   remaining_files = len(all_files) - i + 1
+                   eta_seconds = remaining_files * avg_time_per_file
+                   eta = datetime.now().timestamp() + eta_seconds
+                   processing_status["estimated_completion"] = datetime.fromtimestamp(eta).isoformat()
+               
+               loop = asyncio.get_event_loop()
+               with ThreadPoolExecutor() as executor:
+                   await loop.run_in_executor(
+                       executor,
+                       process_file_force,
+                       file_path,
+                       with_speaker_assignment,
+                       hardware_config
+                   )
+               
+               processed_count += 1
+               processing_status["progress"]["processed_files"] = processed_count
+               add_log(f"✅ [{i}/{len(all_files)}] Successfully FORCE processed '{podcast_name}': {file_name}")
+               
+           except Exception as e:
+               failed_count += 1
+               processing_status["progress"]["failed_files"] = failed_count
+               processing_status["last_error"] = str(e)
+               add_log(f"❌ [{i}/{len(all_files)}] Failed to FORCE process '{podcast_name}': {file_name} - {str(e)}", "error")
+               
+               continue
+       
+       processing_status["progress"]["current_stage"] = "completed"
+       
+       add_log(f"🎯 FORCE podcast processing completed for '{podcast_name}':")
+       add_log(f"   ✅ Successfully processed: {processed_count}")
+       add_log(f"   ❌ Failed: {failed_count}")
+       add_log(f"   📊 Success rate: {(processed_count/(processed_count+failed_count)*100):.1f}%" if (processed_count+failed_count) > 0 else "   📊 No files processed")
+       
+   except Exception as e:
+       processing_status["progress"]["current_stage"] = "failed"
+       processing_status["last_error"] = str(e)
+       add_log(f"❌ FORCE podcast processing failed for '{podcast_name}': {str(e)}", "error")
+   
+   finally:
+       processing_status["is_processing"] = False
+       processing_status["current_file"] = None
 
 async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix: str, with_speaker_assignment: bool):
     """Run scanning and processing of new episodes only."""
@@ -567,9 +797,17 @@ async def get_hardware():
         raise HTTPException(status_code=500, detail=f"Hardware detection failed: {str(e)}")
 
 # Processing endpoints
-@app.post("/process/file")
-async def process_file(request: ProcessFileRequest, background_tasks: BackgroundTasks):
-    """Process a single MP3 file."""
+@app.post("/process/force")
+async def force_process_file(request: ProcessFileRequest, background_tasks: BackgroundTasks):
+    """
+    Force process a single MP3 file, even if it already exists in OpenSearch.
+    
+    This endpoint will:
+    - Skip duplicate checking
+    - Process the file regardless of existing entries
+    - Overwrite existing OpenSearch documents
+    - Useful for reprocessing episodes with updated algorithms
+    """
     if processing_status["is_processing"]:
         raise HTTPException(status_code=409, detail="Processing already in progress")
     
@@ -578,23 +816,144 @@ async def process_file(request: ProcessFileRequest, background_tasks: Background
         if not storage.file_exists(request.file_path):
             raise HTTPException(status_code=404, detail=f"File not found: {request.file_path}")
         
-        # Start background processing
+        # Start background processing with force flag
         background_tasks.add_task(
-            run_single_file_processing,
+            run_force_file_processing,
             request.file_path,
             request.with_speaker_assignment
         )
         
-        add_log(f"🎵 Started processing file: {request.file_path}")
+        add_log(f"🔄 Started FORCE processing file: {request.file_path}")
         
         return {
-            "message": "File processing started",
+            "message": "Force file processing started (will overwrite existing)",
             "file_path": request.file_path,
             "with_speaker_assignment": request.with_speaker_assignment,
+            "force_mode": True,
             "status": "started"
         }
     except Exception as e:
-        add_log(f"❌ Failed to start file processing: {str(e)}", "error")
+        add_log(f"❌ Failed to start force file processing: {str(e)}", "error")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/scan/force")
+async def force_scan_for_episodes(background_tasks: BackgroundTasks,
+                                 bucket: str = Query("yakhack", description="SeaweedFS bucket to scan"),
+                                 input_prefix: str = Query("", description="Directory prefix to scan"),
+                                 with_speaker_assignment: bool = Query(True, description="Enable speaker diarization")):
+    """
+    Force scan and process ALL episodes, ignoring existing OpenSearch entries.
+    
+    This endpoint will:
+    - Process ALL MP3 files found
+    - Skip duplicate checking completely
+    - Overwrite existing OpenSearch documents
+    - Useful for bulk reprocessing or algorithm updates
+    """
+    if processing_status["is_processing"]:
+        raise HTTPException(status_code=409, detail="Processing already in progress")
+    
+    try:
+        add_log(f"🔄 Starting FORCE scan for episodes in {bucket}/{input_prefix}")
+        
+        # Get all MP3 files from SeaweedFS (no duplicate checking)
+        mp3_files = storage.find_files_recursive(
+            dir_path=input_prefix,
+            file_extensions=['.mp3']
+        )
+        
+        if not mp3_files:
+            return {
+                "message": "No MP3 files found in SeaweedFS",
+                "bucket": bucket,
+                "input_prefix": input_prefix,
+                "total_files": 0,
+                "status": "completed"
+            }
+        
+        add_log(f"📋 Found {len(mp3_files)} MP3 files for FORCE processing")
+        
+        # Start background processing of ALL files (force mode)
+        background_tasks.add_task(
+            run_force_episodes_scan,
+            mp3_files,
+            bucket,
+            input_prefix,
+            with_speaker_assignment
+        )
+        
+        return {
+            "message": f"Force scan started - processing ALL {len(mp3_files)} episodes (will overwrite existing)",
+            "bucket": bucket,
+            "input_prefix": input_prefix,
+            "total_files": len(mp3_files),
+            "force_mode": True,
+            "with_speaker_assignment": with_speaker_assignment,
+            "status": "started"
+        }
+        
+    except Exception as e:
+        add_log(f"❌ Failed to start force episode scan: {str(e)}", "error")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/scan/podcast/{podcast_name}/force")
+async def force_scan_podcast(podcast_name: str,
+                            background_tasks: BackgroundTasks,
+                            bucket: str = Query("yakhack", description="SeaweedFS bucket to scan"),
+                            with_speaker_assignment: bool = Query(True, description="Enable speaker diarization")):
+    """
+    Force scan and process ALL episodes for a specific podcast, ignoring existing entries.
+    
+    Args:
+        podcast_name: Name of the podcast folder (e.g., "Emily_Interview", "LANZ_PRECHT")
+        bucket: SeaweedFS bucket name
+        with_speaker_assignment: Enable speaker diarization
+    """
+    if processing_status["is_processing"]:
+        raise HTTPException(status_code=409, detail="Processing already in progress")
+    
+    try:
+        from urllib.parse import unquote
+        decoded_podcast_name = unquote(podcast_name)
+        
+        add_log(f"🔄 Starting FORCE scan for podcast: '{decoded_podcast_name}'")
+        
+        mp3_files = storage.find_files_recursive(
+            dir_path=decoded_podcast_name,
+            file_extensions=['.mp3']
+        )
+        
+        if not mp3_files:
+            return {
+                "message": f"No MP3 files found for podcast '{decoded_podcast_name}'",
+                "podcast_name": decoded_podcast_name,
+                "bucket": bucket,
+                "total_files": 0,
+                "status": "completed"
+            }
+        
+        add_log(f"📋 Found {len(mp3_files)} MP3 files for FORCE processing of podcast '{decoded_podcast_name}'")
+        
+        background_tasks.add_task(
+            run_force_podcast_scan,
+            mp3_files,
+            decoded_podcast_name,
+            bucket,
+            with_speaker_assignment
+        )
+        
+        return {
+            "message": f"Force podcast scan started - processing ALL {len(mp3_files)} episodes for '{decoded_podcast_name}' (will overwrite existing)",
+            "podcast_name": decoded_podcast_name,
+            "bucket": bucket,
+            "total_files": len(mp3_files),
+            "force_mode": True,
+            "with_speaker_assignment": with_speaker_assignment,
+            "status": "started"
+        }
+        
+    except Exception as e:
+        add_log(f"❌ Failed to start force podcast scan for '{podcast_name}': {str(e)}", "error")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/process/all")
@@ -712,6 +1071,95 @@ async def scan_for_new_episodes(background_tasks: BackgroundTasks,
         add_log(f"❌ Failed to start episode scan: {str(e)}", "error")
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.post("/scan/podcast/{podcast_name}")
+async def scan_podcast_for_new_episodes(podcast_name: str,
+                                       background_tasks: BackgroundTasks,
+                                       bucket: str = Query("yakhack", description="SeaweedFS bucket to scan"),
+                                       with_speaker_assignment: bool = Query(True, description="Enable speaker diarization")):
+    """
+    Scan a specific podcast folder for new episodes.
+    
+    This endpoint focuses on a single podcast:
+    - Scans only the specified podcast folder in SeaweedFS
+    - Checks for duplicates in OpenSearch
+    - Processes only new episodes from that podcast
+    - More efficient than scanning all podcasts
+    
+    Args:
+        podcast_name: Name of the podcast folder (e.g., "Emily_Interview", "LANZ_PRECHT")
+        bucket: SeaweedFS bucket name
+        with_speaker_assignment: Enable speaker diarization
+    """
+    if processing_status["is_processing"]:
+        raise HTTPException(status_code=409, detail="Processing already in progress")
+    
+    try:
+        # URL decode the podcast name in case it's encoded
+        from urllib.parse import unquote
+        decoded_podcast_name = unquote(podcast_name)
+        
+        add_log(f"🎧 Starting scan for podcast: '{decoded_podcast_name}'")
+        
+        # Scan only the specific podcast directory
+        podcast_prefix = decoded_podcast_name
+        
+        # Get MP3 files from the specific podcast folder
+        mp3_files = storage.find_files_recursive(
+            dir_path=podcast_prefix,
+            file_extensions=['.mp3']
+        )
+        
+        if not mp3_files:
+            return {
+                "message": f"No MP3 files found for podcast '{decoded_podcast_name}'",
+                "podcast_name": decoded_podcast_name,
+                "bucket": bucket,
+                "total_files": 0,
+                "status": "completed"
+            }
+        
+        add_log(f"📋 Found {len(mp3_files)} MP3 files for podcast '{decoded_podcast_name}'")
+        
+        # Check which files are new (not in OpenSearch)
+        new_files = await check_for_new_episodes(mp3_files)
+        
+        if not new_files:
+            add_log(f"✅ No new episodes found for podcast '{decoded_podcast_name}' - all files already processed")
+            return {
+                "message": f"No new episodes found for podcast '{decoded_podcast_name}' - all files already processed",
+                "podcast_name": decoded_podcast_name,
+                "bucket": bucket,
+                "total_files": len(mp3_files),
+                "new_files": 0,
+                "status": "completed"
+            }
+        
+        add_log(f"🆕 Found {len(new_files)} new episodes for podcast '{decoded_podcast_name}'")
+        
+        # Start background processing of only new files for this podcast
+        background_tasks.add_task(
+            run_podcast_scan,
+            new_files,
+            decoded_podcast_name,
+            bucket,
+            with_speaker_assignment
+        )
+        
+        return {
+            "message": f"Podcast scan started - processing {len(new_files)} new episodes for '{decoded_podcast_name}'",
+            "podcast_name": decoded_podcast_name,
+            "bucket": bucket,
+            "total_files": len(mp3_files),
+            "new_files": len(new_files),
+            "existing_files": len(mp3_files) - len(new_files),
+            "with_speaker_assignment": with_speaker_assignment,
+            "status": "started"
+        }
+        
+    except Exception as e:
+        add_log(f"❌ Failed to start podcast scan for '{podcast_name}': {str(e)}", "error")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @app.get("/scan/preview")
 async def preview_scan(bucket: str = Query("yakhack", description="SeaweedFS bucket to scan"),
                       input_prefix: str = Query("", description="Directory prefix to scan")):
@@ -791,6 +1239,89 @@ async def preview_scan(bucket: str = Query("yakhack", description="SeaweedFS buc
         
     except Exception as e:
         add_log(f"❌ Scan preview failed: {str(e)}", "error")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/scan/podcast/{podcast_name}/preview")
+async def preview_podcast_scan(podcast_name: str,
+                              bucket: str = Query("yakhack", description="SeaweedFS bucket to scan")):
+    """
+    Preview what files would be processed for a specific podcast without actually processing them.
+    
+    Args:
+        podcast_name: Name of the podcast folder (e.g., "Emily_Interview", "LANZ_PRECHT")
+        bucket: SeaweedFS bucket name
+    """
+    try:
+        # URL decode the podcast name
+        from urllib.parse import unquote
+        decoded_podcast_name = unquote(podcast_name)
+        
+        add_log(f"👀 Previewing podcast scan for '{decoded_podcast_name}'")
+        
+        # Get MP3 files from the specific podcast folder
+        mp3_files = storage.find_files_recursive(
+            dir_path=decoded_podcast_name,
+            file_extensions=['.mp3']
+        )
+        
+        if not mp3_files:
+            return {
+                "message": f"No MP3 files found for podcast '{decoded_podcast_name}'",
+                "podcast_name": decoded_podcast_name,
+                "bucket": bucket,
+                "total_files": 0,
+                "new_files": [],
+                "existing_files": []
+            }
+        
+        # Check which files are new
+        new_files = await check_for_new_episodes(mp3_files)
+        existing_files = [f for f in mp3_files if f not in new_files]
+        
+        # Format file information
+        new_file_info = []
+        for file_info in new_files:
+            size_mb = file_info['size'] / (1024 * 1024) if file_info['size'] > 0 else 0
+            new_file_info.append({
+                "path": file_info['path'],
+                "name": file_info['name'],
+                "size_mb": round(size_mb, 1),
+                "episode_title": os.path.splitext(os.path.basename(file_info['path']))[0]
+            })
+        
+        existing_file_info = []
+        for file_info in existing_files:
+            size_mb = file_info['size'] / (1024 * 1024) if file_info['size'] > 0 else 0
+            existing_file_info.append({
+                "path": file_info['path'],
+                "name": file_info['name'],
+                "size_mb": round(size_mb, 1),
+                "episode_title": os.path.splitext(os.path.basename(file_info['path']))[0]
+            })
+        
+        # Calculate total size
+        total_new_size = sum(f['size_mb'] for f in new_file_info)
+        total_existing_size = sum(f['size_mb'] for f in existing_file_info)
+        
+        add_log(f"📊 Podcast '{decoded_podcast_name}' preview: {len(new_files)} new, {len(existing_files)} existing")
+        
+        return {
+            "message": f"Podcast '{decoded_podcast_name}': {len(mp3_files)} total files ({len(new_files)} new, {len(existing_files)} existing)",
+            "podcast_name": decoded_podcast_name,
+            "bucket": bucket,
+            "summary": {
+                "total_files": len(mp3_files),
+                "new_files": len(new_files),
+                "existing_files": len(existing_files),
+                "total_new_size_mb": round(total_new_size, 1),
+                "total_existing_size_mb": round(total_existing_size, 1)
+            },
+            "new_files": new_file_info,
+            "existing_files": existing_file_info
+        }
+        
+    except Exception as e:
+        add_log(f"❌ Podcast preview failed for '{podcast_name}': {str(e)}", "error")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/status", response_model=ProcessingStatusResponse)
@@ -1146,7 +1677,34 @@ async def get_config():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to get config: {str(e)}")
 
-# Root endpoint
+@app.post("/process/file")
+async def process_file(request: ProcessFileRequest, background_tasks: BackgroundTasks):
+    """Process a single MP3 file (only if not already processed)."""
+    if processing_status["is_processing"]:
+        raise HTTPException(status_code=409, detail="Processing already in progress")
+    
+    try:
+        if not storage.file_exists(request.file_path):
+            raise HTTPException(status_code=404, detail=f"File not found: {request.file_path}")
+        
+        background_tasks.add_task(
+            run_single_file_processing,
+            request.file_path,
+            request.with_speaker_assignment
+        )
+        
+        add_log(f"🎵 Started processing file: {request.file_path}")
+        
+        return {
+            "message": "File processing started",
+            "file_path": request.file_path,
+            "with_speaker_assignment": request.with_speaker_assignment,
+            "status": "started"
+        }
+    except Exception as e:
+        add_log(f"❌ Failed to start file processing: {str(e)}", "error")
+        raise HTTPException(status_code=500, detail=str(e))
+    
 @app.get("/")
 async def root():
     """API root endpoint with basic information."""
@@ -1158,16 +1716,19 @@ async def root():
         "timestamp": datetime.now().isoformat(),
         "endpoints": {
             "health": "/health",
-            "hardware": "/hardware",
+            "hardware": "/hardware", 
             "processing": "/process/*",
+            "force_processing": "/process/force",
             "scan": "/scan",
+            "force_scan": "/scan/force",
+            "scan_podcast": "/scan/podcast/{podcast_name}",
+            "force_scan_podcast": "/scan/podcast/{podcast_name}/force",
             "status": "/status",
             "logs": "/logs",
             "docs": "/docs"
         }
     }
 
-# CLI interface
 def main():
     """Main CLI interface for the API server."""
     import argparse
