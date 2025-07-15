@@ -7,6 +7,39 @@ import numpy as np
 from typesavtey import Metadata, PodcastEntry, Speaker, VoiceSampleSegment
 from opensearch import init_open_search 
 import time
+from urllib.parse import unquote
+
+def extract_podcast_name_from_path(mp3_path: str) -> str:
+    """
+    Extract podcast name from file path structure: <PODCAST_NAME_URL_ENCODED>/<episode_name>
+    
+    Args:
+        mp3_path: Path to MP3 file
+        
+    Returns:
+        Decoded podcast name or filename as fallback
+    """
+    try:
+        path_parts = mp3_path.replace('\\', '/').split('/')
+        
+        if len(path_parts) >= 2:
+            podcast_dir = path_parts[-2]
+            
+            decoded_name = unquote(podcast_dir)
+            
+            print(f"   📁 [PATH] Extracted podcast name from path: '{podcast_dir}' → '{decoded_name}'")
+            return decoded_name
+        else:
+            filename = os.path.splitext(os.path.basename(mp3_path))[0]
+            print(f"   📁 [PATH] No directory structure, using filename: '{filename}'")
+            return filename
+            
+    except Exception as e:
+        print(f"   ⚠️ [PATH] Error extracting podcast name from path: {e}")
+        filename = os.path.splitext(os.path.basename(mp3_path))[0]
+        print(f"   📁 [PATH] Fallback to filename: '{filename}'")
+        return filename
+
 
 def extract_metadata(mp3_path: str) -> Metadata:
     print(f"🔍 [START] Extracting metadata from: {mp3_path}")
@@ -29,7 +62,7 @@ def extract_metadata(mp3_path: str) -> Metadata:
     current_date = datetime.now().strftime("%Y-%m-%d")
     
     raw_date: str = get_tag("TDRC")
-    exact_date: str = current_date  
+    exact_date: str = current_date
     
     if raw_date and raw_date.strip():
         print(f"📅 [STEP] Parsing date tag: {raw_date}")
@@ -37,9 +70,9 @@ def extract_metadata(mp3_path: str) -> Metadata:
             try:
                 dt = datetime.strptime(raw_date.strip(), fmt)
                 if fmt == "%Y":
-                    exact_date = dt.strftime("%Y-01-01")  
+                    exact_date = dt.strftime("%Y-01-01") 
                 elif fmt == "%Y-%m":
-                    exact_date = dt.strftime("%Y-%m-01")  
+                    exact_date = dt.strftime("%Y-%m-01") 
                 else:
                     exact_date = dt.strftime("%Y-%m-%d")
                 print(f"✅ [STEP] Date parsed as: {exact_date}")
@@ -52,11 +85,21 @@ def extract_metadata(mp3_path: str) -> Metadata:
     else:
         print(f"⚠️ [WARNING] No date tag found, using current date: {current_date}")
 
+    podcast_name_from_path = extract_podcast_name_from_path(mp3_path)
+    
+    album_tag = get_tag("TALB")
+    if album_tag:
+        album = album_tag
+        print(f"✅ [ALBUM] Using album tag: '{album}'")
+    else:
+        album = podcast_name_from_path
+        print(f"🔧 [ALBUM] No album tag, using podcast name from path: '{album}'")
+
     print("🔗 [STEP] Collecting audio technical metadata...")
     metadata = Metadata(
-        title=get_tag("TIT2") or os.path.splitext(os.path.basename(mp3_path))[0], 
+        title=get_tag("TIT2") or os.path.splitext(os.path.basename(mp3_path))[0],
         artist=get_tag("TPE1") or "Unknown Artist",
-        album=get_tag("TALB") or "Unknown Album", 
+        album=album,  
         date=exact_date, 
         genre=get_tag("TCON") or "Unknown",
         comment=get_tag("COMM::'eng'"),
@@ -67,9 +110,13 @@ def extract_metadata(mp3_path: str) -> Metadata:
     )
     print("✅ [STEP] Basic metadata collected.")
     print(f"   📅 Final date: {metadata.date}")
+    print(f"   📀 Final album: {metadata.album}")
+    print(f"   🎵 Final title: {metadata.title}")
 
     print(f"✅ [END] Metadata extraction complete. Keys: {list(metadata.__dataclass_fields__.keys())}")
     return metadata
+
+
 
 def get_fallback(d, key, fallback):
     return d[key] if key in d else fallback
@@ -117,7 +164,6 @@ def load_podcasts(
                 )
                 speakers.append(speaker)
             
-            # Note: Removed 'id' parameter as it's not part of PodcastEntry dataclass
             podcast_entry = PodcastEntry(
                 podcast_name=get_fallback(entry, "podcast_name", "Unknown Podcast"),
                 description=get_fallback(entry, "description", ""),
@@ -301,3 +347,94 @@ def load_audio_segment(file_path: str, start_sec: int, end_sec: int) -> Tuple[np
     segment = audio[start_sec * 1000:end_sec * 1000]
     samples = np.array(segment.get_array_of_samples()).astype(np.float32) / (2 ** 15)
     return samples, segment.frame_rate
+
+
+def extract_metadata_with_original_path(local_mp3_path: str, original_path: str) -> Metadata:
+    """
+    Extract metadata from local MP3 file but use original path for podcast name derivation.
+    
+    Args:
+        local_mp3_path: Local temporary path to MP3 file for audio analysis
+        original_path: Original SeaweedFS path for podcast name extraction
+        
+    Returns:
+        Metadata with correct podcast name from original path
+    """
+    print(f"🔍 [START] Extracting metadata from local file: {local_mp3_path}")
+    print(f"🔍 [ORIGINAL] Using original path for podcast name: {original_path}")
+
+    print("🔄 [STEP] Loading MP3 file...")
+    audio = MP3(local_mp3_path)
+    print("✅ [STEP] MP3 file loaded.")
+    tags: Dict[str, Any] = audio.tags if audio.tags else {}
+    print(f"🔖 [STEP] Found {len(tags)} tags in MP3 file.")
+
+    def get_tag(tag: str, default: str = "") -> str:
+        value = tags.get(tag)
+        if value:
+            tag_value = str(value.text[0]) if hasattr(value, "text") else str(value)
+            print(f"   - [TAG] {tag}: {tag_value}")
+            return tag_value
+        print(f"   - [TAG] {tag}: (default: '{default}')")
+        return default
+
+    # Get current date as default fallback
+    current_date = datetime.now().strftime("%Y-%m-%d")
+    
+    raw_date: str = get_tag("TDRC")
+    exact_date: str = current_date  # Default to current date
+    
+    if raw_date and raw_date.strip():
+        print(f"📅 [STEP] Parsing date tag: {raw_date}")
+        for fmt in ("%Y-%m-%d", "%Y-%m-%dT%H:%M:%S", "%Y-%m", "%Y"):
+            try:
+                dt = datetime.strptime(raw_date.strip(), fmt)
+                if fmt == "%Y":
+                    exact_date = dt.strftime("%Y-01-01")  # Default to Jan 1st
+                elif fmt == "%Y-%m":
+                    exact_date = dt.strftime("%Y-%m-01")  # Default to 1st of month
+                else:
+                    exact_date = dt.strftime("%Y-%m-%d")
+                print(f"✅ [STEP] Date parsed as: {exact_date}")
+                break
+            except ValueError:
+                continue
+        
+        if exact_date == current_date:  # Parsing failed, still using default
+            print(f"⚠️ [WARNING] Could not parse date format '{raw_date}', using current date: {current_date}")
+    else:
+        print(f"⚠️ [WARNING] No date tag found, using current date: {current_date}")
+
+    # Extract podcast name from ORIGINAL file path structure (not temp path)
+    podcast_name_from_path = extract_podcast_name_from_path(original_path)
+    print(f"📁 [PATH] Using original path for podcast name: '{podcast_name_from_path}'")
+    
+    # Get album tag or fallback to podcast name from ORIGINAL path
+    album_tag = get_tag("TALB")
+    if album_tag:
+        album = album_tag
+        print(f"✅ [ALBUM] Using album tag: '{album}'")
+    else:
+        album = podcast_name_from_path
+        print(f"🔧 [ALBUM] No album tag, using podcast name from original path: '{album}'")
+
+    print("🔗 [STEP] Collecting audio technical metadata...")
+    metadata = Metadata(
+        title=get_tag("TIT2") or os.path.splitext(os.path.basename(original_path))[0],  # Use original filename
+        artist=get_tag("TPE1") or "Unknown Artist",
+        album=album,  # Use original path-derived podcast name as fallback
+        date=exact_date,  # Always has a valid date now
+        genre=get_tag("TCON") or "Unknown",
+        comment=get_tag("COMM::'eng'"),
+        duration_seconds=round(audio.info.length, 2),
+        bitrate_kbps=int(audio.info.bitrate / 1000),
+        sample_rate_hz=audio.info.sample_rate,
+        channels=audio.info.channels,
+    )
+    print("✅ [STEP] Basic metadata collected.")
+    print(f"   📅 Final date: {metadata.date}")
+    print(f"   📀 Final album: {metadata.album}")
+    print(f"   🎵 Final title: {metadata.title}")
+
+    print(f"✅ [END] Metadata extraction complete using original path.")
+    return metadata

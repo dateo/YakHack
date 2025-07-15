@@ -2,7 +2,7 @@ import os
 import json
 from opensearch import insert_segment, test_opensearch_connection, check_episode_exists
 from transcription import runTranscribe
-from metadata import extract_metadata, find_podcast_entry
+from metadata import extract_metadata_with_original_path,extract_metadata, find_podcast_entry, extract_podcast_name_from_path
 from audio_utils import assign_speakers_by_voice_sample
 from summarization import categorize_podcast_enhanced, summarize_with_ollama, summarize_speaker_opinion_from_transcript
 from speakerMerger import apply_final_transcript_cleanup  # Import your speaker merger
@@ -16,11 +16,9 @@ import logging
 import time
 import hashlib
 
-# Initialize logger
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Initialize SeaweedFS storage with JWT authentication
 storage = SeaweedStorage()
 
 def generate_episode_id(mp3_file_path: str, metadata=None) -> str:
@@ -34,14 +32,11 @@ def generate_episode_id(mp3_file_path: str, metadata=None) -> str:
     Returns:
         Unique episode ID
     """
-    # Use file path as base
     base_content = mp3_file_path
     
-    # Add metadata if available
     if metadata:
         base_content += f"_{metadata.title}_{metadata.artist}_{metadata.date}"
     
-    # Generate hash-based ID
     episode_id = hashlib.sha256(base_content.encode()).hexdigest()[:16]
     return episode_id
 
@@ -59,23 +54,19 @@ def apply_post_processing_cleanup(transcript_data, speaker_mapping=None):
     print("🔧 [POST-PROCESS] Starting post-processing cleanup...")
     post_start = time.time()
     
-    # Step 1: Apply speaker merger cleanup
     cleaned_data = apply_final_transcript_cleanup(transcript_data)
     
-    # Step 2: If we have speaker mapping, ensure consistency in merged segments
     if speaker_mapping:
         print("👥 [POST-PROCESS] Applying speaker name mapping to merged segments...")
         segments = cleaned_data.get("segments", [])
         word_segments = cleaned_data.get("word_segments", [])
         
-        # Update segment speaker IDs to names
         for segment in segments:
             speaker_id = segment.get("speaker")
             if speaker_id in speaker_mapping:
                 segment["speaker_name"] = speaker_mapping[speaker_id]
-                segment["speaker_id"] = speaker_id  # Keep original ID for reference
+                segment["speaker_id"] = speaker_id
         
-        # Update word segments too
         for word in word_segments:
             speaker_id = word.get("speaker")
             if speaker_id in speaker_mapping:
@@ -92,7 +83,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
     Process a podcast file from SeaweedFS - OpenSearch only, no file creation.
     
     Args:
-        mp3_file_path: Path to MP3 file in SeaweedFS (e.g., "LANZ_PRECHT/podcast1.mp3")
+        mp3_file_path: Path to MP3 file in SeaweedFS (e.g., "Emily_Interview/interview-14-07-2025.mp3")
         withSpeakerAssignment: Whether to perform speaker diarization
         hw: Hardware configuration
     """
@@ -101,6 +92,10 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
     
     # Extract base name for identification
     base = os.path.splitext(os.path.basename(mp3_file_path))[0]
+    
+    # Extract podcast name from ORIGINAL SeaweedFS path for better podcast matching
+    podcast_name_from_path = extract_podcast_name_from_path(mp3_file_path)
+    print(f"📁 [PATH] Extracted podcast name: '{podcast_name_from_path}'")
     
     # Download MP3 file to temporary location for processing
     with tempfile.TemporaryDirectory() as temp_dir:
@@ -120,13 +115,41 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         download_time = time.time() - download_start
         print(f"✅ [DOWNLOAD] MP3 downloaded to temporary location ({len(mp3_content)} bytes) in {download_time:.2f}s")
         
-        # Continue with metadata extraction first to generate episode ID
+        # Continue with metadata extraction - PASS ORIGINAL PATH, NOT LOCAL PATH
         print("🔍 [METADATA] Loading podcast metadata...")
         metadata_start = time.time()
-        metadata = extract_metadata(local_mp3_path)
+        
+        # Use original SeaweedFS path for podcast name extraction, local path for audio analysis
+        metadata = extract_metadata_with_original_path(local_mp3_path, mp3_file_path)
+        
+        # If album is still generic, prefer the path-derived name
+        if metadata.album in ["Unknown Album", "", "tmpp6sdf56n"]:
+            metadata.album = podcast_name_from_path
+            print(f"🔧 [METADATA] Ensured album uses path-derived name: '{metadata.album}'")
+        
+        # Try to find podcast entry using the album name (which now contains the path-derived podcast name)
         podcast = find_podcast_entry(metadata.album)
         metadata_time = time.time() - metadata_start
         print(f"✅ [METADATA] Metadata extraction completed in {metadata_time:.2f}s")
+        
+        # Create fallback podcast entry if none found
+        if not podcast:
+            print(f"⚠️ [WARNING] No podcast configuration found for album: '{metadata.album}'")
+            print(f"🔧 [FALLBACK] Creating fallback podcast entry using path-derived name: '{podcast_name_from_path}'")
+            
+            # Create a minimal fallback podcast entry using the path-derived podcast name
+            from typesavtey import PodcastEntry, Speaker
+            podcast = PodcastEntry(
+                podcast_name=podcast_name_from_path,  # Use path-derived name as fallback
+                description=f"Auto-generated entry for {podcast_name_from_path}",
+                language="de",  # Default language
+                banner="",  # No banner
+                default_speakers=[]  # No predefined speakers
+            )
+            # Disable speaker assignment since we have no reference speakers
+            if withSpeakerAssignment:
+                print("🔧 [FALLBACK] Disabling speaker assignment (no reference speakers available)")
+                withSpeakerAssignment = False
         
         # Generate unique episode ID
         episode_id = generate_episode_id(mp3_file_path, metadata)
@@ -145,10 +168,6 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
             return
         
         print(f"✅ [CHECK] Episode not found, proceeding with processing ({check_time:.2f}s)")
-        
-        if not podcast:
-            print(f"⚠️ [WARNING] No podcast configuration found for album: '{metadata.album}'")
-            print("   Continuing without speaker assignment...")
         
         # Run word-for-word transcription (no LLM modifications)
         print(f"🎙️ [TRANSCRIPTION] Starting word-for-word transcription pipeline...")
@@ -210,6 +229,17 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
             speaker_time = time.time() - speaker_start
             print(f"✅ [SPEAKER ASSIGNMENT] Completed in {speaker_time:.2f}s")
             print(f"   📊 Speaker mapping: {speaker_mapping}")
+        elif withSpeakerAssignment:
+            # Still do basic speaker assignment even without reference speakers
+            print("🎭 [SPEAKER ASSIGNMENT] Basic speaker diarization (no reference speakers)")
+            speaker_start = time.time()
+            # Create basic speaker mapping from detected speakers
+            segments = transcript.get("segments", [])
+            detected_speakers = set(seg.get("speaker") for seg in segments if seg.get("speaker"))
+            speaker_mapping = {speaker_id: f"Speaker {speaker_id}" for speaker_id in detected_speakers if speaker_id}
+            speaker_time = time.time() - speaker_start
+            print(f"✅ [SPEAKER ASSIGNMENT] Basic assignment completed in {speaker_time:.2f}s")
+            print(f"   📊 Detected speakers: {list(speaker_mapping.keys())}")
         
         # Apply post-processing cleanup with speaker merger
         print("🔧 [POST-PROCESSING] Applying final cleanup and speaker merging...")
@@ -276,7 +306,6 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
                 })
                 print(f"   👤 {speaker_name}: {len(summary)} characters")
         
-        # Build result
         print("📦 [RESULT] Building final result structure...")
         result = Result(
             podcast=podcast,
@@ -288,11 +317,9 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         )
         result_dict = asdict(result)
         
-        # Add episode ID to the result for OpenSearch
         result_dict["episode_id"] = episode_id
         result_dict["source_file"] = mp3_file_path
         
-        # Index to OpenSearch ONLY (no file creation)
         print("🔍 [OPENSEARCH] Indexing to OpenSearch...")
         index_start = time.time()
         try:
@@ -301,12 +328,12 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
             print(f"✅ [OPENSEARCH] Successfully indexed in {index_time:.2f}s")
             print(f"   Document ID: {response.get('_id', 'unknown')}")
             print(f"   Index: {response.get('_index', 'unknown')}")
+            print(f"   📊 Final podcast name stored: '{podcast.podcast_name}'")
         except Exception as e:
             index_time = time.time() - index_start
             print(f"❌ [OPENSEARCH] Failed to index after {index_time:.2f}s: {e}")
-            raise  # Re-raise to mark as failed
+            raise 
         
-        # Final timing summary
         total_time = time.time() - process_start_time
         print(f"🎯 [SUMMARY] Total processing time: {total_time:.2f}s")
         print(f"   📊 Breakdown:")
@@ -314,7 +341,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         print(f"      - Existence check: {check_time:.2f}s ({(check_time/total_time)*100:.1f}%)")
         print(f"      - Metadata: {metadata_time:.2f}s ({(metadata_time/total_time)*100:.1f}%)")
         print(f"      - Transcription: {transcription_time:.2f}s ({(transcription_time/total_time)*100:.1f}%)")
-        if withSpeakerAssignment and speaker_mapping:
+        if withSpeakerAssignment and 'speaker_time' in locals():
             print(f"      - Speaker assignment: {speaker_time:.2f}s ({(speaker_time/total_time)*100:.1f}%)")
         print(f"      - Post-processing: {postprocess_time:.2f}s ({(postprocess_time/total_time)*100:.1f}%)")
         print(f"      - Categorization: {categorize_time:.2f}s ({(categorize_time/total_time)*100:.1f}%)")
@@ -323,6 +350,8 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         
         print(f"🎧 [END] Finished processing: {mp3_file_path}")
         print(f"📊 [RESULT] Episode indexed with ID: {episode_id}")
+        print(f"📊 [PODCAST] Podcast name: '{podcast.podcast_name}' (for episode fetching)")
+
 
 
 def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", withSpeakerAssignment=True, hw=any):
