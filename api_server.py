@@ -41,7 +41,7 @@ from transcription import runTranscribe
 from audio_utils import assign_speakers_by_voice_sample
 from summarization import categorize_podcast_enhanced, summarize_with_ollama, summarize_speaker_opinion_from_transcript
 from metadata import find_podcast_entry
-from typesavtey import Result, EpisodeSummary
+from typesavtey import Result, EpisodeSummary, PodcastEntry
 from dataclasses import asdict
 
 from fastapi import FastAPI, HTTPException, BackgroundTasks, Query
@@ -1782,6 +1782,281 @@ async def root():
             "docs": "/docs"
         }
     }
+
+@app.get("/debug/metadata/{path:path}")
+async def debug_metadata_extraction(path: str):
+    """Debug endpoint to see what metadata is being extracted."""
+    try:
+        import tempfile
+        import os
+        from metadata import extract_metadata_with_original_path
+        
+        if not storage.file_exists(path):
+            return {"error": f"File not found: {path}"}
+        
+        with tempfile.TemporaryDirectory() as temp_dir:
+            local_mp3_path = os.path.join(temp_dir, os.path.basename(path))
+            
+            mp3_content = storage.read_file(path)
+            with open(local_mp3_path, 'wb') as f:
+                f.write(mp3_content)
+            
+            metadata = extract_metadata_with_original_path(local_mp3_path, path)
+            
+            podcast_name_from_path = extract_podcast_name_from_path(path)
+            
+            podcast_by_path = find_podcast_entry(podcast_name_from_path)
+            podcast_by_album = find_podcast_entry(metadata.album) if metadata.album != podcast_name_from_path else None
+            
+            return {
+                "file_path": path,
+                "path_analysis": {
+                    "podcast_name_from_path": podcast_name_from_path,
+                    "path_parts": path.replace('\\', '/').split('/'),
+                    "podcast_found_by_path": podcast_by_path is not None,
+                    "podcast_by_path_name": podcast_by_path.podcast_name if podcast_by_path else None
+                },
+                "metadata_analysis": {
+                    "title": metadata.title,
+                    "artist": metadata.artist,
+                    "album": metadata.album,
+                    "date": metadata.date,
+                    "genre": metadata.genre,
+                    "podcast_found_by_album": podcast_by_album is not None,
+                    "podcast_by_album_name": podcast_by_album.podcast_name if podcast_by_album else None
+                },
+                "decision_logic": {
+                    "should_use_path": podcast_name_from_path != metadata.album,
+                    "priority": "path-derived podcast name should take precedence",
+                    "final_podcast_name": podcast_name_from_path  
+                }
+            }
+            
+    except Exception as e:
+        return {"error": str(e), "path": path}
+
+
+def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignment, hw):
+    """
+    Process a file with FORCED priority to path-derived podcast name.
+    This version completely ignores metadata album for podcast selection.
+    """
+    print(f"🎵 [FORCED-PATH] Processing: {mp3_file_path}")
+    
+    process_start_time = time.time()
+    
+    import os
+    base = os.path.splitext(os.path.basename(mp3_file_path))[0]
+    
+    with tempfile.TemporaryDirectory() as temp_dir:
+        local_mp3_path = os.path.join(temp_dir, os.path.basename(mp3_file_path))
+        local_output_dir = os.path.join(temp_dir, "output", base)
+        os.makedirs(local_output_dir, exist_ok=True)
+        
+        print(f"📥 [FORCED-PATH] Downloading MP3 from SeaweedFS...")
+        mp3_content = storage.read_file(mp3_file_path)
+        if not mp3_content:
+            print(f"❌ [FORCED-PATH] Failed to download {mp3_file_path}")
+            return
+        
+        with open(local_mp3_path, 'wb') as f:
+            f.write(mp3_content)
+        print(f"✅ [FORCED-PATH] MP3 downloaded ({len(mp3_content)} bytes)")
+        
+        print("🔍 [FORCED-PATH] Loading podcast metadata...")
+        metadata = extract_metadata_with_original_path(local_mp3_path, mp3_file_path)
+        
+        print("📂 [FORCED-PATH] Determining podcast from file path ONLY...")
+        podcast_name_from_path = extract_podcast_name_from_path(mp3_file_path)
+        print(f"🎧 [FORCED-PATH] Extracted podcast name from path: '{podcast_name_from_path}'")
+        print(f"📀 [FORCED-PATH] Metadata album (IGNORED): '{metadata.album}'")
+        
+        podcast = find_podcast_entry(podcast_name_from_path)
+        
+        if not podcast:
+            print(f"🆕 [FORCED-PATH] Creating new podcast entry for: '{podcast_name_from_path}'")
+            podcast = PodcastEntry(
+                podcast_name=podcast_name_from_path,
+                description=f"Auto-generated entry for {podcast_name_from_path}",
+                language="de",
+                banner="",
+                default_speakers=[]
+            )
+            with_speaker_assignment = False
+            print(f"⚠️ [FORCED-PATH] Disabled speaker assignment for new podcast")
+        else:
+            print(f"✅ [FORCED-PATH] Found existing podcast: '{podcast.podcast_name}'")
+        
+        # CRITICAL: Ensure podcast name matches path, not metadata
+        if podcast.podcast_name != podcast_name_from_path:
+            print(f"⚠️ [FORCED-PATH] WARNING: Podcast name mismatch!")
+            print(f"   Expected: '{podcast_name_from_path}'")
+            print(f"   Found: '{podcast.podcast_name}'")
+            print(f"   Forcing podcast name to match path...")
+            
+            podcast = PodcastEntry(
+                podcast_name=podcast_name_from_path,
+                description=podcast.description,
+                language=podcast.language,
+                banner=podcast.banner,
+                default_speakers=podcast.default_speakers
+            )
+        
+        episode_id = generate_episode_id(mp3_file_path, asdict(metadata))
+        print(f"🆔 [FORCED-PATH] Generated episode ID: {episode_id}")
+        
+        if check_episode_exists(episode_id):
+            print(f"⏭️ [FORCED-PATH] Episode already exists, skipping: {episode_id}")
+            return
+        
+        print(f"🎙️ [FORCED-PATH] Starting transcription...")
+        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False)
+        
+        speaker_mapping = {}
+        if with_speaker_assignment and podcast and podcast.default_speakers:
+            print("🎭 [FORCED-PATH] Starting speaker identification...")
+            speaker_mapping = assign_speakers_by_voice_sample(transcript, podcast.default_speakers)
+        
+        print("🔧 [FORCED-PATH] Applying cleanup...")
+        transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
+        
+        print("🏷️ [FORCED-PATH] Analyzing content...")
+        categorize = categorize_podcast_enhanced(transcript, model='mistral', use_opensearch_context=True, apply_speaker_merging=False)
+        if not categorize:
+            categorize = {"genre": "unknown", "topics": [], "public_persons": []}
+        
+        print("📝 [FORCED-PATH] Generating summary...")
+        episodeSummary = summarize_with_ollama(transcript, podcast, metadata, with_speaker_assignment, language=podcast.language if podcast else "de")
+        
+        speakers_section = []
+        if with_speaker_assignment and speaker_mapping:
+            speaker_summaries = summarize_speaker_opinion_from_transcript(transcript, speaker_mapping, episodeSummary)
+            for speaker_id, speaker_name in speaker_mapping.items():
+                summary = speaker_summaries.get(speaker_name, "")
+                speakers_section.append({"id": speaker_id, "name": speaker_name, "summary": summary})
+        
+        result = Result(
+            podcast=podcast,  
+            episodeMetadata=metadata,
+            content=transcript,
+            summary=EpisodeSummary(episode=episodeSummary),
+            categorize=categorize,
+            speakers=speakers_section
+        )
+        result_dict = asdict(result)
+        result_dict["episode_id"] = episode_id
+        result_dict["source_file"] = mp3_file_path
+        
+        print("🔍 [FORCED-PATH] Indexing to OpenSearch...")
+        print(f"📊 [FORCED-PATH] VERIFICATION - Podcast name in result: '{result.podcast.podcast_name}'")
+        print(f"📊 [FORCED-PATH] VERIFICATION - Expected podcast name: '{podcast_name_from_path}'")
+        
+        try:
+            response = insert_segment(result_dict, episode_id)
+            print(f"✅ [FORCED-PATH] Successfully indexed: {response.get('_id', 'unknown')}")
+            print(f"📊 [FORCED-PATH] Podcast in OpenSearch: '{podcast.podcast_name}' (FORCED from path: '{podcast_name_from_path}')")
+        except Exception as e:
+            print(f"❌ [FORCED-PATH] Failed to index: {e}")
+            raise
+        
+        total_time = time.time() - process_start_time
+        print(f"🎯 [FORCED-PATH] Processing completed in {total_time:.2f}s")
+        print(f"📊 [FORCED-PATH] Episode processed with ID: {episode_id}")
+        
+        print(f"🔍 [FORCED-PATH] FINAL VERIFICATION:")
+        print(f"   File path: {mp3_file_path}")
+        print(f"   Path-derived podcast: '{podcast_name_from_path}'")
+        print(f"   Metadata album: '{metadata.album}'")
+        print(f"   Result podcast name: '{result.podcast.podcast_name}'")
+        print(f"   Episode ID: {episode_id}")
+
+
+def process_file_force_fixed(mp3_file_path, with_speaker_assignment, hw):
+    """
+    FIXED Force processing function that completely ignores metadata album.
+    """
+    print(f"🔄 [FORCE-FIXED] Processing: {mp3_file_path}")
+    print(f"⚠️ [FORCE-FIXED] Skipping duplicate check - will overwrite existing entries")
+    print(f"⚠️ [FORCE-FIXED] IGNORING metadata album - using PATH ONLY for podcast name")
+       
+    return process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignment, hw)
+
+
+@app.post("/debug/process/{path:path}")
+async def debug_process_file(path: str, background_tasks: BackgroundTasks):
+    """Debug endpoint to process a file with detailed logging."""
+    if processing_status["is_processing"]:
+        raise HTTPException(status_code=409, detail="Processing already in progress")
+    
+    try:
+        if not storage.file_exists(path):
+            raise HTTPException(status_code=404, detail=f"File not found: {path}")
+        
+        background_tasks.add_task(
+            debug_single_file_processing,
+            path,
+            True 
+        )
+        
+        add_log(f"🔄 Started DEBUG processing file: {path}")
+        
+        return {
+            "message": "Debug file processing started",
+            "file_path": path,
+            "debug_mode": True,
+            "status": "started"
+        }
+    except Exception as e:
+        add_log(f"❌ Failed to start debug file processing: {str(e)}", "error")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+async def debug_single_file_processing(file_path: str, with_speaker_assignment: bool):
+    """Debug version of single file processing with detailed logging."""
+    global processing_status, hardware_config
+    
+    processing_status.update({
+        "is_processing": True,
+        "current_file": file_path,
+        "progress": {
+            "total_files": 1,
+            "processed_files": 0,
+            "failed_files": 0,
+            "current_stage": "debug_processing"
+        },
+        "start_time": datetime.now().isoformat(),
+        "estimated_completion": None,
+        "last_error": None
+    })
+    
+    try:
+        add_log(f"🔍 DEBUG processing single file: {file_path}")
+        processing_status["progress"]["current_stage"] = "debug_processing"
+        
+        loop = asyncio.get_event_loop()
+        with ThreadPoolExecutor() as executor:
+            await loop.run_in_executor(
+                executor,
+                process_file_with_forced_path_priority, 
+                file_path,
+                with_speaker_assignment,
+                hardware_config
+            )
+        
+        processing_status["progress"]["processed_files"] = 1
+        processing_status["progress"]["current_stage"] = "completed"
+        add_log(f"✅ Successfully DEBUG processed: {file_path}")
+        
+    except Exception as e:
+        processing_status["progress"]["failed_files"] = 1
+        processing_status["progress"]["current_stage"] = "failed"
+        processing_status["last_error"] = str(e)
+        add_log(f"❌ Failed to DEBUG process {file_path}: {str(e)}", "error")
+    
+    finally:
+        processing_status["is_processing"] = False
+        processing_status["current_file"] = None
+
 
 def main():
     """Main CLI interface for the API server."""
