@@ -373,7 +373,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw):
         
         podcast = find_podcast_entry(podcast_name_from_path)
         
-        if not podcast and metadata.album:
+        if not podcast and metadata.album and metadata.album != podcast_name_from_path:
             print(f"🔍 [FORCE] Podcast not found by path name, trying album metadata: '{metadata.album}'")
             podcast = find_podcast_entry(metadata.album)
         
@@ -381,7 +381,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw):
             from typesavtey import PodcastEntry
             print(f"🆕 [FORCE] Creating new podcast entry for: '{podcast_name_from_path}'")
             podcast = PodcastEntry(
-                podcast_name=podcast_name_from_path,
+                podcast_name=podcast_name_from_path,  
                 description=f"Auto-generated entry for {podcast_name_from_path}",
                 language="de",
                 banner="",
@@ -424,7 +424,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw):
                 speakers_section.append({"id": speaker_id, "name": speaker_name, "summary": summary})
         
         result = Result(
-            podcast=podcast,
+            podcast=podcast,  
             episodeMetadata=metadata,
             content=transcript,
             summary=EpisodeSummary(episode=episodeSummary),
@@ -439,6 +439,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw):
         try:
             response = insert_segment(result_dict, episode_id)
             print(f"✅ [FORCE] Successfully indexed/overwritten: {response.get('_id', 'unknown')}")
+            print(f"📊 [FORCE] Podcast in OpenSearch: '{podcast.podcast_name}' (from path: '{podcast_name_from_path}')")
         except Exception as e:
             print(f"❌ [FORCE] Failed to index: {e}")
             raise
@@ -446,6 +447,8 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw):
         total_time = time.time() - process_start_time
         print(f"🎯 [FORCE] FORCE processing completed in {total_time:.2f}s")
         print(f"📊 [FORCE] Episode processed with ID: {episode_id} (overwritten if existed)")
+
+
 async def run_force_podcast_scan(all_files: List[Dict], podcast_name: str, bucket: str, with_speaker_assignment: bool):
    """Run force processing of ALL episodes for a specific podcast (alternative implementation)."""
    global processing_status, hardware_config
@@ -528,8 +531,121 @@ async def run_force_podcast_scan(all_files: List[Dict], podcast_name: str, bucke
        processing_status["is_processing"] = False
        processing_status["current_file"] = None
 
+def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw):
+    """
+    Process a file with priority given to path-derived podcast name.
+    This function should be used instead of the main process() function.
+    """
+    print(f"🎵 [PATH-PRIORITY] Processing: {mp3_file_path}")
+    
+    process_start_time = time.time()
+    
+    import os
+    base = os.path.splitext(os.path.basename(mp3_file_path))[0]
+    
+    with tempfile.TemporaryDirectory() as temp_dir:
+        local_mp3_path = os.path.join(temp_dir, os.path.basename(mp3_file_path))
+        local_output_dir = os.path.join(temp_dir, "output", base)
+        os.makedirs(local_output_dir, exist_ok=True)
+        
+        print(f"📥 [PATH-PRIORITY] Downloading MP3 from SeaweedFS...")
+        mp3_content = storage.read_file(mp3_file_path)
+        if not mp3_content:
+            print(f"❌ [PATH-PRIORITY] Failed to download {mp3_file_path}")
+            return
+        
+        with open(local_mp3_path, 'wb') as f:
+            f.write(mp3_content)
+        print(f"✅ [PATH-PRIORITY] MP3 downloaded ({len(mp3_content)} bytes)")
+        
+        print("🔍 [PATH-PRIORITY] Loading podcast metadata...")
+        metadata = extract_metadata_with_original_path(local_mp3_path, mp3_file_path)
+        
+        print("📂 [PATH-PRIORITY] Determining podcast from file path...")
+        podcast_name_from_path = extract_podcast_name_from_path(mp3_file_path)
+        print(f"🎧 [PATH-PRIORITY] Extracted podcast name from path: '{podcast_name_from_path}'")
+        
+        podcast = find_podcast_entry(podcast_name_from_path)
+        
+        if not podcast and metadata.album and metadata.album != podcast_name_from_path:
+            print(f"🔍 [PATH-PRIORITY] Podcast not found by path name, trying album metadata: '{metadata.album}'")
+            podcast = find_podcast_entry(metadata.album)
+        
+        if not podcast:
+            from typesavtey import PodcastEntry
+            print(f"🆕 [PATH-PRIORITY] Creating new podcast entry for: '{podcast_name_from_path}'")
+            podcast = PodcastEntry(
+                podcast_name=podcast_name_from_path,  
+                description=f"Auto-generated entry for {podcast_name_from_path}",
+                language="de",
+                banner="",
+                default_speakers=[]
+            )
+            with_speaker_assignment = False
+            print(f"⚠️ [PATH-PRIORITY] Disabled speaker assignment for new podcast")
+        else:
+            print(f"✅ [PATH-PRIORITY] Found existing podcast: '{podcast.podcast_name}'")
+        
+        episode_id = hashlib.sha256(f"{mp3_file_path}_{metadata.title}_{metadata.artist}_{metadata.date}".encode()).hexdigest()[:16]
+        print(f"🆔 [PATH-PRIORITY] Generated episode ID: {episode_id}")
+        
+        if check_episode_exists(episode_id):
+            print(f"⏭️ [PATH-PRIORITY] Episode already exists, skipping: {episode_id}")
+            return
+        
+        print(f"🎙️ [PATH-PRIORITY] Starting transcription...")
+        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False)
+        
+        speaker_mapping = {}
+        if with_speaker_assignment and podcast and podcast.default_speakers:
+            print("🎭 [PATH-PRIORITY] Starting speaker identification...")
+            speaker_mapping = assign_speakers_by_voice_sample(transcript, podcast.default_speakers)
+        
+        print("🔧 [PATH-PRIORITY] Applying cleanup...")
+        transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
+        
+        print("🏷️ [PATH-PRIORITY] Analyzing content...")
+        categorize = categorize_podcast_enhanced(transcript, model='mistral', use_opensearch_context=True, apply_speaker_merging=False)
+        if not categorize:
+            categorize = {"genre": "unknown", "topics": [], "public_persons": []}
+        
+        print("📝 [PATH-PRIORITY] Generating summary...")
+        episodeSummary = summarize_with_ollama(transcript, podcast, metadata, with_speaker_assignment, language=podcast.language if podcast else "de")
+        
+        speakers_section = []
+        if with_speaker_assignment and speaker_mapping:
+            speaker_summaries = summarize_speaker_opinion_from_transcript(transcript, speaker_mapping, episodeSummary)
+            for speaker_id, speaker_name in speaker_mapping.items():
+                summary = speaker_summaries.get(speaker_name, "")
+                speakers_section.append({"id": speaker_id, "name": speaker_name, "summary": summary})
+        
+        result = Result(
+            podcast=podcast,
+            episodeMetadata=metadata,
+            content=transcript,
+            summary=EpisodeSummary(episode=episodeSummary),
+            categorize=categorize,
+            speakers=speakers_section
+        )
+        result_dict = asdict(result)
+        result_dict["episode_id"] = episode_id
+        result_dict["source_file"] = mp3_file_path
+        
+        print("🔍 [PATH-PRIORITY] Indexing to OpenSearch...")
+        try:
+            response = insert_segment(result_dict, episode_id)
+            print(f"✅ [PATH-PRIORITY] Successfully indexed: {response.get('_id', 'unknown')}")
+            print(f"📊 [PATH-PRIORITY] Podcast in OpenSearch: '{podcast.podcast_name}' (from path: '{podcast_name_from_path}')")
+        except Exception as e:
+            print(f"❌ [PATH-PRIORITY] Failed to index: {e}")
+            raise
+        
+        total_time = time.time() - process_start_time
+        print(f"🎯 [PATH-PRIORITY] Processing completed in {total_time:.2f}s")
+        print(f"📊 [PATH-PRIORITY] Episode processed with ID: {episode_id}")
+
 async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix: str, with_speaker_assignment: bool):
-    """Run scanning and processing of new episodes only."""
+    """Run scanning and processing of new episodes only - FIXED VERSION."""
     global processing_status, hardware_config
     
     processing_status.update({
@@ -575,7 +691,7 @@ async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix
                 with ThreadPoolExecutor() as executor:
                     await loop.run_in_executor(
                         executor,
-                        process,
+                        process_file_with_path_priority,  # Use new function
                         file_path,
                         with_speaker_assignment,
                         hardware_config
@@ -608,6 +724,7 @@ async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix
     finally:
         processing_status["is_processing"] = False
         processing_status["current_file"] = None
+
 @app.get("/health", response_model=HealthResponse)
 async def health_check():
     """Overall system health check."""
