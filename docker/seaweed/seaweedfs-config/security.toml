@@ -1,23 +1,23 @@
 [jwt.signing]
-key = "jBzQVcZPEcHMvTIgqZ83G5eve5V/T1ib8cXmGdFjaWE="
+key = "SJ4Jv+4ranDwTCiTKKqcWj13DcczD3YNaR3lyMuXfmg="
 expires_after_seconds = 3600
 
 [jwt.signing.read]
-key = "jBzQVcZPEcHMvTIgqZ83G5eve5V/T1ib8cXmGdFjaWE="
+key = "SJ4Jv+4ranDwTCiTKKqcWj13DcczD3YNaR3lyMuXfmg="
 expires_after_seconds = 3600
 
 [jwt.signing.write]
-key = "jBzQVcZPEcHMvTIgqZ83G5eve5V/T1ib8cXmGdFjaWE=" 
+key = "SJ4Jv+4ranDwTCiTKKqcWj13DcczD3YNaR3lyMuXfmg=" 
 expires_after_seconds = 3600
 
 [jwt.filer_signing]
-key = "jBzQVcZPEcHMvTIgqZ83G5eve5V/T1ib8cXmGdFjaWE="
+key = "SJ4Jv+4ranDwTCiTKKqcWj13DcczD3YNaR3lyMuXfmg="
 expires_after_seconds = 3600
 
 [jwt.filer_signing.read]
-key = "jBzQVcZPEcHMvTIgqZ83G5eve5V/T1ib8cXmGdFjaWE="
+key = "SJ4Jv+4ranDwTCiTKKqcWj13DcczD3YNaR3lyMuXfmg="
 expires_after_seconds = 3600
 
 [jwt.filer_signing.write]
-key = "jBzQVcZPEcHMvTIgqZ83G5eve5V/T1ib8cXmGdFjaWE="
+key = "SJ4Jv+4ranDwTCiTKKqcWj13DcczD3YNaR3lyMuXfmg="
 expires_after_seconds = 3600

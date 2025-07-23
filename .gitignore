@@ -1,9 +1,6 @@
 __pycache__
-# API keys
 .env
-# MP3 files
 input/
-# Python env
 ponywurst/
 .nvm/
 yakhack_api.log

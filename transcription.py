@@ -37,7 +37,6 @@ def transcribe(audio_file, hw):
     result = whisperx.align(result["segments"], model_a, metadata, audio, hw.device, return_char_alignments=False)
     print("✅ [STEP] Alignment complete.")
 
-    # Apply final cleanup and segment merging
     print("🧹 [STEP] Applying final transcript cleanup...")
     cleanup_start = time.time()
     result = apply_final_transcript_cleanup(result)
@@ -49,12 +48,10 @@ def transcribe(audio_file, hw):
 def transcribeWithSpeakerAssignment(audio_file, hw):
     print(f"📝 [START] Transcribing with speaker assignment: {audio_file}")
     
-    # Get audio duration for progress estimation
     audio_temp = whisperx.load_audio(audio_file)
     audio_duration_sec = len(audio_temp) / 16000
     print(f"📊 [INFO] Audio duration: {format_seconds(audio_duration_sec)}")
     
-    # Phase 1: Basic transcription
     print("🎯 [PHASE 1/4] Running basic transcription...")
     transcription_start = time.time()
     audio, plainTranscribe = transcribe(audio_file, hw)
@@ -62,7 +59,6 @@ def transcribeWithSpeakerAssignment(audio_file, hw):
     print(f"✅ [PHASE 1/4] Base transcription complete in {transcription_time:.2f}s")
     print(f"   📊 Found {len(plainTranscribe.get('segments', []))} segments")
 
-    # Phase 2: Speaker diarization
     print("🎯 [PHASE 2/4] Speaker diarization...")
     diarization_start = time.time()
     
@@ -78,7 +74,6 @@ def transcribeWithSpeakerAssignment(audio_file, hw):
     print(f"✅ [PHASE 2/4] Diarization complete in {diarization_time:.2f}s ({diarize_realtime_factor:.2f}x realtime)")
     print(f"   📊 Detected speakers/segments: {len(diarize_segments) if hasattr(diarize_segments, '__len__') else 'unknown'}")
 
-    # Phase 3: Speaker assignment
     print("🎯 [PHASE 3/4] Assigning speakers to words...")
     assignment_start = time.time()
     result = whisperx.assign_word_speakers(diarize_segments, plainTranscribe)
@@ -86,14 +81,12 @@ def transcribeWithSpeakerAssignment(audio_file, hw):
     print(f"✅ [PHASE 3/4] Speaker assignment complete in {assignment_time:.2f}s")
     print(f"   📊 Result structure: {list(result.keys())}")
 
-    # Phase 4: Final cleanup and segment merging
     print("🎯 [PHASE 4/4] Final transcript cleanup and segment merging...")
     cleanup_start = time.time()
     result = apply_final_transcript_cleanup(result)
     cleanup_time = time.time() - cleanup_start
     print(f"✅ [PHASE 4/4] Transcript cleanup complete in {cleanup_time:.2f}s")
 
-    # Final summary
     total_time = transcription_time + diarization_time + assignment_time + cleanup_time
     print(f"🎯 [FINAL SUMMARY] Complete pipeline finished in {total_time:.2f}s")
     print(f"   📊 Breakdown:")
@@ -123,7 +116,6 @@ def runTranscribe(mp3_file, withSpeakerAssignment, fullPath, hw, enable_post_pro
     print(f"   Post-processing: {'Enabled (LLM modifications)' if enable_post_processing else 'Disabled (preserving exact WhisperX output)'}")
     print(f"   Hardware: {hw.device} (batch_size: {hw.batch_size}, compute_type: {hw.compute_type})")
     
-    # Convert MP3 to WAV
     wav_conversion_start = time.time()
     wav_file = mp3_to_wav(mp3_file, fullPath)
     wav_conversion_time = time.time() - wav_conversion_start

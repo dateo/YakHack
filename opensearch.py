@@ -17,20 +17,16 @@ def validate_and_clean_document(segment_doc: dict) -> dict:
     
     cleaned_doc = segment_doc.copy()
     
-    # Handle episodeMetadata.date validation
     if "episodeMetadata" in cleaned_doc and "date" in cleaned_doc["episodeMetadata"]:
         date_value = cleaned_doc["episodeMetadata"]["date"]
         
         if not date_value or date_value.strip() == "":
-            # Use current date as fallback
             current_date = datetime.now().strftime("%Y-%m-%d")
             cleaned_doc["episodeMetadata"]["date"] = current_date
             print(f"   📅 [DATE] Empty date replaced with current date: {current_date}")
         else:
-            # Validate date format
             date_str = str(date_value).strip()
             
-            # Try to parse and reformat date to ensure it's valid
             valid_date = None
             date_formats = [
                 "%Y-%m-%d",
@@ -54,18 +50,13 @@ def validate_and_clean_document(segment_doc: dict) -> dict:
                 cleaned_doc["episodeMetadata"]["date"] = valid_date
                 print(f"   📅 [DATE] Date validated and formatted: {valid_date}")
             else:
-                # Fallback to current date if parsing fails
                 current_date = datetime.now().strftime("%Y-%m-%d")
                 cleaned_doc["episodeMetadata"]["date"] = current_date
                 print(f"   📅 [DATE] Invalid date '{date_str}' replaced with current date: {current_date}")
     
-    # Clean other potential problematic fields
-    
-    # Ensure numeric fields are properly typed
     if "episodeMetadata" in cleaned_doc:
         metadata = cleaned_doc["episodeMetadata"]
         
-        # Convert numeric fields to proper types
         numeric_fields = ["duration_seconds", "bitrate_kbps", "sample_rate_hz", "channels"]
         for field in numeric_fields:
             if field in metadata:
@@ -78,7 +69,6 @@ def validate_and_clean_document(segment_doc: dict) -> dict:
                     metadata[field] = 0.0 if field == "duration_seconds" else 0
                     print(f"   🔢 [NUMERIC] Invalid {field} replaced with default")
         
-        # Ensure string fields are not None
         string_fields = ["title", "artist", "album", "genre", "comment"]
         for field in string_fields:
             if field in metadata:
@@ -87,11 +77,9 @@ def validate_and_clean_document(segment_doc: dict) -> dict:
                 else:
                     metadata[field] = str(metadata[field])
     
-    # Clean segment data
     if "content" in cleaned_doc and "segments" in cleaned_doc["content"]:
         segments = cleaned_doc["content"]["segments"]
         for segment in segments:
-            # Ensure timing fields are floats
             for time_field in ["start", "end"]:
                 if time_field in segment:
                     try:
@@ -99,19 +87,15 @@ def validate_and_clean_document(segment_doc: dict) -> dict:
                     except (ValueError, TypeError):
                         segment[time_field] = 0.0
             
-            # Ensure text is string
             if "text" in segment:
                 segment["text"] = str(segment["text"]) if segment["text"] is not None else ""
             
-            # Ensure speaker is string
             if "speaker" in segment:
                 segment["speaker"] = str(segment["speaker"]) if segment["speaker"] is not None else ""
     
-    # Clean word segments
     if "content" in cleaned_doc and "word_segments" in cleaned_doc["content"]:
         word_segments = cleaned_doc["content"]["word_segments"]
         for word in word_segments:
-            # Ensure timing and score fields are floats
             for float_field in ["start", "end", "score"]:
                 if float_field in word:
                     try:
@@ -119,20 +103,16 @@ def validate_and_clean_document(segment_doc: dict) -> dict:
                     except (ValueError, TypeError):
                         word[float_field] = 0.0
             
-            # Ensure word and speaker are strings
             for str_field in ["word", "speaker"]:
                 if str_field in word:
                     word[str_field] = str(word[str_field]) if word[str_field] is not None else ""
     
-    # Ensure categorize fields are proper types
     if "categorize" in cleaned_doc:
         categorize = cleaned_doc["categorize"]
         
-        # Ensure genre is string
         if "genre" in categorize:
             categorize["genre"] = str(categorize["genre"]) if categorize["genre"] is not None else "unknown"
         
-        # Ensure topics and public_persons are lists of strings
         for list_field in ["topics", "public_persons"]:
             if list_field in categorize:
                 if not isinstance(categorize[list_field], list):
@@ -142,7 +122,6 @@ def validate_and_clean_document(segment_doc: dict) -> dict:
     
     print("✅ [VALIDATION] Document validation and cleaning completed")
     return cleaned_doc
-
 
 def test_opensearch_connection():
     """Test OpenSearch connection and return status."""
@@ -155,16 +134,14 @@ def test_opensearch_connection():
             use_ssl=True,
             verify_certs=False,
             http_auth=("admin", OPENSEARCH_INITIAL_ADMIN_PASSWORD),
-            timeout=10  # Add timeout
+            timeout=10 
         )
         
-        # Test basic connectivity
         health = client.cluster.health()
         print(f"✅ [TEST] OpenSearch cluster status: {health.get('status', 'unknown')}")
         print(f"   Cluster name: {health.get('cluster_name', 'unknown')}")
         print(f"   Number of nodes: {health.get('number_of_nodes', 0)}")
         
-        # Test if we can list indices
         indices = client.indices.get_alias()
         print(f"   Existing indices: {len(indices)}")
         
@@ -187,7 +164,6 @@ def init_open_search():
     )
 
     print("🤖 [INIT] Loading SentenceTransformer model...")
-    # Fix the deprecated warning by removing use_auth_token if None
     if HUGGING_FACE_TOKEN:
         model = SentenceTransformer("all-MiniLM-L6-v2", token=HUGGING_FACE_TOKEN)
     else:

@@ -426,12 +426,12 @@ def categorize_podcast_enhanced(
                 result.setdefault("public_persons", [])
                 
                 if isinstance(result["topics"], list):
-                    result["topics"] = [str(topic).strip() for topic in result["topics"] if str(topic).strip()][:8]  # Max 8 topics
+                    result["topics"] = [str(topic).strip() for topic in result["topics"] if str(topic).strip()][:8] 
                 else:
                     result["topics"] = []
                     
                 if isinstance(result["public_persons"], list):
-                    result["public_persons"] = [str(person).strip() for person in result["public_persons"] if str(person).strip()][:10]  # Max 10 persons
+                    result["public_persons"] = [str(person).strip() for person in result["public_persons"] if str(person).strip()][:10] 
                 else:
                     result["public_persons"] = []
                 
@@ -480,7 +480,6 @@ JSON:"""
     try:
         content_lower = transcript.lower()
         
-        # Basic genre detection
         if any(word in content_lower for word in ['interview', 'gespräch']):
             default_result["genre"] = "Interview"
         elif any(word in content_lower for word in ['politik', 'government']):
@@ -493,6 +492,7 @@ JSON:"""
         print(f"   ⚠️ Even default analysis failed: {e}")
     
     return default_result
+
 def categorize_podcast(
     diarized_segments: Dict[str, Any],
     model: str = 'mistral',

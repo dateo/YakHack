@@ -40,7 +40,6 @@ def extract_podcast_name_from_path(mp3_path: str) -> str:
         print(f"   📁 [PATH] Fallback to filename: '{filename}'")
         return filename
 
-
 def extract_metadata(mp3_path: str) -> Metadata:
     print(f"🔍 [START] Extracting metadata from: {mp3_path}")
 
@@ -115,8 +114,6 @@ def extract_metadata(mp3_path: str) -> Metadata:
 
     print(f"✅ [END] Metadata extraction complete. Keys: {list(metadata.__dataclass_fields__.keys())}")
     return metadata
-
-
 
 def get_fallback(d, key, fallback):
     return d[key] if key in d else fallback
@@ -196,18 +193,15 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
     """
     print(f"🔍 [START] Searching for podcast entry matching: '{name}'")
     
-    # Handle empty or None input
     if not name or not name.strip():
         print("⚠️ [WARNING] Empty or None podcast name provided")
         if create_fallback:
             return _create_fallback_podcast("unknown_podcast", "Empty podcast name")
         return None
     
-    # Clean the input name for better matching
     search_name = name.strip()
     search_name_lower = search_name.lower()
     
-    # Load podcasts if not provided
     if podcasts is None:
         print("📂 [STEP] Loading podcasts from OpenSearch...")
         load_start = time.time()
@@ -225,7 +219,6 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
     print(f"   Original name: '{search_name}'")
     print(f"   Search term (lowercase): '{search_name_lower}'")
     
-    # Track potential matches with confidence scores
     matches = []
     
     for i, entry in enumerate(podcasts):
@@ -234,24 +227,20 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
         
         print(f"   - [CHECK {i+1}] Comparing with: '{podcast_name}'")
         
-        # Exact match (case insensitive)
         if search_name_lower == podcast_name_lower:
             print(f"✅ [EXACT MATCH] Found exact match: {podcast_name}")
             return entry
         
-        # Substring match (original logic)
         if podcast_name_lower in search_name_lower:
             confidence = len(podcast_name_lower) / len(search_name_lower)
             matches.append((entry, confidence, "podcast_in_search", podcast_name))
             print(f"   ✓ [SUBSTRING] '{podcast_name}' found in search term (confidence: {confidence:.2f})")
         
-        # Reverse substring match
         elif search_name_lower in podcast_name_lower:
             confidence = len(search_name_lower) / len(podcast_name_lower)
             matches.append((entry, confidence, "search_in_podcast", podcast_name))
             print(f"   ✓ [REVERSE] Search term found in '{podcast_name}' (confidence: {confidence:.2f})")
         
-        # Fuzzy word matching
         search_words = set(search_name_lower.split())
         podcast_words = set(podcast_name_lower.split())
         
@@ -259,18 +248,15 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
             common_words = search_words.intersection(podcast_words)
             if common_words:
                 word_confidence = len(common_words) / max(len(search_words), len(podcast_words))
-                if word_confidence >= 0.3:  # At least 30% word overlap
+                if word_confidence >= 0.3: 
                     matches.append((entry, word_confidence, "word_match", podcast_name))
                     print(f"   ✓ [WORDS] Common words {common_words} (confidence: {word_confidence:.2f})")
     
-    # Select best match
     if matches:
-        # Sort by confidence (descending) and prefer certain match types
         def match_score(match_tuple):
             entry, confidence, match_type, name = match_tuple
-            # Boost scores for better match types
             type_boost = {
-                "podcast_in_search": 0.1,  # Original substring logic
+                "podcast_in_search": 0.1, 
                 "search_in_podcast": 0.05,
                 "word_match": 0.0
             }
@@ -284,15 +270,13 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
         print(f"   Match type: {match_type}")
         print(f"   Confidence: {confidence:.2f}")
         
-        # Log other potential matches for debugging
         if len(matches) > 1:
             print(f"   📋 Other potential matches:")
-            for entry_alt, conf_alt, type_alt, name_alt in matches[1:3]:  # Show up to 2 alternatives
+            for entry_alt, conf_alt, type_alt, name_alt in matches[1:3]:
                 print(f"      - '{name_alt}' ({type_alt}, confidence: {conf_alt:.2f})")
         
         return entry
     
-    # No matches found
     print("❌ [NO MATCH] No matching podcast entry found")
     
     if create_fallback:
@@ -301,7 +285,6 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
     
     print("⚠️ [END] No podcast entry found and fallback disabled")
     return None
-
 
 def _create_fallback_podcast(name: str, reason: str) -> PodcastEntry:
     """
@@ -317,16 +300,14 @@ def _create_fallback_podcast(name: str, reason: str) -> PodcastEntry:
     print(f"🔧 [FALLBACK] Creating fallback podcast entry: '{name}'")
     print(f"   Reason: {reason}")
     
-    # Sanitize name for use as podcast identifier
     safe_name = name.strip() if name else "unknown_podcast"
     
-    # Create minimal fallback entry
     fallback_entry = PodcastEntry(
         podcast_name=safe_name,
         description=f"Auto-generated entry for '{safe_name}' - {reason}",
-        language="de",  # Default to German since most examples are German
-        banner="",  # No banner image
-        default_speakers=[]  # No predefined speakers
+        language="de",  
+        banner="",  
+        default_speakers=[]
     )
     
     print(f"✅ [FALLBACK] Created fallback podcast:")
@@ -335,7 +316,6 @@ def _create_fallback_podcast(name: str, reason: str) -> PodcastEntry:
     print(f"   Speakers: {len(fallback_entry.default_speakers)} (none)")
     
     return fallback_entry
-
 
 def load_audio_segment(file_path: str, start_sec: int, end_sec: int) -> Tuple[np.ndarray, int]:
     print(f"Trying to load: {file_path}")
@@ -347,7 +327,6 @@ def load_audio_segment(file_path: str, start_sec: int, end_sec: int) -> Tuple[np
     segment = audio[start_sec * 1000:end_sec * 1000]
     samples = np.array(segment.get_array_of_samples()).astype(np.float32) / (2 ** 15)
     return samples, segment.frame_rate
-
 
 def extract_metadata_with_original_path(local_mp3_path: str, original_path: str) -> Metadata:
     """
@@ -378,11 +357,10 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str)
         print(f"   - [TAG] {tag}: (default: '{default}')")
         return default
 
-    # Get current date as default fallback
     current_date = datetime.now().strftime("%Y-%m-%d")
     
     raw_date: str = get_tag("TDRC")
-    exact_date: str = current_date  # Default to current date
+    exact_date: str = current_date 
     
     if raw_date and raw_date.strip():
         print(f"📅 [STEP] Parsing date tag: {raw_date}")
@@ -390,9 +368,9 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str)
             try:
                 dt = datetime.strptime(raw_date.strip(), fmt)
                 if fmt == "%Y":
-                    exact_date = dt.strftime("%Y-01-01")  # Default to Jan 1st
+                    exact_date = dt.strftime("%Y-01-01") 
                 elif fmt == "%Y-%m":
-                    exact_date = dt.strftime("%Y-%m-01")  # Default to 1st of month
+                    exact_date = dt.strftime("%Y-%m-01") 
                 else:
                     exact_date = dt.strftime("%Y-%m-%d")
                 print(f"✅ [STEP] Date parsed as: {exact_date}")
@@ -400,16 +378,14 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str)
             except ValueError:
                 continue
         
-        if exact_date == current_date:  # Parsing failed, still using default
+        if exact_date == current_date:  
             print(f"⚠️ [WARNING] Could not parse date format '{raw_date}', using current date: {current_date}")
     else:
         print(f"⚠️ [WARNING] No date tag found, using current date: {current_date}")
 
-    # Extract podcast name from ORIGINAL file path structure (not temp path)
     podcast_name_from_path = extract_podcast_name_from_path(original_path)
     print(f"📁 [PATH] Using original path for podcast name: '{podcast_name_from_path}'")
     
-    # Get album tag or fallback to podcast name from ORIGINAL path
     album_tag = get_tag("TALB")
     if album_tag:
         album = album_tag
@@ -420,10 +396,10 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str)
 
     print("🔗 [STEP] Collecting audio technical metadata...")
     metadata = Metadata(
-        title=get_tag("TIT2") or os.path.splitext(os.path.basename(original_path))[0],  # Use original filename
+        title=get_tag("TIT2") or os.path.splitext(os.path.basename(original_path))[0], 
         artist=get_tag("TPE1") or "Unknown Artist",
-        album=album,  # Use original path-derived podcast name as fallback
-        date=exact_date,  # Always has a valid date now
+        album=album, 
+        date=exact_date,
         genre=get_tag("TCON") or "Unknown",
         comment=get_tag("COMM::'eng'"),
         duration_seconds=round(audio.info.length, 2),

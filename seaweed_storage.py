@@ -4,13 +4,11 @@ import requests
 from typing import Optional, List
 import boto3
 from botocore.config import Config
-from botocore.exceptions import ClientError, NoCredentialsError
+from botocore.exceptions import ClientError
 
-# Import configuration from config.py (which loads .env file)
 from config import (
     SEAWEED_FILER_URL,
     SEAWEED_BUCKET,
-    SEAWEED_MASTER_URL,
     SEAWEED_S3_ENDPOINT,
     SEAWEED_S3_ACCESS_KEY,
     SEAWEED_S3_SECRET_KEY,
@@ -24,19 +22,17 @@ class SeaweedStorage:
     Uses configuration imported from config.py which loads .env file.
     """
     def __init__(self, filer_url: str = None, bucket: str = None, use_s3: bool = True, prefer_s3: bool = True):
-        # Use config.py imports with optional overrides
+
         self.filer_url = (filer_url or SEAWEED_FILER_URL).rstrip('/')
         self.bucket = (bucket or SEAWEED_BUCKET).strip('/')
         self.use_s3 = use_s3
         self.prefer_s3 = prefer_s3
         
-        # S3 configuration
         self.s3_endpoint = SEAWEED_S3_ENDPOINT
         self.s3_access_key = SEAWEED_S3_ACCESS_KEY
         self.s3_secret_key = SEAWEED_S3_SECRET_KEY
         self.jwt_secret = SEAWEED_JWT_SECRET_KEY
         
-        # Initialize S3 client if credentials are available
         self.s3_client = None
         self.s3_available = False
         print("=" * 60)
@@ -54,7 +50,6 @@ class SeaweedStorage:
                         s3={'addressing_style': 'path'}
                     )
                 )
-                # Test S3 connection
                 self.s3_client.list_buckets()
                 self.s3_available = True
                 print(f"✅ S3 client initialized successfully")
@@ -67,7 +62,6 @@ class SeaweedStorage:
         print(f"   Bucket: '{self.bucket}'")
         print(f"   📄 Configuration from config.py (.env file)")
         
-        # Show API availability
         print(f"   🔌 API Status:")
         print(f"       Filer API: Available")
         if self.s3_available:
@@ -79,7 +73,6 @@ class SeaweedStorage:
             print(f"       S3 API: ❌ Unavailable")
             print(f"       Will use Filer API only")
         
-        # Validate configuration
         if not self.filer_url:
             raise ValueError("SEAWEED_FILER_URL not configured in .env file")
         if not self.bucket:
@@ -194,10 +187,8 @@ class SeaweedStorage:
         print(f"   Method: {'S3 API' if self.s3_available and self.prefer_s3 else 'Filer API'}")
         
         if self.s3_available and self.prefer_s3:
-            # Use S3 API for recursive search
             return self._find_files_recursive_s3(dir_path, file_extensions)
         else:
-            # Use Filer API for recursive search
             return self._find_files_recursive_filer(dir_path, file_extensions)
 
     def _find_files_recursive_s3(self, prefix: str = "", file_extensions: List[str] = None) -> List[dict]:
@@ -207,7 +198,6 @@ class SeaweedStorage:
         if file_extensions is None:
             return all_files
         
-        # Filter by extensions
         filtered_files = []
         for file_info in all_files:
             file_ext = os.path.splitext(file_info['name'])[1].lower()
@@ -228,7 +218,6 @@ class SeaweedStorage:
             
             print(f"{'  ' * depth}📁 [FILER] Scanning: {current_path or 'root'} (depth: {depth})")
             
-            # Get directory listing
             if self.bucket and current_path:
                 url = f"{self.filer_url}/{self.bucket}/{current_path.strip('/')}/?pretty=y"
             elif self.bucket:
@@ -307,7 +296,7 @@ class SeaweedStorage:
             return content
         except Exception as e:
             print(f"❌ [S3] Error reading file {path}: {e}")
-            # Fallback to Filer API
+
             print(f"🔄 [S3] Falling back to Filer API...")
             return self._read_file_filer(path)
 
@@ -339,7 +328,6 @@ class SeaweedStorage:
         try:
             print(f"📤 [S3] Saving file: {path}")
             
-            # Ensure bucket exists
             self._ensure_s3_bucket_exists()
             
             self.s3_client.put_object(
@@ -352,7 +340,6 @@ class SeaweedStorage:
             return True
         except Exception as e:
             print(f"❌ [S3] Error saving file {path}: {e}")
-            # Fallback to Filer API
             print(f"🔄 [S3] Falling back to Filer API...")
             return self._save_file_filer(path, content, content_type)
 
@@ -444,16 +431,13 @@ class SeaweedStorage:
             print(f"❌ Error creating directory {dir_path}: {e}")
 
 
-# Test function
 def test_enhanced_storage():
     """Test the enhanced storage with both APIs."""
     print("🧪 Testing Enhanced SeaweedFS Storage")
     print("=" * 45)
     
-    # Test enhanced storage
     storage = SeaweedStorage()
     
-    # Test file listing
     print("\n🔍 Testing file listing...")
     mp3_files = storage.find_files_recursive(file_extensions=['.mp3'])
     

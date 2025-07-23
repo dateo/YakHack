@@ -4,8 +4,8 @@
       "name": "admin",
       "credentials": [
         {
-          "accessKey": "admin-MOsUqiSBYzmr",
-          "secretKey": "ZOOsjMiEVvl9bOVACD18Xr6INqbLHD6e"
+          "accessKey": "admin-9TWGs1MqjY8b",
+          "secretKey": "6FZvQKPrN9FPxhh9MIssKcyfXUkvbvOi"
         }
       ],
       "actions": [
@@ -22,8 +22,8 @@
       "name": "user",
       "credentials": [
         {
-          "accessKey": "user-t8U6DiWWobBb",
-          "secretKey": "kukbq9FtgR3nWWrugHlU06v1wjrZtQut"
+          "accessKey": "user-ptfOm0uxzGEa",
+          "secretKey": "RjChbKt620SHAbs0suhETgDyBPvDkCTh"
         }
       ],
       "actions": [
