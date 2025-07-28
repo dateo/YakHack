@@ -493,21 +493,6 @@ JSON:"""
     
     return default_result
 
-def categorize_podcast(
-    diarized_segments: Dict[str, Any],
-    model: str = 'mistral',
-    use_opensearch_context: bool = True
-) -> Optional[Dict[str, Union[str, List[str]]]]:
-    """
-    Legacy categorization function - now calls enhanced version.
-    """
-    return categorize_podcast_enhanced(
-        diarized_segments=diarized_segments,
-        model=model,
-        use_opensearch_context=use_opensearch_context,
-        apply_speaker_merging=True
-    )
-
 def build_podcast_summary_prompt(
     podcast_info: str,
     episode_info: str,

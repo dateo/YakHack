@@ -139,48 +139,6 @@ class SeaweedStorage:
             print(f"❌ [S3] Error listing files: {e}")
             return []
 
-    def list_files_filer(self, dir_path: str = "") -> List[dict]:
-        """List files using Filer API."""
-        if self.bucket and dir_path:
-            url = f"{self.filer_url}/{self.bucket}/{dir_path.strip('/')}/?pretty=y"
-        elif self.bucket:
-            url = f"{self.filer_url}/{self.bucket}/?pretty=y"
-        elif dir_path:
-            url = f"{self.filer_url}/{dir_path.strip('/')}/?pretty=y"
-        else:
-            url = f"{self.filer_url}/?pretty=y"
-        
-        print(f"🔍 [FILER] Checking URL: {url}")
-        
-        try:
-            response = requests.get(url, timeout=10)
-            print(f"📡 [FILER] Response status: {response.status_code}")
-            
-            if not response.ok:
-                print(f"❌ [FILER] Request failed: {response.status_code}")
-                return []
-            
-            data = response.json()
-            entries = data.get("Entries", [])
-            
-            files = []
-            for entry in entries:
-                if not entry.get("Attributes", {}).get("IsDirectory", False):
-                    files.append({
-                        'name': entry.get("Name", ""),
-                        'path': entry.get("Name", ""),
-                        'size': entry.get("Attributes", {}).get("FileSize", 0),
-                        'mtime': entry.get("Attributes", {}).get("Mtime", 0),
-                        'url': self._build_filer_url(entry.get("Name", ""))
-                    })
-            
-            print(f"📋 [FILER] Found {len(files)} files")
-            return files
-            
-        except Exception as e:
-            print(f"❌ [FILER] Error listing files: {e}")
-            return []
-
     def find_files_recursive(self, dir_path: str = "", file_extensions: List[str] = None) -> List[dict]:
         """Find files recursively using the preferred API method."""
         print(f"🔍 Starting recursive file search...")
@@ -390,45 +348,6 @@ class SeaweedStorage:
         except Exception as e:
             print(f"❌ [FILER] Error checking file existence: {e}")
             return False
-
-    def save_json(self, path: str, data: dict) -> bool:
-        """Save JSON data."""
-        return self.save_file(path, json.dumps(data, indent=2).encode("utf-8"), "application/json")
-
-    def save_file_from_path(self, local_file_path: str, dest_path: str, content_type: Optional[str] = None) -> bool:
-        """Save file from local path."""
-        try:
-            with open(local_file_path, "rb") as f:
-                data = f.read()
-            if content_type is None:
-                ext = os.path.splitext(local_file_path)[-1]
-                content_type = {
-                    ".txt": "text/plain",
-                    ".json": "application/json", 
-                    ".mp3": "audio/mpeg",
-                    ".wav": "audio/wav"
-                }.get(ext, "application/octet-stream")
-            return self.save_file(dest_path, data, content_type)
-        except Exception as e:
-            print(f"❌ Error uploading file from {local_file_path}: {e}")
-            return False
-
-    def get_file_url(self, path: str) -> str:
-        """Get public URL for a file."""
-        if self.s3_available and self.prefer_s3:
-            return f"{self.s3_endpoint}/{self.bucket}/{path}"
-        else:
-            return self._build_filer_url(path)
-
-    def create_directory(self, dir_path: str):
-        """Create directory (Filer API only)."""
-        full_path = self._build_filer_url(dir_path.strip('/') + "/.init")
-        try:
-            response = requests.post(full_path, data=b"init")
-            if response.ok:
-                requests.delete(full_path)
-        except Exception as e:
-            print(f"❌ Error creating directory {dir_path}: {e}")
 
 
 def test_enhanced_storage():

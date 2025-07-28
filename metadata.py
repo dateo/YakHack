@@ -40,81 +40,6 @@ def extract_podcast_name_from_path(mp3_path: str) -> str:
         print(f"   📁 [PATH] Fallback to filename: '{filename}'")
         return filename
 
-def extract_metadata(mp3_path: str) -> Metadata:
-    print(f"🔍 [START] Extracting metadata from: {mp3_path}")
-
-    print("🔄 [STEP] Loading MP3 file...")
-    audio = MP3(mp3_path)
-    print("✅ [STEP] MP3 file loaded.")
-    tags: Dict[str, Any] = audio.tags if audio.tags else {}
-    print(f"🔖 [STEP] Found {len(tags)} tags in MP3 file.")
-
-    def get_tag(tag: str, default: str = "") -> str:
-        value = tags.get(tag)
-        if value:
-            tag_value = str(value.text[0]) if hasattr(value, "text") else str(value)
-            print(f"   - [TAG] {tag}: {tag_value}")
-            return tag_value
-        print(f"   - [TAG] {tag}: (default: '{default}')")
-        return default
-
-    current_date = datetime.now().strftime("%Y-%m-%d")
-    
-    raw_date: str = get_tag("TDRC")
-    exact_date: str = current_date
-    
-    if raw_date and raw_date.strip():
-        print(f"📅 [STEP] Parsing date tag: {raw_date}")
-        for fmt in ("%Y-%m-%d", "%Y-%m-%dT%H:%M:%S", "%Y-%m", "%Y"):
-            try:
-                dt = datetime.strptime(raw_date.strip(), fmt)
-                if fmt == "%Y":
-                    exact_date = dt.strftime("%Y-01-01") 
-                elif fmt == "%Y-%m":
-                    exact_date = dt.strftime("%Y-%m-01") 
-                else:
-                    exact_date = dt.strftime("%Y-%m-%d")
-                print(f"✅ [STEP] Date parsed as: {exact_date}")
-                break
-            except ValueError:
-                continue
-        
-        if exact_date == current_date: 
-            print(f"⚠️ [WARNING] Could not parse date format '{raw_date}', using current date: {current_date}")
-    else:
-        print(f"⚠️ [WARNING] No date tag found, using current date: {current_date}")
-
-    podcast_name_from_path = extract_podcast_name_from_path(mp3_path)
-    
-    album_tag = get_tag("TALB")
-    if album_tag:
-        album = album_tag
-        print(f"✅ [ALBUM] Using album tag: '{album}'")
-    else:
-        album = podcast_name_from_path
-        print(f"🔧 [ALBUM] No album tag, using podcast name from path: '{album}'")
-
-    print("🔗 [STEP] Collecting audio technical metadata...")
-    metadata = Metadata(
-        title=get_tag("TIT2") or os.path.splitext(os.path.basename(mp3_path))[0],
-        artist=get_tag("TPE1") or "Unknown Artist",
-        album=album,  
-        date=exact_date, 
-        genre=get_tag("TCON") or "Unknown",
-        comment=get_tag("COMM::'eng'"),
-        duration_seconds=round(audio.info.length, 2),
-        bitrate_kbps=int(audio.info.bitrate / 1000),
-        sample_rate_hz=audio.info.sample_rate,
-        channels=audio.info.channels,
-    )
-    print("✅ [STEP] Basic metadata collected.")
-    print(f"   📅 Final date: {metadata.date}")
-    print(f"   📀 Final album: {metadata.album}")
-    print(f"   🎵 Final title: {metadata.title}")
-
-    print(f"✅ [END] Metadata extraction complete. Keys: {list(metadata.__dataclass_fields__.keys())}")
-    return metadata
-
 def get_fallback(d, key, fallback):
     return d[key] if key in d else fallback
 
@@ -316,17 +241,6 @@ def _create_fallback_podcast(name: str, reason: str) -> PodcastEntry:
     print(f"   Speakers: {len(fallback_entry.default_speakers)} (none)")
     
     return fallback_entry
-
-def load_audio_segment(file_path: str, start_sec: int, end_sec: int) -> Tuple[np.ndarray, int]:
-    print(f"Trying to load: {file_path}")
-    if not file_path:
-        raise ValueError("File path is None or empty!")
-    if not os.path.exists(file_path):
-        raise FileNotFoundError(f"File does not exist: {file_path}")
-    audio = AudioSegment.from_file(file_path)
-    segment = audio[start_sec * 1000:end_sec * 1000]
-    samples = np.array(segment.get_array_of_samples()).astype(np.float32) / (2 ** 15)
-    return samples, segment.frame_rate
 
 def extract_metadata_with_original_path(local_mp3_path: str, original_path: str) -> Metadata:
     """

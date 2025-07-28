@@ -32,6 +32,7 @@ from typing import Dict, Any, List, Optional
 from dataclasses import asdict
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
+import argparse
 
 import tempfile
 import hashlib
@@ -2054,7 +2055,7 @@ async def debug_single_file_processing(file_path: str, with_speaker_assignment: 
 
 def main():
     """Main CLI interface for the API server."""
-    import argparse
+    
     
     parser = argparse.ArgumentParser(description="YakHack API Server")
     parser.add_argument("--host", default="0.0.0.0", help="Host to bind to")

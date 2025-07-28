@@ -327,8 +327,6 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         print(f"📊 [RESULT] Episode indexed with ID: {episode_id}")
         print(f"📊 [PODCAST] Podcast name: '{podcast.podcast_name}' (for episode fetching)")
 
-
-
 def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", withSpeakerAssignment=True, hw=any):
     """
     Recursively process all MP3 files from SeaweedFS including subdirectories.
@@ -428,7 +426,6 @@ def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", w
     if input_prefix:
         print(f"   📂 Subdirectory: {input_prefix}")
 
-
 def test_seaweed_connection():
     """Test SeaweedFS connection and JWT authentication."""
     print("🧪 [TEST] Testing SeaweedFS connection and authentication...")
@@ -450,7 +447,6 @@ def test_seaweed_connection():
         test_time = time.time() - test_start if 'test_start' in locals() else 0
         print(f"❌ [TEST] Connection failed after {test_time:.2f}s: {e}")
         return False
-
 
 if __name__ == "__main__":
     print("🚀 Streamlined YakHack Processor - OpenSearch Only")
