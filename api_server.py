@@ -241,12 +241,10 @@ def extract_podcast_name_from_path(mp3_path: str) -> str:
             decoded_name = unquote(podcast_dir)
             return decoded_name
         else:
-            import os
             filename = os.path.splitext(os.path.basename(mp3_path))[0]
             return filename
             
     except Exception as e:
-        import os
         filename = os.path.splitext(os.path.basename(mp3_path))[0]
         return filename
 
@@ -346,7 +344,6 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw):
        
     process_start_time = time.time()
     
-    import os
     base = os.path.splitext(os.path.basename(mp3_file_path))[0]
     
     with tempfile.TemporaryDirectory() as temp_dir:
@@ -437,6 +434,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw):
         
         print("🔍 [FORCE] Indexing to OpenSearch (will overwrite existing)...")
         try:
+            print(f"DEBUG {mp3_file_path}", result_dict)
             response = insert_segment(result_dict, episode_id)
             print(f"✅ [FORCE] Successfully indexed/overwritten: {response.get('_id', 'unknown')}")
             print(f"📊 [FORCE] Podcast in OpenSearch: '{podcast.podcast_name}' (from path: '{podcast_name_from_path}')")
@@ -540,14 +538,12 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw):
     
     process_start_time = time.time()
     
-    import os
     base = os.path.splitext(os.path.basename(mp3_file_path))[0]
     
     with tempfile.TemporaryDirectory() as temp_dir:
         local_mp3_path = os.path.join(temp_dir, os.path.basename(mp3_file_path))
         local_output_dir = os.path.join(temp_dir, "output", base)
         os.makedirs(local_output_dir, exist_ok=True)
-        
         print(f"📥 [PATH-PRIORITY] Downloading MP3 from SeaweedFS...")
         mp3_content = storage.read_file(mp3_file_path)
         if not mp3_content:
@@ -633,6 +629,7 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw):
         
         print("🔍 [PATH-PRIORITY] Indexing to OpenSearch...")
         try:
+            print(f"DEBUG {mp3_file_path}", result_dict)
             response = insert_segment(result_dict, episode_id)
             print(f"✅ [PATH-PRIORITY] Successfully indexed: {response.get('_id', 'unknown')}")
             print(f"📊 [PATH-PRIORITY] Podcast in OpenSearch: '{podcast.podcast_name}' (from path: '{podcast_name_from_path}')")
@@ -1486,12 +1483,10 @@ def extract_podcast_name_from_path(mp3_path: str) -> str:
             decoded_name = unquote(podcast_dir)
             return decoded_name
         else:
-            import os
             filename = os.path.splitext(os.path.basename(mp3_path))[0]
             return filename
             
     except Exception as e:
-        import os
         filename = os.path.splitext(os.path.basename(mp3_path))[0]
         return filename
 
@@ -1788,7 +1783,6 @@ async def debug_metadata_extraction(path: str):
     """Debug endpoint to see what metadata is being extracted."""
     try:
         import tempfile
-        import os
         from metadata import extract_metadata_with_original_path
         
         if not storage.file_exists(path):
@@ -1845,7 +1839,6 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
     
     process_start_time = time.time()
     
-    import os
     base = os.path.splitext(os.path.basename(mp3_file_path))[0]
     
     with tempfile.TemporaryDirectory() as temp_dir:
@@ -1953,6 +1946,7 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
         
         try:
             response = insert_segment(result_dict, episode_id)
+            print(f"DEBUG {mp3_file_path}", result_dict)
             print(f"✅ [FORCED-PATH] Successfully indexed: {response.get('_id', 'unknown')}")
             print(f"📊 [FORCED-PATH] Podcast in OpenSearch: '{podcast.podcast_name}' (FORCED from path: '{podcast_name_from_path}')")
         except Exception as e:

@@ -297,6 +297,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         print("🔍 [OPENSEARCH] Indexing to OpenSearch...")
         index_start = time.time()
         try:
+            print(f"DEBUG {mp3_file_path}")
             response = insert_segment(result_dict, episode_id)
             index_time = time.time() - index_start
             print(f"✅ [OPENSEARCH] Successfully indexed in {index_time:.2f}s")

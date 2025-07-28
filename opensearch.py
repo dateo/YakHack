@@ -338,6 +338,7 @@ def insert_segment(segment_doc, episode_id: str = None):
         if episode_id:
             response = client.index(index=index_name, id=episode_id, body=cleaned_doc)
             print(f"✅ [OPENSEARCH] Document inserted with custom ID: {episode_id}")
+            print(cleaned_doc)
         else:
             response = client.index(index=index_name, body=cleaned_doc)
             print(f"✅ [OPENSEARCH] Document inserted with auto-generated ID: {response.get('_id', 'unknown')}")

@@ -14,7 +14,7 @@ def _get_storage():
     """Get SeaweedFS storage instance when needed."""
     from seaweed_storage import SeaweedStorage
     return SeaweedStorage(
-        os.getenv("SEAWEED_MASTER_URL", "http://localhost:8888"),
+        os.getenv("SEAWEED_MASTER_URL", "http://0.0.0.0:8888"),
         "yakhack"
     )
 
