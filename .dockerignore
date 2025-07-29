@@ -1,0 +1,6 @@
+__pycache__
+.env
+input/
+ponywurst/
+.nvm/
+yakhack_api.log
