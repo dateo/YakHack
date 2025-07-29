@@ -15,7 +15,7 @@ services:
       - plugins.security.disabled=false
       - http.max_content_length=500mb
     env_file:
-      - ../.env
+      - .env
     ulimits:
       memlock:
         soft: -1
@@ -29,7 +29,7 @@ services:
       - 9200:9200
       - 9600:9600
     networks:
-      - opensearch-net
+      - yakhack-network
     mem_limit: 2g
     cpus: 2
 
@@ -39,14 +39,14 @@ services:
     container_name: seaweedfs-master
     command: "master -ip=seaweedfs-master -port=9333 -mdir=/data/master"
     env_file:
-      - ../.env
+      - .env
     volumes:
       - seaweedfs-master-data:/data/master
       - ./seaweed/seaweedfs-config:/etc/seaweedfs
     ports:
       - "9333:9333"
     networks:
-      - opensearch-net
+      - yakhack-network
 
   seaweedfs-volume:
     restart: always
@@ -54,7 +54,7 @@ services:
     container_name: seaweedfs-volume
     command: "volume -ip=seaweedfs-volume -port=8080 -mserver=seaweedfs-master:9333 -dir=/data/volume"
     env_file:
-      - ../.env
+      - .env
     volumes:
       - seaweedfs-volume-data:/data/volume
       - ./seaweed/seaweedfs-config:/etc/seaweedfs
@@ -63,7 +63,7 @@ services:
     depends_on:
       - seaweedfs-master
     networks:
-      - opensearch-net
+      - yakhack-network
 
   seaweedfs-filer:
     restart: always
@@ -71,7 +71,7 @@ services:
     container_name: seaweedfs-filer
     command: "filer -ip=seaweedfs-filer -port=8888 -master=seaweedfs-master:9333 -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json"
     env_file:
-      - ../.env
+      - .env
     volumes:
       - seaweedfs-filer-data:/data/filer
       - ./seaweed/seaweedfs-config:/etc/seaweedfs
@@ -82,13 +82,52 @@ services:
       - seaweedfs-master
       - seaweedfs-volume
     networks:
-      - opensearch-net
+      - yakhack-network
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: always
+    ports:
+      - "11434:11434"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities: [gpu]
+    networks:
+      - yakhack-network
+
+  yakhack-runner:
+    container_name: yakhack-runner
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities: [gpu]
+    env_file:
+      - .env
+    restart: always
+    depends_on:
+      - seaweedfs-master
+      - seaweedfs-filer
+      - seaweedfs-volume
+      - opensearch-node1
+      - ollama
+    networks:
+      - yakhack-network
 
 volumes:
+  ollama_data:
   opensearch-data1:
   seaweedfs-master-data:
   seaweedfs-volume-data:
   seaweedfs-filer-data:
 
 networks:
-  opensearch-net:
+  yakhack-network:
