@@ -5,13 +5,15 @@ load_dotenv()
 
 HUGGING_FACE_TOKEN = os.getenv("HUGGING_FACE_TOKEN")
 
+# OpenSearch Configuration
 OPENSEARCH_INITIAL_ADMIN_PASSWORD = os.getenv("OPENSEARCH_INITIAL_ADMIN_PASSWORD")
-OPENSEARCH_ENDPOINT = os.getenv("OPENSEARCH_ENDPOINT", "0.0.0.0")
+OPENSEARCH_ENDPOINT = os.getenv("OPENSEARCH_ENDPOINT", "opensearch-node1")
 OPENSEARCH_PORT = os.getenv("OPENSEARCH_PORT", "9200")
 
-SEAWEED_MASTER_URL = os.getenv("SEAWEED_MASTER_URL", "http://0.0.0.0:9333")
-SEAWEED_FILER_URL = os.getenv("SEAWEED_FILER_URL", "http://0.0.0.0:8888")
-SEAWEED_S3_ENDPOINT = os.getenv("SEAWEED_S3_ENDPOINT", "http://0.0.0.0:8333")
+# SeaweedFS Configuration
+SEAWEED_MASTER_URL = os.getenv("SEAWEED_MASTER_URL", "http://seaweedfs-master:9333")
+SEAWEED_FILER_URL = os.getenv("SEAWEED_FILER_URL", "http://seaweedfs-filer:8888")
+SEAWEED_S3_ENDPOINT = os.getenv("SEAWEED_S3_ENDPOINT", "http://seaweedfs-filer:8333")
 SEAWEED_BUCKET = os.getenv("SEAWEED_BUCKET", "yakhack")
 
 SEAWEED_JWT_SECRET_KEY = os.getenv("SEAWEED_JWT_SECRET_KEY")
@@ -20,6 +22,10 @@ SEAWEED_S3_SECRET_KEY = os.getenv("SEAWEED_S3_SECRET_KEY")
 SEAWEED_S3_USER_ACCESS_KEY = os.getenv("SEAWEED_S3_USER_ACCESS_KEY")
 SEAWEED_S3_USER_SECRET_KEY = os.getenv("SEAWEED_S3_USER_SECRET_KEY")
 
+# Ollama Configuration
+OLLAMA_ENDPOINT = os.getenv("OLLAMA_ENDPOINT", "http://ollama:11434")
+
+# Directory Configuration
 OUTPUT_DIR = "output"
 INPUT_DIR = "input"
 
@@ -45,6 +51,7 @@ def show_config():
     
     print("\n🤖 AI/ML:")
     print(f"   Hugging Face Token: {'***' if HUGGING_FACE_TOKEN else 'Not set'}")
+    print(f"   Ollama Endpoint: {OLLAMA_ENDPOINT}")
     
     print(f"\n📁 Directories:")
     print(f"   Input: {INPUT_DIR}")
@@ -58,6 +65,9 @@ def validate_config():
     
     if not SEAWEED_FILER_URL:
         errors.append("SEAWEED_FILER_URL is required")
+    
+    if not OLLAMA_ENDPOINT:
+        warnings.append("OLLAMA_ENDPOINT not set, using default 'http://localhost:11434'")
     
     if not SEAWEED_BUCKET:
         warnings.append("SEAWEED_BUCKET not set, using default 'yakhack'")

@@ -44,6 +44,8 @@ from summarization import categorize_podcast_enhanced, summarize_with_ollama, su
 from metadata import find_podcast_entry
 from typesavtey import Result, EpisodeSummary, PodcastEntry
 from dataclasses import asdict
+from config import OLLAMA_ENDPOINT
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, BackgroundTasks, Query
 from fastapi.responses import StreamingResponse
@@ -80,6 +82,7 @@ processing_logs = []
 hardware_config = None
 storage = None
 
+
 def add_log(message: str, level: str = "info"):
     """Add a log entry to the processing logs."""
     global processing_logs
@@ -101,10 +104,9 @@ def add_log(message: str, level: str = "info"):
         logger.warning(message)
     else:
         logger.info(message)
-
 try:
-    from opensearch import test_opensearch_connection, init_open_search, check_episode_exists
-    from hardware import detect_hardware, check_ollama_and_models
+    from opensearch import check_episode_exists
+    from hardware import detect_hardware
     from seaweed_storage import SeaweedStorage
     from main import process, generate_episode_id
     from config import show_config, validate_config
@@ -113,12 +115,67 @@ except ImportError as e:
     logger.error(f"❌ Failed to import YakHack modules: {e}")
     sys.exit(1)
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Lifespan event handler for startup and shutdown."""
+    global hardware_config, storage
+    
+    add_log("🚀 YakHack API Server starting up...")
+    
+    try:
+        from hardware import detect_hardware
+        from seaweed_storage import SeaweedStorage
+        from config import show_config, validate_config, OLLAMA_ENDPOINT
+        
+        add_log("🔧 Detecting hardware configuration...")
+        hardware_config = detect_hardware()
+        add_log(f"✅ Hardware detected: {hardware_config.device} (batch_size: {hardware_config.batch_size})")
+        
+        add_log("🌊 Initializing SeaweedFS connection...")
+        storage = SeaweedStorage()
+        add_log("✅ SeaweedFS storage initialized")
+        
+        add_log("📋 Loading configuration...")
+        show_config()
+        config_valid = validate_config()
+        if config_valid:
+            add_log("✅ Configuration validation passed")
+        else:
+            add_log("⚠️ Configuration has warnings", "warning")
+        
+        add_log(f"🤖 Waiting for Ollama service at {OLLAMA_ENDPOINT}...")
+        try:
+            from setup_ollama import wait_for_ollama
+            
+            if wait_for_ollama(max_retries=20, retry_delay=3):
+                add_log("✅ Ollama service is ready")
+            else:
+                add_log("⚠️ Ollama service not available - some features may not work", "warning")
+        except ImportError:
+            add_log("⚠️ Ollama setup module not available", "warning")
+        
+        add_log("🎉 YakHack API Server ready!")
+        
+    except Exception as e:
+        add_log(f"❌ Startup failed: {str(e)}", "error")
+        raise
+    
+    yield
+    
+    add_log("🔄 YakHack API Server shutting down...")
+    
+    if processing_status["is_processing"]:
+        add_log("⚠️ Server shutting down while processing is active", "warning")
+    
+    add_log("✅ YakHack API Server shutdown complete")
+
 app = FastAPI(
     title="YakHack API",
     description="AI-powered podcast transcription and analysis API",
     version="1.4.0",
     docs_url="/docs",
-    redoc_url="/redoc"
+    redoc_url="/redoc",
+    lifespan=lifespan
 )
 
 app.add_middleware(
@@ -200,36 +257,6 @@ def add_log(message: str, level: str = "info"):
         logger.warning(message)
     else:
         logger.info(message)
-
-@app.on_event("startup")
-async def startup_event():
-    """Initialize connections and hardware detection on startup."""
-    global hardware_config, storage
-    
-    add_log("🚀 YakHack API Server starting up...")
-    
-    try:
-        add_log("🔧 Detecting hardware configuration...")
-        hardware_config = detect_hardware()
-        add_log(f"✅ Hardware detected: {hardware_config.device} (batch_size: {hardware_config.batch_size})")
-        
-        add_log("🌊 Initializing SeaweedFS connection...")
-        storage = SeaweedStorage()
-        add_log("✅ SeaweedFS storage initialized")
-        
-        add_log("📋 Loading configuration...")
-        show_config()
-        config_valid = validate_config()
-        if config_valid:
-            add_log("✅ Configuration validation passed")
-        else:
-            add_log("⚠️ Configuration has warnings", "warning")
-        
-        add_log("🎉 YakHack API Server ready!")
-        
-    except Exception as e:
-        add_log(f"❌ Startup failed: {str(e)}", "error")
-        raise
 
 def extract_podcast_name_from_path(mp3_path: str) -> str:
     """Extract podcast name from file path (moved here for API use)."""
@@ -727,8 +754,12 @@ async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix
 async def health_check():
     """Overall system health check."""
     try:
+        from opensearch import test_opensearch_connection
+        from hardware import test_ollama_connection
+        from config import OLLAMA_ENDPOINT
+        
         opensearch_ok, opensearch_msg = test_opensearch_connection()
-        ollama_ok = check_ollama_and_models()
+        ollama_ok, ollama_msg = test_ollama_connection()
         
         seaweed_ok = True
         seaweed_msg = "Connected"
@@ -748,7 +779,11 @@ async def health_check():
             timestamp=datetime.now().isoformat(),
             details={
                 "opensearch": {"status": "ok" if opensearch_ok else "error", "message": opensearch_msg},
-                "ollama": {"status": "ok" if ollama_ok else "error", "message": "Connected" if ollama_ok else "Not available"},
+                "ollama": {
+                    "status": "ok" if ollama_ok else "error", 
+                    "message": ollama_msg,
+                    "endpoint": OLLAMA_ENDPOINT
+                },
                 "seaweedfs": {"status": "ok" if seaweed_ok else "error", "message": seaweed_msg},
                 "processing": {"active": processing_status["is_processing"]}
             }
@@ -760,11 +795,13 @@ async def health_check():
             message=f"Health check failed: {str(e)}",
             timestamp=datetime.now().isoformat()
         )
-
+    
 @app.get("/health/opensearch", response_model=HealthResponse)
 async def health_opensearch():
     """OpenSearch connection health check."""
     try:
+        from opensearch import test_opensearch_connection, init_open_search
+        
         is_healthy, message = test_opensearch_connection()
         
         details = None
@@ -798,28 +835,35 @@ async def health_opensearch():
 
 @app.get("/health/ollama", response_model=HealthResponse)
 async def health_ollama():
-    """Ollama connection health check."""
+    """Ollama connection health check with configurable endpoint."""
     try:
-        import ollama
+        from hardware import test_ollama_connection, get_ollama_client
+        from config import OLLAMA_ENDPOINT
         
-        is_healthy = check_ollama_and_models()
+        is_healthy, message = test_ollama_connection()
         
-        details = None
+        details = {
+            "endpoint": OLLAMA_ENDPOINT,
+            "configured_endpoint": OLLAMA_ENDPOINT
+        }
+        
         if is_healthy:
             try:
-                models_response = ollama.list()
+                client = get_ollama_client()
+                models_response = client.list()
                 models = models_response.get("models", [])
                 
-                details = {
+                details.update({
                     "available_models": [model.get("name") for model in models],
-                    "model_count": len(models)
-                }
+                    "model_count": len(models),
+                    "connection_method": "Custom endpoint" if OLLAMA_ENDPOINT != "http://localhost:11434" else "Default localhost"
+                })
             except Exception as e:
-                details = {"models_error": str(e)}
+                details["models_error"] = str(e)
         
         return HealthResponse(
             status="healthy" if is_healthy else "error",
-            message="Ollama service available" if is_healthy else "Ollama service unavailable",
+            message=message,
             timestamp=datetime.now().isoformat(),
             details=details
         )
@@ -827,9 +871,10 @@ async def health_ollama():
         return HealthResponse(
             status="error",
             message=f"Ollama health check failed: {str(e)}",
-            timestamp=datetime.now().isoformat()
+            timestamp=datetime.now().isoformat(),
+            details={"endpoint": OLLAMA_ENDPOINT}
         )
-
+    
 @app.get("/health/seaweedfs", response_model=HealthResponse)
 async def health_seaweedfs():
     """SeaweedFS connection health check."""
@@ -864,6 +909,7 @@ async def get_hardware():
     """Get hardware configuration and capabilities."""
     try:
         if not hardware_config:
+            from hardware import detect_hardware
             hw = detect_hardware()
         else:
             hw = hardware_config
@@ -890,7 +936,7 @@ async def get_hardware():
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Hardware detection failed: {str(e)}")
-
+    
 @app.post("/process/force")
 async def force_process_file(request: ProcessFileRequest, background_tasks: BackgroundTasks):
     """
@@ -1395,11 +1441,11 @@ async def preview_podcast_scan(podcast_name: str,
         add_log(f"❌ Podcast preview failed for '{podcast_name}': {str(e)}", "error")
         raise HTTPException(status_code=500, detail=str(e))
 
+
 @app.get("/status", response_model=ProcessingStatusResponse)
 async def get_processing_status():
     """Get current processing status."""
     return ProcessingStatusResponse(**processing_status)
-
 @app.get("/logs")
 async def get_logs(limit: int = Query(100, description="Number of recent logs to return")):
     """Get recent processing logs."""
@@ -1412,6 +1458,7 @@ async def get_logs(limit: int = Query(100, description="Number of recent logs to
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to get logs: {str(e)}")
+
 
 @app.get("/logs/stream")
 async def stream_logs():
@@ -1707,7 +1754,7 @@ async def get_config():
         from config import (
             OPENSEARCH_ENDPOINT, OPENSEARCH_PORT,
             SEAWEED_FILER_URL, SEAWEED_BUCKET,
-            HUGGING_FACE_TOKEN
+            HUGGING_FACE_TOKEN, OLLAMA_ENDPOINT
         )
         
         return {
@@ -1721,12 +1768,14 @@ async def get_config():
                 "s3_available": storage.s3_available if storage else False
             },
             "ai": {
-                "hugging_face_configured": bool(HUGGING_FACE_TOKEN)
+                "hugging_face_configured": bool(HUGGING_FACE_TOKEN),
+                "ollama_endpoint": OLLAMA_ENDPOINT,
+                "ollama_configured": bool(OLLAMA_ENDPOINT)
             }
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to get config: {str(e)}")
-
+    
 @app.post("/process/file")
 async def process_file(request: ProcessFileRequest, background_tasks: BackgroundTasks):
     """Process a single MP3 file (only if not already processed)."""
@@ -2055,8 +2104,6 @@ async def debug_single_file_processing(file_path: str, with_speaker_assignment: 
 
 def main():
     """Main CLI interface for the API server."""
-    
-    
     parser = argparse.ArgumentParser(description="YakHack API Server")
     parser.add_argument("--host", default="0.0.0.0", help="Host to bind to")
     parser.add_argument("--port", type=int, default=8000, help="Port to bind to")
