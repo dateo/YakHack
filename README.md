@@ -51,6 +51,7 @@
 </div>
 
 ---
+
 - [YakHack](#yakhack)
   - [🎙️ YakHack: Cut Through the Podcast Noise with AI](#️-yakhack-cut-through-the-podcast-noise-with-ai)
     - [Why It Matters](#why-it-matters)
@@ -142,7 +143,7 @@
     - [SeaweedFS - File Storage](#seaweedfs---file-storage)
     - [OpenSearch - Metadata \& Search](#opensearch---metadata--search)
   - [🔧 Manual Podcast Definition](#-manual-podcast-definition)
-      - [Example Configuration](#example-configuration)
+    - [Example Configuration](#example-configuration)
   - [🏗️ Local Development](#️-local-development)
     - [SeaweedFS Setup](#seaweedfs-setup)
     - [OpenSearch Setup](#opensearch-setup)
@@ -301,7 +302,44 @@ Before using YakHack, ensure you have:
 
    Then edit .env with your Hugging Face token, OpenSearch configuration, and other settings.
 
-4. Start OpenSearch and SeaweedFS (if running locally):
+4. Install prerequierments
+
+   ```bash
+   curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg \
+   && curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list | \
+     sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' | \
+     sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
+   ```
+
+   ```bash
+   sudo apt-get update
+   ```
+
+   ```bash
+   export NVIDIA_CONTAINER_TOOLKIT_VERSION=1.17.8-1
+     sudo apt-get install -y \
+         nvidia-container-toolkit=${NVIDIA_CONTAINER_TOOLKIT_VERSION} \
+         nvidia-container-toolkit-base=${NVIDIA_CONTAINER_TOOLKIT_VERSION} \
+         libnvidia-container-tools=${NVIDIA_CONTAINER_TOOLKIT_VERSION} \
+         libnvidia-container1=${NVIDIA_CONTAINER_TOOLKIT_VERSION}
+   ```
+
+   ```bash
+   sudo nvidia-ctk runtime configure --runtime=docker
+   sudo systemctl restart docker
+   ```
+
+5. Run DOckercompsoe
+
+```bash
+# Run GPU version (if NVIDIA drivers available)
+docker-compose --profile gpu up --build
+
+# Run CPU version (fallback)
+docker-compose --profile cpu up --build
+```
+
+6. Start OpenSearch and SeaweedFS (if running locally):
    ```bash
    docker-compose up opensearch opensearch-dashboards seaweedfs
    ```

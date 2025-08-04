@@ -7,7 +7,7 @@ from audio_utils import assign_speakers_by_voice_sample
 from summarization import categorize_podcast_enhanced, summarize_with_ollama, summarize_speaker_opinion_from_transcript
 from speakerMerger import apply_final_transcript_cleanup
 from hardware import check_ollama_and_models, detect_hardware
-from config import OUTPUT_DIR, INPUT_DIR
+from config import OLLAMA_ENDPOINT
 from typesavtey import Result, EpisodeSummary
 from dataclasses import asdict
 from seaweed_storage import SeaweedStorage 
@@ -15,6 +15,7 @@ import tempfile
 import logging
 import time
 import hashlib
+from setup_ollama import wait_for_ollama
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -472,15 +473,22 @@ if __name__ == "__main__":
         print("   3. Network connectivity")
         exit(1)
     
-    print("\n🤖 Testing Ollama connection...")
-    ollama_start = time.time()
-    ollamaRunning = check_ollama_and_models()
-    ollama_time = time.time() - ollama_start
-    if not ollamaRunning:
-        print(f"❌ Ollama check failed after {ollama_time:.2f}s")
+    print(f"\n🤖 Testing Ollama connection at {OLLAMA_ENDPOINT}...")
+    
+    
+    if not wait_for_ollama(max_retries=10, retry_delay=3):
+        print("❌ Cannot connect to Ollama. Please check:")
+        print(f"   1. Ollama is running at {OLLAMA_ENDPOINT}")
+        print("   2. Network connectivity to Ollama service")
+        print("   3. OLLAMA_ENDPOINT environment variable is correct")
+        print("   4. Required models are available (run setup_ollama.py)")
         exit(1)
-    else:
-        print(f"✅ Ollama ready in {ollama_time:.2f}s")
+    
+    print("\n🔧 Detecting hardware...")
+    hw_start = time.time()
+    hw = detect_hardware()
+    hw_time = time.time() - hw_start
+    print(f"✅ Hardware detection completed in {hw_time:.2f}s")
     
     print("\n🔧 Detecting hardware...")
     hw_start = time.time()

@@ -1,10 +1,12 @@
 from typing import Dict, Any, List, Optional, Union, Set
-from typesavtey import PodcastEntry, Metadata
+from typesavtey import PodcastEntry, Metadata 
 import ollama
 import json
 import time
 from opensearch import init_open_search
 from speakerMerger import apply_final_transcript_cleanup
+from config import OLLAMA_ENDPOINT
+from hardware import get_ollama_client
 
 def analyze_speaker_patterns_from_merged_segments(transcript_data: Dict[str, Any]) -> Dict[str, Any]:
     """
@@ -329,6 +331,7 @@ def categorize_podcast_enhanced(
         Categorization result with genre, topics, and public persons
     """
     print("🏷️ [CATEGORIZATION] Starting enhanced podcast categorization...")
+    print(f"🔗 [CATEGORIZATION] Using Ollama endpoint: {OLLAMA_ENDPOINT}")
     categorization_start = time.time()
     
     transcript_data = diarized_segments
@@ -395,12 +398,15 @@ def categorize_podcast_enhanced(
     
     prompt_time = time.time() - prompt_start
     
+    # Get configured Ollama client
+    client = get_ollama_client()
+    
     for attempt in range(max_retries + 1):
-        print(f"🤖 [CATEGORIZATION] Attempt {attempt + 1}/{max_retries + 1} - Querying {model}...")
+        print(f"🤖 [CATEGORIZATION] Attempt {attempt + 1}/{max_retries + 1} - Querying {model} at {OLLAMA_ENDPOINT}...")
         llm_start = time.time()
         
         try:
-            response = ollama.chat(model=model, messages=[
+            response = client.chat(model=model, messages=[
                 {"role": "user", "content": prompt}
             ])
             content = response['message']['content']
@@ -534,6 +540,7 @@ def summarize_with_ollama(
     language: str = "deutsch"
 ) -> str:
     print("📄 Generating summary via Ollama...")
+    print(f"🔗 Using Ollama endpoint: {OLLAMA_ENDPOINT}")
 
     segments = diarized_segments.get("segments", [])
     transcript = " ".join(seg.get("text", "") for seg in segments)
@@ -558,7 +565,8 @@ def summarize_with_ollama(
     prompt = build_podcast_summary_prompt(podcast_info, episode_info, transcript, language, withSpeakerAssignment)
 
     try:
-        response = ollama.generate(model=model, prompt=prompt)
+        client = get_ollama_client()
+        response = client.generate(model=model, prompt=prompt)
         return response["response"]
     except Exception as e:
         print(f"❌ Ollama summarization failed: {e}")
@@ -572,6 +580,8 @@ def summarize_speaker_opinion(
     language: str = "deutsch"
 ) -> str:
     print(f"📝 Generating summary for {speaker_name} via Ollama...")
+    print(f"🔗 Using Ollama endpoint: {OLLAMA_ENDPOINT}")
+    
     prompt = (
         f"Hier ist eine Zusammenfassung der gesamten Episode:\n{episode_summary}\n\n"
         f"Hier ist das Transkript von {speaker_name}:\n{speaker_transcript}\n\n"
@@ -579,7 +589,8 @@ def summarize_speaker_opinion(
         f"Konzentriere dich auf die Kernaussagen und die Haltung des Sprechers."
     )
     try:
-        response = ollama.generate(model=model, prompt=prompt)
+        client = get_ollama_client()
+        response = client.generate(model=model, prompt=prompt)
         return response.get("response") or response.get("message", {}).get("content", "")
     except Exception as e:
         print(f"❌ Ollama summarization failed for {speaker_name}: {e}")

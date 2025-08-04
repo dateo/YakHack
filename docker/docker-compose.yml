@@ -3,6 +3,7 @@ version: "3"
 services:
   opensearch-node1:
     restart: always
+    network_mode: "host"
     image: opensearchproject/opensearch:2.19.2
     container_name: opensearch-node1
     environment:
@@ -35,6 +36,7 @@ services:
 
   seaweedfs-master:
     restart: always
+    network_mode: "host"
     image: chrislusf/seaweedfs:latest
     container_name: seaweedfs-master
     command: "master -ip=seaweedfs-master -port=9333 -mdir=/data/master"
@@ -50,6 +52,7 @@ services:
 
   seaweedfs-volume:
     restart: always
+    network_mode: "host"
     image: chrislusf/seaweedfs:latest
     container_name: seaweedfs-volume
     command: "volume -ip=seaweedfs-volume -port=8080 -mserver=seaweedfs-master:9333 -dir=/data/volume"
@@ -67,6 +70,7 @@ services:
 
   seaweedfs-filer:
     restart: always
+    network_mode: "host"
     image: chrislusf/seaweedfs:latest
     container_name: seaweedfs-filer
     command: "filer -ip=seaweedfs-filer -port=8888 -master=seaweedfs-master:9333 -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json"
@@ -86,6 +90,7 @@ services:
 
 # GPU SERVICES
   ollama:
+    network_mode: "host"
     image: ollama/ollama:latest
     container_name: ollama
     restart: unless-stopped
@@ -115,7 +120,8 @@ services:
       retries: 3
 
   yakhack-runner:
-    container_name: yakhack-runner
+    network_mode: "host"
+    container_name: yakhack-runner-cpu
     build:
       context: ..
       dockerfile: Dockerfile.gpu
