@@ -143,7 +143,7 @@
     - [SeaweedFS - File Storage](#seaweedfs---file-storage)
     - [OpenSearch - Metadata \& Search](#opensearch---metadata--search)
   - [🔧 Manual Podcast Definition](#-manual-podcast-definition)
-    - [Example Configuration](#example-configuration)
+      - [Example Configuration](#example-configuration)
   - [🏗️ Local Development](#️-local-development)
     - [SeaweedFS Setup](#seaweedfs-setup)
     - [OpenSearch Setup](#opensearch-setup)
@@ -1525,3 +1525,4 @@ TypeScript interfaces for the YakHack data structure:
 - OpenSearch for data storage and search
 - Chart.js for data visualization
 
+> docker build --no-cache -t yakhack-runner -f docker/Dockerfile.gpu .

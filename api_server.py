@@ -1618,6 +1618,7 @@ async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix
     finally:
         processing_status["is_processing"] = False
         processing_status["current_file"] = None
+        
 async def run_single_file_processing(file_path: str, with_speaker_assignment: bool):
     """Run single file processing in background."""
     global processing_status, hardware_config
@@ -1783,6 +1784,9 @@ async def process_file(request: ProcessFileRequest, background_tasks: Background
         raise HTTPException(status_code=409, detail="Processing already in progress")
     
     try:
+        print(f"DEBUG: Checking file exists for: {request.file_path}")
+        print(f"DEBUG: Storage config: {storage}")
+        
         if not storage.file_exists(request.file_path):
             raise HTTPException(status_code=404, detail=f"File not found: {request.file_path}")
         
@@ -1801,6 +1805,7 @@ async def process_file(request: ProcessFileRequest, background_tasks: Background
             "status": "started"
         }
     except Exception as e:
+        print(f"{request.file_path}")
         add_log(f"❌ Failed to start file processing: {str(e)}", "error")
         raise HTTPException(status_code=500, detail=str(e))
     
