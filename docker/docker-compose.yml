@@ -15,7 +15,7 @@ services:
       - plugins.security.disabled=false
       - http.max_content_length=500mb
     env_file:
-      - .env
+      - ../.env
     ulimits:
       memlock:
         soft: -1
@@ -39,7 +39,7 @@ services:
     container_name: seaweedfs-master
     command: "master -ip=seaweedfs-master -port=9333 -mdir=/data/master"
     env_file:
-      - .env
+      - ../.env
     volumes:
       - seaweedfs-master-data:/data/master
       - ./seaweed/seaweedfs-config:/etc/seaweedfs
@@ -54,7 +54,7 @@ services:
     container_name: seaweedfs-volume
     command: "volume -ip=seaweedfs-volume -port=8080 -mserver=seaweedfs-master:9333 -dir=/data/volume"
     env_file:
-      - .env
+      - ../.env
     volumes:
       - seaweedfs-volume-data:/data/volume
       - ./seaweed/seaweedfs-config:/etc/seaweedfs
@@ -71,7 +71,7 @@ services:
     container_name: seaweedfs-filer
     command: "filer -ip=seaweedfs-filer -port=8888 -master=seaweedfs-master:9333 -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json"
     env_file:
-      - .env
+      - ../.env
     volumes:
       - seaweedfs-filer-data:/data/filer
       - ./seaweed/seaweedfs-config:/etc/seaweedfs
@@ -84,25 +84,41 @@ services:
     networks:
       - yakhack-network
 
+# GPU SERVICES
   ollama:
     image: ollama/ollama:latest
     container_name: ollama
-    restart: always
+    restart: unless-stopped
     ports:
       - "11434:11434"
     deploy:
       resources:
         reservations:
           devices:
-            - capabilities: [gpu]
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+      - OLLAMA_PRELOAD_MODELS=mistral
+    volumes:
+      - ollama_data:/root/.ollama
     networks:
       - yakhack-network
+    profiles:
+      - gpu
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   yakhack-runner:
     container_name: yakhack-runner
     build:
       context: ..
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.gpu
     ports:
       - "8000:8000"
     deploy:
@@ -111,7 +127,7 @@ services:
           devices:
             - capabilities: [gpu]
     env_file:
-      - .env
+      - ../.env
     restart: always
     depends_on:
       - seaweedfs-master
@@ -121,7 +137,51 @@ services:
       - ollama
     networks:
       - yakhack-network
+    profiles:
+      - gpu
 
+# CPU ONLY SERVICES
+  ollama-cpu:
+    image: ollama/ollama:latest
+    container_name: ollama-cpu
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    environment:
+      - OLLAMA_MAX_MEMORY=8GB
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - yakhack-network
+    profiles:
+      - cpu
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+
+  yakhack-runner-cpu:
+    container_name: yakhack-runner-cpu
+    build:
+      context: ..
+      dockerfile: Dockerfile.cpu
+    ports:
+      - "8000:8000"
+    env_file:
+      - ../.env
+    restart: always
+    depends_on:
+      - seaweedfs-master
+      - seaweedfs-filer
+      - seaweedfs-volume
+      - opensearch-node1
+      - ollama-cpu
+    networks:
+      - yakhack-network
+    profiles:
+      - cpu
 volumes:
   ollama_data:
   opensearch-data1:
