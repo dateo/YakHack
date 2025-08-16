@@ -101,7 +101,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         download_start = time.time()
         mp3_content = storage.read_file(mp3_file_path)
         if not mp3_content:
-            logger.exception(f"❌ [ERROR] Failed to download {mp3_file_path}")
+            logger.error(f"❌ [ERROR] Failed to download {mp3_file_path}")
             return
         
         with open(local_mp3_path, 'wb') as f:
@@ -303,7 +303,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
             logger.info(f"   📊 Final podcast name stored: '{podcast.podcast_name}'")
         except Exception as e:
             index_time = time.time() - index_start
-            logger.exception(f"❌ [OPENSEARCH] Failed to index after {index_time:.2f}s: {e}")
+            logger.error(f"❌ [OPENSEARCH] Failed to index after {index_time:.2f}s: {e}")
             raise 
         
         total_time = time.time() - process_start_time
@@ -342,7 +342,7 @@ def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", w
     logger.info(f"🔗 [TEST] Testing SeaweedFS connection...")
     test_entries = storage.list_files_s3("")
     if not test_entries and input_prefix == "":
-        logger.exception(f"❌ [ERROR] Cannot connect to SeaweedFS or bucket is empty")
+        logger.error(f"❌ [ERROR] Cannot connect to SeaweedFS or bucket is empty")
         logger.info(f"   URL: {storage.filer_url}")
         logger.info(f"   Bucket: {storage.bucket}")
         return
@@ -356,7 +356,7 @@ def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", w
     scan_time = time.time() - scan_start
     
     if not mp3_files:
-        logger.exception(f"❌ No MP3 files found in SeaweedFS bucket '{bucket}' after {scan_time:.2f}s scan")
+        logger.error(f"❌ No MP3 files found in SeaweedFS bucket '{bucket}' after {scan_time:.2f}s scan")
         if input_prefix:
             logger.info(f"   Searched in subdirectory: '{input_prefix}'")
         
@@ -442,7 +442,7 @@ def test_seaweed_connection():
         
     except Exception as e:
         test_time = time.time() - test_start if 'test_start' in locals() else 0
-        logger.exception(f"❌ [TEST] Connection failed after {test_time:.2f}s: {e}")
+        logger.error(f"❌ [TEST] Connection failed after {test_time:.2f}s: {e}")
         return False
 
 if __name__ == "__main__":

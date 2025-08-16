@@ -420,7 +420,7 @@ def categorize_podcast_enhanced(
             
             if result:
                 if not isinstance(result, dict):
-                    logger.exception("   ❌ Result is not a dictionary")
+                    logger.error("   ❌ Result is not a dictionary")
                     if attempt < max_retries:
                         continue
                     else:
@@ -456,7 +456,7 @@ def categorize_podcast_enhanced(
                 
                 return result
             else:
-                logger.exception(f"   ❌ Parsing failed on attempt {attempt + 1}")
+                logger.error(f"   ❌ Parsing failed on attempt {attempt + 1}")
                 if attempt < max_retries:
                     logger.info(f"   🔄 Retrying with simplified prompt...")
                     prompt = f"""Analyze this transcript and return ONLY this JSON format:
@@ -469,12 +469,12 @@ JSON:"""
                 
         except Exception as e:
             llm_time = time.time() - llm_start
-            logger.exception(f"❌ [CATEGORIZATION] LLM error on attempt {attempt + 1} after {llm_time:.2f}s: {e}")
+            logger.error(f"❌ [CATEGORIZATION] LLM error on attempt {attempt + 1} after {llm_time:.2f}s: {e}")
             if attempt < max_retries:
                 logger.info("   🔄 Retrying...")
             
     total_time = time.time() - categorization_start
-    logger.exception(f"❌ [CATEGORIZATION] All attempts failed after {total_time:.2f}s, using defaults")
+    logger.error(f"❌ [CATEGORIZATION] All attempts failed after {total_time:.2f}s, using defaults")
     
     default_result = {
         "genre": "unknown",
@@ -568,7 +568,7 @@ def summarize_with_ollama(
         response = client.generate(model=model, prompt=prompt)
         return response["response"]
     except Exception as e:
-        logger.exception(f"❌ Ollama summarization failed: {e}")
+        logger.error(f"❌ Ollama summarization failed: {e}")
         return ""
 
 def summarize_speaker_opinion(
@@ -592,7 +592,7 @@ def summarize_speaker_opinion(
         response = client.generate(model=model, prompt=prompt)
         return response.get("response") or response.get("message", {}).get("content", "")
     except Exception as e:
-        logger.exception(f"❌ Ollama summarization failed for {speaker_name}: {e}")
+        logger.error(f"❌ Ollama summarization failed for {speaker_name}: {e}")
         return ""
 
 def summarize_speaker_opinion_from_transcript(
@@ -634,7 +634,7 @@ def parse_ollama_response(content: str) -> Optional[Dict[str, Union[str, List[st
         Parsed categorization dict or None if parsing fails
     """
     if not content or not content.strip():
-        logger.exception("   ❌ Empty response from Ollama")
+        logger.error("   ❌ Empty response from Ollama")
         return None
     
     content = content.strip()
@@ -749,7 +749,7 @@ def parse_ollama_response(content: str) -> Optional[Dict[str, Union[str, List[st
         return result
         
     except Exception as e:
-        logger.exception(f"   ❌ Semantic analysis fallback failed: {e}")
+        logger.error(f"   ❌ Semantic analysis fallback failed: {e}")
     
-    logger.exception("   ❌ All parsing strategies failed")
+    logger.error("   ❌ All parsing strategies failed")
     return None

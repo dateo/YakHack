@@ -70,8 +70,8 @@ class SeaweedStorage:
             logger.info(f"       Access Key: {self.s3_access_key}")
             logger.info(f"       Preferred Method: {'S3' if self.prefer_s3 else 'Filer'}")
         else:
-            logger.exception(f"       S3 API: ❌ Unavailable")
-            logger.exception(f"       Will use Filer API only")
+            logger.error(f"       S3 API: ❌ Unavailable")
+            logger.error(f"       Will use Filer API only")
         
         if not self.filer_url:
             raise ValueError("SEAWEED_FILER_URL not configured in .env file")
@@ -93,10 +93,10 @@ class SeaweedStorage:
                     logger.info(f"✅ Created S3 bucket: {self.bucket}")
                     return True
                 except Exception as create_error:
-                    logger.exception(f"❌ Failed to create S3 bucket: {create_error}")
+                    logger.error(f"❌ Failed to create S3 bucket: {create_error}")
                     return False
             else:
-                logger.exception(f"❌ S3 bucket check failed: {e}")
+                logger.error(f"❌ S3 bucket check failed: {e}")
                 return False
 
     def _build_filer_url(self, path: str) -> str:
@@ -136,7 +136,7 @@ class SeaweedStorage:
             return files
             
         except Exception as e:
-            logger.exception(f"❌ [S3] Error listing files: {e}")
+            logger.error(f"❌ [S3] Error listing files: {e}")
             return []
 
     def find_files_recursive(self, dir_path: str = "", file_extensions: List[str] = None) -> List[dict]:
@@ -232,7 +232,7 @@ class SeaweedStorage:
                                 })
             
             except Exception as e:
-                logger.exception(f"❌ Error scanning directory {current_path}: {e}")
+                logger.error(f"❌ Error scanning directory {current_path}: {e}")
         
         _scan_directory(dir_path, 0)
         return found_files
@@ -253,7 +253,7 @@ class SeaweedStorage:
             logger.info(f"✅ [S3] File read successfully ({len(content)} bytes)")
             return content
         except Exception as e:
-            logger.exception(f"❌ [S3] Error reading file {path}: {e}")
+            logger.error(f"❌ [S3] Error reading file {path}: {e}")
 
             logger.info(f"🔄 [S3] Falling back to Filer API...")
             return self._read_file_filer(path)
@@ -268,10 +268,10 @@ class SeaweedStorage:
                 logger.info(f"✅ [FILER] File read successfully ({len(response.content)} bytes)")
                 return response.content
             else:
-                logger.exception(f"❌ [FILER] Failed to read file: {response.status_code}")
+                logger.error(f"❌ [FILER] Failed to read file: {response.status_code}")
                 return None
         except Exception as e:
-            logger.exception(f"❌ [FILER] Error reading file {path}: {e}")
+            logger.error(f"❌ [FILER] Error reading file {path}: {e}")
             return None
 
     def save_file(self, path: str, content: bytes, content_type: str = "application/octet-stream") -> bool:
@@ -297,7 +297,7 @@ class SeaweedStorage:
             logger.info(f"✅ [S3] File saved successfully")
             return True
         except Exception as e:
-            logger.exception(f"❌ [S3] Error saving file {path}: {e}")
+            logger.error(f"❌ [S3] Error saving file {path}: {e}")
             logger.info(f"🔄 [S3] Falling back to Filer API...")
             return self._save_file_filer(path, content, content_type)
 
@@ -314,10 +314,10 @@ class SeaweedStorage:
                 logger.info(f"✅ [FILER] File saved successfully")
                 return True
             else:
-                logger.exception(f"❌ [FILER] Failed to save file: {response.status_code}")
+                logger.error(f"❌ [FILER] Failed to save file: {response.status_code}")
                 return False
         except Exception as e:
-            logger.exception(f"❌ [FILER] Error saving file {path}: {e}")
+            logger.error(f"❌ [FILER] Error saving file {path}: {e}")
             return False
 
     def file_exists(self, path: str) -> bool:
@@ -336,7 +336,7 @@ class SeaweedStorage:
             if e.response['Error']['Code'] == '404':
                 return False
             else:
-                logger.exception(f"❌ [S3] Error checking file existence: {e}")
+                logger.error(f"❌ [S3] Error checking file existence: {e}")
                 return False
 
     def _file_exists_filer(self, path: str) -> bool:
@@ -346,7 +346,7 @@ class SeaweedStorage:
             response = requests.head(url, timeout=10)
             return response.status_code == 200
         except Exception as e:
-            logger.exception(f"❌ [FILER] Error checking file existence: {e}")
+            logger.error(f"❌ [FILER] Error checking file existence: {e}")
             return False
 
 
@@ -366,7 +366,7 @@ def test_enhanced_storage():
             size_mb = file_info['size'] / (1024 * 1024) if file_info['size'] > 0 else 0
             logger.info(f"   📄 {file_info['path']} ({size_mb:.1f} MB)")
     else:
-        logger.exception("❌ No MP3 files found")
+        logger.error("❌ No MP3 files found")
 
 
 if __name__ == "__main__":

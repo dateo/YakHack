@@ -174,7 +174,7 @@ def assign_speakers_by_voice_sample(
             reference_embeddings[speaker.name] = emb
             logger.info(f"✅ Embedded reference for {speaker.name}")
         except Exception as e:
-            logger.exception(f"❌ Failed to load voice sample for {speaker.name}: {e}")
+            logger.error(f"❌ Failed to load voice sample for {speaker.name}: {e}")
 
     speaker_id_to_name: Dict[Any, str] = {}
     processed_speakers: set = set()
@@ -191,7 +191,7 @@ def assign_speakers_by_voice_sample(
             break
     
     if not audio_file_path:
-        logger.exception("❌ No audio file path found for speaker assignment")
+        logger.error("❌ No audio file path found for speaker assignment")
         return {}
 
     for seg in diarized_segments.get("segments", []):
@@ -219,11 +219,11 @@ def assign_speakers_by_voice_sample(
                 logger.info(f"➡️ Assigned {speaker_id} to: {best_speaker}")
             else:
                 speaker_id_to_name[speaker_id] = "Unbekannt"
-                logger.exception(f"❌ No reference speakers available for assignment for {speaker_id}.")
+                logger.error(f"❌ No reference speakers available for assignment for {speaker_id}.")
             
             processed_speakers.add(speaker_id)
         except Exception as e:
-            logger.exception(f"❌ Failed to process segment {speaker_id}: {e}")
+            logger.error(f"❌ Failed to process segment {speaker_id}: {e}")
             speaker_id_to_name[speaker_id] = "Unbekannt"
             processed_speakers.add(speaker_id)
 

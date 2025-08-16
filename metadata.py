@@ -59,7 +59,7 @@ def load_podcasts(
         )
         logger.info(f"✅ [OPENSEARCH] Query successful, found {len(resp['hits']['hits'])} podcast entries")
     except Exception as e:
-        logger.exception(f"❌ [OPENSEARCH] Error querying podcasts index: {e}")
+        logger.error(f"❌ [OPENSEARCH] Error querying podcasts index: {e}")
         logger.warning(f"⚠️ [OPENSEARCH] This might be because the podcast index doesn't exist yet")
         return []
 
@@ -97,7 +97,7 @@ def load_podcasts(
             logger.info(f"✅ [PODCAST] Successfully loaded: {entry['podcast_name']}")
             
         except Exception as e:
-            logger.exception(f"❌ [PODCAST] Error processing podcast {entry.get('podcast_name', 'Unknown')}: {e}")
+            logger.error(f"❌ [PODCAST] Error processing podcast {entry.get('podcast_name', 'Unknown')}: {e}")
             continue
     
     logger.info(f"✅ [END] Loaded {len(podcasts)} podcast entries from OpenSearch.")
@@ -201,7 +201,7 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
         
         return entry
     
-    logger.exception("❌ [NO MATCH] No matching podcast entry found")
+    logger.error("❌ [NO MATCH] No matching podcast entry found")
     
     if create_fallback:
         logger.info(f"🔧 [FALLBACK] Creating fallback podcast entry")
@@ -307,7 +307,7 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str)
         album = podcast_name_from_path
         logger.info(f"🔧 [ALBUM] No album tag, using podcast name from original path: '{album}'")
 
-    prilogger.infont("🔗 [STEP] Collecting audio technical metadata...")
+    logger.info("🔗 [STEP] Collecting audio technical metadata...")
     metadata = Metadata(
         title=get_tag("TIT2") or os.path.splitext(os.path.basename(original_path))[0], 
         artist=get_tag("TPE1") or "Unknown Artist",

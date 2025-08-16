@@ -149,7 +149,7 @@ def test_opensearch_connection():
         return True, "OpenSearch connection successful"
         
     except Exception as e:
-        logger.exception(f"❌ [TEST] OpenSearch connection failed: {e}")
+        logger.error(f"❌ [TEST] OpenSearch connection failed: {e}")
         return False, str(e)
 
 def init_open_search():
@@ -346,7 +346,7 @@ def insert_segment(segment_doc, episode_id: str = None):
         
         return response
     except Exception as e:
-        logger.exception(f"❌ [OPENSEARCH] Failed to insert document: {e}")
+        logger.error(f"❌ [OPENSEARCH] Failed to insert document: {e}")
         
         if "date" in str(e) and "episodeMetadata" in segment_doc:
             date_value = segment_doc.get("episodeMetadata", {}).get("date")

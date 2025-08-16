@@ -7,44 +7,88 @@ from config import HUGGING_FACE_TOKEN
 from audio_utils import mp3_to_wav
 from speakerMerger import apply_final_transcript_cleanup
 from logger import logger
+from typesavtey import HardwareConfig
 
 def format_seconds(seconds):
     m, s = divmod(int(seconds), 60)
     h, m = divmod(m, 60)
     return f"{h:d}:{m:02d}:{s:02d}"
 
+
 def transcribe(audio_file, hw):
+    """
+    Transcribes audio with robust WhisperX error handling and multiple fallback strategies.
+    """
     logger.info(f"📝 [START] Transcribing audio: {audio_file}")
-   
+    
+    configs_to_try = [
+        hw,  
+        HardwareConfig(device=hw.device, batch_size=max(hw.batch_size // 2, 2), compute_type="float32"),
+        HardwareConfig(device="cpu", batch_size=4, compute_type="float32"), 
+    ]
+    
+    seen = set()
+    unique_configs = []
+    for config in configs_to_try:
+        config_tuple = (config.device, config.batch_size, config.compute_type)
+        if config_tuple not in seen:
+            seen.add(config_tuple)
+            unique_configs.append(config)
+    
     language = "de"
-   
-    logger.info(f"🌐 [STEP] Loading WhisperX model (large-v2) for language: {language} (device: {hw.device}, compute_type: {hw.compute_type})")
-    model = whisperx.load_model("large-v2", hw.device, compute_type=hw.compute_type, language=language)
-    logger.info("✅ [STEP] Model loaded.")
-
-    logger.info(f"🔊 [STEP] Loading audio file: {audio_file}")
-    audio = whisperx.load_audio(audio_file)
-    logger.info("✅ [STEP] Audio loaded.")
-
-    logger.info("📝 [STEP] Running transcription...")
-    result = model.transcribe(audio, batch_size=hw.batch_size)
-    logger.info("✅ [STEP] Transcription complete.")
-
-    logger.info(f"🔗 [STEP] Loading alignment model for language: {language}")
-    model_a, metadata = whisperx.load_align_model(language_code=language, device=hw.device)
-    logger.info("✅ [STEP] Alignment model loaded.")
-
-    logger.info("🔗 [STEP] Aligning transcription segments...")
-    result = whisperx.align(result["segments"], model_a, metadata, audio, hw.device, return_char_alignments=False)
-    logger.info("✅ [STEP] Alignment complete.")
-
-    logger.info("🧹 [STEP] Applying final transcript cleanup...")
-    cleanup_start = time.time()
-    result = apply_final_transcript_cleanup(result)
-    cleanup_time = time.time() - cleanup_start
-    logger.info(f"✅ [STEP] Transcript cleanup complete in {cleanup_time:.2f}s")
-
-    return audio, result
+    model = None
+    current_hw = None
+    
+    for i, config in enumerate(unique_configs):
+        try:
+            logger.info(f"🔧 [ATTEMPT {i+1}/{len(unique_configs)}] Trying config: device={config.device}, compute_type={config.compute_type}, batch_size={config.batch_size}")
+            
+            logger.info(f"🌐 [STEP] Loading WhisperX model (large-v2) for language: {language}")
+            model = whisperx.load_model("large-v2", config.device, compute_type=config.compute_type, language=language)
+            current_hw = config
+            logger.info(f"✅ [STEP] Model loaded successfully with config {i+1}")
+            break
+            
+        except Exception as e:
+            logger.warning(f"⚠️ [STEP] Config {i+1} failed: {str(e)}")
+            if i == len(unique_configs) - 1:
+                logger.error(f"❌ [ERROR] All model loading attempts failed. Last error: {str(e)}")
+                raise RuntimeError(f"Failed to load WhisperX model with any configuration. Last error: {str(e)}")
+    
+    try:
+        logger.info(f"🔊 [STEP] Loading audio file: {audio_file}")
+        audio = whisperx.load_audio(audio_file)
+        logger.info("✅ [STEP] Audio loaded successfully.")
+        
+        logger.info("📝 [STEP] Running transcription...")
+        result = model.transcribe(audio, batch_size=current_hw.batch_size)
+        logger.info("✅ [STEP] Transcription complete.")
+        
+        try:
+            logger.info(f"🔗 [STEP] Loading alignment model for language: {language}")
+            model_a, metadata = whisperx.load_align_model(language_code=language, device=current_hw.device)
+            logger.info("✅ [STEP] Alignment model loaded.")
+            
+            logger.info("🔗 [STEP] Aligning transcription segments...")
+            result = whisperx.align(result["segments"], model_a, metadata, audio, current_hw.device, return_char_alignments=False)
+            logger.info("✅ [STEP] Alignment complete.")
+            
+        except Exception as e:
+            logger.warning(f"⚠️ [STEP] Alignment failed: {str(e)}")
+            logger.info("📝 [STEP] Continuing with transcription only (no alignment)")
+        
+        logger.info("🧹 [STEP] Applying final transcript cleanup...")
+        cleanup_start = time.time()
+        result = apply_final_transcript_cleanup(result)
+        cleanup_time = time.time() - cleanup_start
+        logger.info(f"✅ [STEP] Transcript cleanup complete in {cleanup_time:.2f}s")
+        
+        logger.info(f"🎉 [END] Transcription completed successfully for: {audio_file}")
+        return audio, result
+        
+    except Exception as e:
+        logger.error(f"❌ [ERROR] Transcription failed for {audio_file}: {str(e)}", exc_info=True)
+        raise
 
 def transcribeWithSpeakerAssignment(audio_file, hw):
     logger.info(f"📝 [START] Transcribing with speaker assignment: {audio_file}")

@@ -83,7 +83,7 @@ def validate_config():
         warnings.append("S3 credentials not set - S3 API access disabled")
     
     if errors:
-        logger.exception("❌ Configuration Errors:")
+        logger.error("❌ Configuration Errors:")
         for error in errors:
             logger.error(f"   • {error}")
     

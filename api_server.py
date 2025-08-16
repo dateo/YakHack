@@ -109,7 +109,7 @@ async def lifespan(app: FastAPI):
         if config_valid:
             logger.info("✅ Configuration validation passed")
         else:
-            logger.warning("⚠️ Configuration has warnings", "warning")
+            logger.warning("⚠️ Configuration has warnings")
         
         logger.info(f"🤖 Waiting for Ollama service at {OLLAMA_ENDPOINT}...")
         try:
@@ -118,14 +118,14 @@ async def lifespan(app: FastAPI):
             if wait_for_ollama(max_retries=20, retry_delay=3):
                 logger.info("✅ Ollama service is ready")
             else:
-                logger.warning("⚠️ Ollama service not available - some features may not work", "warning")
+                logger.warning("⚠️ Ollama service not available - some features may not work")
         except ImportError:
-            logger.warning("⚠️ Ollama setup module not available", "warning")
+            logger.warning("⚠️ Ollama setup module not available")
         
         logger.info("🎉 YakHack API Server ready!")
         
     except Exception as e:
-        logger.exception(f"❌ Startup failed: {str(e)}", "error")
+        logger.error(f"❌ Startup failed: {str(e)}")
         raise
     
     yield
@@ -133,7 +133,7 @@ async def lifespan(app: FastAPI):
     logger.info("🔄 YakHack API Server shutting down...")
     
     if processing_status["is_processing"]:
-        logger.warning("⚠️ Server shutting down while processing is active", "warning")
+        logger.warning("⚠️ Server shutting down while processing is active")
     
     logger.info("✅ YakHack API Server shutdown complete")
 
@@ -256,7 +256,7 @@ async def check_for_new_episodes(mp3_files: List[Dict]) -> List[Dict]:
                 logger.info(f"   📊 Checked {i}/{len(mp3_files)} files...")
                 
         except Exception as e:
-            logger.info(f"   ⚠️ Error checking {file_path}: {str(e)}", "warning")
+            logger.info(f"   ⚠️ Error checking {file_path}: {str(e)}")
             new_files.append(file_info)
     
     logger.info("✅ Check complete: {len(new_files)} new files found")
@@ -302,7 +302,7 @@ async def run_force_file_processing(file_path: str, with_speaker_assignment: boo
        processing_status["progress"]["failed_files"] = 1
        processing_status["progress"]["current_stage"] = "failed"
        processing_status["last_error"] = str(e)
-       logger.exception(f"❌ Failed to FORCE process {file_path}: {str(e)}", "error")
+       logger.error(f"❌ Failed to FORCE process {file_path}: {str(e)}")
    
    finally:
        processing_status["is_processing"] = False
@@ -328,7 +328,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw):
         logger.info(f"📥 [FORCE] Downloading MP3 from SeaweedFS...")
         mp3_content = storage.read_file(mp3_file_path)
         if not mp3_content:
-            logger.exception(f"❌ [FORCE] Failed to download {mp3_file_path}")
+            logger.error(f"❌ [FORCE] Failed to download {mp3_file_path}")
             return
         
         with open(local_mp3_path, 'wb') as f:
@@ -413,7 +413,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw):
             logger.info(f"✅ [FORCE] Successfully indexed/overwritten: {response.get('_id', 'unknown')}")
             logger.info(f"📊 [FORCE] Podcast in OpenSearch: '{podcast.podcast_name}' (from path: '{podcast_name_from_path}')")
         except Exception as e:
-            logger.exception(f"❌ [FORCE] Failed to index: {e}")
+            logger.error(f"❌ [FORCE] Failed to index: {e}")
             raise
         
         total_time = time.time() - process_start_time
@@ -483,7 +483,7 @@ async def run_force_podcast_scan(all_files: List[Dict], podcast_name: str, bucke
                failed_count += 1
                processing_status["progress"]["failed_files"] = failed_count
                processing_status["last_error"] = str(e)
-               logger.exception(f"❌ [{i}/{len(all_files)}] Failed to FORCE process '{podcast_name}': {file_name} - {str(e)}", "error")
+               logger.error(f"❌ [{i}/{len(all_files)}] Failed to FORCE process '{podcast_name}': {file_name} - {str(e)}")
                
                continue
        
@@ -497,7 +497,7 @@ async def run_force_podcast_scan(all_files: List[Dict], podcast_name: str, bucke
    except Exception as e:
        processing_status["progress"]["current_stage"] = "failed"
        processing_status["last_error"] = str(e)
-       logger.exception(f"❌ FORCE podcast processing failed for '{podcast_name}': {str(e)}", "error")
+       logger.error(f"❌ FORCE podcast processing failed for '{podcast_name}': {str(e)}")
    
    finally:
        processing_status["is_processing"] = False
@@ -521,7 +521,7 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw):
         logger.info(f"📥 [PATH-PRIORITY] Downloading MP3 from SeaweedFS...")
         mp3_content = storage.read_file(mp3_file_path)
         if not mp3_content:
-            logger.exception(f"❌ [PATH-PRIORITY] Failed to download {mp3_file_path}")
+            logger.error(f"❌ [PATH-PRIORITY] Failed to download {mp3_file_path}")
             return
         
         with open(local_mp3_path, 'wb') as f:
@@ -608,7 +608,7 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw):
             logger.info(f"✅ [PATH-PRIORITY] Successfully indexed: {response.get('_id', 'unknown')}")
             logger.info(f"📊 [PATH-PRIORITY] Podcast in OpenSearch: '{podcast.podcast_name}' (from path: '{podcast_name_from_path}')")
         except Exception as e:
-            logger.exception(f"❌ [PATH-PRIORITY] Failed to index: {e}")
+            logger.error(f"❌ [PATH-PRIORITY] Failed to index: {e}")
             raise
         
         total_time = time.time() - process_start_time
@@ -676,7 +676,7 @@ async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix
                 failed_count += 1
                 processing_status["progress"]["failed_files"] = failed_count
                 processing_status["last_error"] = str(e)
-                logger.exception(f"❌ [{i}/{len(new_files)}] Failed to process {file_name}: {str(e)}", "error")
+                logger.error(f"❌ [{i}/{len(new_files)}] Failed to process {file_name}: {str(e)}")
                 
                 continue
         
@@ -690,7 +690,7 @@ async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix
     except Exception as e:
         processing_status["progress"]["current_stage"] = "failed"
         processing_status["last_error"] = str(e)
-        logger.exception(f"❌ Scan processing failed: {str(e)}", "error")
+        logger.error(f"❌ Scan processing failed: {str(e)}")
     
     finally:
         processing_status["is_processing"] = False
@@ -735,7 +735,7 @@ async def health_check():
             }
         )
     except Exception as e:
-        logger.exception(f"❌ Health check failed: {str(e)}", "error")
+        logger.error(f"❌ Health check failed: {str(e)}")
         return HealthResponse(
             status="error",
             message=f"Health check failed: {str(e)}",
@@ -917,7 +917,7 @@ async def force_process_file(request: ProcessFileRequest, background_tasks: Back
             "status": "started"
         }
     except Exception as e:
-        logger.exception(f"❌ Failed to start force file processing: {str(e)}", "error")
+        logger.error(f"❌ Failed to start force file processing: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/scan/force")
@@ -975,7 +975,7 @@ async def force_scan_for_episodes(background_tasks: BackgroundTasks,
         }
         
     except Exception as e:
-        logger.exception(f"❌ Failed to start force episode scan: {str(e)}", "error")
+        logger.error(f"❌ Failed to start force episode scan: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/scan/podcast/{podcast_name}/force")
@@ -1035,7 +1035,7 @@ async def force_scan_podcast(podcast_name: str,
         }
         
     except Exception as e:
-        logger.exception(f"❌ Failed to start force podcast scan for '{podcast_name}': {str(e)}", "error")
+        logger.error(f"❌ Failed to start force podcast scan for '{podcast_name}': {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/process/all")
@@ -1071,7 +1071,7 @@ async def process_all_files(request: ProcessAllRequest, background_tasks: Backgr
             "status": "started"
         }
     except Exception as e:
-        logger.exception(f"❌ Failed to start batch processing: {str(e)}", "error")
+        logger.error(f"❌ Failed to start batch processing: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/scan")
@@ -1145,7 +1145,7 @@ async def scan_for_new_episodes(background_tasks: BackgroundTasks,
         }
         
     except Exception as e:
-        logger.exception(f"❌ Failed to start episode scan: {str(e)}", "error")
+        logger.error(f"❌ Failed to start episode scan: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/scan/podcast/{podcast_name}")
@@ -1229,7 +1229,7 @@ async def scan_podcast_for_new_episodes(podcast_name: str,
         }
         
     except Exception as e:
-        logger.exception(f"❌ Failed to start podcast scan for '{podcast_name}': {str(e)}", "error")
+        logger.error(f"❌ Failed to start podcast scan for '{podcast_name}': {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/scan/preview")
@@ -1306,7 +1306,7 @@ async def preview_scan(bucket: str = Query("yakhack", description="SeaweedFS buc
         }
         
     except Exception as e:
-        logger.exception(f"❌ Scan preview failed: {str(e)}", "error")
+        logger.error(f"❌ Scan preview failed: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/scan/podcast/{podcast_name}/preview")
@@ -1384,7 +1384,7 @@ async def preview_podcast_scan(podcast_name: str,
         }
         
     except Exception as e:
-        logger.exception(f"❌ Podcast preview failed for '{podcast_name}': {str(e)}", "error")
+        logger.error(f"❌ Podcast preview failed for '{podcast_name}': {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -1460,7 +1460,7 @@ async def check_for_new_episodes(mp3_files: List[Dict]) -> List[Dict]:
                 logger.info(f"   📊 Checked {i}/{len(mp3_files)} files...")
                 
         except Exception as e:
-            logger.info(f"   ⚠️ Error checking {file_path}: {str(e)}", "warning")
+            logger.info(f"   ⚠️ Error checking {file_path}: {str(e)}")
             new_files.append(file_info)
     
     logger.info("✅ Check complete: {len(new_files)} new files found")
@@ -1545,7 +1545,7 @@ async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix
                 failed_count += 1
                 processing_status["progress"]["failed_files"] = failed_count
                 processing_status["last_error"] = str(e)
-                logger.exception(f"❌ [{i}/{len(new_files)}] Failed to process {file_name}: {str(e)}", "error")
+                logger.error(f"❌ [{i}/{len(new_files)}] Failed to process {file_name}: {str(e)}")
                 
                 continue
         
@@ -1559,7 +1559,7 @@ async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix
     except Exception as e:
         processing_status["progress"]["current_stage"] = "failed"
         processing_status["last_error"] = str(e)
-        logger.exception(f"❌ Scan processing failed: {str(e)}", "error")
+        logger.error(f"❌ Scan processing failed: {str(e)}")
     
     finally:
         processing_status["is_processing"] = False
@@ -1605,7 +1605,7 @@ async def run_single_file_processing(file_path: str, with_speaker_assignment: bo
         processing_status["progress"]["failed_files"] = 1
         processing_status["progress"]["current_stage"] = "failed"
         processing_status["last_error"] = str(e)
-        logger.exception(f"❌ Failed to process {file_path}: {str(e)}", "error")
+        logger.error(f"❌ Failed to process {file_path}: {str(e)}")
     
     finally:
         processing_status["is_processing"] = False
@@ -1679,7 +1679,7 @@ async def run_batch_processing(bucket: str, input_prefix: str, with_speaker_assi
                 failed_count += 1
                 processing_status["progress"]["failed_files"] = failed_count
                 processing_status["last_error"] = str(e)
-                logger.exception(f"❌ [{i}/{len(mp3_files)}] Failed to process {file_name}: {str(e)}", "error")
+                logger.error(f"❌ [{i}/{len(mp3_files)}] Failed to process {file_name}: {str(e)}")
                 continue
         
         processing_status["progress"]["current_stage"] = "completed"
@@ -1688,7 +1688,7 @@ async def run_batch_processing(bucket: str, input_prefix: str, with_speaker_assi
     except Exception as e:
         processing_status["progress"]["current_stage"] = "failed"
         processing_status["last_error"] = str(e)
-        logger.exception(f"❌ Batch processing failed: {str(e)}", "error")
+        logger.error(f"❌ Batch processing failed: {str(e)}")
     
     finally:
         processing_status["is_processing"] = False
@@ -1752,7 +1752,7 @@ async def process_file(request: ProcessFileRequest, background_tasks: Background
         }
     except Exception as e:
         logger.info(f"{request.file_path}")
-        logger.exception(f"❌ Failed to start file processing: {str(e)}", "error")
+        logger.error(f"❌ Failed to start file processing: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
     
 @app.get("/")
@@ -1850,7 +1850,7 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
         logger.info(f"📥 [FORCED-PATH] Downloading MP3 from SeaweedFS...")
         mp3_content = storage.read_file(mp3_file_path)
         if not mp3_content:
-            logger.exception(f"❌ [FORCED-PATH] Failed to download {mp3_file_path}")
+            logger.error(f"❌ [FORCED-PATH] Failed to download {mp3_file_path}")
             return
         
         with open(local_mp3_path, 'wb') as f:
@@ -1951,7 +1951,7 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
             logger.info(f"✅ [FORCED-PATH] Successfully indexed: {response.get('_id', 'unknown')}")
             logger.info(f"📊 [FORCED-PATH] Podcast in OpenSearch: '{podcast.podcast_name}' (FORCED from path: '{podcast_name_from_path}')")
         except Exception as e:
-            logger.exception(f"❌ [FORCED-PATH] Failed to index: {e}")
+            logger.error(f"❌ [FORCED-PATH] Failed to index: {e}")
             raise
         
         total_time = time.time() - process_start_time
@@ -2002,7 +2002,7 @@ async def debug_process_file(path: str, background_tasks: BackgroundTasks):
             "status": "started"
         }
     except Exception as e:
-        logger.exception(f"❌ Failed to start debug file processing: {str(e)}", "error")
+        logger.error(f"❌ Failed to start debug file processing: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -2046,7 +2046,7 @@ async def debug_single_file_processing(file_path: str, with_speaker_assignment: 
         processing_status["progress"]["failed_files"] = 1
         processing_status["progress"]["current_stage"] = "failed"
         processing_status["last_error"] = str(e)
-        logger.exception(f"❌ Failed to DEBUG process {file_path}: {str(e)}", "error")
+        logger.error(f"❌ Failed to DEBUG process {file_path}: {str(e)}")
     
     finally:
         processing_status["is_processing"] = False

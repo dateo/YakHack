@@ -32,7 +32,7 @@ def wait_for_ollama(max_retries=30, retry_delay=5):
             logger.info(f"   Retrying in {retry_delay} seconds...")
             time.sleep(retry_delay)
     
-    logger.exception(f"❌ Failed to connect to Ollama after {max_retries} attempts")
+    logger.error(f"❌ Failed to connect to Ollama after {max_retries} attempts")
     return False
 
 def pull_model(model_name, description=""):
@@ -51,7 +51,7 @@ def pull_model(model_name, description=""):
         return True
         
     except Exception as e:
-        logger.exception(f"❌ Failed to pull model {model_name}: {e}")
+        logger.error(f"❌ Failed to pull model {model_name}: {e}")
         return False
 
 def list_available_models():
@@ -75,7 +75,7 @@ def list_available_models():
         return models
         
     except Exception as e:
-        logger.exception(f"❌ Failed to list models: {e}")
+        logger.error(f"❌ Failed to list models: {e}")
         return []
 
 def setup_required_models():
@@ -132,7 +132,7 @@ def verify_installation():
             return True
             
     except Exception as e:
-        logger.exception(f"❌ Model generation test failed: {e}")
+        logger.error(f"❌ Model generation test failed: {e}")
         return False
 
 def ollama_setup():
@@ -142,7 +142,7 @@ def ollama_setup():
     logger.info(f"📍 Target endpoint: {OLLAMA_ENDPOINT}")
     
     if not wait_for_ollama():
-        logger.exception("❌ Setup failed: Cannot connect to Ollama")
+        logger.error("❌ Setup failed: Cannot connect to Ollama")
         sys.exit(1)
     
     logger.info("\n📋 Current models:")
@@ -159,7 +159,7 @@ def ollama_setup():
         logger.info("✅ Verification passed!")
         logger.info("\n🎯 YakHack is ready to use with Ollama!")
     else:
-        logger.exception("❌ Verification failed!")
+        logger.error("❌ Verification failed!")
         sys.exit(1)
     
     logger.info("\n📋 Final model list:")
