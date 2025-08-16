@@ -1,5 +1,6 @@
 import os
 from dotenv import load_dotenv
+from logger import logger
 
 load_dotenv()
 
@@ -31,31 +32,31 @@ INPUT_DIR = "input"
 
 def show_config():
     """Display current configuration loaded from .env file."""
-    print("🔧 Configuration loaded from .env file:")
-    print("=" * 50)
+    logger.info("🔧 Configuration loaded from .env file:")
+    logger.info("=" * 50)
     
-    print("📊 OpenSearch:")
-    print(f"   Endpoint: {OPENSEARCH_ENDPOINT}:{OPENSEARCH_PORT}")
-    print(f"   Password: {'***' if OPENSEARCH_INITIAL_ADMIN_PASSWORD else 'Not set'}")
+    logger.info("📊 OpenSearch:")
+    logger.info(f"   Endpoint: {OPENSEARCH_ENDPOINT}:{OPENSEARCH_PORT}")
+    logger.info(f"   Password: {'***' if OPENSEARCH_INITIAL_ADMIN_PASSWORD else 'Not set'}")
     
-    print("\n🌊 SeaweedFS:")
-    print(f"   Master URL: {SEAWEED_MASTER_URL}")
-    print(f"   Filer URL: {SEAWEED_FILER_URL}")
-    print(f"   S3 Endpoint: {SEAWEED_S3_ENDPOINT}")
-    print(f"   Bucket: {SEAWEED_BUCKET}")
+    logger.info("\n🌊 SeaweedFS:")
+    logger.info(f"   Master URL: {SEAWEED_MASTER_URL}")
+    logger.info(f"   Filer URL: {SEAWEED_FILER_URL}")
+    logger.info(f"   S3 Endpoint: {SEAWEED_S3_ENDPOINT}")
+    logger.info(f"   Bucket: {SEAWEED_BUCKET}")
     
-    print("\n🔑 Authentication:")
-    print(f"   JWT Secret: {'***' if SEAWEED_JWT_SECRET_KEY else 'Not set'}")
-    print(f"   S3 Access Key: {SEAWEED_S3_ACCESS_KEY if SEAWEED_S3_ACCESS_KEY else 'Not set'}")
-    print(f"   S3 Secret Key: {'***' if SEAWEED_S3_SECRET_KEY else 'Not set'}")
+    logger.info("\n🔑 Authentication:")
+    logger.info(f"   JWT Secret: {'***' if SEAWEED_JWT_SECRET_KEY else 'Not set'}")
+    logger.info(f"   S3 Access Key: {SEAWEED_S3_ACCESS_KEY if SEAWEED_S3_ACCESS_KEY else 'Not set'}")
+    logger.info(f"   S3 Secret Key: {'***' if SEAWEED_S3_SECRET_KEY else 'Not set'}")
     
-    print("\n🤖 AI/ML:")
-    print(f"   Hugging Face Token: {'***' if HUGGING_FACE_TOKEN else 'Not set'}")
-    print(f"   Ollama Endpoint: {OLLAMA_ENDPOINT}")
+    logger.info("\n🤖 AI/ML:")
+    logger.info(f"   Hugging Face Token: {'***' if HUGGING_FACE_TOKEN else 'Not set'}")
+    logger.info(f"   Ollama Endpoint: {OLLAMA_ENDPOINT}")
     
-    print(f"\n📁 Directories:")
-    print(f"   Input: {INPUT_DIR}")
-    print(f"   Output: {OUTPUT_DIR}")
+    logger.info(f"\n📁 Directories:")
+    logger.info(f"   Input: {INPUT_DIR}")
+    logger.info(f"   Output: {OUTPUT_DIR}")
 
 
 def validate_config():
@@ -82,22 +83,21 @@ def validate_config():
         warnings.append("S3 credentials not set - S3 API access disabled")
     
     if errors:
-        print("❌ Configuration Errors:")
+        logger.exception("❌ Configuration Errors:")
         for error in errors:
-            print(f"   • {error}")
+            logger.error(f"   • {error}")
     
     if warnings:
-        print("⚠️  Configuration Warnings:")
+        logger.warning("⚠️  Configuration Warnings:")
         for warning in warnings:
-            print(f"   • {warning}")
+            logger.warning(f"   • {warning}")
     
     if not errors and not warnings:
-        print("✅ Configuration is complete!")
+        logger.info("✅ Configuration is complete!")
     
     return len(errors) == 0
 
 
 if __name__ == "__main__":
     show_config()
-    print()
     validate_config()

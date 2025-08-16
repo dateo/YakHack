@@ -1,12 +1,12 @@
 from typing import Dict, Any, List, Optional, Union, Set
 from typesavtey import PodcastEntry, Metadata 
-import ollama
 import json
 import time
 from opensearch import init_open_search
 from speakerMerger import apply_final_transcript_cleanup
 from config import OLLAMA_ENDPOINT
 from hardware import get_ollama_client
+from logger import logger
 
 def analyze_speaker_patterns_from_merged_segments(transcript_data: Dict[str, Any]) -> Dict[str, Any]:
     """
@@ -18,7 +18,7 @@ def analyze_speaker_patterns_from_merged_segments(transcript_data: Dict[str, Any
     Returns:
         Speaker analysis statistics
     """
-    print("👥 [ANALYSIS] Analyzing speaker patterns from merged segments...")
+    logger.info("👥 [ANALYSIS] Analyzing speaker patterns from merged segments...")
     
     segments = transcript_data.get("segments", [])
     if not segments:
@@ -75,11 +75,11 @@ def analyze_speaker_patterns_from_merged_segments(transcript_data: Dict[str, Any
         "avg_words_per_minute": (total_words / total_duration) * 60 if total_duration > 0 else 0
     }
     
-    print(f"✅ [ANALYSIS] Speaker analysis completed:")
-    print(f"   📊 {len(speaker_stats)} speakers identified")
-    print(f"   📊 {len(segments)} merged segments analyzed")
+    logger.info(f"✅ [ANALYSIS] Speaker analysis completed:")
+    logger.info(f"   📊 {len(speaker_stats)} speakers identified")
+    logger.info(f"   📊 {len(segments)} merged segments analyzed")
     for speaker, stats in speaker_stats.items():
-        print(f"   👤 {speaker}: {stats['total_duration']:.1f}s ({stats['percentage_of_total_time']:.1f}%), "
+        logger.info(f"   👤 {speaker}: {stats['total_duration']:.1f}s ({stats['percentage_of_total_time']:.1f}%), "
               f"{stats['total_words']} words, {stats['speaking_rate']:.1f} wpm")
     
     return analysis
@@ -91,7 +91,7 @@ def get_existing_categories_from_opensearch(index_name: str = "yakhack_index") -
     Returns:
         Dict with 'genres', 'topics', and 'public_persons' sets
     """
-    print("🔍 [CATEGORIZATION] Retrieving existing categories from OpenSearch...")
+    logger.info("🔍 [CATEGORIZATION] Retrieving existing categories from OpenSearch...")
     
     try:
         client, _, _, _ = init_open_search()
@@ -152,21 +152,21 @@ def get_existing_categories_from_opensearch(index_name: str = "yakhack_index") -
                     if bucket["key"] and bucket["key"].lower() != "unknown"
                 }
         
-        print(f"✅ [CATEGORIZATION] Retrieved {len(categories['genres'])} genres, "
+        logger.info(f"✅ [CATEGORIZATION] Retrieved {len(categories['genres'])} genres, "
               f"{len(categories['topics'])} topics, {len(categories['public_persons'])} public persons")
         
         if categories["genres"]:
-            print(f"   📊 Sample genres: {list(categories['genres'])[:5]}")
+            logger.info(f"   📊 Sample genres: {list(categories['genres'])[:5]}")
         if categories["topics"]:
-            print(f"   📊 Sample topics: {list(categories['topics'])[:10]}")
+            logger.info(f"   📊 Sample topics: {list(categories['topics'])[:10]}")
         if categories["public_persons"]:
-            print(f"   📊 Sample public persons: {list(categories['public_persons'])[:10]}")
+            logger.info(f"   📊 Sample public persons: {list(categories['public_persons'])[:10]}")
         
         return categories
         
     except Exception as e:
-        print(f"⚠️ [CATEGORIZATION] Failed to retrieve existing categories: {e}")
-        print("   Falling back to fresh categorization...")
+        logger.warning(f"⚠️ [CATEGORIZATION] Failed to retrieve existing categories: {e}")
+        logger.info("   Falling back to fresh categorization...")
         return {"genres": set(), "topics": set(), "public_persons": set()}
 
 def find_similar_episodes(transcript_text: str, index_name: str = "yakhack_index", limit: int = 5) -> List[Dict]:
@@ -181,7 +181,7 @@ def find_similar_episodes(transcript_text: str, index_name: str = "yakhack_index
     Returns:
         List of similar episode documents with their categories
     """
-    print(f"🔍 [SIMILARITY] Finding {limit} similar episodes for context...")
+    logger.info(f"🔍 [SIMILARITY] Finding {limit} similar episodes for context...")
     
     try:
         client, model, _, _ = init_open_search()
@@ -217,14 +217,14 @@ def find_similar_episodes(transcript_text: str, index_name: str = "yakhack_index
                     }
                     similar_episodes.append(episode_info)
         
-        print(f"✅ [SIMILARITY] Found {len(similar_episodes)} similar episodes")
+        logger.info(f"✅ [SIMILARITY] Found {len(similar_episodes)} similar episodes")
         for i, ep in enumerate(similar_episodes[:3], 1):
-            print(f"   {i}. {ep['title']} (score: {ep['score']:.3f})")
+            logger.info(f"   {i}. {ep['title']} (score: {ep['score']:.3f})")
         
         return similar_episodes
         
     except Exception as e:
-        print(f"⚠️ [SIMILARITY] Failed to find similar episodes: {e}")
+        logger.warning(f"⚠️ [SIMILARITY] Failed to find similar episodes: {e}")
         return []
 
 def build_enhanced_categorization_prompt(
@@ -330,26 +330,26 @@ def categorize_podcast_enhanced(
     Returns:
         Categorization result with genre, topics, and public persons
     """
-    print("🏷️ [CATEGORIZATION] Starting enhanced podcast categorization...")
-    print(f"🔗 [CATEGORIZATION] Using Ollama endpoint: {OLLAMA_ENDPOINT}")
+    logger.info("🏷️ [CATEGORIZATION] Starting enhanced podcast categorization...")
+    logger.info(f"🔗 [CATEGORIZATION] Using Ollama endpoint: {OLLAMA_ENDPOINT}")
     categorization_start = time.time()
     
     transcript_data = diarized_segments
     if apply_speaker_merging:
-        print("🔗 [CATEGORIZATION] Applying speaker merging for better analysis...")
+        logger.info("🔗 [CATEGORIZATION] Applying speaker merging for better analysis...")
         merge_start = time.time()
         transcript_data = apply_final_transcript_cleanup(diarized_segments)
         merge_time = time.time() - merge_start
-        print(f"✅ [CATEGORIZATION] Speaker merging completed in {merge_time:.2f}s")
+        logger.info(f"✅ [CATEGORIZATION] Speaker merging completed in {merge_time:.2f}s")
     
     segments = transcript_data.get("segments", [])
     transcript = " ".join(seg.get("text", "") for seg in segments)
     
     if not transcript.strip():
-        print("⚠️ [CATEGORIZATION] Empty transcript, cannot categorize")
+        logger.warning("⚠️ [CATEGORIZATION] Empty transcript, cannot categorize")
         return None
     
-    print(f"📊 [CATEGORIZATION] Transcript length: {len(transcript)} characters from {len(segments)} merged segments")
+    logger.info(f"📊 [CATEGORIZATION] Transcript length: {len(transcript)} characters from {len(segments)} merged segments")
     
     speaker_analysis = analyze_speaker_patterns_from_merged_segments(transcript_data)
     
@@ -361,9 +361,9 @@ def categorize_podcast_enhanced(
         existing_categories = get_existing_categories_from_opensearch()
         similar_episodes = find_similar_episodes(transcript, limit=2) 
         context_time = time.time() - context_start
-        print(f"⏱️ [CATEGORIZATION] Context retrieval took {context_time:.2f}s")
+        logger.info(f"⏱️ [CATEGORIZATION] Context retrieval took {context_time:.2f}s")
     else:
-        print("⚠️ [CATEGORIZATION] Skipping OpenSearch context (disabled)")
+        logger.warning("⚠️ [CATEGORIZATION] Skipping OpenSearch context (disabled)")
     
     prompt_start = time.time()
     if use_opensearch_context and (existing_categories["genres"] or existing_categories["topics"]):
@@ -373,7 +373,7 @@ def categorize_podcast_enhanced(
             similar_episodes,
             speaker_analysis
         )
-        print("✅ [CATEGORIZATION] Using enhanced prompt with OpenSearch context")
+        logger.info("✅ [CATEGORIZATION] Using enhanced prompt with OpenSearch context")
     else:
         prompt = f"""You are a podcast classifier. Analyze this transcript and respond with ONLY valid JSON.
 
@@ -394,15 +394,14 @@ def categorize_podcast_enhanced(
 {transcript[:2000]}{"... [truncated]" if len(transcript) > 2000 else ""}
 
 **JSON Response:**"""
-        print("⚠️ [CATEGORIZATION] Using simple prompt with explicit JSON format")
+        logger.warning("⚠️ [CATEGORIZATION] Using simple prompt with explicit JSON format")
     
     prompt_time = time.time() - prompt_start
     
-    # Get configured Ollama client
     client = get_ollama_client()
     
     for attempt in range(max_retries + 1):
-        print(f"🤖 [CATEGORIZATION] Attempt {attempt + 1}/{max_retries + 1} - Querying {model} at {OLLAMA_ENDPOINT}...")
+        logger.info(f"🤖 [CATEGORIZATION] Attempt {attempt + 1}/{max_retries + 1} - Querying {model} at {OLLAMA_ENDPOINT}...")
         llm_start = time.time()
         
         try:
@@ -412,8 +411,8 @@ def categorize_podcast_enhanced(
             content = response['message']['content']
             llm_time = time.time() - llm_start
             
-            print(f"⏱️ [CATEGORIZATION] LLM response received in {llm_time:.2f}s")
-            print(f"📄 [CATEGORIZATION] Response length: {len(content)} characters")
+            logger.info(f"⏱️ [CATEGORIZATION] LLM response received in {llm_time:.2f}s")
+            logger.info(f"📄 [CATEGORIZATION] Response length: {len(content)} characters")
             
             parse_start = time.time()
             result = parse_ollama_response(content)
@@ -421,7 +420,7 @@ def categorize_podcast_enhanced(
             
             if result:
                 if not isinstance(result, dict):
-                    print("   ❌ Result is not a dictionary")
+                    logger.exception("   ❌ Result is not a dictionary")
                     if attempt < max_retries:
                         continue
                     else:
@@ -442,24 +441,24 @@ def categorize_podcast_enhanced(
                     result["public_persons"] = []
                 
                 total_time = time.time() - categorization_start
-                print(f"✅ [CATEGORIZATION] Enhanced categorization completed in {total_time:.2f}s")
-                print(f"   📊 Timing breakdown:")
+                logger.info(f"✅ [CATEGORIZATION] Enhanced categorization completed in {total_time:.2f}s")
+                logger.info(f"   📊 Timing breakdown:")
                 if apply_speaker_merging:
-                    print(f"      - Speaker merging: {merge_time:.2f}s")
-                print(f"      - Context retrieval: {context_time:.2f}s" if use_opensearch_context else "      - Context: disabled")
-                print(f"      - Prompt building: {prompt_time:.2f}s")
-                print(f"      - LLM query: {llm_time:.2f}s")
-                print(f"      - JSON parsing: {parse_time:.2f}s")
-                print(f"   📊 Results:")
-                print(f"      - Genre: {result['genre']}")
-                print(f"      - Topics ({len(result['topics'])}): {result['topics']}")
-                print(f"      - Public persons ({len(result['public_persons'])}): {result['public_persons']}")
+                    logger.info(f"      - Speaker merging: {merge_time:.2f}s")
+                logger.info(f"      - Context retrieval: {context_time:.2f}s" if use_opensearch_context else "      - Context: disabled")
+                logger.info(f"      - Prompt building: {prompt_time:.2f}s")
+                logger.info(f"      - LLM query: {llm_time:.2f}s")
+                logger.info(f"      - JSON parsing: {parse_time:.2f}s")
+                logger.info(f"   📊 Results:")
+                logger.info(f"      - Genre: {result['genre']}")
+                logger.info(f"      - Topics ({len(result['topics'])}): {result['topics']}")
+                logger.info(f"      - Public persons ({len(result['public_persons'])}): {result['public_persons']}")
                 
                 return result
             else:
-                print(f"   ❌ Parsing failed on attempt {attempt + 1}")
+                logger.exception(f"   ❌ Parsing failed on attempt {attempt + 1}")
                 if attempt < max_retries:
-                    print(f"   🔄 Retrying with simplified prompt...")
+                    logger.info(f"   🔄 Retrying with simplified prompt...")
                     prompt = f"""Analyze this transcript and return ONLY this JSON format:
 
 {{"genre": "Interview", "topics": ["topic1", "topic2"], "public_persons": ["name1"]}}
@@ -470,12 +469,12 @@ JSON:"""
                 
         except Exception as e:
             llm_time = time.time() - llm_start
-            print(f"❌ [CATEGORIZATION] LLM error on attempt {attempt + 1} after {llm_time:.2f}s: {e}")
+            logger.exception(f"❌ [CATEGORIZATION] LLM error on attempt {attempt + 1} after {llm_time:.2f}s: {e}")
             if attempt < max_retries:
-                print("   🔄 Retrying...")
+                logger.info("   🔄 Retrying...")
             
     total_time = time.time() - categorization_start
-    print(f"❌ [CATEGORIZATION] All attempts failed after {total_time:.2f}s, using defaults")
+    logger.exception(f"❌ [CATEGORIZATION] All attempts failed after {total_time:.2f}s, using defaults")
     
     default_result = {
         "genre": "unknown",
@@ -493,9 +492,9 @@ JSON:"""
         elif any(word in content_lower for word in ['gesundheit', 'medical', 'doctor']):
             default_result["genre"] = "Gesundheit"
         
-        print(f"   📊 Default result: {default_result}")
+        logger.info(f"   📊 Default result: {default_result}")
     except Exception as e:
-        print(f"   ⚠️ Even default analysis failed: {e}")
+        logger.warning(f"   ⚠️ Even default analysis failed: {e}")
     
     return default_result
 
@@ -539,8 +538,8 @@ def summarize_with_ollama(
     model: str = "mistral",
     language: str = "deutsch"
 ) -> str:
-    print("📄 Generating summary via Ollama...")
-    print(f"🔗 Using Ollama endpoint: {OLLAMA_ENDPOINT}")
+    logger.info("📄 Generating summary via Ollama...")
+    logger.info(f"🔗 Using Ollama endpoint: {OLLAMA_ENDPOINT}")
 
     segments = diarized_segments.get("segments", [])
     transcript = " ".join(seg.get("text", "") for seg in segments)
@@ -569,7 +568,7 @@ def summarize_with_ollama(
         response = client.generate(model=model, prompt=prompt)
         return response["response"]
     except Exception as e:
-        print(f"❌ Ollama summarization failed: {e}")
+        logger.exception(f"❌ Ollama summarization failed: {e}")
         return ""
 
 def summarize_speaker_opinion(
@@ -579,8 +578,8 @@ def summarize_speaker_opinion(
     model: str = "mistral",
     language: str = "deutsch"
 ) -> str:
-    print(f"📝 Generating summary for {speaker_name} via Ollama...")
-    print(f"🔗 Using Ollama endpoint: {OLLAMA_ENDPOINT}")
+    logger.info(f"📝 Generating summary for {speaker_name} via Ollama...")
+    logger.info(f"🔗 Using Ollama endpoint: {OLLAMA_ENDPOINT}")
     
     prompt = (
         f"Hier ist eine Zusammenfassung der gesamten Episode:\n{episode_summary}\n\n"
@@ -593,7 +592,7 @@ def summarize_speaker_opinion(
         response = client.generate(model=model, prompt=prompt)
         return response.get("response") or response.get("message", {}).get("content", "")
     except Exception as e:
-        print(f"❌ Ollama summarization failed for {speaker_name}: {e}")
+        logger.exception(f"❌ Ollama summarization failed for {speaker_name}: {e}")
         return ""
 
 def summarize_speaker_opinion_from_transcript(
@@ -635,14 +634,14 @@ def parse_ollama_response(content: str) -> Optional[Dict[str, Union[str, List[st
         Parsed categorization dict or None if parsing fails
     """
     if not content or not content.strip():
-        print("   ❌ Empty response from Ollama")
+        logger.exception("   ❌ Empty response from Ollama")
         return None
     
     content = content.strip()
     
     try:
         result = json.loads(content)
-        print("   ✅ Direct JSON parsing successful")
+        logger.info("   ✅ Direct JSON parsing successful")
         return result
     except json.JSONDecodeError:
         pass
@@ -655,12 +654,12 @@ def parse_ollama_response(content: str) -> Optional[Dict[str, Union[str, List[st
         for match in json_matches:
             try:
                 result = json.loads(match)
-                print("   ✅ JSON extraction from text successful")
+                logger.info("   ✅ JSON extraction from text successful")
                 return result
             except json.JSONDecodeError:
                 continue
     except Exception as e:
-        print(f"   ⚠️ JSON extraction failed: {e}")
+        logger.warning(f"   ⚠️ JSON extraction failed: {e}")
     
     try:
         result = {"genre": "unknown", "topics": [], "public_persons": []}
@@ -706,11 +705,11 @@ def parse_ollama_response(content: str) -> Optional[Dict[str, Union[str, List[st
                 break
         
         if result["genre"] != "unknown" or result["topics"] or result["public_persons"]:
-            print("   ✅ Pattern extraction successful")
+            logger.info("   ✅ Pattern extraction successful")
             return result
             
     except Exception as e:
-        print(f"   ⚠️ Pattern extraction failed: {e}")
+        logger.warning(f"   ⚠️ Pattern extraction failed: {e}")
     
     try:
         content_lower = content.lower()
@@ -746,11 +745,11 @@ def parse_ollama_response(content: str) -> Optional[Dict[str, Union[str, List[st
             "public_persons": []
         }
         
-        print("   ⚠️ Using semantic analysis fallback")
+        logger.warning("   ⚠️ Using semantic analysis fallback")
         return result
         
     except Exception as e:
-        print(f"   ❌ Semantic analysis fallback failed: {e}")
+        logger.exception(f"   ❌ Semantic analysis fallback failed: {e}")
     
-    print("   ❌ All parsing strategies failed")
+    logger.exception("   ❌ All parsing strategies failed")
     return None

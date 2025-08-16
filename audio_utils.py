@@ -6,9 +6,7 @@ import numpy as np
 from resemblyzer import VoiceEncoder
 from metadata import Speaker, VoiceSampleSegment
 import tempfile
-import logging
-
-logger = logging.getLogger(__name__)
+from logger import logger
 
 def _get_storage():
     """Get SeaweedFS storage instance when needed."""
@@ -29,14 +27,14 @@ def mp3_to_wav(mp3_path: str, output_path: str) -> str:
     Returns:
         Path to the WAV file (local)
     """
-    print(f"🎵 [START] Converting MP3 to WAV: {mp3_path}")
+    logger.info(f"🎵 [START] Converting MP3 to WAV: {mp3_path}")
     
     base = os.path.splitext(os.path.basename(mp3_path))[0]
     wav_filename = f"{base}.wav"
     local_wav_path = os.path.join(output_path, wav_filename)
     
     if not os.path.exists(local_wav_path):
-        print(f"🔄 [STEP] WAV file does not exist. Starting conversion to: {local_wav_path}")
+        logger.info(f"🔄 [STEP] WAV file does not exist. Starting conversion to: {local_wav_path}")
         
         if mp3_path.startswith("output/") or mp3_path.startswith("input/"):
             storage = _get_storage()
@@ -57,11 +55,11 @@ def mp3_to_wav(mp3_path: str, output_path: str) -> str:
                 local_wav_path, ar=16000, ac=1, acodec="pcm_s16le"
             ).run(overwrite_output=True, quiet=True)
         
-        print(f"✅ [STEP] Conversion complete: {local_wav_path}")
+        logger.info(f"✅ [STEP] Conversion complete: {local_wav_path}")
     else:
-        print(f"⏭️ [SKIP] WAV already exists: {local_wav_path}")
+        logger.info(f"⏭️ [SKIP] WAV already exists: {local_wav_path}")
     
-    print(f"🎵 [END] Returning WAV path: {local_wav_path}")
+    logger.info(f"🎵 [END] Returning WAV path: {local_wav_path}")
     return local_wav_path
 
 def load_audio_segment_from_seaweed(
@@ -80,7 +78,7 @@ def load_audio_segment_from_seaweed(
     Returns:
         Tuple of (audio samples as numpy array, sample rate)
     """
-    print(f"📥 Loading audio segment from SeaweedFS: {file_path}")
+    logger.info(f"📥 Loading audio segment from SeaweedFS: {file_path}")
     
     storage = _get_storage()
     
@@ -112,7 +110,7 @@ def load_audio_segment(file_path: str, start_sec: int, end_sec: int) -> Tuple[np
     Returns:
         Tuple of (audio samples as numpy array, sample rate)
     """
-    print(f"Trying to load: {file_path}")
+    logger.info(f"Trying to load: {file_path}")
     
     if not file_path:
         raise ValueError("File path is None or empty!")
@@ -146,37 +144,37 @@ def assign_speakers_by_voice_sample(
     Returns:
         Mapping of speaker IDs to speaker names
     """
-    print("🔍 Starting speaker assignment using voice samples...")
+    logger.info("🔍 Starting speaker assignment using voice samples...")
 
     if encoder is None:
         encoder = VoiceEncoder()
-        print("🟢 VoiceEncoder initialized.")
+        logger.info("🟢 VoiceEncoder initialized.")
 
     reference_embeddings: Dict[str, np.ndarray] = {}
     
     for speaker in default_speakers:
         vs: Optional[VoiceSampleSegment] = speaker.voice_sample_segment
         if not vs or not vs.file:
-            print(f"⚠️ No voice sample for speaker: {getattr(speaker, 'name', 'Unknown')}")
+            logger.warning(f"⚠️ No voice sample for speaker: {getattr(speaker, 'name', 'Unknown')}")
             continue
         
         base = os.path.splitext(os.path.basename(vs.file))[0]
         
         if use_seaweed:
             file_path = f"output/{base}/{vs.file}"
-            print(f"🔊 Loading reference sample for {speaker.name} from SeaweedFS: {file_path} [{vs.start}s - {vs.end}s]")
+            logger.info(f"🔊 Loading reference sample for {speaker.name} from SeaweedFS: {file_path} [{vs.start}s - {vs.end}s]")
         else:
             relative_file_path = f"{os.environ.get('OUTPUT_DIR', 'output')}/{base}/{vs.file}"
             file_path = os.path.abspath(relative_file_path)
-            print(f"🔊 Loading reference sample for {speaker.name} from local: {file_path} [{vs.start}s - {vs.end}s]")
+            logger.info(f"🔊 Loading reference sample for {speaker.name} from local: {file_path} [{vs.start}s - {vs.end}s]")
         
         try:
             wav, sr = load_audio_segment(file_path, int(vs.start), int(vs.end))
             emb = encoder.embed_utterance(wav)
             reference_embeddings[speaker.name] = emb
-            print(f"✅ Embedded reference for {speaker.name}")
+            logger.info(f"✅ Embedded reference for {speaker.name}")
         except Exception as e:
-            print(f"❌ Failed to load voice sample for {speaker.name}: {e}")
+            logger.exception(f"❌ Failed to load voice sample for {speaker.name}: {e}")
 
     speaker_id_to_name: Dict[Any, str] = {}
     processed_speakers: set = set()
@@ -193,7 +191,7 @@ def assign_speakers_by_voice_sample(
             break
     
     if not audio_file_path:
-        print("❌ No audio file path found for speaker assignment")
+        logger.exception("❌ No audio file path found for speaker assignment")
         return {}
 
     for seg in diarized_segments.get("segments", []):
@@ -201,7 +199,7 @@ def assign_speakers_by_voice_sample(
         if speaker_id in processed_speakers:
             continue
         
-        print(f"🎙️ Processing segment {speaker_id} [{seg['start']}s - {seg['end']}s] in {audio_file_path}")
+        logger.info(f"🎙️ Processing segment {speaker_id} [{seg['start']}s - {seg['end']}s] in {audio_file_path}")
         
         try:
             wav, sr = load_audio_segment(audio_file_path, int(seg['start']), int(seg['end']))
@@ -213,21 +211,21 @@ def assign_speakers_by_voice_sample(
             }
             
             for name, sim in similarities.items():
-                print(f"    🔹 Similarity to {name}: {sim:.4f}")
+                logger.info(f"    🔹 Similarity to {name}: {sim:.4f}")
             
             if similarities:
                 best_speaker = max(similarities, key=similarities.get)
                 speaker_id_to_name[speaker_id] = best_speaker
-                print(f"➡️ Assigned {speaker_id} to: {best_speaker}")
+                logger.info(f"➡️ Assigned {speaker_id} to: {best_speaker}")
             else:
                 speaker_id_to_name[speaker_id] = "Unbekannt"
-                print(f"❌ No reference speakers available for assignment for {speaker_id}.")
+                logger.exception(f"❌ No reference speakers available for assignment for {speaker_id}.")
             
             processed_speakers.add(speaker_id)
         except Exception as e:
-            print(f"❌ Failed to process segment {speaker_id}: {e}")
+            logger.exception(f"❌ Failed to process segment {speaker_id}: {e}")
             speaker_id_to_name[speaker_id] = "Unbekannt"
             processed_speakers.add(speaker_id)
 
-    print("✅ Speaker assignment complete.")
+    logger.info("✅ Speaker assignment complete.")
     return speaker_id_to_name

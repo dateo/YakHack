@@ -1,7 +1,8 @@
 from opensearchpy import OpenSearch
-from datetime import datetime
 from sentence_transformers import SentenceTransformer
+from datetime import datetime
 from config import HUGGING_FACE_TOKEN, OPENSEARCH_INITIAL_ADMIN_PASSWORD, OPENSEARCH_ENDPOINT
+from logger import logger
 
 def validate_and_clean_document(segment_doc: dict) -> dict:
     """
@@ -13,7 +14,7 @@ def validate_and_clean_document(segment_doc: dict) -> dict:
     Returns:
         Cleaned document with valid data types
     """
-    print("🧹 [VALIDATION] Cleaning document for OpenSearch...")
+    logger.info("🧹 [VALIDATION] Cleaning document for OpenSearch...")
     
     cleaned_doc = segment_doc.copy()
     
@@ -23,7 +24,7 @@ def validate_and_clean_document(segment_doc: dict) -> dict:
         if not date_value or date_value.strip() == "":
             current_date = datetime.now().strftime("%Y-%m-%d")
             cleaned_doc["episodeMetadata"]["date"] = current_date
-            print(f"   📅 [DATE] Empty date replaced with current date: {current_date}")
+            logger.info(f"   📅 [DATE] Empty date replaced with current date: {current_date}")
         else:
             date_str = str(date_value).strip()
             
@@ -48,11 +49,11 @@ def validate_and_clean_document(segment_doc: dict) -> dict:
             
             if valid_date:
                 cleaned_doc["episodeMetadata"]["date"] = valid_date
-                print(f"   📅 [DATE] Date validated and formatted: {valid_date}")
+                logger.info(f"   📅 [DATE] Date validated and formatted: {valid_date}")
             else:
                 current_date = datetime.now().strftime("%Y-%m-%d")
                 cleaned_doc["episodeMetadata"]["date"] = current_date
-                print(f"   📅 [DATE] Invalid date '{date_str}' replaced with current date: {current_date}")
+                logger.info(f"   📅 [DATE] Invalid date '{date_str}' replaced with current date: {current_date}")
     
     if "episodeMetadata" in cleaned_doc:
         metadata = cleaned_doc["episodeMetadata"]
@@ -67,7 +68,7 @@ def validate_and_clean_document(segment_doc: dict) -> dict:
                         metadata[field] = int(metadata[field]) if metadata[field] is not None else 0
                 except (ValueError, TypeError):
                     metadata[field] = 0.0 if field == "duration_seconds" else 0
-                    print(f"   🔢 [NUMERIC] Invalid {field} replaced with default")
+                    logger.info(f"   🔢 [NUMERIC] Invalid {field} replaced with default")
         
         string_fields = ["title", "artist", "album", "genre", "comment"]
         for field in string_fields:
@@ -120,12 +121,12 @@ def validate_and_clean_document(segment_doc: dict) -> dict:
                 else:
                     categorize[list_field] = [str(item) for item in categorize[list_field] if item is not None]
     
-    print("✅ [VALIDATION] Document validation and cleaning completed")
+    logger.info("✅ [VALIDATION] Document validation and cleaning completed")
     return cleaned_doc
 
 def test_opensearch_connection():
     """Test OpenSearch connection and return status."""
-    print("🔍 [TEST] Testing OpenSearch connection...")
+    logger.info("🔍 [TEST] Testing OpenSearch connection...")
     
     try:
         client = OpenSearch(
@@ -138,22 +139,22 @@ def test_opensearch_connection():
         )
         
         health = client.cluster.health()
-        print(f"✅ [TEST] OpenSearch cluster status: {health.get('status', 'unknown')}")
-        print(f"   Cluster name: {health.get('cluster_name', 'unknown')}")
-        print(f"   Number of nodes: {health.get('number_of_nodes', 0)}")
+        logger.info(f"✅ [TEST] OpenSearch cluster status: {health.get('status', 'unknown')}")
+        logger.info(f"   Cluster name: {health.get('cluster_name', 'unknown')}")
+        logger.info(f"   Number of nodes: {health.get('number_of_nodes', 0)}")
         
         indices = client.indices.get_alias()
-        print(f"   Existing indices: {len(indices)}")
+        logger.info(f"   Existing indices: {len(indices)}")
         
         return True, "OpenSearch connection successful"
         
     except Exception as e:
-        print(f"❌ [TEST] OpenSearch connection failed: {e}")
+        logger.exception(f"❌ [TEST] OpenSearch connection failed: {e}")
         return False, str(e)
 
 def init_open_search():
     """Initialize OpenSearch with connection validation."""
-    print("🔧 [INIT] Initializing OpenSearch...")
+    logger.info("🔧 [INIT] Initializing OpenSearch...")
     
     client = OpenSearch(
         hosts=[{"host": OPENSEARCH_ENDPOINT, "port": 9200}],
@@ -163,14 +164,14 @@ def init_open_search():
         http_auth=("admin", OPENSEARCH_INITIAL_ADMIN_PASSWORD)
     )
 
-    print("🤖 [INIT] Loading SentenceTransformer model...")
+    logger.info("🤖 [INIT] Loading SentenceTransformer model...")
     if HUGGING_FACE_TOKEN:
         model = SentenceTransformer("all-MiniLM-L6-v2", token=HUGGING_FACE_TOKEN)
     else:
         model = SentenceTransformer("all-MiniLM-L6-v2")
     
     embedding_dim = model.get_sentence_embedding_dimension()
-    print(f"✅ [INIT] SentenceTransformer loaded with embedding dimension: {embedding_dim}")
+    logger.info(f"✅ [INIT] SentenceTransformer loaded with embedding dimension: {embedding_dim}")
 
     index_name = "yakhack_index"
     index_body = {
@@ -287,11 +288,11 @@ def init_open_search():
     }
 
     if client.indices.exists(index=index_name):
-        print(f"✅ [INIT] Index '{index_name}' already exists.")
+        logger.info(f"✅ [INIT] Index '{index_name}' already exists.")
     else:
-        print(f"🔨 [INIT] Creating index '{index_name}'...")
+        logger.info(f"🔨 [INIT] Creating index '{index_name}'...")
         client.indices.create(index=index_name, body=index_body)
-        print(f"✅ [INIT] Index '{index_name}' created successfully.")
+        logger.info(f"✅ [INIT] Index '{index_name}' created successfully.")
         
     return client, model, index_name, index_body
 
@@ -316,7 +317,7 @@ def check_episode_exists(episode_id: str, index_name: str = "yakhack_index") -> 
         if "not_found" in str(e).lower():
             return False
         else:
-            print(f"⚠️ [OPENSEARCH] Error checking episode existence: {e}")
+            logger.info(f"⚠️ [OPENSEARCH] Error checking episode existence: {e}")
             return False
 
 def insert_segment(segment_doc, episode_id: str = None):
@@ -329,7 +330,7 @@ def insert_segment(segment_doc, episode_id: str = None):
     Returns:
         dict: The response from OpenSearch.
     """
-    print("📝 [OPENSEARCH] Inserting segment document...")
+    logger.info("📝 [OPENSEARCH] Inserting segment document...")
     client, model, index_name, index_body = init_open_search()
 
     try:
@@ -337,18 +338,18 @@ def insert_segment(segment_doc, episode_id: str = None):
         
         if episode_id:
             response = client.index(index=index_name, id=episode_id, body=cleaned_doc)
-            print(f"✅ [OPENSEARCH] Document inserted with custom ID: {episode_id}")
-            print(cleaned_doc)
+            logger.info(f"✅ [OPENSEARCH] Document inserted with custom ID: {episode_id}")
+            logger.info(cleaned_doc)
         else:
             response = client.index(index=index_name, body=cleaned_doc)
-            print(f"✅ [OPENSEARCH] Document inserted with auto-generated ID: {response.get('_id', 'unknown')}")
+            logger.info(f"✅ [OPENSEARCH] Document inserted with auto-generated ID: {response.get('_id', 'unknown')}")
         
         return response
     except Exception as e:
-        print(f"❌ [OPENSEARCH] Failed to insert document: {e}")
+        logger.exception(f"❌ [OPENSEARCH] Failed to insert document: {e}")
         
         if "date" in str(e) and "episodeMetadata" in segment_doc:
             date_value = segment_doc.get("episodeMetadata", {}).get("date")
-            print(f"🔍 [DEBUG] Problematic date value: '{date_value}' (type: {type(date_value)})")
+            logger.info(f"🔍 [DEBUG] Problematic date value: '{date_value}' (type: {type(date_value)})")
         
         raise

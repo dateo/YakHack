@@ -1,5 +1,6 @@
-from typing import Dict, List, Any, Optional
+from typing import Dict, List, Any
 import time
+from logger import logger
 
 def merge_consecutive_speaker_segments(
     transcript_data: Dict[str, Any],
@@ -17,17 +18,17 @@ def merge_consecutive_speaker_segments(
     Returns:
         Updated transcript data with merged segments
     """
-    print("🔗 [MERGE] Starting consecutive speaker segment merging...")
+    logger.info("🔗 [MERGE] Starting consecutive speaker segment merging...")
     merge_start = time.time()
     
     segments = transcript_data.get("segments", [])
     word_segments = transcript_data.get("word_segments", [])
     
     if not segments:
-        print("⚠️ [MERGE] No segments to merge")
+        logger.warning("⚠️ [MERGE] No segments to merge")
         return transcript_data
     
-    print(f"📊 [MERGE] Processing {len(segments)} segments, {len(word_segments)} word segments")
+    logger.info(f"📊 [MERGE] Processing {len(segments)} segments, {len(word_segments)} word segments")
     
     merged_segments = []
     current_segment = None
@@ -41,7 +42,7 @@ def merge_consecutive_speaker_segments(
         words = segment.get("words", [])
         
         if i < 5:
-            print(f"   🔍 Segment {i}: Speaker={speaker}, Time={start_time:.2f}-{end_time:.2f}s, Text='{text[:50]}...'")
+            logger.info(f"   🔍 Segment {i}: Speaker={speaker}, Time={start_time:.2f}-{end_time:.2f}s, Text='{text[:50]}...'")
         
         if (current_segment is None or 
             current_segment.get("speaker") != speaker or
@@ -74,7 +75,7 @@ def merge_consecutive_speaker_segments(
                 current_segment["merged_from"] += 1
                 merge_count += 1
                 if merge_count <= 10:
-                    print(f"   ✅ Merged segment {i} (gap: {gap:.2f}s, duration: {new_duration:.2f}s)")
+                    logger.info(f"   ✅ Merged segment {i} (gap: {gap:.2f}s, duration: {new_duration:.2f}s)")
                 
             else:
                 merged_segments.append(current_segment)
@@ -89,9 +90,9 @@ def merge_consecutive_speaker_segments(
                 }
                 
                 if gap > min_gap_seconds and merge_count <= 10:
-                    print(f"   ⏭️ Gap too large for segment {i}: {gap:.2f}s > {min_gap_seconds}s")
+                    logger.info(f"   ⏭️ Gap too large for segment {i}: {gap:.2f}s > {min_gap_seconds}s")
                 elif new_duration > max_merge_duration and merge_count <= 10:
-                    print(f"   ⏭️ Merged segment too long for segment {i}: {new_duration:.2f}s > {max_merge_duration}s")
+                    logger.info(f"   ⏭️ Merged segment too long for segment {i}: {new_duration:.2f}s > {max_merge_duration}s")
     
     if current_segment is not None:
         merged_segments.append(current_segment)
@@ -108,20 +109,20 @@ def merge_consecutive_speaker_segments(
     
     merge_time = time.time() - merge_start
     
-    print(f"✅ [MERGE] Segment merging completed in {merge_time:.2f}s")
-    print(f"   📊 Merge statistics:")
-    print(f"      - Original segments: {original_count}")
-    print(f"      - Merged segments: {merged_count_final}")
-    print(f"      - Reduction: {original_count - merged_count_final} segments ({reduction_percent:.1f}%)")
-    print(f"      - Merges performed: {merge_count}")
+    logger.info(f"✅ [MERGE] Segment merging completed in {merge_time:.2f}s")
+    logger.info(f"   📊 Merge statistics:")
+    logger.info(f"      - Original segments: {original_count}")
+    logger.info(f"      - Merged segments: {merged_count_final}")
+    logger.info(f"      - Reduction: {original_count - merged_count_final} segments ({reduction_percent:.1f}%)")
+    logger.info(f"      - Merges performed: {merge_count}")
     
-    print(f"   📋 Sample merged segments:")
+    logger.info(f"   📋 Sample merged segments:")
     for i, seg in enumerate(merged_segments[:3]):
         duration = seg["end"] - seg["start"]
         merged_from = seg.get("merged_from", 1)
         text_preview = seg["text"][:80] + "..." if len(seg["text"]) > 80 else seg["text"]
-        print(f"      {i+1}. Speaker {seg['speaker']}: {duration:.1f}s (from {merged_from} segments)")
-        print(f"         '{text_preview}'")
+        logger.info(f"      {i+1}. Speaker {seg['speaker']}: {duration:.1f}s (from {merged_from} segments)")
+        logger.info(f"         '{text_preview}'")
     
     return updated_data
 
@@ -144,7 +145,7 @@ def update_word_segments_after_merge(
     if not word_segments:
         return word_segments
     
-    print(f"🔤 [WORD MERGE] Updating {len(word_segments)} word segments...")
+    logger.info(f"🔤 [WORD MERGE] Updating {len(word_segments)} word segments...")
     
     speaker_timeline = []
     for seg in merged_segments:
@@ -177,7 +178,7 @@ def update_word_segments_after_merge(
         updated_word["speaker"] = assigned_speaker
         updated_words.append(updated_word)
     
-    print(f"✅ [WORD MERGE] Updated {updates_made} word speaker assignments")
+    logger.info(f"✅ [WORD MERGE] Updated {updates_made} word speaker assignments")
     return updated_words
 
 def apply_final_transcript_cleanup(transcript_data: Dict[str, Any]) -> Dict[str, Any]:
@@ -191,7 +192,7 @@ def apply_final_transcript_cleanup(transcript_data: Dict[str, Any]) -> Dict[str,
     Returns:
         Cleaned and optimized transcript data
     """
-    print("🧹 [CLEANUP] Applying final transcript cleanup...")
+    logger.info("🧹 [CLEANUP] Applying final transcript cleanup...")
     cleanup_start = time.time()
     
     merged_data = merge_consecutive_speaker_segments(
@@ -212,7 +213,7 @@ def apply_final_transcript_cleanup(transcript_data: Dict[str, Any]) -> Dict[str,
             removed_empty += 1
     
     if removed_empty > 0:
-        print(f"🗑️ [CLEANUP] Removed {removed_empty} empty segments")
+        logger.info(f"🗑️ [CLEANUP] Removed {removed_empty} empty segments")
         merged_data["segments"] = cleaned_segments
     
     merged_data["segments"].sort(key=lambda x: float(x.get("start", 0)))
@@ -231,18 +232,18 @@ def apply_final_transcript_cleanup(transcript_data: Dict[str, Any]) -> Dict[str,
             timing_fixes += 1
     
     if timing_fixes > 0:
-        print(f"🔧 [CLEANUP] Fixed {timing_fixes} timing overlaps")
+        logger.info(f"🔧 [CLEANUP] Fixed {timing_fixes} timing overlaps")
     
     cleanup_time = time.time() - cleanup_start
     
     final_segments = len(merged_data.get("segments", []))
     final_words = len(merged_data.get("word_segments", []))
     
-    print(f"✅ [CLEANUP] Final cleanup completed in {cleanup_time:.2f}s")
-    print(f"   📊 Final transcript structure:")
-    print(f"      - Segments: {final_segments}")
-    print(f"      - Word segments: {final_words}")
-    print(f"      - Empty segments removed: {removed_empty}")
-    print(f"      - Timing fixes applied: {timing_fixes}")
+    logger.info(f"✅ [CLEANUP] Final cleanup completed in {cleanup_time:.2f}s")
+    logger.info(f"   📊 Final transcript structure:")
+    logger.info(f"      - Segments: {final_segments}")
+    logger.info(f"      - Word segments: {final_words}")
+    logger.info(f"      - Empty segments removed: {removed_empty}")
+    logger.info(f"      - Timing fixes applied: {timing_fixes}")
     
     return merged_data

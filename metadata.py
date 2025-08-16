@@ -1,13 +1,12 @@
 from datetime import datetime
 from mutagen.mp3 import MP3
-from typing import Optional, Dict, List, Any, Tuple
+from typing import Optional, Dict, List, Any
 import os
-from pydub import AudioSegment
-import numpy as np
 from typesavtey import Metadata, PodcastEntry, Speaker, VoiceSampleSegment
 from opensearch import init_open_search 
 import time
 from urllib.parse import unquote
+from logger import logger
 
 def extract_podcast_name_from_path(mp3_path: str) -> str:
     """
@@ -27,17 +26,17 @@ def extract_podcast_name_from_path(mp3_path: str) -> str:
             
             decoded_name = unquote(podcast_dir)
             
-            print(f"   📁 [PATH] Extracted podcast name from path: '{podcast_dir}' → '{decoded_name}'")
+            logger.info(f"   📁 [PATH] Extracted podcast name from path: '{podcast_dir}' → '{decoded_name}'")
             return decoded_name
         else:
             filename = os.path.splitext(os.path.basename(mp3_path))[0]
-            print(f"   📁 [PATH] No directory structure, using filename: '{filename}'")
+            logger.info(f"   📁 [PATH] No directory structure, using filename: '{filename}'")
             return filename
             
     except Exception as e:
-        print(f"   ⚠️ [PATH] Error extracting podcast name from path: {e}")
+        logger.warning(f"   ⚠️ [PATH] Error extracting podcast name from path: {e}")
         filename = os.path.splitext(os.path.basename(mp3_path))[0]
-        print(f"   📁 [PATH] Fallback to filename: '{filename}'")
+        logger.info(f"   📁 [PATH] Fallback to filename: '{filename}'")
         return filename
 
 def get_fallback(d, key, fallback):
@@ -48,7 +47,7 @@ def load_podcasts(
 ) -> List[PodcastEntry]:
     client, _, _, _ = init_open_search()
     
-    print(f"📂 [START] Loading podcasts from OpenSearch index: {index}")
+    logger.info(f"📂 [START] Loading podcasts from OpenSearch index: {index}")
 
     try:
         resp = client.search(
@@ -58,22 +57,22 @@ def load_podcasts(
                 "query": {"match_all": {}}
             }
         )
-        print(f"✅ [OPENSEARCH] Query successful, found {len(resp['hits']['hits'])} podcast entries")
+        logger.info(f"✅ [OPENSEARCH] Query successful, found {len(resp['hits']['hits'])} podcast entries")
     except Exception as e:
-        print(f"❌ [OPENSEARCH] Error querying podcasts index: {e}")
-        print(f"⚠️ [OPENSEARCH] This might be because the podcast index doesn't exist yet")
+        logger.exception(f"❌ [OPENSEARCH] Error querying podcasts index: {e}")
+        logger.warning(f"⚠️ [OPENSEARCH] This might be because the podcast index doesn't exist yet")
         return []
 
     podcasts: List[PodcastEntry] = []
     for hit in resp["hits"]["hits"]:
         entry = hit["_source"]
         entry_id = hit["_id"]
-        print(f"🔍 [PODCAST] Processing podcast: {entry.get('podcast_name', 'Unknown')} (ID: {entry_id})")
+        logger.info(f"🔍 [PODCAST] Processing podcast: {entry.get('podcast_name', 'Unknown')} (ID: {entry_id})")
         
         try:
             speakers = []
             for s in entry.get("default_speakers", []):
-                print(f"   👤 [SPEAKER] Processing speaker: {s.get('name', 'Unknown')}")
+                logger.info(f"   👤 [SPEAKER] Processing speaker: {s.get('name', 'Unknown')}")
                 voice_sample = None
                 if s.get("voice_sample_segment"):
                     voice_sample = VoiceSampleSegment(**s["voice_sample_segment"])
@@ -95,13 +94,13 @@ def load_podcasts(
             )
             
             podcasts.append(podcast_entry)
-            print(f"✅ [PODCAST] Successfully loaded: {entry['podcast_name']}")
+            logger.info(f"✅ [PODCAST] Successfully loaded: {entry['podcast_name']}")
             
         except Exception as e:
-            print(f"❌ [PODCAST] Error processing podcast {entry.get('podcast_name', 'Unknown')}: {e}")
+            logger.exception(f"❌ [PODCAST] Error processing podcast {entry.get('podcast_name', 'Unknown')}: {e}")
             continue
     
-    print(f"✅ [END] Loaded {len(podcasts)} podcast entries from OpenSearch.")
+    logger.info(f"✅ [END] Loaded {len(podcasts)} podcast entries from OpenSearch.")
     return podcasts
 
 def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None, create_fallback: bool = True) -> Optional[PodcastEntry]:
@@ -116,10 +115,10 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
     Returns:
         PodcastEntry if found or created, None if no match and create_fallback=False
     """
-    print(f"🔍 [START] Searching for podcast entry matching: '{name}'")
+    logger.info(f"🔍 [START] Searching for podcast entry matching: '{name}'")
     
     if not name or not name.strip():
-        print("⚠️ [WARNING] Empty or None podcast name provided")
+        logger.warning("⚠️ [WARNING] Empty or None podcast name provided")
         if create_fallback:
             return _create_fallback_podcast("unknown_podcast", "Empty podcast name")
         return None
@@ -128,21 +127,21 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
     search_name_lower = search_name.lower()
     
     if podcasts is None:
-        print("📂 [STEP] Loading podcasts from OpenSearch...")
+        logger.info("📂 [STEP] Loading podcasts from OpenSearch...")
         load_start = time.time()
         podcasts = load_podcasts()
         load_time = time.time() - load_start
-        print(f"✅ [STEP] Loaded {len(podcasts)} podcasts in {load_time:.2f}s")
+        logger.info(f"✅ [STEP] Loaded {len(podcasts)} podcasts in {load_time:.2f}s")
     
     if not podcasts:
-        print("⚠️ [WARNING] No podcasts loaded from OpenSearch")
+        logger.warning("⚠️ [WARNING] No podcasts loaded from OpenSearch")
         if create_fallback:
             return _create_fallback_podcast(search_name, "No podcasts available in database")
         return None
     
-    print(f"🔍 [STEP] Searching through {len(podcasts)} podcast entries...")
-    print(f"   Original name: '{search_name}'")
-    print(f"   Search term (lowercase): '{search_name_lower}'")
+    logger.info(f"🔍 [STEP] Searching through {len(podcasts)} podcast entries...")
+    logger.info(f"   Original name: '{search_name}'")
+    logger.info(f"   Search term (lowercase): '{search_name_lower}'")
     
     matches = []
     
@@ -150,21 +149,21 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
         podcast_name = entry.podcast_name
         podcast_name_lower = podcast_name.lower()
         
-        print(f"   - [CHECK {i+1}] Comparing with: '{podcast_name}'")
+        logger.info(f"   - [CHECK {i+1}] Comparing with: '{podcast_name}'")
         
         if search_name_lower == podcast_name_lower:
-            print(f"✅ [EXACT MATCH] Found exact match: {podcast_name}")
+            logger.info(f"✅ [EXACT MATCH] Found exact match: {podcast_name}")
             return entry
         
         if podcast_name_lower in search_name_lower:
             confidence = len(podcast_name_lower) / len(search_name_lower)
             matches.append((entry, confidence, "podcast_in_search", podcast_name))
-            print(f"   ✓ [SUBSTRING] '{podcast_name}' found in search term (confidence: {confidence:.2f})")
+            logger.info(f"   ✅ [SUBSTRING] '{podcast_name}' found in search term (confidence: {confidence:.2f})")
         
         elif search_name_lower in podcast_name_lower:
             confidence = len(search_name_lower) / len(podcast_name_lower)
             matches.append((entry, confidence, "search_in_podcast", podcast_name))
-            print(f"   ✓ [REVERSE] Search term found in '{podcast_name}' (confidence: {confidence:.2f})")
+            logger.info(f"   ✅ [REVERSE] Search term found in '{podcast_name}' (confidence: {confidence:.2f})")
         
         search_words = set(search_name_lower.split())
         podcast_words = set(podcast_name_lower.split())
@@ -175,7 +174,7 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
                 word_confidence = len(common_words) / max(len(search_words), len(podcast_words))
                 if word_confidence >= 0.3: 
                     matches.append((entry, word_confidence, "word_match", podcast_name))
-                    print(f"   ✓ [WORDS] Common words {common_words} (confidence: {word_confidence:.2f})")
+                    logger.info(f"   ✅ [WORDS] Common words {common_words} (confidence: {word_confidence:.2f})")
     
     if matches:
         def match_score(match_tuple):
@@ -191,24 +190,24 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
         best_match = matches[0]
         entry, confidence, match_type, podcast_name = best_match
         
-        print(f"✅ [BEST MATCH] Selected: '{podcast_name}'")
-        print(f"   Match type: {match_type}")
-        print(f"   Confidence: {confidence:.2f}")
+        logger.info(f"✅ [BEST MATCH] Selected: '{podcast_name}'")
+        logger.info(f"   Match type: {match_type}")
+        logger.info(f"   Confidence: {confidence:.2f}")
         
         if len(matches) > 1:
-            print(f"   📋 Other potential matches:")
+            logger.info(f"   📋 Other potential matches:")
             for entry_alt, conf_alt, type_alt, name_alt in matches[1:3]:
-                print(f"      - '{name_alt}' ({type_alt}, confidence: {conf_alt:.2f})")
+                logger.info(f"      - '{name_alt}' ({type_alt}, confidence: {conf_alt:.2f})")
         
         return entry
     
-    print("❌ [NO MATCH] No matching podcast entry found")
+    logger.exception("❌ [NO MATCH] No matching podcast entry found")
     
     if create_fallback:
-        print(f"🔧 [FALLBACK] Creating fallback podcast entry")
+        logger.info(f"🔧 [FALLBACK] Creating fallback podcast entry")
         return _create_fallback_podcast(search_name, f"No match found for '{search_name}'")
     
-    print("⚠️ [END] No podcast entry found and fallback disabled")
+    logger.warning("⚠️ [END] No podcast entry found and fallback disabled")
     return None
 
 def _create_fallback_podcast(name: str, reason: str) -> PodcastEntry:
@@ -222,8 +221,8 @@ def _create_fallback_podcast(name: str, reason: str) -> PodcastEntry:
     Returns:
         Minimal PodcastEntry with safe defaults
     """
-    print(f"🔧 [FALLBACK] Creating fallback podcast entry: '{name}'")
-    print(f"   Reason: {reason}")
+    logger.info(f"🔧 [FALLBACK] Creating fallback podcast entry: '{name}'")
+    logger.info(f"   Reason: {reason}")
     
     safe_name = name.strip() if name else "unknown_podcast"
     
@@ -235,10 +234,10 @@ def _create_fallback_podcast(name: str, reason: str) -> PodcastEntry:
         default_speakers=[]
     )
     
-    print(f"✅ [FALLBACK] Created fallback podcast:")
-    print(f"   Name: {fallback_entry.podcast_name}")
-    print(f"   Language: {fallback_entry.language}")
-    print(f"   Speakers: {len(fallback_entry.default_speakers)} (none)")
+    logger.info(f"✅ [FALLBACK] Created fallback podcast:")
+    logger.info(f"   Name: {fallback_entry.podcast_name}")
+    logger.info(f"   Language: {fallback_entry.language}")
+    logger.info(f"   Speakers: {len(fallback_entry.default_speakers)} (none)")
     
     return fallback_entry
 
@@ -253,22 +252,22 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str)
     Returns:
         Metadata with correct podcast name from original path
     """
-    print(f"🔍 [START] Extracting metadata from local file: {local_mp3_path}")
-    print(f"🔍 [ORIGINAL] Using original path for podcast name: {original_path}")
+    logger.info(f"🔍 [START] Extracting metadata from local file: {local_mp3_path}")
+    logger.info(f"🔍 [ORIGINAL] Using original path for podcast name: {original_path}")
 
-    print("🔄 [STEP] Loading MP3 file...")
+    logger.info("🔄 [STEP] Loading MP3 file...")
     audio = MP3(local_mp3_path)
-    print("✅ [STEP] MP3 file loaded.")
+    logger.info("✅ [STEP] MP3 file loaded.")
     tags: Dict[str, Any] = audio.tags if audio.tags else {}
-    print(f"🔖 [STEP] Found {len(tags)} tags in MP3 file.")
+    logger.info(f"🔖 [STEP] Found {len(tags)} tags in MP3 file.")
 
     def get_tag(tag: str, default: str = "") -> str:
         value = tags.get(tag)
         if value:
             tag_value = str(value.text[0]) if hasattr(value, "text") else str(value)
-            print(f"   - [TAG] {tag}: {tag_value}")
+            logger.info(f"   - [TAG] {tag}: {tag_value}")
             return tag_value
-        print(f"   - [TAG] {tag}: (default: '{default}')")
+        logger.info(f"   - [TAG] {tag}: (default: '{default}')")
         return default
 
     current_date = datetime.now().strftime("%Y-%m-%d")
@@ -277,7 +276,7 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str)
     exact_date: str = current_date 
     
     if raw_date and raw_date.strip():
-        print(f"📅 [STEP] Parsing date tag: {raw_date}")
+        logger.info(f"📅 [STEP] Parsing date tag: {raw_date}")
         for fmt in ("%Y-%m-%d", "%Y-%m-%dT%H:%M:%S", "%Y-%m", "%Y"):
             try:
                 dt = datetime.strptime(raw_date.strip(), fmt)
@@ -287,28 +286,28 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str)
                     exact_date = dt.strftime("%Y-%m-01") 
                 else:
                     exact_date = dt.strftime("%Y-%m-%d")
-                print(f"✅ [STEP] Date parsed as: {exact_date}")
+                logger.info(f"✅ [STEP] Date parsed as: {exact_date}")
                 break
             except ValueError:
                 continue
         
         if exact_date == current_date:  
-            print(f"⚠️ [WARNING] Could not parse date format '{raw_date}', using current date: {current_date}")
+            logger.warning(f"⚠️ [WARNING] Could not parse date format '{raw_date}', using current date: {current_date}")
     else:
-        print(f"⚠️ [WARNING] No date tag found, using current date: {current_date}")
+        logger.warning(f"⚠️ [WARNING] No date tag found, using current date: {current_date}")
 
     podcast_name_from_path = extract_podcast_name_from_path(original_path)
-    print(f"📁 [PATH] Using original path for podcast name: '{podcast_name_from_path}'")
+    logger.info(f"📁 [PATH] Using original path for podcast name: '{podcast_name_from_path}'")
     
     album_tag = get_tag("TALB")
     if album_tag:
         album = album_tag
-        print(f"✅ [ALBUM] Using album tag: '{album}'")
+        logger.info(f"✅ [ALBUM] Using album tag: '{album}'")
     else:
         album = podcast_name_from_path
-        print(f"🔧 [ALBUM] No album tag, using podcast name from original path: '{album}'")
+        logger.info(f"🔧 [ALBUM] No album tag, using podcast name from original path: '{album}'")
 
-    print("🔗 [STEP] Collecting audio technical metadata...")
+    prilogger.infont("🔗 [STEP] Collecting audio technical metadata...")
     metadata = Metadata(
         title=get_tag("TIT2") or os.path.splitext(os.path.basename(original_path))[0], 
         artist=get_tag("TPE1") or "Unknown Artist",
@@ -321,11 +320,11 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str)
         sample_rate_hz=audio.info.sample_rate,
         channels=audio.info.channels,
     )
-    print("✅ [STEP] Basic metadata collected.")
-    print(f"   📅 Final date: {metadata.date}")
-    print(f"   📀 Final album: {metadata.album}")
-    print(f"   🎵 Final title: {metadata.title}")
+    logger.info("✅ [STEP] Basic metadata collected.")
+    logger.info(f"   📅 Final date: {metadata.date}")
+    logger.info(f"   📀 Final album: {metadata.album}")
+    logger.info(f"   🎵 Final title: {metadata.title}")
 
-    print(f"✅ [END] Metadata extraction complete using original path.")
+    logger.info(f"✅ [END] Metadata extraction complete using original path.")
     return metadata
 
