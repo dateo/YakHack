@@ -15,6 +15,7 @@ services:
       - "OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g -Dhttp.max_content_length=500mb"
       - plugins.security.disabled=false
       - http.max_content_length=500mb
+      - "indices.mapping.nested_objects.limit=20000"
     env_file:
       - ../.env
     ulimits:
