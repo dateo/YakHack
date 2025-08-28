@@ -85,60 +85,60 @@ services:
       - yakhack-network
 
 # GPU SERVICES
-  ollama:
-    image: ollama/ollama:latest
-    container_name: ollama
-    restart: unless-stopped
-    ports:
-      - "11434:11434"
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
-    environment:
-      - NVIDIA_VISIBLE_DEVICES=all
-      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
-      - OLLAMA_PRELOAD_MODELS=mistral
-    volumes:
-      - ollama_data:/root/.ollama
-    networks:
-      - yakhack-network
-    profiles:
-      - gpu
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:11434"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
+#  ollama:
+#    image: ollama/ollama:latest
+#    container_name: ollama
+#    restart: unless-stopped
+#    ports:
+#      - "11434:11434"
+#    deploy:
+#      resources:
+#        reservations:
+#          devices:
+#            - driver: nvidia
+#              count: all
+#              capabilities: [gpu]
+#    environment:
+#      - NVIDIA_VISIBLE_DEVICES=all
+#      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+#      - OLLAMA_PRELOAD_MODELS=mistral
+#    volumes:
+#      - ollama_data:/root/.ollama
+#    networks:
+#      - yakhack-network
+#    profiles:
+#      - gpu
+#    healthcheck:
+#      test: ["CMD", "curl", "-f", "http://localhost:11434"]
+#      interval: 30s
+#      timeout: 10s
+#      retries: 3
 
-  yakhack-runner:
-    container_name: yakhack-runner-cpu
-    build:
-      context: ..
-      dockerfile: Dockerfile.gpu
-    ports:
-      - "8000:8000"
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - capabilities: [gpu]
-    env_file:
-      - ../.env
-    restart: always
-    depends_on:
-      - seaweedfs-master
-      - seaweedfs-filer
-      - seaweedfs-volume
-      - opensearch-node1
-      - ollama
-    networks:
-      - yakhack-network
-    profiles:
-      - gpu
+#  yakhack-runner:
+#    container_name: yakhack-runner-cpu
+#    build:
+#      context: ..
+#      dockerfile: Dockerfile.gpu
+#    ports:
+#      - "8000:8000"
+#    deploy:
+#      resources:
+#        reservations:
+#          devices:
+#            - capabilities: [gpu]
+#    env_file:
+#      - ../.env
+#    restart: always
+#    depends_on:
+#      - seaweedfs-master
+#      - seaweedfs-filer
+#      - seaweedfs-volume
+#      - opensearch-node1
+#      - ollama
+#    networks:
+#      - yakhack-network
+#    profiles:
+#      - gpu
 
 # CPU ONLY SERVICES
 #  ollama-cpu:

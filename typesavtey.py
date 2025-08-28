@@ -47,6 +47,7 @@ class Content:
 @dataclass
 class Metadata:
     title: str
+    display_name: str
     artist: str
     album: str
     date: str

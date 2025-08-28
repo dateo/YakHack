@@ -75,7 +75,7 @@ def apply_post_processing_cleanup(transcript_data, speaker_mapping=None):
     
     return cleaned_data
 
-def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=True):
+def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=True, display_name=""):
     """
     Process a podcast file from SeaweedFS - OpenSearch only, no file creation.
     
@@ -84,6 +84,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
         withSpeakerAssignment: Whether to perform speaker diarization
         hw: Hardware configuration
         with_ai_summary: Whether to generate AI-powered summaries and categorization
+        display_name: The Human readable display name
     """
     logger.info(f"🎧 [START] Processing: {mp3_file_path}")
     process_start_time = time.time()
@@ -117,7 +118,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
         logger.info("🔍 [METADATA] Loading podcast metadata...")
         metadata_start = time.time()
         
-        metadata = extract_metadata_with_original_path(local_mp3_path, mp3_file_path)
+        metadata = extract_metadata_with_original_path(local_mp3_path, mp3_file_path, display_name)
         
         if metadata.album in ["Unknown Album", "", "tmpp6sdf56n"]:
             metadata.album = podcast_name_from_path

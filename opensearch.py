@@ -3,6 +3,7 @@ from sentence_transformers import SentenceTransformer
 from datetime import datetime
 from config import HUGGING_FACE_TOKEN, OPENSEARCH_INITIAL_ADMIN_PASSWORD, OPENSEARCH_ENDPOINT
 from logger import logger
+import json
 
 def validate_and_clean_document(segment_doc: dict) -> dict:
     """
@@ -15,112 +16,141 @@ def validate_and_clean_document(segment_doc: dict) -> dict:
         Cleaned document with valid data types
     """
     logger.info("🧹 [VALIDATION] Cleaning document for OpenSearch...")
-    
+
+    original_doc = json.loads(json.dumps(segment_doc))  # Deep copy for comparison
     cleaned_doc = segment_doc.copy()
-    
-    if "episodeMetadata" in cleaned_doc and "date" in cleaned_doc["episodeMetadata"]:
-        date_value = cleaned_doc["episodeMetadata"]["date"]
-        
-        if not date_value or date_value.strip() == "":
-            current_date = datetime.now().strftime("%Y-%m-%d")
-            cleaned_doc["episodeMetadata"]["date"] = current_date
-            logger.info(f"   📅 [DATE] Empty date replaced with current date: {current_date}")
-        else:
-            date_str = str(date_value).strip()
-            
-            valid_date = None
-            date_formats = [
-                "%Y-%m-%d",
-                "%Y-%m-%dT%H:%M:%S",
-                "%Y-%m-%d %H:%M:%S", 
-                "%Y/%m/%d",
-                "%d.%m.%Y",
-                "%Y-%m",
-                "%Y"
-            ]
-            
-            for fmt in date_formats:
-                try:
-                    parsed_date = datetime.strptime(date_str, fmt)
-                    valid_date = parsed_date.strftime("%Y-%m-%d")
-                    break
-                except ValueError:
-                    continue
-            
-            if valid_date:
-                cleaned_doc["episodeMetadata"]["date"] = valid_date
-                logger.info(f"   📅 [DATE] Date validated and formatted: {valid_date}")
-            else:
-                current_date = datetime.now().strftime("%Y-%m-%d")
-                cleaned_doc["episodeMetadata"]["date"] = current_date
-                logger.info(f"   📅 [DATE] Invalid date '{date_str}' replaced with current date: {current_date}")
-    
+
+    # --- Helper functions ---
+    def safe_float(value, default=0.0):
+        try:
+            return float(value)
+        except (ValueError, TypeError):
+            return default
+
+    def safe_int(value, default=0):
+        try:
+            return int(value)
+        except (ValueError, TypeError):
+            return default
+
+    def safe_str(value, default=""):
+        return default if value is None else str(value)
+
+    def safe_list(value):
+        if isinstance(value, list):
+            return [str(item) for item in value if item is not None]
+        return []
+
+    # --- Episode Metadata ---
     if "episodeMetadata" in cleaned_doc:
         metadata = cleaned_doc["episodeMetadata"]
-        
-        numeric_fields = ["duration_seconds", "bitrate_kbps", "sample_rate_hz", "channels"]
-        for field in numeric_fields:
-            if field in metadata:
-                try:
-                    if field == "duration_seconds":
-                        metadata[field] = float(metadata[field]) if metadata[field] is not None else 0.0
-                    else:
-                        metadata[field] = int(metadata[field]) if metadata[field] is not None else 0
-                except (ValueError, TypeError):
-                    metadata[field] = 0.0 if field == "duration_seconds" else 0
-                    logger.info(f"   🔢 [NUMERIC] Invalid {field} replaced with default")
-        
-        string_fields = ["title", "artist", "album", "genre", "comment"]
-        for field in string_fields:
-            if field in metadata:
-                if metadata[field] is None:
-                    metadata[field] = ""
+
+        # Fix/validate date
+        if "date" in metadata:
+            date_value = str(metadata["date"]).strip() if metadata["date"] else ""
+            valid_date = None
+            if not date_value:
+                valid_date = datetime.now().strftime("%Y-%m-%d")
+                logger.info(f"   📅 [DATE] Empty → '{valid_date}'")
+            else:
+                for fmt in [
+                    "%Y-%m-%d",
+                    "%Y-%m-%dT%H:%M:%S",
+                    "%Y-%m-%d %H:%M:%S",
+                    "%Y/%m/%d",
+                    "%d.%m.%Y",
+                    "%Y-%m",
+                    "%Y",
+                ]:
+                    try:
+                        parsed = datetime.strptime(date_value, fmt)
+                        valid_date = parsed.strftime("%Y-%m-%d")
+                        break
+                    except ValueError:
+                        continue
+                if valid_date:
+                    logger.info(f"   📅 [DATE] '{date_value}' → '{valid_date}' (validated)")
                 else:
-                    metadata[field] = str(metadata[field])
-    
+                    valid_date = datetime.now().strftime("%Y-%m-%d")
+                    logger.info(f"   📅 [DATE] '{date_value}' → '{valid_date}' (invalid replaced)")
+            metadata["date"] = valid_date
+
+        # Numeric fields
+        for field in ["duration_seconds", "bitrate_kbps", "sample_rate_hz", "channels"]:
+            if field in metadata:
+                old_val = metadata[field]
+                metadata[field] = (
+                    safe_float(old_val) if field == "duration_seconds" else safe_int(old_val)
+                )
+                if metadata[field] != old_val:
+                    logger.info(f"   🔢 [NUMERIC] {field}: '{old_val}' → {metadata[field]}")
+
+        # String fields
+        for field in ["title", "artist", "album", "genre", "comment"]:
+            if field in metadata:
+                old_val = metadata[field]
+                metadata[field] = safe_str(old_val)
+                if metadata[field] != old_val:
+                    logger.info(f"   📝 [STRING] {field}: '{old_val}' → '{metadata[field]}'")
+
+    # --- Segments ---
     if "content" in cleaned_doc and "segments" in cleaned_doc["content"]:
-        segments = cleaned_doc["content"]["segments"]
-        for segment in segments:
+        for segment in cleaned_doc["content"]["segments"]:
             for time_field in ["start", "end"]:
                 if time_field in segment:
-                    try:
-                        segment[time_field] = float(segment[time_field])
-                    except (ValueError, TypeError):
-                        segment[time_field] = 0.0
-            
-            if "text" in segment:
-                segment["text"] = str(segment["text"]) if segment["text"] is not None else ""
-            
-            if "speaker" in segment:
-                segment["speaker"] = str(segment["speaker"]) if segment["speaker"] is not None else ""
-    
+                    old_val = segment[time_field]
+                    segment[time_field] = safe_float(old_val)
+                    if segment[time_field] != old_val:
+                        logger.info(f"   ⏱ [SEGMENT] {time_field}: '{old_val}' → {segment[time_field]}")
+            for str_field in ["text", "speaker"]:
+                if str_field in segment:
+                    old_val = segment[str_field]
+                    segment[str_field] = safe_str(old_val)
+                    if segment[str_field] != old_val:
+                        logger.info(f"   📝 [SEGMENT] {str_field}: '{old_val}' → '{segment[str_field]}'")
+
+    # --- Word Segments ---
     if "content" in cleaned_doc and "word_segments" in cleaned_doc["content"]:
-        word_segments = cleaned_doc["content"]["word_segments"]
-        for word in word_segments:
+        for word in cleaned_doc["content"]["word_segments"]:
             for float_field in ["start", "end", "score"]:
                 if float_field in word:
-                    try:
-                        word[float_field] = float(word[float_field])
-                    except (ValueError, TypeError):
-                        word[float_field] = 0.0
-            
+                    old_val = word[float_field]
+                    word[float_field] = safe_float(old_val)
+                    if word[float_field] != old_val:
+                        logger.info(f"   🔢 [WORD] {float_field}: '{old_val}' → {word[float_field]}")
             for str_field in ["word", "speaker"]:
                 if str_field in word:
-                    word[str_field] = str(word[str_field]) if word[str_field] is not None else ""
-    
-    if "categorize" in cleaned_doc:
-        categorize = cleaned_doc["categorize"]
-        
-        if "genre" in categorize:
-            categorize["genre"] = str(categorize["genre"]) if categorize["genre"] is not None else "unknown"
-        
-        for list_field in ["topics", "public_persons"]:
-            if list_field in categorize:
-                if not isinstance(categorize[list_field], list):
-                    categorize[list_field] = []
-                else:
-                    categorize[list_field] = [str(item) for item in categorize[list_field] if item is not None]
-    
+                    old_val = word[str_field]
+                    word[str_field] = safe_str(old_val)
+                    if word[str_field] != old_val:
+                        logger.info(f"   📝 [WORD] {str_field}: '{old_val}' → '{word[str_field]}'")
+
+    # --- Categorize ---
+    if "categorize" not in cleaned_doc or cleaned_doc["categorize"] is None:
+        cleaned_doc["categorize"] = {"genre": "unknown", "topics": [], "public_persons": []}
+        logger.info("   🏷 [CATEGORIZE] Added default categorize block")
+
+    categorize = cleaned_doc["categorize"]
+
+    # Genre
+    old_val = categorize.get("genre")
+    categorize["genre"] = "unknown" if old_val is None else str(old_val)
+    if categorize["genre"] != old_val:
+        logger.info(f"   🏷 [CATEGORIZE] genre: '{old_val}' → '{categorize['genre']}'")
+
+    # Lists
+    for list_field in ["topics", "public_persons"]:
+        old_val = categorize.get(list_field)
+        categorize[list_field] = safe_list(old_val)
+        if categorize[list_field] != old_val:
+            logger.info(f"   📚 [CATEGORIZE] {list_field}: '{old_val}' → '{categorize[list_field]}'")
+
+    # --- Summary ---
+    if original_doc != cleaned_doc:
+        logger.info("📝 [VALIDATION SUMMARY] Document was cleaned. Changes applied.")
+    else:
+        logger.info("📝 [VALIDATION SUMMARY] No changes needed.")
+
     logger.info("✅ [VALIDATION] Document validation and cleaning completed")
     return cleaned_doc
 
@@ -331,13 +361,15 @@ def insert_segment(segment_doc, episode_id: str = None):
     Returns:
         dict: The response from OpenSearch.
     """
-    logger.info("📝 [OPENSEARCH] Inserting segment document...")
+    logger.info(f"📝 [OPENSEARCH] Inserting segment document {episode_id}...")
     client, model, index_name, index_body = init_open_search()
+    logger.info(f"Try to insert an Segment for the Episode with the id ID: {episode_id}")
 
     try:
         cleaned_doc = validate_and_clean_document(segment_doc)
         
         if episode_id:
+            logger.info(f"Insert the data: {index_name} {episode_id} {cleaned_doc}")
             response = client.index(index=index_name, id=episode_id, body=cleaned_doc)
             logger.info(f"✅ [OPENSEARCH] Document inserted with custom ID: {episode_id}")
             logger.info(cleaned_doc)
@@ -348,9 +380,13 @@ def insert_segment(segment_doc, episode_id: str = None):
         return response
     except Exception as e:
         logger.error(f"❌ [OPENSEARCH] Failed to insert document: {e}")
-        
-        if "date" in str(e) and "episodeMetadata" in segment_doc:
-            date_value = segment_doc.get("episodeMetadata", {}).get("date")
-            logger.info(f"🔍 [DEBUG] Problematic date value: '{date_value}' (type: {type(date_value)})")
-        
+        logger.info(f"Insert the data: {index_name} {episode_id} {segment_doc}")
+
+        if "date" in str(e):
+            if isinstance(segment_doc, dict):
+                date_value = segment_doc.get("episodeMetadata", {}).get("date")
+                logger.info(f"🔍 [DEBUG] Problematic date value: '{date_value}' (type: {type(date_value)})")
+            else:
+                logger.info(f"🔍 [DEBUG] segment_doc was not a dict (type: {type(segment_doc)})")
+
         raise

@@ -176,12 +176,14 @@ class ProcessFileRequest(BaseModel):
     file_path: str
     with_speaker_assignment: Optional[bool] = True
     with_ai_summary: Optional[bool] = True
+    display_name: str
 
 class ProcessAllRequest(BaseModel):
     bucket: str = "yakhack"
     input_prefix: str = ""
     with_speaker_assignment: Optional[bool] = True
     with_ai_summary: Optional[bool] = True
+    display_name: str
 
 class HealthResponse(BaseModel):
     status: str
@@ -264,7 +266,7 @@ async def check_for_new_episodes(mp3_files: List[Dict]) -> List[Dict]:
     logger.info("✅ Check complete: {len(new_files)} new files found")
     return new_files
 
-async def run_force_file_processing(file_path: str, with_speaker_assignment: bool):
+async def run_force_file_processing(file_path: str, with_speaker_assignment: bool, display_name):
    """Run force processing for a single file (skip duplicate check)."""
    global processing_status, hardware_config
    
@@ -293,7 +295,8 @@ async def run_force_file_processing(file_path: str, with_speaker_assignment: boo
                process_file_force,
                file_path,
                with_speaker_assignment,
-               hardware_config
+               hardware_config,
+               display_name
            )
        
        processing_status["progress"]["processed_files"] = 1
@@ -310,7 +313,7 @@ async def run_force_file_processing(file_path: str, with_speaker_assignment: boo
        processing_status["is_processing"] = False
        processing_status["current_file"] = None
 
-def process_file_force(mp3_file_path, with_speaker_assignment, hw):
+def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name):
     """
     Process a file in FORCE mode - skips duplicate checking and overwrites existing entries.
     This is a wrapper around the main process function that bypasses the existence check.
@@ -338,7 +341,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw):
         logger.info(f"✅ [FORCE] MP3 downloaded ({len(mp3_content)} bytes)")
         
         logger.info("🔍 [FORCE] Loading podcast metadata...")
-        metadata = extract_metadata_with_original_path(local_mp3_path, mp3_file_path)
+        metadata = extract_metadata_with_original_path(local_mp3_path, mp3_file_path, display_name)
         
         logger.info("📂 [FORCE] Determining podcast from file path...")
         podcast_name_from_path = extract_podcast_name_from_path(mp3_file_path)
@@ -410,7 +413,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw):
         
         logger.info("🔍 [FORCE] Indexing to OpenSearch (will overwrite existing)...")
         try:
-            logger.debug(f"DEBUG {mp3_file_path}", result_dict)
+            logger.info(f"DEBUG {mp3_file_path}", result_dict)
             response = insert_segment(result_dict, episode_id)
             logger.info(f"✅ [FORCE] Successfully indexed/overwritten: {response.get('_id', 'unknown')}")
             logger.info(f"📊 [FORCE] Podcast in OpenSearch: '{podcast.podcast_name}' (from path: '{podcast_name_from_path}')")
@@ -423,7 +426,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw):
         logger.info(f"📊 [FORCE] Episode processed with ID: {episode_id} (overwritten if existed)")
 
 
-async def run_force_podcast_scan(all_files: List[Dict], podcast_name: str, bucket: str, with_speaker_assignment: bool):
+async def run_force_podcast_scan(all_files: List[Dict], podcast_name: str, bucket: str, with_speaker_assignment: bool, display_name):
    """Run force processing of ALL episodes for a specific podcast (alternative implementation)."""
    global processing_status, hardware_config
    
@@ -474,7 +477,8 @@ async def run_force_podcast_scan(all_files: List[Dict], podcast_name: str, bucke
                        process_file_force,
                        file_path,
                        with_speaker_assignment,
-                       hardware_config
+                       hardware_config,
+                       display_name
                    )
                
                processed_count += 1
@@ -505,7 +509,7 @@ async def run_force_podcast_scan(all_files: List[Dict], podcast_name: str, bucke
        processing_status["is_processing"] = False
        processing_status["current_file"] = None
 
-def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw):
+def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, display_name):
     """
     Process a file with priority given to path-derived podcast name.
     This function should be used instead of the main process() function.
@@ -531,7 +535,7 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw):
         logger.info(f"✅ [PATH-PRIORITY] MP3 downloaded ({len(mp3_content)} bytes)")
         
         logger.info("🔍 [PATH-PRIORITY] Loading podcast metadata...")
-        metadata = extract_metadata_with_original_path(local_mp3_path, mp3_file_path)
+        metadata = extract_metadata_with_original_path(local_mp3_path, mp3_file_path, display_name)
         
         logger.info("📂 [PATH-PRIORITY] Determining podcast from file path...")
         podcast_name_from_path = extract_podcast_name_from_path(mp3_file_path)
@@ -605,7 +609,7 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw):
         
         logger.info("🔍 [PATH-PRIORITY] Indexing to OpenSearch...")
         try:
-            logger.debug(f"DEBUG {mp3_file_path}", result_dict)
+            logger.info(f"DEBUG {mp3_file_path}", result_dict)
             response = insert_segment(result_dict, episode_id)
             logger.info(f"✅ [PATH-PRIORITY] Successfully indexed: {response.get('_id', 'unknown')}")
             logger.info(f"📊 [PATH-PRIORITY] Podcast in OpenSearch: '{podcast.podcast_name}' (from path: '{podcast_name_from_path}')")
@@ -617,7 +621,7 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw):
         logger.info(f"🎯 [PATH-PRIORITY] Processing completed in {total_time:.2f}s")
         logger.info(f"📊 [PATH-PRIORITY] Episode processed with ID: {episode_id}")
 
-async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix: str, with_speaker_assignment: bool, with_ai_summary: bool):
+async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix: str, with_speaker_assignment: bool, with_ai_summary: bool, display_name: str):
     """Run scanning and processing of new episodes only - FIXED VERSION."""
     global processing_status, hardware_config
     
@@ -668,7 +672,8 @@ async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix
                         file_path,
                         with_speaker_assignment,
                         hardware_config,
-                        with_ai_summary
+                        with_ai_summary,
+                        display_name
                     )
                 
                 processed_count += 1
@@ -985,7 +990,8 @@ async def force_scan_for_episodes(background_tasks: BackgroundTasks,
 async def force_scan_podcast(podcast_name: str,
                             background_tasks: BackgroundTasks,
                             bucket: str = Query("yakhack", description="SeaweedFS bucket to scan"),
-                            with_speaker_assignment: bool = Query(True, description="Enable speaker diarization")):
+                            with_speaker_assignment: bool = Query(True, description="Enable speaker diarization"),
+                            display_name: str = Query("", description="Human readable display name")):
     """
     Force scan and process ALL episodes for a specific podcast, ignoring existing entries.
     
@@ -1061,7 +1067,8 @@ async def process_all_files(request: ProcessAllRequest, background_tasks: Backgr
             request.bucket,
             request.input_prefix,
             request.with_speaker_assignment,
-            request.with_ai_summary
+            request.with_ai_summary,
+            request.display_name
         )
         
         logger.info(f"🎵 Started batch processing: {len(mp3_files)} files")
@@ -1071,6 +1078,8 @@ async def process_all_files(request: ProcessAllRequest, background_tasks: Backgr
             "bucket": request.bucket,
             "input_prefix": request.input_prefix,
             "with_speaker_assignment": request.with_speaker_assignment,
+            "with_ai_summary": request.with_ai_summary,
+            "display_name": request.display_name,
             "total_files": len(mp3_files),
             "status": "started"
         }
@@ -1083,7 +1092,8 @@ async def scan_for_new_episodes(background_tasks: BackgroundTasks,
                                 bucket: str = Query("yakhack", description="SeaweedFS bucket to scan"),
                                 input_prefix: str = Query("", description="Directory prefix to scan"),
                                 with_speaker_assignment: bool = Query(True, description="Enable speaker diarization"),
-                                with_ai_summary: bool = Query(True, description="Enable AI Summary")):
+                                with_ai_summary: bool = Query(True, description="Enable AI Summary"),
+                                display_name: str = Query("", description="The Human readable display name of the Episode")):
     """
     Scan for new episodes and process them (equivalent to running main.py).
     
@@ -1136,7 +1146,8 @@ async def scan_for_new_episodes(background_tasks: BackgroundTasks,
             bucket,
             input_prefix,
             with_speaker_assignment,
-            with_ai_summary
+            with_ai_summary,
+            display_name
         )
         
         return {
@@ -1147,6 +1158,8 @@ async def scan_for_new_episodes(background_tasks: BackgroundTasks,
             "new_files": len(new_files),
             "existing_files": len(mp3_files) - len(new_files),
             "with_speaker_assignment": with_speaker_assignment,
+            "with_ai_summary": with_ai_summary,
+            "display_name":display_name,
             "status": "started"
         }
         
@@ -1576,8 +1589,7 @@ async def check_for_new_episodes(mp3_files: List[Dict]) -> List[Dict]:
         List of new files that need processing
     """
     from opensearch import check_episode_exists
-    from main import generate_episode_id, extract_metadata_with_original_path
-    import tempfile
+    from main import generate_episode_id
     
     new_files = []
     
@@ -1627,7 +1639,7 @@ def extract_podcast_name_from_path(mp3_path: str) -> str:
         filename = os.path.splitext(os.path.basename(mp3_path))[0]
         return filename
     
-async def run_single_file_processing(file_path: str, with_speaker_assignment: bool, with_ai_summary: bool):
+async def run_single_file_processing(file_path: str, with_speaker_assignment: bool, with_ai_summary: bool, display_name: str):
     """Run single file processing in background."""
     global processing_status, hardware_config
     
@@ -1657,7 +1669,8 @@ async def run_single_file_processing(file_path: str, with_speaker_assignment: bo
                 file_path,
                 with_speaker_assignment,
                 hardware_config,
-                with_ai_summary
+                with_ai_summary,
+                display_name
             )
         
         processing_status["progress"]["processed_files"] = 1
@@ -1674,7 +1687,7 @@ async def run_single_file_processing(file_path: str, with_speaker_assignment: bo
         processing_status["is_processing"] = False
         processing_status["current_file"] = None
 
-async def run_batch_processing(bucket: str, input_prefix: str, with_speaker_assignment: bool,with_ai_summary:bool):
+async def run_batch_processing(bucket: str, input_prefix: str, with_speaker_assignment: bool, with_ai_summary:bool, display_name: str):
     """Run batch processing in background (simplified version)."""
     global processing_status, hardware_config
     
@@ -1732,7 +1745,8 @@ async def run_batch_processing(bucket: str, input_prefix: str, with_speaker_assi
                         file_path,
                         with_speaker_assignment,
                         hardware_config,
-                        with_ai_summary
+                        with_ai_summary,
+                        display_name
                     )
                 
                 processed_count += 1
@@ -1793,21 +1807,22 @@ async def process_file(request: ProcessFileRequest, background_tasks: Background
     if processing_status["is_processing"]:
         raise HTTPException(status_code=409, detail="Processing already in progress")
     try:
-        logger.debug(f"DEBUG: Checking file exists for: {request.file_path}")
-        logger.debug(f"DEBUG: Storage config: {storage}")
+        logger.info(f"DEBUG: Checking file exists for: {request.file_path}")
+        logger.info(f"DEBUG: Storage config: {storage}")
         
         if not storage.file_exists(request.file_path):
             raise HTTPException(status_code=404, detail=f"File not found: {request.file_path}")
         
-        logger.debug(f"DEBUG: Checking if use with Speaker assignment: {request.with_speaker_assignment}")
-        logger.debug(f"DEBUG: Checking if use with AI summary: {request.with_ai_summary}")
+        logger.info(f"DEBUG: Checking if use with Speaker assignment: {request.with_speaker_assignment}")
+        logger.info(f"DEBUG: Checking if use with AI summary: {request.with_ai_summary}")
         print(request)
         
         background_tasks.add_task(
             run_single_file_processing,
             request.file_path,
             request.with_speaker_assignment,
-            request.with_ai_summary
+            request.with_ai_summary,
+            request.display_name
         )
         
         logger.info(f"🎵 Started processing file: {request.file_path}")
@@ -1817,6 +1832,7 @@ async def process_file(request: ProcessFileRequest, background_tasks: Background
             "file_path": request.file_path,
             "with_speaker_assignment": request.with_speaker_assignment,
             "with_ai_summary": request.with_ai_summary,
+            "display_name": request.display_name,
             "status": "started"
         }
     except Exception as e:
@@ -1865,7 +1881,7 @@ async def debug_metadata_extraction(path: str):
             with open(local_mp3_path, 'wb') as f:
                 f.write(mp3_content)
             
-            metadata = extract_metadata_with_original_path(local_mp3_path, path)
+            metadata = extract_metadata_with_original_path(local_mp3_path, path,"")
             
             podcast_name_from_path = extract_podcast_name_from_path(path)
             
@@ -1900,7 +1916,7 @@ async def debug_metadata_extraction(path: str):
         return {"error": str(e), "path": path}
 
 
-def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignment, hw):
+def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignment, hw, display_name):
     """
     Process a file with FORCED priority to path-derived podcast name.
     This version completely ignores metadata album for podcast selection.
@@ -1927,7 +1943,7 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
         logger.info(f"✅ [FORCED-PATH] MP3 downloaded ({len(mp3_content)} bytes)")
         
         logger.info("🔍 [FORCED-PATH] Loading podcast metadata...")
-        metadata = extract_metadata_with_original_path(local_mp3_path, mp3_file_path)
+        metadata = extract_metadata_with_original_path(local_mp3_path, mp3_file_path, display_name)
         
         logger.info("📂 [FORCED-PATH] Determining podcast from file path ONLY...")
         podcast_name_from_path = extract_podcast_name_from_path(mp3_file_path)

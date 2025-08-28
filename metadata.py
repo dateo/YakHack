@@ -46,9 +46,8 @@ def load_podcasts(
     index: str = "yakhack-podcasts"
 ) -> List[PodcastEntry]:
     client, _, _, _ = init_open_search()
-    
     logger.info(f"📂 [START] Loading podcasts from OpenSearch index: {index}")
-
+    
     try:
         resp = client.search(
             index=index,
@@ -57,52 +56,46 @@ def load_podcasts(
                 "query": {"match_all": {}}
             }
         )
-        logger.info(f"✅ [OPENSEARCH] Query successful, found {len(resp['hits']['hits'])} podcast entries")
+        
+        logger.info(f"🔍 [DEBUG] Full response keys: {list(resp.keys())}")
+        logger.info(f"🔍 [DEBUG] Response status: {resp.get('status', 'N/A')}")
+        
+        if 'hits' in resp:
+            hits_data = resp['hits']
+            logger.info(f"🔍 [DEBUG] Hits keys: {list(hits_data.keys())}")
+            logger.info(f"🔍 [DEBUG] Total hits: {hits_data.get('total', 'N/A')}")
+            
+            if 'hits' in hits_data:
+                actual_hits = hits_data['hits']
+                logger.info(f"✅ [OPENSEARCH] Query successful, found {len(actual_hits)} podcast entries")
+                
+                if actual_hits:
+                    logger.info(f"🔍 [DEBUG] First hit keys: {list(actual_hits[0].keys())}")
+                    logger.info(f"🔍 [DEBUG] First hit sample: {actual_hits[0]}")
+                
+                podcasts = []
+                for hit in actual_hits:
+                    try:
+                        source = hit.get('_source', {})
+                        logger.info(f"🔍 [DEBUG] Hit source: {source}")
+                    except Exception as convert_error:
+                        logger.error(f"❌ [CONVERSION] Error converting hit to PodcastEntry: {convert_error}")
+                        logger.error(f"🔍 [DEBUG] Problematic hit: {hit}")
+                
+                return podcasts
+            else:
+                logger.warning(f"⚠️ [OPENSEARCH] No 'hits' array in hits object")
+        else:
+            logger.warning(f"⚠️ [OPENSEARCH] No 'hits' key in response")
+            
+        return []
+        
     except Exception as e:
         logger.error(f"❌ [OPENSEARCH] Error querying podcasts index: {e}")
+        logger.error(f"🔍 [DEBUG] Exception type: {type(e)}")
+        logger.error(f"🔍 [DEBUG] Exception details: {str(e)}")
         logger.warning(f"⚠️ [OPENSEARCH] This might be because the podcast index doesn't exist yet")
         return []
-
-    podcasts: List[PodcastEntry] = []
-    for hit in resp["hits"]["hits"]:
-        entry = hit["_source"]
-        entry_id = hit["_id"]
-        logger.info(f"🔍 [PODCAST] Processing podcast: {entry.get('podcast_name', 'Unknown')} (ID: {entry_id})")
-        
-        try:
-            speakers = []
-            for s in entry.get("default_speakers", []):
-                logger.info(f"   👤 [SPEAKER] Processing speaker: {s.get('name', 'Unknown')}")
-                voice_sample = None
-                if s.get("voice_sample_segment"):
-                    voice_sample = VoiceSampleSegment(**s["voice_sample_segment"])
-                
-                speaker = Speaker(
-                    name=s["name"],
-                    description=s["description"],
-                    avatar=s["avatar"],
-                    voice_sample_segment=voice_sample
-                )
-                speakers.append(speaker)
-            
-            podcast_entry = PodcastEntry(
-                podcast_name=get_fallback(entry, "podcast_name", "Unknown Podcast"),
-                description=get_fallback(entry, "description", ""),
-                language=get_fallback(entry, "language", "de"),
-                banner=get_fallback(entry, "banner", ""),
-                default_speakers=speakers if speakers else []
-            )
-            
-            podcasts.append(podcast_entry)
-            logger.info(f"✅ [PODCAST] Successfully loaded: {entry['podcast_name']}")
-            
-        except Exception as e:
-            logger.error(f"❌ [PODCAST] Error processing podcast {entry.get('podcast_name', 'Unknown')}: {e}")
-            continue
-    
-    logger.info(f"✅ [END] Loaded {len(podcasts)} podcast entries from OpenSearch.")
-    return podcasts
-
 def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None, create_fallback: bool = True) -> Optional[PodcastEntry]:
     """
     Find a podcast entry by name with robust matching and optional fallback creation.
@@ -241,7 +234,7 @@ def _create_fallback_podcast(name: str, reason: str) -> PodcastEntry:
     
     return fallback_entry
 
-def extract_metadata_with_original_path(local_mp3_path: str, original_path: str) -> Metadata:
+def extract_metadata_with_original_path(local_mp3_path: str, original_path: str, display_name: str) -> Metadata:
     """
     Extract metadata from local MP3 file but use original path for podcast name derivation.
     
@@ -319,6 +312,7 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str)
         bitrate_kbps=int(audio.info.bitrate / 1000),
         sample_rate_hz=audio.info.sample_rate,
         channels=audio.info.channels,
+        display_name=display_name
     )
     logger.info("✅ [STEP] Basic metadata collected.")
     logger.info(f"   📅 Final date: {metadata.date}")
