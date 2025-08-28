@@ -174,14 +174,14 @@ storage = None
 
 class ProcessFileRequest(BaseModel):
     file_path: str
-    with_speaker_assignment: bool = True
-    with_ai_summary: bool = True
+    with_speaker_assignment: Optional[bool] = True
+    with_ai_summary: Optional[bool] = True
 
 class ProcessAllRequest(BaseModel):
     bucket: str = "yakhack"
     input_prefix: str = ""
-    with_speaker_assignment: bool = True
-    with_ai_summary: bool = True
+    with_speaker_assignment: Optional[bool] = True
+    with_ai_summary: Optional[bool] = True
 
 class HealthResponse(BaseModel):
     status: str
@@ -1792,13 +1792,16 @@ async def process_file(request: ProcessFileRequest, background_tasks: Background
     """Process a single MP3 file (only if not already processed)."""
     if processing_status["is_processing"]:
         raise HTTPException(status_code=409, detail="Processing already in progress")
-    
     try:
         logger.debug(f"DEBUG: Checking file exists for: {request.file_path}")
         logger.debug(f"DEBUG: Storage config: {storage}")
         
         if not storage.file_exists(request.file_path):
             raise HTTPException(status_code=404, detail=f"File not found: {request.file_path}")
+        
+        logger.debug(f"DEBUG: Checking if use with Speaker assignment: {request.with_speaker_assignment}")
+        logger.debug(f"DEBUG: Checking if use with AI summary: {request.with_ai_summary}")
+        print(request)
         
         background_tasks.add_task(
             run_single_file_processing,

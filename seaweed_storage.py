@@ -50,6 +50,7 @@ class SeaweedStorage:
                         s3={'addressing_style': 'path'}
                     )
                 )
+                self._ensure_s3_bucket_exists()
                 self.s3_client.list_buckets()
                 self.s3_available = True
                 logger.info(f"✅ S3 client initialized successfully")
@@ -80,24 +81,42 @@ class SeaweedStorage:
 
     def _ensure_s3_bucket_exists(self) -> bool:
         """Ensure the S3 bucket exists, create if it doesn't."""
-        if not self.s3_available:
+        if not self.s3_client:
             return False
-        
+
         try:
-            self.s3_client.head_bucket(Bucket=self.bucket)
-            return True
-        except ClientError as e:
-            if e.response['Error']['Code'] == '404':
-                try:
-                    self.s3_client.create_bucket(Bucket=self.bucket)
-                    logger.info(f"✅ Created S3 bucket: {self.bucket}")
-                    return True
-                except Exception as create_error:
-                    logger.error(f"❌ Failed to create S3 bucket: {create_error}")
-                    return False
-            else:
-                logger.error(f"❌ S3 bucket check failed: {e}")
-                return False
+            response = self.s3_client.list_buckets()
+            bucket_names = [b['Name'] for b in response.get('Buckets', [])]
+            logger.info(f"📦 Existing buckets (visible to this key): {bucket_names if bucket_names else 'None'}")
+
+            if self.bucket in bucket_names:
+                logger.info(f"✅ S3 bucket already exists (listed): {self.bucket}")
+                return True
+
+            try:
+                self.s3_client.head_bucket(Bucket=self.bucket)
+                logger.info(f"✅ S3 bucket already exists (found via head_bucket): {self.bucket}")
+                return True
+            except ClientError as head_err:
+                code = head_err.response['Error'].get('Code')
+                if code in ('404', 'NoSuchBucket', 'NotFound'):
+                    try:
+                        self.s3_client.create_bucket(Bucket=self.bucket)
+                        logger.info(f"✅ Created new S3 bucket: {self.bucket}")
+                        return True
+                    except ClientError as create_err:
+                        if create_err.response['Error'].get('Code') == 'BucketAlreadyExists':
+                            logger.warning(f"⚠️ Bucket '{self.bucket}' already exists globally, but may not be accessible")
+                            return True
+                        else:
+                            raise
+                else:
+                    raise
+
+        except Exception as e:
+            logger.error(f"❌ Failed ensuring S3 bucket '{self.bucket}': {e}")
+            return False
+
 
     def _build_filer_url(self, path: str) -> str:
         """Build Filer API URL."""
@@ -285,8 +304,6 @@ class SeaweedStorage:
         """Save file using S3 API."""
         try:
             logger.info(f"📤 [S3] Saving file: {path}")
-            
-            self._ensure_s3_bucket_exists()
             
             self.s3_client.put_object(
                 Bucket=self.bucket,
