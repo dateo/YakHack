@@ -7,7 +7,7 @@ from summarization import categorize_podcast_enhanced, summarize_with_ollama, su
 from speakerMerger import apply_final_transcript_cleanup
 from hardware import detect_hardware
 from config import OLLAMA_ENDPOINT
-from typesavtey import Result, EpisodeSummary
+from typesavtey import Result, EpisodeSummary, SpeakerSummary
 from dataclasses import asdict
 from seaweed_storage import SeaweedStorage 
 import tempfile
@@ -75,7 +75,7 @@ def apply_post_processing_cleanup(transcript_data, speaker_mapping=None):
     
     return cleaned_data
 
-def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
+def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=True):
     """
     Process a podcast file from SeaweedFS - OpenSearch only, no file creation.
     
@@ -83,6 +83,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         mp3_file_path: Path to MP3 file in SeaweedFS (e.g., "Emily_Interview/interview-14-07-2025.mp3")
         withSpeakerAssignment: Whether to perform speaker diarization
         hw: Hardware configuration
+        with_ai_summary: Whether to generate AI-powered summaries and categorization
     """
     logger.info(f"🎧 [START] Processing: {mp3_file_path}")
     process_start_time = time.time()
@@ -91,6 +92,10 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
     
     podcast_name_from_path = extract_podcast_name_from_path(mp3_file_path)
     logger.info(f"📁 [PATH] Extracted podcast name: '{podcast_name_from_path}'")
+    
+    categorize = None
+    speakers_section = []
+    episodeSummary = ""
     
     with tempfile.TemporaryDirectory() as temp_dir:
         local_mp3_path = os.path.join(temp_dir, os.path.basename(mp3_file_path))
@@ -108,6 +113,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
             f.write(mp3_content)
         download_time = time.time() - download_start
         logger.info(f"✅ [DOWNLOAD] MP3 downloaded to temporary location ({len(mp3_content)} bytes) in {download_time:.2f}s")
+        
         logger.info("🔍 [METADATA] Loading podcast metadata...")
         metadata_start = time.time()
         
@@ -178,6 +184,8 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         logger.info(f"   📝 Result: Exact WhisperX output with speaker assignments")
         
         speaker_mapping = {}
+        speaker_time = 0  
+        
         if withSpeakerAssignment and podcast and podcast.default_speakers:
             logger.info(f"🔊 [VOICE SAMPLES] Processing voice samples for {len(podcast.default_speakers)} speakers...")
             for speaker in podcast.default_speakers:
@@ -221,62 +229,73 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         postprocess_time = time.time() - postprocess_start
         logger.info(f"✅ [POST-PROCESSING] Cleanup and merging completed in {postprocess_time:.2f}s")
         
-        logger.info("🏷️ [CATEGORIZATION] Analyzing content with enhanced categorization...")
-        categorize_start = time.time()
+        categorize_time = 0
+        summary_time = 0
+        speaker_summary_time = 0
         
-        categorize = categorize_podcast_enhanced(
-            transcript,
-            model='mistral',
-            use_opensearch_context=True,  
-            apply_speaker_merging=False
-        )
-        
-        categorize_time = time.time() - categorize_start
-        logger.info(f"✅ [CATEGORIZATION] Completed in {categorize_time:.2f}s")
-        
-        if categorize:
-            logger.info(f"   📊 Results:")
-            logger.info(f"      - Genre: {categorize.get('genre', 'unknown')}")
-            topics = categorize.get('topics', [])
-            logger.info(f"      - Topics ({len(topics)}): {topics}")
-            public_persons = categorize.get('public_persons', [])
-            logger.info(f"      - Public figures ({len(public_persons)}): {public_persons}")
-        else:
-            logger.info("   ⚠️ Categorization failed, using defaults")
-            categorize = {
-                "genre": "unknown",
-                "topics": [],
-                "public_persons": []
-            }
-        
-        logger.info("📝 [SUMMARIZATION] Generating episode summary...")
-        summary_start = time.time()
-        episodeSummary = summarize_with_ollama(
-            transcript, podcast, metadata, withSpeakerAssignment, 
-            language=podcast.language if podcast else "de"
-        )
-        summary_time = time.time() - summary_start
-        logger.info(f"✅ [SUMMARIZATION] Episode summary completed in {summary_time:.2f}s")
-        
-        speakers_section = []
-        if withSpeakerAssignment and speaker_mapping:
-            logger.info("👥 [SPEAKER SUMMARIES] Generating individual speaker summaries...")
-            speaker_summary_start = time.time()
-            speaker_summaries = summarize_speaker_opinion_from_transcript(
-                transcript, speaker_mapping, episodeSummary
+        if with_ai_summary:
+            logger.info("🏷️ [CATEGORIZATION] Analyzing content with enhanced categorization...")
+            categorize_start = time.time()
+            categorize = categorize_podcast_enhanced(
+                transcript,
+                model='mistral',
+                use_opensearch_context=True,  
+                apply_speaker_merging=False
             )
-            speaker_summary_time = time.time() - speaker_summary_start
-            logger.info(f"✅ [SPEAKER SUMMARIES] Completed in {speaker_summary_time:.2f}s")
+            categorize_time = time.time() - categorize_start
+            logger.info(f"✅ [CATEGORIZATION] Completed in {categorize_time:.2f}s")
             
-            for speaker_id, speaker_name in speaker_mapping.items():
-                summary = speaker_summaries.get(speaker_name, "")
-                speakers_section.append({
-                    "id": speaker_id,
-                    "name": speaker_name,
-                    "summary": summary
-                })
-                logger.info(f"   👤 {speaker_name}: {len(summary)} characters")
-        
+            if categorize:
+                logger.info(f"   📊 Results:")
+                logger.info(f"      - Genre: {categorize.get('genre', 'unknown')}")
+                topics = categorize.get('topics', [])
+                logger.info(f"      - Topics ({len(topics)}): {topics}")
+                public_persons = categorize.get('public_persons', [])
+                logger.info(f"      - Public figures ({len(public_persons)}): {public_persons}")
+            else:
+                logger.info("   ⚠️ Categorization failed, using defaults")
+                categorize = Categorize(
+                    genre="unknown",
+                    topics=[],
+                    public_persons=[]
+                )
+
+            logger.info("📝 [SUMMARIZATION] Generating episode summary...")
+            summary_start = time.time()
+            episodeSummary = summarize_with_ollama(
+                transcript, podcast, metadata, withSpeakerAssignment, 
+                language=podcast.language if podcast else "de"
+            )
+            summary_time = time.time() - summary_start
+            logger.info(f"✅ [SUMMARIZATION] Episode summary completed in {summary_time:.2f}s")
+
+            if withSpeakerAssignment and speaker_mapping:
+                logger.info("👥 [SPEAKER SUMMARIES] Generating individual speaker summaries...")
+                speaker_summary_start = time.time()
+                speaker_summaries = summarize_speaker_opinion_from_transcript(
+                    transcript, speaker_mapping, episodeSummary
+                )
+                speaker_summary_time = time.time() - speaker_summary_start
+                logger.info(f"✅ [SPEAKER SUMMARIES] Completed in {speaker_summary_time:.2f}s")
+
+                for speaker_id, speaker_name in speaker_mapping.items():
+                    summary = speaker_summaries.get(speaker_name, "")
+                    speakers_section.append(SpeakerSummary(
+                        id=speaker_id,
+                        name=speaker_name,
+                        summary=summary
+                    ))
+                    logger.info(f"   👤 {speaker_name}: {len(summary)} characters")
+        else:
+            logger.info("⏭️ [SKIP] AI summary disabled - using basic mode")
+            if withSpeakerAssignment and speaker_mapping:
+                for speaker_id, speaker_name in speaker_mapping.items():
+                    speakers_section.append(SpeakerSummary(
+                        id=speaker_id,
+                        name=speaker_name,
+                        summary="" 
+                    ))
+
         logger.info("📦 [RESULT] Building final result structure...")
         result = Result(
             podcast=podcast,
@@ -286,6 +305,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
             categorize=categorize,
             speakers=speakers_section
         )
+        
         result_dict = asdict(result)
         
         result_dict["episode_id"] = episode_id
@@ -313,17 +333,23 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any):
         logger.info(f"      - Existence check: {check_time:.2f}s ({(check_time/total_time)*100:.1f}%)")
         logger.info(f"      - Metadata: {metadata_time:.2f}s ({(metadata_time/total_time)*100:.1f}%)")
         logger.info(f"      - Transcription: {transcription_time:.2f}s ({(transcription_time/total_time)*100:.1f}%)")
-        if withSpeakerAssignment and 'speaker_time' in locals():
+        if withSpeakerAssignment and speaker_time > 0:
             logger.info(f"      - Speaker assignment: {speaker_time:.2f}s ({(speaker_time/total_time)*100:.1f}%)")
         logger.info(f"      - Post-processing: {postprocess_time:.2f}s ({(postprocess_time/total_time)*100:.1f}%)")
-        logger.info(f"      - Categorization: {categorize_time:.2f}s ({(categorize_time/total_time)*100:.1f}%)")
-        logger.info(f"      - Summarization: {summary_time:.2f}s ({(summary_time/total_time)*100:.1f}%)")
+        
+        if with_ai_summary:
+            logger.info(f"      - Categorization: {categorize_time:.2f}s ({(categorize_time/total_time)*100:.1f}%)")
+            logger.info(f"      - Summarization: {summary_time:.2f}s ({(summary_time/total_time)*100:.1f}%)")
+            if speaker_summary_time > 0:
+                logger.info(f"      - Speaker summaries: {speaker_summary_time:.2f}s ({(speaker_summary_time/total_time)*100:.1f}%)")
+        
         logger.info(f"      - OpenSearch indexing: {index_time:.2f}s ({(index_time/total_time)*100:.1f}%)")
         
         logger.info(f"🎧 [END] Finished processing: {mp3_file_path}")
         logger.info(f"📊 [RESULT] Episode indexed with ID: {episode_id}")
         logger.info(f"📊 [PODCAST] Podcast name: '{podcast.podcast_name}' (for episode fetching)")
-
+        logger.info(f"📊 [MODE] AI Summary: {'Enabled' if with_ai_summary else 'Disabled'}")
+        
 def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", withSpeakerAssignment=True, hw=any):
     """
     Recursively process all MP3 files from SeaweedFS including subdirectories.

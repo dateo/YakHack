@@ -175,11 +175,13 @@ storage = None
 class ProcessFileRequest(BaseModel):
     file_path: str
     with_speaker_assignment: bool = True
+    with_ai_summary: bool = True
 
 class ProcessAllRequest(BaseModel):
     bucket: str = "yakhack"
     input_prefix: str = ""
     with_speaker_assignment: bool = True
+    with_ai_summary: bool = True
 
 class HealthResponse(BaseModel):
     status: str
@@ -615,7 +617,7 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw):
         logger.info(f"🎯 [PATH-PRIORITY] Processing completed in {total_time:.2f}s")
         logger.info(f"📊 [PATH-PRIORITY] Episode processed with ID: {episode_id}")
 
-async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix: str, with_speaker_assignment: bool):
+async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix: str, with_speaker_assignment: bool, with_ai_summary: bool):
     """Run scanning and processing of new episodes only - FIXED VERSION."""
     global processing_status, hardware_config
     
@@ -662,10 +664,11 @@ async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix
                 with ThreadPoolExecutor() as executor:
                     await loop.run_in_executor(
                         executor,
-                        process_file_with_path_priority,  # Use new function
+                        process_file_with_path_priority, 
                         file_path,
                         with_speaker_assignment,
-                        hardware_config
+                        hardware_config,
+                        with_ai_summary
                     )
                 
                 processed_count += 1
@@ -1057,7 +1060,8 @@ async def process_all_files(request: ProcessAllRequest, background_tasks: Backgr
             run_batch_processing,
             request.bucket,
             request.input_prefix,
-            request.with_speaker_assignment
+            request.with_speaker_assignment,
+            request.with_ai_summary
         )
         
         logger.info(f"🎵 Started batch processing: {len(mp3_files)} files")
@@ -1078,7 +1082,8 @@ async def process_all_files(request: ProcessAllRequest, background_tasks: Backgr
 async def scan_for_new_episodes(background_tasks: BackgroundTasks, 
                                 bucket: str = Query("yakhack", description="SeaweedFS bucket to scan"),
                                 input_prefix: str = Query("", description="Directory prefix to scan"),
-                                with_speaker_assignment: bool = Query(True, description="Enable speaker diarization")):
+                                with_speaker_assignment: bool = Query(True, description="Enable speaker diarization"),
+                                with_ai_summary: bool = Query(True, description="Enable AI Summary")):
     """
     Scan for new episodes and process them (equivalent to running main.py).
     
@@ -1130,7 +1135,8 @@ async def scan_for_new_episodes(background_tasks: BackgroundTasks,
             new_files,
             bucket,
             input_prefix,
-            with_speaker_assignment
+            with_speaker_assignment,
+            with_ai_summary
         )
         
         return {
@@ -1405,7 +1411,6 @@ async def get_logs(
 ):
     """Get logs with advanced filtering and pagination."""
     try:
-        # Parse datetime filters
         start_dt = None
         end_dt = None
         
@@ -1447,7 +1452,6 @@ async def get_logs(
         }
         
         if format.lower() == "text":
-            # Return plain text format for easier reading
             text_logs = []
             for log in logs:
                 timestamp = log.get('timestamp', '')
@@ -1475,7 +1479,6 @@ async def stream_logs(
     async def log_generator():
         last_id = max([log.get('id', 0) for log in log_manager.logs], default=0)
         
-        # Send initial connection message
         yield f"data: {json.dumps({'type': 'connection', 'message': 'Connected to log stream', 'timestamp': datetime.now().isoformat()})}\n\n"
         
         while True:
@@ -1483,14 +1486,12 @@ async def stream_logs(
                 new_logs = log_manager.get_recent_logs_since(last_id)
                 
                 for log in new_logs:
-                    # Apply filters
                     if level and log.get('level', '').upper() != level.upper():
                         continue
                     
                     if search and search.lower() not in log.get('message', '').lower():
                         continue
                     
-                    # Send log entry
                     stream_data = {
                         'type': 'log',
                         'data': log
@@ -1498,16 +1499,13 @@ async def stream_logs(
                     yield f"data: {json.dumps(stream_data)}\n\n"
                     last_id = max(last_id, log.get('id', 0))
                 
-                # Send heartbeat every 30 seconds
                 yield f"data: {json.dumps({'type': 'heartbeat', 'timestamp': datetime.now().isoformat()})}\n\n"
                 
                 await asyncio.sleep(1)
                 
             except asyncio.CancelledError:
-                # Client disconnected
                 break
             except Exception as e:
-                # Send error to client
                 error_data = {
                     'type': 'error',
                     'message': str(e),
@@ -1690,89 +1688,8 @@ def extract_podcast_name_from_path(mp3_path: str) -> str:
     except Exception as e:
         filename = os.path.splitext(os.path.basename(mp3_path))[0]
         return filename
-
-async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix: str, with_speaker_assignment: bool):
-    """Run scanning and processing of new episodes only."""
-    global processing_status, hardware_config
     
-    processing_status.update({
-        "is_processing": True,
-        "current_file": None,
-        "progress": {
-            "total_files": len(new_files),
-            "processed_files": 0,
-            "failed_files": 0,
-            "current_stage": "scanning"
-        },
-        "start_time": datetime.now().isoformat(),
-        "estimated_completion": None,
-        "last_error": None
-    })
-    
-    try:
-        logger.info(f"🔍 Starting scan processing: {len(new_files)} new episodes")
-        processing_status["progress"]["current_stage"] = "processing"
-        
-        processed_count = 0
-        failed_count = 0
-        
-        for i, file_info in enumerate(new_files, 1):
-            file_path = file_info['path']
-            file_name = file_info['name']
-            
-            try:
-                processing_status["current_file"] = file_path
-                processing_status["progress"]["current_stage"] = f"processing {i}/{len(new_files)}"
-                
-                logger.info(f"🎵 [{i}/{len(new_files)}] Processing: {file_name}")
-                
-                if i > 1:
-                    elapsed = (datetime.now() - datetime.fromisoformat(processing_status["start_time"])).total_seconds()
-                    avg_time_per_file = elapsed / (i - 1)
-                    remaining_files = len(new_files) - i + 1
-                    eta_seconds = remaining_files * avg_time_per_file
-                    eta = datetime.now().timestamp() + eta_seconds
-                    processing_status["estimated_completion"] = datetime.fromtimestamp(eta).isoformat()
-                
-                loop = asyncio.get_event_loop()
-                with ThreadPoolExecutor() as executor:
-                    await loop.run_in_executor(
-                        executor,
-                        process,
-                        file_path,
-                        with_speaker_assignment,
-                        hardware_config
-                    )
-                
-                processed_count += 1
-                processing_status["progress"]["processed_files"] = processed_count
-                logger.info("✅ [{i}/{len(new_files)}] Successfully processed: {file_name}")
-                
-            except Exception as e:
-                failed_count += 1
-                processing_status["progress"]["failed_files"] = failed_count
-                processing_status["last_error"] = str(e)
-                logger.error(f"❌ [{i}/{len(new_files)}] Failed to process {file_name}: {str(e)}")
-                
-                continue
-        
-        processing_status["progress"]["current_stage"] = "completed"
-        
-        logger.info(f"🎯 Scan processing completed:")
-        logger.info(f"   ✅ Successfully processed: {processed_count}")
-        logger.info(f"   ❌ Failed: {failed_count}")
-        logger.info(f"   📊 Success rate: {(processed_count/(processed_count+failed_count)*100):.1f}%" if (processed_count+failed_count) > 0 else "   📊 No files processed")
-        
-    except Exception as e:
-        processing_status["progress"]["current_stage"] = "failed"
-        processing_status["last_error"] = str(e)
-        logger.error(f"❌ Scan processing failed: {str(e)}")
-    
-    finally:
-        processing_status["is_processing"] = False
-        processing_status["current_file"] = None
-        
-async def run_single_file_processing(file_path: str, with_speaker_assignment: bool):
+async def run_single_file_processing(file_path: str, with_speaker_assignment: bool, with_ai_summary: bool):
     """Run single file processing in background."""
     global processing_status, hardware_config
     
@@ -1801,7 +1718,8 @@ async def run_single_file_processing(file_path: str, with_speaker_assignment: bo
                 process,
                 file_path,
                 with_speaker_assignment,
-                hardware_config
+                hardware_config,
+                with_ai_summary
             )
         
         processing_status["progress"]["processed_files"] = 1
@@ -1818,7 +1736,7 @@ async def run_single_file_processing(file_path: str, with_speaker_assignment: bo
         processing_status["is_processing"] = False
         processing_status["current_file"] = None
 
-async def run_batch_processing(bucket: str, input_prefix: str, with_speaker_assignment: bool):
+async def run_batch_processing(bucket: str, input_prefix: str, with_speaker_assignment: bool,with_ai_summary:bool):
     """Run batch processing in background (simplified version)."""
     global processing_status, hardware_config
     
@@ -1875,7 +1793,8 @@ async def run_batch_processing(bucket: str, input_prefix: str, with_speaker_assi
                         process,
                         file_path,
                         with_speaker_assignment,
-                        hardware_config
+                        hardware_config,
+                        with_ai_summary
                     )
                 
                 processed_count += 1
@@ -1946,7 +1865,8 @@ async def process_file(request: ProcessFileRequest, background_tasks: Background
         background_tasks.add_task(
             run_single_file_processing,
             request.file_path,
-            request.with_speaker_assignment
+            request.with_speaker_assignment,
+            request.with_ai_summary
         )
         
         logger.info(f"🎵 Started processing file: {request.file_path}")
@@ -1955,6 +1875,7 @@ async def process_file(request: ProcessFileRequest, background_tasks: Background
             "message": "File processing started",
             "file_path": request.file_path,
             "with_speaker_assignment": request.with_speaker_assignment,
+            "with_ai_summary": request.with_ai_summary,
             "status": "started"
         }
     except Exception as e:

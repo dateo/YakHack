@@ -1526,3 +1526,4 @@ TypeScript interfaces for the YakHack data structure:
 - Chart.js for data visualization
 
 > docker build --no-cache -t yakhack-runner -f docker/Dockerfile.gpu .
+> docker compose --profile cpu up -d

@@ -2,7 +2,7 @@
 # SeaweedFS S3 API - List All Buckets and Files
 
 # Configuration
-SEAWEED_ENDPOINT="http://10.209.11.100:8333"
+SEAWEED_ENDPOINT="http://0.0.0.0:8333"
 ACCESS_KEY="admin-9TWGs1MqjY8b"
 SECRET_KEY="6FZvQKPrN9FPxhh9MIssKcyfXUkvbvOi"
 REGION="us-east-1"
