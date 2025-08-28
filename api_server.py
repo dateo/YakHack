@@ -52,7 +52,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import uvicorn
 
-from logger import logger, log_manager
+from logger import logger, log_manager, load_logs_from_file
 
 processing_status = {
     "is_processing": False,
@@ -1403,180 +1403,118 @@ async def get_processing_status():
 async def get_logs(
     limit: int = Query(100, description="Number of logs to return", ge=1, le=1000),
     offset: int = Query(0, description="Number of logs to skip", ge=0),
-    level: Optional[str] = Query(None, description="Filter by log level (DEBUG, INFO, WARNING, ERROR, CRITICAL)"),
-    start_time: Optional[str] = Query(None, description="Filter logs after this time (ISO format)"),
-    end_time: Optional[str] = Query(None, description="Filter logs before this time (ISO format)"),
-    search: Optional[str] = Query(None, description="Search in log messages and filenames"),
+    level: Optional[str] = Query(None),
+    start_time: Optional[str] = Query(None),
+    end_time: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
     format: str = Query("json", description="Response format: json or text")
 ):
-    """Get logs with advanced filtering and pagination."""
-    try:
-        start_dt = None
-        end_dt = None
-        
-        if start_time:
-            try:
-                start_dt = datetime.fromisoformat(start_time.replace('Z', '+00:00'))
-            except ValueError:
-                raise HTTPException(status_code=400, detail="Invalid start_time format. Use ISO format.")
-        
-        if end_time:
-            try:
-                end_dt = datetime.fromisoformat(end_time.replace('Z', '+00:00'))
-            except ValueError:
-                raise HTTPException(status_code=400, detail="Invalid end_time format. Use ISO format.")
-        
-        logs, total_count = log_manager.get_logs(
-            limit=limit,
-            offset=offset,
-            level=level,
-            start_time=start_dt,
-            end_time=end_dt,
-            search=search
-        )
-        
-        response_data = {
-            "logs": logs,
-            "pagination": {
-                "limit": limit,
-                "offset": offset,
-                "total": total_count,
-                "returned": len(logs)
-            },
-            "filters": {
-                "level": level,
-                "start_time": start_time,
-                "end_time": end_time,
-                "search": search
-            }
-        }
-        
-        if format.lower() == "text":
-            text_logs = []
-            for log in logs:
-                timestamp = log.get('timestamp', '')
-                level = log.get('level', 'INFO')
-                filename = log.get('filename', '')
-                line_num = log.get('line_number', '')
-                message = log.get('message', '')
-                text_logs.append(f"{timestamp} [{level}] {filename}:{line_num} - {message}")
-            
-            return {"logs_text": "\n".join(text_logs), **response_data}
-        
-        return response_data
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to get logs: {str(e)}")
+    logs = load_logs_from_file()
+
+    start_dt = datetime.fromisoformat(start_time.replace("Z", "+00:00")) if start_time else None
+    end_dt = datetime.fromisoformat(end_time.replace("Z", "+00:00")) if end_time else None
+
+    if level:
+        logs = [log for log in logs if log.get("level", "").upper() == level.upper()]
+    if start_dt:
+        logs = [log for log in logs if datetime.fromisoformat(log["timestamp"]) >= start_dt]
+    if end_dt:
+        logs = [log for log in logs if datetime.fromisoformat(log["timestamp"]) <= end_dt]
+    if search:
+        search_lower = search.lower()
+        logs = [log for log in logs if search_lower in log.get("message", "").lower()]
+
+    total_count = len(logs)
+
+    logs = logs[::-1]  
+    logs = logs[offset: offset + limit]
+
+    response_data = {
+        "logs": logs,
+        "pagination": {
+            "limit": limit,
+            "offset": offset,
+            "total": total_count,
+            "returned": len(logs),
+        },
+        "filters": {
+            "level": level,
+            "start_time": start_time,
+            "end_time": end_time,
+            "search": search,
+        },
+    }
+
+    if format.lower() == "text":
+        text_logs = [
+            f"{log.get('timestamp')} [{log.get('level')}] {log.get('filename')}:{log.get('line_number')} - {log.get('message')}"
+            for log in logs
+        ]
+        return {"logs_text": "\n".join(text_logs), **response_data}
+
+    return response_data
 
 
 @app.get("/logs/stream")
-async def stream_logs(
-    level: Optional[str] = Query(None, description="Filter by log level"),
-    search: Optional[str] = Query(None, description="Search in log messages")
-):
-    """Stream logs in real-time using Server-Sent Events with filtering."""
-    
+async def stream_logs(level: Optional[str] = None, search: Optional[str] = None):
     async def log_generator():
-        last_id = max([log.get('id', 0) for log in log_manager.logs], default=0)
-        
-        yield f"data: {json.dumps({'type': 'connection', 'message': 'Connected to log stream', 'timestamp': datetime.now().isoformat()})}\n\n"
-        
+        last_count = 0
+        yield f"data: {json.dumps({'type': 'connection', 'message': 'Connected', 'timestamp': datetime.now().isoformat()})}\n\n"
+
         while True:
             try:
-                new_logs = log_manager.get_recent_logs_since(last_id)
-                
-                for log in new_logs:
-                    if level and log.get('level', '').upper() != level.upper():
-                        continue
-                    
-                    if search and search.lower() not in log.get('message', '').lower():
-                        continue
-                    
-                    stream_data = {
-                        'type': 'log',
-                        'data': log
-                    }
-                    yield f"data: {json.dumps(stream_data)}\n\n"
-                    last_id = max(last_id, log.get('id', 0))
-                
+                logs = load_logs_from_file()
+                if len(logs) > last_count:
+                    new_logs = logs[last_count:]
+                    for log in new_logs:
+                        if level and log.get("level", "").upper() != level.upper():
+                            continue
+                        if search and search.lower() not in log.get("message", "").lower():
+                            continue
+                        yield f"data: {json.dumps({'type': 'log', 'data': log})}\n\n"
+                    last_count = len(logs)
+
                 yield f"data: {json.dumps({'type': 'heartbeat', 'timestamp': datetime.now().isoformat()})}\n\n"
-                
                 await asyncio.sleep(1)
-                
+
             except asyncio.CancelledError:
                 break
             except Exception as e:
-                error_data = {
-                    'type': 'error',
-                    'message': str(e),
-                    'timestamp': datetime.now().isoformat()
-                }
-                yield f"data: {json.dumps(error_data)}\n\n"
+                yield f"data: {json.dumps({'type': 'error','message': str(e),'timestamp': datetime.now().isoformat()})}\n\n"
                 await asyncio.sleep(5)
-    
-    return StreamingResponse(
-        log_generator(),
-        media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "Connection": "keep-alive",
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Headers": "Cache-Control"
-        }
-    )
+
+    return StreamingResponse(log_generator(), media_type="text/event-stream")
 
 
-@app.get("/logs/stats")
-async def get_log_stats():
-    """Get statistics about the logs."""
-    try:
-        with log_manager.lock:
-            logs_list = list(log_manager.logs)
-        
-        if not logs_list:
-            return {
-                "total_logs": 0,
-                "levels": {},
-                "recent_activity": {},
-                "top_loggers": {},
-                "errors_last_hour": 0
-            }
-        
-        # Count by level
-        level_counts = {}
-        logger_counts = {}
-        recent_errors = 0
-        one_hour_ago = datetime.now() - timedelta(hours=1)
-        
-        for log in logs_list:
-            # Level stats
-            level = log.get('level', 'UNKNOWN')
-            level_counts[level] = level_counts.get(level, 0) + 1
-            
-            # Logger stats
-            logger = log.get('logger', 'unknown')
-            logger_counts[logger] = logger_counts.get(logger, 0) + 1
-            
-            # Recent errors
-            if level in ['ERROR', 'CRITICAL']:
-                log_time = log_manager._parse_timestamp(log.get('timestamp', ''))
-                if log_time >= one_hour_ago:
-                    recent_errors += 1
-        
-        # Get top 10 most active loggers
-        top_loggers = dict(sorted(logger_counts.items(), key=lambda x: x[1], reverse=True)[:10])
-        
-        return {
-            "total_logs": len(logs_list),
-            "levels": level_counts,
-            "top_loggers": top_loggers,
-            "errors_last_hour": recent_errors,
-            "oldest_log": logs_list[0].get('timestamp') if logs_list else None,
-            "newest_log": logs_list[-1].get('timestamp') if logs_list else None
-        }
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to get log stats: {str(e)}")
+@app.get("/logs/stream")
+async def stream_logs(level: Optional[str] = None, search: Optional[str] = None):
+    async def log_generator():
+        last_count = 0
+        yield f"data: {json.dumps({'type': 'connection', 'message': 'Connected', 'timestamp': datetime.now().isoformat()})}\n\n"
+
+        while True:
+            try:
+                logs = load_logs_from_file()
+                if len(logs) > last_count:
+                    new_logs = logs[last_count:]
+                    for log in new_logs:
+                        if level and log.get("level", "").upper() != level.upper():
+                            continue
+                        if search and search.lower() not in log.get("message", "").lower():
+                            continue
+                        yield f"data: {json.dumps({'type': 'log', 'data': log})}\n\n"
+                    last_count = len(logs)
+
+                yield f"data: {json.dumps({'type': 'heartbeat', 'timestamp': datetime.now().isoformat()})}\n\n"
+                await asyncio.sleep(1)
+
+            except asyncio.CancelledError:
+                break
+            except Exception as e:
+                yield f"data: {json.dumps({'type': 'error','message': str(e),'timestamp': datetime.now().isoformat()})}\n\n"
+                await asyncio.sleep(5)
+
+    return StreamingResponse(log_generator(), media_type="text/event-stream")
 
 
 @app.get("/logs/download")

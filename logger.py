@@ -1,14 +1,42 @@
 from typing import Optional, List, Dict, Any
-from datetime import datetime, timedelta
+from datetime import datetime
 from collections import deque
 import json
 import logging
 import threading
 from datetime import datetime
 import traceback
+import os
 
-class JSONFormatter(logging.Formatter):
-    def format(self, record):
+LOG_FILE_PATH = "logs/app.json"
+
+def load_logs_from_file() -> list[dict]:
+    """Load all logs from the JSON file."""
+    if not os.path.exists(LOG_FILE_PATH):
+        return []
+    
+    try:
+        with open(LOG_FILE_PATH, "r") as f:
+            data = json.load(f)
+            return data.get("logs", [])
+    except Exception:
+        return []
+
+class JSONFileHandler(logging.Handler):
+    def __init__(self, filename: str):
+        super().__init__()
+        self.filename = filename
+        self._logs = []
+
+        if os.path.exists(self.filename):
+            try:
+                with open(self.filename, "r") as f:
+                    data = json.load(f)
+                    self._logs = data.get("logs", [])
+            except Exception:
+                self._logs = []
+
+    def emit(self, record):
         log_entry = {
             "timestamp": datetime.fromtimestamp(record.created).isoformat(),
             "level": record.levelname,
@@ -19,47 +47,38 @@ class JSONFormatter(logging.Formatter):
             "function": record.funcName,
             "message": record.getMessage()
         }
-        
+
         if record.exc_info:
             log_entry["exception"] = {
                 "type": record.exc_info[0].__name__,
                 "message": str(record.exc_info[1]),
                 "traceback": traceback.format_exception(*record.exc_info)
             }
-        
-        if hasattr(record, 'extra_data'):
-            log_entry["extra"] = record.extra_data
-            
-        return json.dumps(log_entry)
 
-def setup_json_logging(log_file='app.json', log_level=logging.INFO):
-    """
-    Set up JSON logging configuration
-    """
-    import os
-    
-    log_dir = 'logs'
-    if not os.path.exists(log_dir):
-        os.makedirs(log_dir)
-    
-    log_file_path = os.path.join(log_dir, log_file)
-    
-    json_formatter = JSONFormatter()
-    
-    file_handler = logging.FileHandler(log_file_path)
-    file_handler.setFormatter(json_formatter)
-    
+        self._logs.append(log_entry)
+
+        with open(self.filename, "w") as f:
+            json.dump({"logs": self._logs}, f, indent=2)
+
+def setup_json_logging(log_file="logs/app.json", log_level=logging.INFO):
+    os.makedirs(os.path.dirname(log_file), exist_ok=True)
+
+    file_handler = JSONFileHandler(log_file)
+
     console_formatter = logging.Formatter(
-        '%(asctime)s - %(levelname)s - %(filename)s:%(lineno)d - %(message)s'
+        "%(asctime)s - %(levelname)s - %(filename)s:%(lineno)d - %(message)s"
     )
     console_handler = logging.StreamHandler()
     console_handler.setFormatter(console_formatter)
-    
+
     root_logger = logging.getLogger()
     root_logger.setLevel(log_level)
+
+    root_logger.handlers.clear()
+
     root_logger.addHandler(file_handler)
-    root_logger.addHandler(console_handler) 
-    
+    root_logger.addHandler(console_handler)
+
     return root_logger
 
 

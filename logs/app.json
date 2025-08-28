@@ -1,167 +1,1308 @@
-{"timestamp": "2025-08-28T08:34:13.106424", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 38, "function": "__init__", "message": "============================================================"}
-{"timestamp": "2025-08-28T08:34:13.442031", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 55, "function": "__init__", "message": "\u2705 S3 client initialized successfully"}
-{"timestamp": "2025-08-28T08:34:13.442143", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 60, "function": "__init__", "message": "\ud83c\udf0a [SEAWEED] Enhanced storage initialized"}
-{"timestamp": "2025-08-28T08:34:13.442193", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 61, "function": "__init__", "message": "   Filer URL: http://10.209.11.100:8888"}
-{"timestamp": "2025-08-28T08:34:13.442257", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 62, "function": "__init__", "message": "   Bucket: 'yakhack'"}
-{"timestamp": "2025-08-28T08:34:13.442312", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 63, "function": "__init__", "message": "   \ud83d\udcc4 Configuration from config.py (.env file)"}
-{"timestamp": "2025-08-28T08:34:13.442351", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 65, "function": "__init__", "message": "   \ud83d\udd0c API Status:"}
-{"timestamp": "2025-08-28T08:34:13.442411", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 66, "function": "__init__", "message": "       Filer API: Available"}
-{"timestamp": "2025-08-28T08:34:13.442463", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 68, "function": "__init__", "message": "       S3 API: \u2705 Available"}
-{"timestamp": "2025-08-28T08:34:13.442500", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 69, "function": "__init__", "message": "       S3 Endpoint: http://10.209.11.100:8333"}
-{"timestamp": "2025-08-28T08:34:13.442557", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 70, "function": "__init__", "message": "       Access Key: admin-9TWGs1MqjY8b"}
-{"timestamp": "2025-08-28T08:34:13.442608", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 71, "function": "__init__", "message": "       Preferred Method: S3"}
-{"timestamp": "2025-08-28T08:34:13.596820", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 81, "function": "<module>", "message": "\u2705 All YakHack modules imported successfully"}
-{"timestamp": "2025-08-28T08:34:13.613333", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2193, "function": "main", "message": "\ud83d\ude80 Starting YakHack API Server..."}
-{"timestamp": "2025-08-28T08:34:13.613441", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2194, "function": "main", "message": "   Host: 0.0.0.0"}
-{"timestamp": "2025-08-28T08:34:13.613489", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2195, "function": "main", "message": "   Port: 8000"}
-{"timestamp": "2025-08-28T08:34:13.613552", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2196, "function": "main", "message": "   Debug: False"}
-{"timestamp": "2025-08-28T08:34:13.613593", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2197, "function": "main", "message": "   Workers: 1"}
-{"timestamp": "2025-08-28T08:34:13.613665", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2198, "function": "main", "message": ""}
-{"timestamp": "2025-08-28T08:34:13.613704", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2199, "function": "main", "message": "\ud83d\udcd6 API Documentation: http://0.0.0.0:8000/docs"}
-{"timestamp": "2025-08-28T08:34:13.613778", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2200, "function": "main", "message": "\ud83d\udd0d Health Check: http://0.0.0.0:8000/health"}
-{"timestamp": "2025-08-28T08:34:13.613852", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2201, "function": "main", "message": ""}
-{"timestamp": "2025-08-28T08:34:13.627866", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 81, "function": "<module>", "message": "\u2705 All YakHack modules imported successfully"}
-{"timestamp": "2025-08-28T08:34:13.641568", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 91, "function": "lifespan", "message": "\ud83d\ude80 YakHack API Server starting up..."}
-{"timestamp": "2025-08-28T08:34:13.641742", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 98, "function": "lifespan", "message": "\ud83d\udd27 Detecting hardware configuration..."}
-{"timestamp": "2025-08-28T08:34:13.641856", "level": "INFO", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 14, "function": "detect_hardware", "message": "\ud83d\udd0d [START] Advanced hardware detection running..."}
-{"timestamp": "2025-08-28T08:34:13.641962", "level": "INFO", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 18, "function": "detect_hardware", "message": "\u2705 [STEP] torch successfully imported."}
-{"timestamp": "2025-08-28T08:34:13.655355", "level": "INFO", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 21, "function": "detect_hardware", "message": "\ud83d\udea6 [STEP] CUDA is available."}
-{"timestamp": "2025-08-28T08:34:13.678336", "level": "WARNING", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 33, "function": "detect_hardware", "message": "\u26a0\ufe0f [STEP] float16 not supported, using float32"}
-{"timestamp": "2025-08-28T08:34:13.678663", "level": "INFO", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 36, "function": "detect_hardware", "message": "\ud83d\udcbe [STEP] GPU VRAM detected: 3 GB"}
-{"timestamp": "2025-08-28T08:34:13.678747", "level": "INFO", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 46, "function": "detect_hardware", "message": "\ud83d\ude80 [END] GPU config: device=cuda, batch_size=4, compute_type=float32"}
-{"timestamp": "2025-08-28T08:34:13.678793", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 100, "function": "lifespan", "message": "\u2705 Hardware detected: {hardware_config.device} (batch_size: {hardware_config.batch_size})"}
-{"timestamp": "2025-08-28T08:34:13.678835", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 102, "function": "lifespan", "message": "\ud83c\udf0a Initializing SeaweedFS connection..."}
-{"timestamp": "2025-08-28T08:34:13.678879", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 38, "function": "__init__", "message": "============================================================"}
-{"timestamp": "2025-08-28T08:34:13.842203", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 55, "function": "__init__", "message": "\u2705 S3 client initialized successfully"}
-{"timestamp": "2025-08-28T08:34:13.842322", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 60, "function": "__init__", "message": "\ud83c\udf0a [SEAWEED] Enhanced storage initialized"}
-{"timestamp": "2025-08-28T08:34:13.842401", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 61, "function": "__init__", "message": "   Filer URL: http://10.209.11.100:8888"}
-{"timestamp": "2025-08-28T08:34:13.842481", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 62, "function": "__init__", "message": "   Bucket: 'yakhack'"}
-{"timestamp": "2025-08-28T08:34:13.842536", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 63, "function": "__init__", "message": "   \ud83d\udcc4 Configuration from config.py (.env file)"}
-{"timestamp": "2025-08-28T08:34:13.842597", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 65, "function": "__init__", "message": "   \ud83d\udd0c API Status:"}
-{"timestamp": "2025-08-28T08:34:13.842681", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 66, "function": "__init__", "message": "       Filer API: Available"}
-{"timestamp": "2025-08-28T08:34:13.842756", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 68, "function": "__init__", "message": "       S3 API: \u2705 Available"}
-{"timestamp": "2025-08-28T08:34:13.842795", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 69, "function": "__init__", "message": "       S3 Endpoint: http://10.209.11.100:8333"}
-{"timestamp": "2025-08-28T08:34:13.842833", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 70, "function": "__init__", "message": "       Access Key: admin-9TWGs1MqjY8b"}
-{"timestamp": "2025-08-28T08:34:13.842870", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 71, "function": "__init__", "message": "       Preferred Method: S3"}
-{"timestamp": "2025-08-28T08:34:13.842909", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 104, "function": "lifespan", "message": "\u2705 SeaweedFS storage initialized"}
-{"timestamp": "2025-08-28T08:34:13.842947", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 106, "function": "lifespan", "message": "\ud83d\udccb Loading configuration..."}
-{"timestamp": "2025-08-28T08:34:13.842988", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 35, "function": "show_config", "message": "\ud83d\udd27 Configuration loaded from .env file:"}
-{"timestamp": "2025-08-28T08:34:13.843026", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 36, "function": "show_config", "message": "=================================================="}
-{"timestamp": "2025-08-28T08:34:13.843064", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 38, "function": "show_config", "message": "\ud83d\udcca OpenSearch:"}
-{"timestamp": "2025-08-28T08:34:13.843102", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 39, "function": "show_config", "message": "   Endpoint: 10.209.11.100:9200"}
-{"timestamp": "2025-08-28T08:34:13.843139", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 40, "function": "show_config", "message": "   Password: ***"}
-{"timestamp": "2025-08-28T08:34:13.843176", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 42, "function": "show_config", "message": "\n\ud83c\udf0a SeaweedFS:"}
-{"timestamp": "2025-08-28T08:34:13.843218", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 43, "function": "show_config", "message": "   Master URL: http://10.209.11.100:9333"}
-{"timestamp": "2025-08-28T08:34:13.843256", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 44, "function": "show_config", "message": "   Filer URL: http://10.209.11.100:8888"}
-{"timestamp": "2025-08-28T08:34:13.843292", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 45, "function": "show_config", "message": "   S3 Endpoint: http://10.209.11.100:8333"}
-{"timestamp": "2025-08-28T08:34:13.843328", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 46, "function": "show_config", "message": "   Bucket: yakhack"}
-{"timestamp": "2025-08-28T08:34:13.843365", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 48, "function": "show_config", "message": "\n\ud83d\udd11 Authentication:"}
-{"timestamp": "2025-08-28T08:34:13.843404", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 49, "function": "show_config", "message": "   JWT Secret: ***"}
-{"timestamp": "2025-08-28T08:34:13.843441", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 50, "function": "show_config", "message": "   S3 Access Key: admin-9TWGs1MqjY8b"}
-{"timestamp": "2025-08-28T08:34:13.843477", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 51, "function": "show_config", "message": "   S3 Secret Key: ***"}
-{"timestamp": "2025-08-28T08:34:13.843513", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 53, "function": "show_config", "message": "\n\ud83e\udd16 AI/ML:"}
-{"timestamp": "2025-08-28T08:34:13.843551", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 54, "function": "show_config", "message": "   Hugging Face Token: ***"}
-{"timestamp": "2025-08-28T08:34:13.843588", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 55, "function": "show_config", "message": "   Ollama Endpoint: http://localhost:11434"}
-{"timestamp": "2025-08-28T08:34:13.843631", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 57, "function": "show_config", "message": "\n\ud83d\udcc1 Directories:"}
-{"timestamp": "2025-08-28T08:34:13.843672", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 58, "function": "show_config", "message": "   Input: input"}
-{"timestamp": "2025-08-28T08:34:13.843709", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 59, "function": "show_config", "message": "   Output: output"}
-{"timestamp": "2025-08-28T08:34:13.843747", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 96, "function": "validate_config", "message": "\u2705 Configuration is complete!"}
-{"timestamp": "2025-08-28T08:34:13.843785", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 110, "function": "lifespan", "message": "\u2705 Configuration validation passed"}
-{"timestamp": "2025-08-28T08:34:13.843824", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 114, "function": "lifespan", "message": "\ud83e\udd16 Waiting for Ollama service at http://localhost:11434..."}
-{"timestamp": "2025-08-28T08:34:13.843883", "level": "INFO", "logger": "root", "module": "setup_ollama", "filename": "setup_ollama.py", "line_number": 17, "function": "wait_for_ollama", "message": "\ud83d\udd50 Waiting for Ollama service at http://localhost:11434..."}
-{"timestamp": "2025-08-28T08:34:13.843927", "level": "INFO", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 126, "function": "test_ollama_connection", "message": "\ud83e\uddea [TEST] Testing Ollama connection to http://localhost:11434..."}
-{"timestamp": "2025-08-28T08:34:13.869705", "level": "INFO", "logger": "httpx", "module": "_client", "filename": "_client.py", "line_number": 1025, "function": "_send_single_request", "message": "HTTP Request: GET http://localhost:11434/api/tags \"HTTP/1.1 200 OK\""}
-{"timestamp": "2025-08-28T08:34:13.870066", "level": "INFO", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 136, "function": "test_ollama_connection", "message": "\u2705 [TEST] Connected to Ollama at http://localhost:11434 with 1 models: unknown"}
-{"timestamp": "2025-08-28T08:34:13.870143", "level": "INFO", "logger": "root", "module": "setup_ollama", "filename": "setup_ollama.py", "line_number": 23, "function": "wait_for_ollama", "message": "\u2705 Ollama is ready: Connected to Ollama at http://localhost:11434 with 1 models: unknown"}
-{"timestamp": "2025-08-28T08:34:13.870190", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 119, "function": "lifespan", "message": "\u2705 Ollama service is ready"}
-{"timestamp": "2025-08-28T08:34:13.870254", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 125, "function": "lifespan", "message": "\ud83c\udf89 YakHack API Server ready!"}
-{"timestamp": "2025-08-28T08:43:05.597247", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 133, "function": "lifespan", "message": "\ud83d\udd04 YakHack API Server shutting down..."}
-{"timestamp": "2025-08-28T08:43:05.597396", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 138, "function": "lifespan", "message": "\u2705 YakHack API Server shutdown complete"}
-{"timestamp": "2025-08-28T08:43:12.010177", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 38, "function": "__init__", "message": "============================================================"}
-{"timestamp": "2025-08-28T08:43:12.216153", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 55, "function": "__init__", "message": "\u2705 S3 client initialized successfully"}
-{"timestamp": "2025-08-28T08:43:12.216266", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 60, "function": "__init__", "message": "\ud83c\udf0a [SEAWEED] Enhanced storage initialized"}
-{"timestamp": "2025-08-28T08:43:12.216320", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 61, "function": "__init__", "message": "   Filer URL: http://0.0.0.0:8888"}
-{"timestamp": "2025-08-28T08:43:12.216364", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 62, "function": "__init__", "message": "   Bucket: 'yakhack'"}
-{"timestamp": "2025-08-28T08:43:12.216405", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 63, "function": "__init__", "message": "   \ud83d\udcc4 Configuration from config.py (.env file)"}
-{"timestamp": "2025-08-28T08:43:12.216445", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 65, "function": "__init__", "message": "   \ud83d\udd0c API Status:"}
-{"timestamp": "2025-08-28T08:43:12.216484", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 66, "function": "__init__", "message": "       Filer API: Available"}
-{"timestamp": "2025-08-28T08:43:12.216523", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 68, "function": "__init__", "message": "       S3 API: \u2705 Available"}
-{"timestamp": "2025-08-28T08:43:12.216566", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 69, "function": "__init__", "message": "       S3 Endpoint: http://0.0.0.0:8333"}
-{"timestamp": "2025-08-28T08:43:12.216632", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 70, "function": "__init__", "message": "       Access Key: admin-9TWGs1MqjY8b"}
-{"timestamp": "2025-08-28T08:43:12.216686", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 71, "function": "__init__", "message": "       Preferred Method: S3"}
-{"timestamp": "2025-08-28T08:43:12.387200", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 81, "function": "<module>", "message": "\u2705 All YakHack modules imported successfully"}
-{"timestamp": "2025-08-28T08:43:12.406196", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2193, "function": "main", "message": "\ud83d\ude80 Starting YakHack API Server..."}
-{"timestamp": "2025-08-28T08:43:12.406336", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2194, "function": "main", "message": "   Host: 0.0.0.0"}
-{"timestamp": "2025-08-28T08:43:12.406426", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2195, "function": "main", "message": "   Port: 8000"}
-{"timestamp": "2025-08-28T08:43:12.406473", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2196, "function": "main", "message": "   Debug: False"}
-{"timestamp": "2025-08-28T08:43:12.406516", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2197, "function": "main", "message": "   Workers: 1"}
-{"timestamp": "2025-08-28T08:43:12.406556", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2198, "function": "main", "message": ""}
-{"timestamp": "2025-08-28T08:43:12.406596", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2199, "function": "main", "message": "\ud83d\udcd6 API Documentation: http://0.0.0.0:8000/docs"}
-{"timestamp": "2025-08-28T08:43:12.406644", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2200, "function": "main", "message": "\ud83d\udd0d Health Check: http://0.0.0.0:8000/health"}
-{"timestamp": "2025-08-28T08:43:12.406703", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 2201, "function": "main", "message": ""}
-{"timestamp": "2025-08-28T08:43:12.412030", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 81, "function": "<module>", "message": "\u2705 All YakHack modules imported successfully"}
-{"timestamp": "2025-08-28T08:43:12.428729", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 91, "function": "lifespan", "message": "\ud83d\ude80 YakHack API Server starting up..."}
-{"timestamp": "2025-08-28T08:43:12.428826", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 98, "function": "lifespan", "message": "\ud83d\udd27 Detecting hardware configuration..."}
-{"timestamp": "2025-08-28T08:43:12.428879", "level": "INFO", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 14, "function": "detect_hardware", "message": "\ud83d\udd0d [START] Advanced hardware detection running..."}
-{"timestamp": "2025-08-28T08:43:12.428925", "level": "INFO", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 18, "function": "detect_hardware", "message": "\u2705 [STEP] torch successfully imported."}
-{"timestamp": "2025-08-28T08:43:12.443050", "level": "INFO", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 21, "function": "detect_hardware", "message": "\ud83d\udea6 [STEP] CUDA is available."}
-{"timestamp": "2025-08-28T08:43:12.460960", "level": "WARNING", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 33, "function": "detect_hardware", "message": "\u26a0\ufe0f [STEP] float16 not supported, using float32"}
-{"timestamp": "2025-08-28T08:43:12.461262", "level": "WARNING", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 50, "function": "detect_hardware", "message": "\u26a0\ufe0f [STEP] GPU testing failed: CUDA unknown error - this may be due to an incorrectly set up environment, e.g. changing env variable CUDA_VISIBLE_DEVICES after program start. Setting the available devices to be zero., falling back to CPU"}
-{"timestamp": "2025-08-28T08:43:12.461356", "level": "INFO", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 61, "function": "detect_hardware", "message": "\ud83d\udda5\ufe0f [END] CPU fallback: device=cpu, batch_size=4, compute_type=float32"}
-{"timestamp": "2025-08-28T08:43:12.461414", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 100, "function": "lifespan", "message": "\u2705 Hardware detected: {hardware_config.device} (batch_size: {hardware_config.batch_size})"}
-{"timestamp": "2025-08-28T08:43:12.461460", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 102, "function": "lifespan", "message": "\ud83c\udf0a Initializing SeaweedFS connection..."}
-{"timestamp": "2025-08-28T08:43:12.461511", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 38, "function": "__init__", "message": "============================================================"}
-{"timestamp": "2025-08-28T08:43:12.469432", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 55, "function": "__init__", "message": "\u2705 S3 client initialized successfully"}
-{"timestamp": "2025-08-28T08:43:12.469566", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 60, "function": "__init__", "message": "\ud83c\udf0a [SEAWEED] Enhanced storage initialized"}
-{"timestamp": "2025-08-28T08:43:12.469655", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 61, "function": "__init__", "message": "   Filer URL: http://0.0.0.0:8888"}
-{"timestamp": "2025-08-28T08:43:12.469725", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 62, "function": "__init__", "message": "   Bucket: 'yakhack'"}
-{"timestamp": "2025-08-28T08:43:12.469788", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 63, "function": "__init__", "message": "   \ud83d\udcc4 Configuration from config.py (.env file)"}
-{"timestamp": "2025-08-28T08:43:12.469856", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 65, "function": "__init__", "message": "   \ud83d\udd0c API Status:"}
-{"timestamp": "2025-08-28T08:43:12.469922", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 66, "function": "__init__", "message": "       Filer API: Available"}
-{"timestamp": "2025-08-28T08:43:12.469989", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 68, "function": "__init__", "message": "       S3 API: \u2705 Available"}
-{"timestamp": "2025-08-28T08:43:12.470056", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 69, "function": "__init__", "message": "       S3 Endpoint: http://0.0.0.0:8333"}
-{"timestamp": "2025-08-28T08:43:12.470122", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 70, "function": "__init__", "message": "       Access Key: admin-9TWGs1MqjY8b"}
-{"timestamp": "2025-08-28T08:43:12.470199", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 71, "function": "__init__", "message": "       Preferred Method: S3"}
-{"timestamp": "2025-08-28T08:43:12.470266", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 104, "function": "lifespan", "message": "\u2705 SeaweedFS storage initialized"}
-{"timestamp": "2025-08-28T08:43:12.470329", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 106, "function": "lifespan", "message": "\ud83d\udccb Loading configuration..."}
-{"timestamp": "2025-08-28T08:43:12.470397", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 35, "function": "show_config", "message": "\ud83d\udd27 Configuration loaded from .env file:"}
-{"timestamp": "2025-08-28T08:43:12.470460", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 36, "function": "show_config", "message": "=================================================="}
-{"timestamp": "2025-08-28T08:43:12.470523", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 38, "function": "show_config", "message": "\ud83d\udcca OpenSearch:"}
-{"timestamp": "2025-08-28T08:43:12.470588", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 39, "function": "show_config", "message": "   Endpoint: 0.0.0.0:9200"}
-{"timestamp": "2025-08-28T08:43:12.470658", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 40, "function": "show_config", "message": "   Password: ***"}
-{"timestamp": "2025-08-28T08:43:12.470721", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 42, "function": "show_config", "message": "\n\ud83c\udf0a SeaweedFS:"}
-{"timestamp": "2025-08-28T08:43:12.470787", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 43, "function": "show_config", "message": "   Master URL: http://0.0.0.0:9333"}
-{"timestamp": "2025-08-28T08:43:12.470850", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 44, "function": "show_config", "message": "   Filer URL: http://0.0.0.0:8888"}
-{"timestamp": "2025-08-28T08:43:12.470915", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 45, "function": "show_config", "message": "   S3 Endpoint: http://0.0.0.0:8333"}
-{"timestamp": "2025-08-28T08:43:12.470980", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 46, "function": "show_config", "message": "   Bucket: yakhack"}
-{"timestamp": "2025-08-28T08:43:12.471047", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 48, "function": "show_config", "message": "\n\ud83d\udd11 Authentication:"}
-{"timestamp": "2025-08-28T08:43:12.471118", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 49, "function": "show_config", "message": "   JWT Secret: ***"}
-{"timestamp": "2025-08-28T08:43:12.471184", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 50, "function": "show_config", "message": "   S3 Access Key: admin-9TWGs1MqjY8b"}
-{"timestamp": "2025-08-28T08:43:12.471251", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 51, "function": "show_config", "message": "   S3 Secret Key: ***"}
-{"timestamp": "2025-08-28T08:43:12.471318", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 53, "function": "show_config", "message": "\n\ud83e\udd16 AI/ML:"}
-{"timestamp": "2025-08-28T08:43:12.471390", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 54, "function": "show_config", "message": "   Hugging Face Token: ***"}
-{"timestamp": "2025-08-28T08:43:12.471462", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 55, "function": "show_config", "message": "   Ollama Endpoint: http://localhost:11434"}
-{"timestamp": "2025-08-28T08:43:12.471528", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 57, "function": "show_config", "message": "\n\ud83d\udcc1 Directories:"}
-{"timestamp": "2025-08-28T08:43:12.471595", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 58, "function": "show_config", "message": "   Input: input"}
-{"timestamp": "2025-08-28T08:43:12.471662", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 59, "function": "show_config", "message": "   Output: output"}
-{"timestamp": "2025-08-28T08:43:12.471724", "level": "INFO", "logger": "root", "module": "config", "filename": "config.py", "line_number": 96, "function": "validate_config", "message": "\u2705 Configuration is complete!"}
-{"timestamp": "2025-08-28T08:43:12.471790", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 110, "function": "lifespan", "message": "\u2705 Configuration validation passed"}
-{"timestamp": "2025-08-28T08:43:12.471854", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 114, "function": "lifespan", "message": "\ud83e\udd16 Waiting for Ollama service at http://localhost:11434..."}
-{"timestamp": "2025-08-28T08:43:12.471930", "level": "INFO", "logger": "root", "module": "setup_ollama", "filename": "setup_ollama.py", "line_number": 17, "function": "wait_for_ollama", "message": "\ud83d\udd50 Waiting for Ollama service at http://localhost:11434..."}
-{"timestamp": "2025-08-28T08:43:12.471995", "level": "INFO", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 126, "function": "test_ollama_connection", "message": "\ud83e\uddea [TEST] Testing Ollama connection to http://localhost:11434..."}
-{"timestamp": "2025-08-28T08:43:12.497475", "level": "INFO", "logger": "httpx", "module": "_client", "filename": "_client.py", "line_number": 1025, "function": "_send_single_request", "message": "HTTP Request: GET http://localhost:11434/api/tags \"HTTP/1.1 200 OK\""}
-{"timestamp": "2025-08-28T08:43:12.497908", "level": "INFO", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 136, "function": "test_ollama_connection", "message": "\u2705 [TEST] Connected to Ollama at http://localhost:11434 with 1 models: unknown"}
-{"timestamp": "2025-08-28T08:43:12.497986", "level": "INFO", "logger": "root", "module": "setup_ollama", "filename": "setup_ollama.py", "line_number": 23, "function": "wait_for_ollama", "message": "\u2705 Ollama is ready: Connected to Ollama at http://localhost:11434 with 1 models: unknown"}
-{"timestamp": "2025-08-28T08:43:12.498060", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 119, "function": "lifespan", "message": "\u2705 Ollama service is ready"}
-{"timestamp": "2025-08-28T08:43:12.498127", "level": "INFO", "logger": "root", "module": "api_server", "filename": "api_server.py", "line_number": 125, "function": "lifespan", "message": "\ud83c\udf89 YakHack API Server ready!"}
-{"timestamp": "2025-08-28T08:43:39.170190", "level": "INFO", "logger": "root", "module": "opensearch", "filename": "opensearch.py", "line_number": 129, "function": "test_opensearch_connection", "message": "\ud83d\udd0d [TEST] Testing OpenSearch connection..."}
-{"timestamp": "2025-08-28T08:43:39.199913", "level": "WARNING", "logger": "opensearch", "module": "base", "filename": "base.py", "line_number": 280, "function": "log_request_fail", "message": "GET https://0.0.0.0:9200/_cluster/health [status:N/A request:0.029s]", "exception": {"type": "SSLError", "message": "TLS/SSL connection has been closed (EOF) (_ssl.c:1147)", "traceback": ["Traceback (most recent call last):\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n", "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n", "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n", "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n", "ssl.SSLZeroReturnError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n", "\nDuring handling of the above exception, another exception occurred:\n\n", "Traceback (most recent call last):\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/opensearchpy/connection/http_urllib3.py\", line 280, in perform_request\n    response = self.pool.urlopen(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 802, in urlopen\n    retries = retries.increment(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/retry.py\", line 527, in increment\n    raise six.reraise(type(error), error, _stacktrace)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/packages/six.py\", line 769, in reraise\n    raise value.with_traceback(tb)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n", "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n", "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n", "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n", "urllib3.exceptions.SSLError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n"]}}
-{"timestamp": "2025-08-28T08:43:39.230059", "level": "WARNING", "logger": "opensearch", "module": "base", "filename": "base.py", "line_number": 280, "function": "log_request_fail", "message": "GET https://0.0.0.0:9200/_cluster/health [status:N/A request:0.029s]", "exception": {"type": "SSLError", "message": "TLS/SSL connection has been closed (EOF) (_ssl.c:1147)", "traceback": ["Traceback (most recent call last):\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n", "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n", "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n", "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n", "ssl.SSLZeroReturnError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n", "\nDuring handling of the above exception, another exception occurred:\n\n", "Traceback (most recent call last):\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/opensearchpy/connection/http_urllib3.py\", line 280, in perform_request\n    response = self.pool.urlopen(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 802, in urlopen\n    retries = retries.increment(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/retry.py\", line 527, in increment\n    raise six.reraise(type(error), error, _stacktrace)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/packages/six.py\", line 769, in reraise\n    raise value.with_traceback(tb)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n", "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n", "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n", "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n", "urllib3.exceptions.SSLError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n"]}}
-{"timestamp": "2025-08-28T08:43:39.259511", "level": "WARNING", "logger": "opensearch", "module": "base", "filename": "base.py", "line_number": 280, "function": "log_request_fail", "message": "GET https://0.0.0.0:9200/_cluster/health [status:N/A request:0.029s]", "exception": {"type": "SSLError", "message": "TLS/SSL connection has been closed (EOF) (_ssl.c:1147)", "traceback": ["Traceback (most recent call last):\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n", "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n", "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n", "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n", "ssl.SSLZeroReturnError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n", "\nDuring handling of the above exception, another exception occurred:\n\n", "Traceback (most recent call last):\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/opensearchpy/connection/http_urllib3.py\", line 280, in perform_request\n    response = self.pool.urlopen(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 802, in urlopen\n    retries = retries.increment(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/retry.py\", line 527, in increment\n    raise six.reraise(type(error), error, _stacktrace)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/packages/six.py\", line 769, in reraise\n    raise value.with_traceback(tb)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n", "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n", "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n", "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n", "urllib3.exceptions.SSLError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n"]}}
-{"timestamp": "2025-08-28T08:43:39.292014", "level": "WARNING", "logger": "opensearch", "module": "base", "filename": "base.py", "line_number": 280, "function": "log_request_fail", "message": "GET https://0.0.0.0:9200/_cluster/health [status:N/A request:0.032s]", "exception": {"type": "SSLError", "message": "TLS/SSL connection has been closed (EOF) (_ssl.c:1147)", "traceback": ["Traceback (most recent call last):\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n", "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n", "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n", "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n", "ssl.SSLZeroReturnError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n", "\nDuring handling of the above exception, another exception occurred:\n\n", "Traceback (most recent call last):\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/opensearchpy/connection/http_urllib3.py\", line 280, in perform_request\n    response = self.pool.urlopen(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 802, in urlopen\n    retries = retries.increment(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/retry.py\", line 527, in increment\n    raise six.reraise(type(error), error, _stacktrace)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/packages/six.py\", line 769, in reraise\n    raise value.with_traceback(tb)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n", "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n", "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n", "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n", "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n", "urllib3.exceptions.SSLError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n"]}}
-{"timestamp": "2025-08-28T08:43:39.292605", "level": "ERROR", "logger": "root", "module": "opensearch", "filename": "opensearch.py", "line_number": 152, "function": "test_opensearch_connection", "message": "\u274c [TEST] OpenSearch connection failed: ConnectionError(TLS/SSL connection has been closed (EOF) (_ssl.c:1147)) caused by: SSLError(TLS/SSL connection has been closed (EOF) (_ssl.c:1147))"}
-{"timestamp": "2025-08-28T08:43:39.292689", "level": "INFO", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 126, "function": "test_ollama_connection", "message": "\ud83e\uddea [TEST] Testing Ollama connection to http://localhost:11434..."}
-{"timestamp": "2025-08-28T08:43:39.322248", "level": "INFO", "logger": "httpx", "module": "_client", "filename": "_client.py", "line_number": 1025, "function": "_send_single_request", "message": "HTTP Request: GET http://localhost:11434/api/tags \"HTTP/1.1 200 OK\""}
-{"timestamp": "2025-08-28T08:43:39.322676", "level": "INFO", "logger": "root", "module": "hardware", "filename": "hardware.py", "line_number": 136, "function": "test_ollama_connection", "message": "\u2705 [TEST] Connected to Ollama at http://localhost:11434 with 1 models: unknown"}
-{"timestamp": "2025-08-28T08:43:39.322779", "level": "INFO", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 115, "function": "list_files_s3", "message": "\ud83d\udd0d [S3] Listing objects in bucket 'yakhack' with prefix ''"}
-{"timestamp": "2025-08-28T08:43:39.335111", "level": "ERROR", "logger": "root", "module": "seaweed_storage", "filename": "seaweed_storage.py", "line_number": 139, "function": "list_files_s3", "message": "\u274c [S3] Error listing files: An error occurred (NoSuchBucket) when calling the ListObjectsV2 operation: The specified bucket does not exist"}
+{
+  "logs": [
+    {
+      "timestamp": "2025-08-28T09:06:27.768024",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 38,
+      "function": "__init__",
+      "message": "============================================================"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:27.938657",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 55,
+      "function": "__init__",
+      "message": "\u2705 S3 client initialized successfully"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:27.938913",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 60,
+      "function": "__init__",
+      "message": "\ud83c\udf0a [SEAWEED] Enhanced storage initialized"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:27.948017",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 61,
+      "function": "__init__",
+      "message": "   Filer URL: http://0.0.0.0:8888"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:27.948435",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 62,
+      "function": "__init__",
+      "message": "   Bucket: 'yakhack'"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:27.948784",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 63,
+      "function": "__init__",
+      "message": "   \ud83d\udcc4 Configuration from config.py (.env file)"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:27.949013",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 65,
+      "function": "__init__",
+      "message": "   \ud83d\udd0c API Status:"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:27.949277",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 66,
+      "function": "__init__",
+      "message": "       Filer API: Available"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:27.949472",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 68,
+      "function": "__init__",
+      "message": "       S3 API: \u2705 Available"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:27.949739",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 69,
+      "function": "__init__",
+      "message": "       S3 Endpoint: http://0.0.0.0:8333"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:27.950083",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 70,
+      "function": "__init__",
+      "message": "       Access Key: admin-9TWGs1MqjY8b"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:27.950508",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 71,
+      "function": "__init__",
+      "message": "       Preferred Method: S3"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.086732",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 81,
+      "function": "<module>",
+      "message": "\u2705 All YakHack modules imported successfully"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.106297",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2131,
+      "function": "main",
+      "message": "\ud83d\ude80 Starting YakHack API Server..."
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.106612",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2132,
+      "function": "main",
+      "message": "   Host: 0.0.0.0"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.106910",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2133,
+      "function": "main",
+      "message": "   Port: 8000"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.107195",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2134,
+      "function": "main",
+      "message": "   Debug: False"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.107589",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2135,
+      "function": "main",
+      "message": "   Workers: 1"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.107906",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2136,
+      "function": "main",
+      "message": ""
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.108281",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2137,
+      "function": "main",
+      "message": "\ud83d\udcd6 API Documentation: http://0.0.0.0:8000/docs"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.108560",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2138,
+      "function": "main",
+      "message": "\ud83d\udd0d Health Check: http://0.0.0.0:8000/health"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.108857",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2139,
+      "function": "main",
+      "message": ""
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.125401",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 81,
+      "function": "<module>",
+      "message": "\u2705 All YakHack modules imported successfully"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.144541",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 91,
+      "function": "lifespan",
+      "message": "\ud83d\ude80 YakHack API Server starting up..."
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.145339",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 98,
+      "function": "lifespan",
+      "message": "\ud83d\udd27 Detecting hardware configuration..."
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.146507",
+      "level": "INFO",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 14,
+      "function": "detect_hardware",
+      "message": "\ud83d\udd0d [START] Advanced hardware detection running..."
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.147010",
+      "level": "INFO",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 18,
+      "function": "detect_hardware",
+      "message": "\u2705 [STEP] torch successfully imported."
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.164017",
+      "level": "INFO",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 21,
+      "function": "detect_hardware",
+      "message": "\ud83d\udea6 [STEP] CUDA is available."
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.171653",
+      "level": "WARNING",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 33,
+      "function": "detect_hardware",
+      "message": "\u26a0\ufe0f [STEP] float16 not supported, using float32"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.172436",
+      "level": "WARNING",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 50,
+      "function": "detect_hardware",
+      "message": "\u26a0\ufe0f [STEP] GPU testing failed: CUDA unknown error - this may be due to an incorrectly set up environment, e.g. changing env variable CUDA_VISIBLE_DEVICES after program start. Setting the available devices to be zero., falling back to CPU"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.172958",
+      "level": "INFO",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 61,
+      "function": "detect_hardware",
+      "message": "\ud83d\udda5\ufe0f [END] CPU fallback: device=cpu, batch_size=4, compute_type=float32"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.173884",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 100,
+      "function": "lifespan",
+      "message": "\u2705 Hardware detected: {hardware_config.device} (batch_size: {hardware_config.batch_size})"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.174310",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 102,
+      "function": "lifespan",
+      "message": "\ud83c\udf0a Initializing SeaweedFS connection..."
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.174839",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 38,
+      "function": "__init__",
+      "message": "============================================================"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.185858",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 55,
+      "function": "__init__",
+      "message": "\u2705 S3 client initialized successfully"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.186405",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 60,
+      "function": "__init__",
+      "message": "\ud83c\udf0a [SEAWEED] Enhanced storage initialized"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.186807",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 61,
+      "function": "__init__",
+      "message": "   Filer URL: http://0.0.0.0:8888"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.187215",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 62,
+      "function": "__init__",
+      "message": "   Bucket: 'yakhack'"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.188184",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 63,
+      "function": "__init__",
+      "message": "   \ud83d\udcc4 Configuration from config.py (.env file)"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.188794",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 65,
+      "function": "__init__",
+      "message": "   \ud83d\udd0c API Status:"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.189301",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 66,
+      "function": "__init__",
+      "message": "       Filer API: Available"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.189779",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 68,
+      "function": "__init__",
+      "message": "       S3 API: \u2705 Available"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.190225",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 69,
+      "function": "__init__",
+      "message": "       S3 Endpoint: http://0.0.0.0:8333"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.190656",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 70,
+      "function": "__init__",
+      "message": "       Access Key: admin-9TWGs1MqjY8b"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.191090",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 71,
+      "function": "__init__",
+      "message": "       Preferred Method: S3"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.191547",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 104,
+      "function": "lifespan",
+      "message": "\u2705 SeaweedFS storage initialized"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.192193",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 106,
+      "function": "lifespan",
+      "message": "\ud83d\udccb Loading configuration..."
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.192941",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 35,
+      "function": "show_config",
+      "message": "\ud83d\udd27 Configuration loaded from .env file:"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.193760",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 36,
+      "function": "show_config",
+      "message": "=================================================="
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.195088",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 38,
+      "function": "show_config",
+      "message": "\ud83d\udcca OpenSearch:"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.196027",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 39,
+      "function": "show_config",
+      "message": "   Endpoint: 0.0.0.0:9200"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.196835",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 40,
+      "function": "show_config",
+      "message": "   Password: ***"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.197404",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 42,
+      "function": "show_config",
+      "message": "\n\ud83c\udf0a SeaweedFS:"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.198295",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 43,
+      "function": "show_config",
+      "message": "   Master URL: http://0.0.0.0:9333"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.199250",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 44,
+      "function": "show_config",
+      "message": "   Filer URL: http://0.0.0.0:8888"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.200062",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 45,
+      "function": "show_config",
+      "message": "   S3 Endpoint: http://0.0.0.0:8333"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.200679",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 46,
+      "function": "show_config",
+      "message": "   Bucket: yakhack"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.201234",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 48,
+      "function": "show_config",
+      "message": "\n\ud83d\udd11 Authentication:"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.202255",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 49,
+      "function": "show_config",
+      "message": "   JWT Secret: ***"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.202844",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 50,
+      "function": "show_config",
+      "message": "   S3 Access Key: admin-9TWGs1MqjY8b"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.203466",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 51,
+      "function": "show_config",
+      "message": "   S3 Secret Key: ***"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.204326",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 53,
+      "function": "show_config",
+      "message": "\n\ud83e\udd16 AI/ML:"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.205250",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 54,
+      "function": "show_config",
+      "message": "   Hugging Face Token: ***"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.205836",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 55,
+      "function": "show_config",
+      "message": "   Ollama Endpoint: http://localhost:11434"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.206438",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 57,
+      "function": "show_config",
+      "message": "\n\ud83d\udcc1 Directories:"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.207038",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 58,
+      "function": "show_config",
+      "message": "   Input: input"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.207649",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 59,
+      "function": "show_config",
+      "message": "   Output: output"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.208331",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 96,
+      "function": "validate_config",
+      "message": "\u2705 Configuration is complete!"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.209349",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 110,
+      "function": "lifespan",
+      "message": "\u2705 Configuration validation passed"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.210318",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 114,
+      "function": "lifespan",
+      "message": "\ud83e\udd16 Waiting for Ollama service at http://localhost:11434..."
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.211539",
+      "level": "INFO",
+      "logger": "root",
+      "module": "setup_ollama",
+      "filename": "setup_ollama.py",
+      "line_number": 17,
+      "function": "wait_for_ollama",
+      "message": "\ud83d\udd50 Waiting for Ollama service at http://localhost:11434..."
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.212788",
+      "level": "INFO",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 126,
+      "function": "test_ollama_connection",
+      "message": "\ud83e\uddea [TEST] Testing Ollama connection to http://localhost:11434..."
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.240612",
+      "level": "INFO",
+      "logger": "httpx",
+      "module": "_client",
+      "filename": "_client.py",
+      "line_number": 1025,
+      "function": "_send_single_request",
+      "message": "HTTP Request: GET http://localhost:11434/api/tags \"HTTP/1.1 200 OK\""
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.241903",
+      "level": "INFO",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 136,
+      "function": "test_ollama_connection",
+      "message": "\u2705 [TEST] Connected to Ollama at http://localhost:11434 with 1 models: unknown"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.242703",
+      "level": "INFO",
+      "logger": "root",
+      "module": "setup_ollama",
+      "filename": "setup_ollama.py",
+      "line_number": 23,
+      "function": "wait_for_ollama",
+      "message": "\u2705 Ollama is ready: Connected to Ollama at http://localhost:11434 with 1 models: unknown"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.243508",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 119,
+      "function": "lifespan",
+      "message": "\u2705 Ollama service is ready"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:28.244566",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 125,
+      "function": "lifespan",
+      "message": "\ud83c\udf89 YakHack API Server ready!"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:41.949236",
+      "level": "INFO",
+      "logger": "root",
+      "module": "opensearch",
+      "filename": "opensearch.py",
+      "line_number": 129,
+      "function": "test_opensearch_connection",
+      "message": "\ud83d\udd0d [TEST] Testing OpenSearch connection..."
+    },
+    {
+      "timestamp": "2025-08-28T09:06:41.980743",
+      "level": "WARNING",
+      "logger": "opensearch",
+      "module": "base",
+      "filename": "base.py",
+      "line_number": 280,
+      "function": "log_request_fail",
+      "message": "GET https://0.0.0.0:9200/_cluster/health [status:N/A request:0.029s]",
+      "exception": {
+        "type": "SSLError",
+        "message": "TLS/SSL connection has been closed (EOF) (_ssl.c:1147)",
+        "traceback": [
+          "Traceback (most recent call last):\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n",
+          "ssl.SSLZeroReturnError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n",
+          "\nDuring handling of the above exception, another exception occurred:\n\n",
+          "Traceback (most recent call last):\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/opensearchpy/connection/http_urllib3.py\", line 280, in perform_request\n    response = self.pool.urlopen(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 802, in urlopen\n    retries = retries.increment(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/retry.py\", line 527, in increment\n    raise six.reraise(type(error), error, _stacktrace)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/packages/six.py\", line 769, in reraise\n    raise value.with_traceback(tb)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n",
+          "urllib3.exceptions.SSLError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n"
+        ]
+      }
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.014375",
+      "level": "WARNING",
+      "logger": "opensearch",
+      "module": "base",
+      "filename": "base.py",
+      "line_number": 280,
+      "function": "log_request_fail",
+      "message": "GET https://0.0.0.0:9200/_cluster/health [status:N/A request:0.031s]",
+      "exception": {
+        "type": "SSLError",
+        "message": "TLS/SSL connection has been closed (EOF) (_ssl.c:1147)",
+        "traceback": [
+          "Traceback (most recent call last):\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n",
+          "ssl.SSLZeroReturnError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n",
+          "\nDuring handling of the above exception, another exception occurred:\n\n",
+          "Traceback (most recent call last):\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/opensearchpy/connection/http_urllib3.py\", line 280, in perform_request\n    response = self.pool.urlopen(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 802, in urlopen\n    retries = retries.increment(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/retry.py\", line 527, in increment\n    raise six.reraise(type(error), error, _stacktrace)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/packages/six.py\", line 769, in reraise\n    raise value.with_traceback(tb)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n",
+          "urllib3.exceptions.SSLError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n"
+        ]
+      }
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.096102",
+      "level": "WARNING",
+      "logger": "opensearch",
+      "module": "base",
+      "filename": "base.py",
+      "line_number": 280,
+      "function": "log_request_fail",
+      "message": "GET https://0.0.0.0:9200/_cluster/health [status:N/A request:0.080s]",
+      "exception": {
+        "type": "SSLError",
+        "message": "TLS/SSL connection has been closed (EOF) (_ssl.c:1147)",
+        "traceback": [
+          "Traceback (most recent call last):\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n",
+          "ssl.SSLZeroReturnError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n",
+          "\nDuring handling of the above exception, another exception occurred:\n\n",
+          "Traceback (most recent call last):\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/opensearchpy/connection/http_urllib3.py\", line 280, in perform_request\n    response = self.pool.urlopen(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 802, in urlopen\n    retries = retries.increment(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/retry.py\", line 527, in increment\n    raise six.reraise(type(error), error, _stacktrace)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/packages/six.py\", line 769, in reraise\n    raise value.with_traceback(tb)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n",
+          "urllib3.exceptions.SSLError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n"
+        ]
+      }
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.158082",
+      "level": "WARNING",
+      "logger": "opensearch",
+      "module": "base",
+      "filename": "base.py",
+      "line_number": 280,
+      "function": "log_request_fail",
+      "message": "GET https://0.0.0.0:9200/_cluster/health [status:N/A request:0.053s]",
+      "exception": {
+        "type": "SSLError",
+        "message": "TLS/SSL connection has been closed (EOF) (_ssl.c:1147)",
+        "traceback": [
+          "Traceback (most recent call last):\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n",
+          "ssl.SSLZeroReturnError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n",
+          "\nDuring handling of the above exception, another exception occurred:\n\n",
+          "Traceback (most recent call last):\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/opensearchpy/connection/http_urllib3.py\", line 280, in perform_request\n    response = self.pool.urlopen(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 802, in urlopen\n    retries = retries.increment(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/retry.py\", line 527, in increment\n    raise six.reraise(type(error), error, _stacktrace)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/packages/six.py\", line 769, in reraise\n    raise value.with_traceback(tb)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n",
+          "urllib3.exceptions.SSLError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n"
+        ]
+      }
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.159656",
+      "level": "ERROR",
+      "logger": "root",
+      "module": "opensearch",
+      "filename": "opensearch.py",
+      "line_number": 152,
+      "function": "test_opensearch_connection",
+      "message": "\u274c [TEST] OpenSearch connection failed: ConnectionError(TLS/SSL connection has been closed (EOF) (_ssl.c:1147)) caused by: SSLError(TLS/SSL connection has been closed (EOF) (_ssl.c:1147))"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.162306",
+      "level": "INFO",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 126,
+      "function": "test_ollama_connection",
+      "message": "\ud83e\uddea [TEST] Testing Ollama connection to http://localhost:11434..."
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.217663",
+      "level": "INFO",
+      "logger": "httpx",
+      "module": "_client",
+      "filename": "_client.py",
+      "line_number": 1025,
+      "function": "_send_single_request",
+      "message": "HTTP Request: GET http://localhost:11434/api/tags \"HTTP/1.1 200 OK\""
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.219341",
+      "level": "INFO",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 136,
+      "function": "test_ollama_connection",
+      "message": "\u2705 [TEST] Connected to Ollama at http://localhost:11434 with 1 models: unknown"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.336483",
+      "level": "INFO",
+      "logger": "httpx",
+      "module": "_client",
+      "filename": "_client.py",
+      "line_number": 1025,
+      "function": "_send_single_request",
+      "message": "HTTP Request: GET http://localhost:11434/api/tags \"HTTP/1.1 200 OK\""
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.342812",
+      "level": "INFO",
+      "logger": "root",
+      "module": "opensearch",
+      "filename": "opensearch.py",
+      "line_number": 129,
+      "function": "test_opensearch_connection",
+      "message": "\ud83d\udd0d [TEST] Testing OpenSearch connection..."
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.437247",
+      "level": "WARNING",
+      "logger": "opensearch",
+      "module": "base",
+      "filename": "base.py",
+      "line_number": 280,
+      "function": "log_request_fail",
+      "message": "GET https://0.0.0.0:9200/_cluster/health [status:N/A request:0.079s]",
+      "exception": {
+        "type": "SSLError",
+        "message": "TLS/SSL connection has been closed (EOF) (_ssl.c:1147)",
+        "traceback": [
+          "Traceback (most recent call last):\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n",
+          "ssl.SSLZeroReturnError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n",
+          "\nDuring handling of the above exception, another exception occurred:\n\n",
+          "Traceback (most recent call last):\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/opensearchpy/connection/http_urllib3.py\", line 280, in perform_request\n    response = self.pool.urlopen(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 802, in urlopen\n    retries = retries.increment(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/retry.py\", line 527, in increment\n    raise six.reraise(type(error), error, _stacktrace)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/packages/six.py\", line 769, in reraise\n    raise value.with_traceback(tb)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n",
+          "urllib3.exceptions.SSLError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n"
+        ]
+      }
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.469108",
+      "level": "WARNING",
+      "logger": "opensearch",
+      "module": "base",
+      "filename": "base.py",
+      "line_number": 280,
+      "function": "log_request_fail",
+      "message": "GET https://0.0.0.0:9200/_cluster/health [status:N/A request:0.029s]",
+      "exception": {
+        "type": "SSLError",
+        "message": "TLS/SSL connection has been closed (EOF) (_ssl.c:1147)",
+        "traceback": [
+          "Traceback (most recent call last):\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n",
+          "ssl.SSLZeroReturnError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n",
+          "\nDuring handling of the above exception, another exception occurred:\n\n",
+          "Traceback (most recent call last):\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/opensearchpy/connection/http_urllib3.py\", line 280, in perform_request\n    response = self.pool.urlopen(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 802, in urlopen\n    retries = retries.increment(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/retry.py\", line 527, in increment\n    raise six.reraise(type(error), error, _stacktrace)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/packages/six.py\", line 769, in reraise\n    raise value.with_traceback(tb)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n",
+          "urllib3.exceptions.SSLError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n"
+        ]
+      }
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.521653",
+      "level": "WARNING",
+      "logger": "opensearch",
+      "module": "base",
+      "filename": "base.py",
+      "line_number": 280,
+      "function": "log_request_fail",
+      "message": "GET https://0.0.0.0:9200/_cluster/health [status:N/A request:0.050s]",
+      "exception": {
+        "type": "SSLError",
+        "message": "TLS/SSL connection has been closed (EOF) (_ssl.c:1147)",
+        "traceback": [
+          "Traceback (most recent call last):\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n",
+          "ssl.SSLZeroReturnError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n",
+          "\nDuring handling of the above exception, another exception occurred:\n\n",
+          "Traceback (most recent call last):\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/opensearchpy/connection/http_urllib3.py\", line 280, in perform_request\n    response = self.pool.urlopen(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 802, in urlopen\n    retries = retries.increment(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/retry.py\", line 527, in increment\n    raise six.reraise(type(error), error, _stacktrace)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/packages/six.py\", line 769, in reraise\n    raise value.with_traceback(tb)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n",
+          "urllib3.exceptions.SSLError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n"
+        ]
+      }
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.611865",
+      "level": "WARNING",
+      "logger": "opensearch",
+      "module": "base",
+      "filename": "base.py",
+      "line_number": 280,
+      "function": "log_request_fail",
+      "message": "GET https://0.0.0.0:9200/_cluster/health [status:N/A request:0.080s]",
+      "exception": {
+        "type": "SSLError",
+        "message": "TLS/SSL connection has been closed (EOF) (_ssl.c:1147)",
+        "traceback": [
+          "Traceback (most recent call last):\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n",
+          "ssl.SSLZeroReturnError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n",
+          "\nDuring handling of the above exception, another exception occurred:\n\n",
+          "Traceback (most recent call last):\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/opensearchpy/connection/http_urllib3.py\", line 280, in perform_request\n    response = self.pool.urlopen(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 802, in urlopen\n    retries = retries.increment(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/retry.py\", line 527, in increment\n    raise six.reraise(type(error), error, _stacktrace)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/packages/six.py\", line 769, in reraise\n    raise value.with_traceback(tb)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 716, in urlopen\n    httplib_response = self._make_request(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 404, in _make_request\n    self._validate_conn(conn)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connectionpool.py\", line 1061, in _validate_conn\n    conn.connect()\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/connection.py\", line 419, in connect\n    self.sock = ssl_wrap_socket(\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 462, in ssl_wrap_socket\n    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls)\n",
+          "  File \"/home/nzeumer/ponywurst/ponywurst/lib/python3.9/site-packages/urllib3/util/ssl_.py\", line 504, in _ssl_wrap_socket_impl\n    return ssl_context.wrap_socket(sock)\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 501, in wrap_socket\n    return self.sslsocket_class._create(\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1074, in _create\n    self.do_handshake()\n",
+          "  File \"/usr/lib/python3.9/ssl.py\", line 1343, in do_handshake\n    self._sslobj.do_handshake()\n",
+          "urllib3.exceptions.SSLError: TLS/SSL connection has been closed (EOF) (_ssl.c:1147)\n"
+        ]
+      }
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.613777",
+      "level": "ERROR",
+      "logger": "root",
+      "module": "opensearch",
+      "filename": "opensearch.py",
+      "line_number": 152,
+      "function": "test_opensearch_connection",
+      "message": "\u274c [TEST] OpenSearch connection failed: ConnectionError(TLS/SSL connection has been closed (EOF) (_ssl.c:1147)) caused by: SSLError(TLS/SSL connection has been closed (EOF) (_ssl.c:1147))"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.615393",
+      "level": "INFO",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 126,
+      "function": "test_ollama_connection",
+      "message": "\ud83e\uddea [TEST] Testing Ollama connection to http://localhost:11434..."
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.652897",
+      "level": "INFO",
+      "logger": "httpx",
+      "module": "_client",
+      "filename": "_client.py",
+      "line_number": 1025,
+      "function": "_send_single_request",
+      "message": "HTTP Request: GET http://localhost:11434/api/tags \"HTTP/1.1 200 OK\""
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.655538",
+      "level": "INFO",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 136,
+      "function": "test_ollama_connection",
+      "message": "\u2705 [TEST] Connected to Ollama at http://localhost:11434 with 1 models: unknown"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.657039",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 115,
+      "function": "list_files_s3",
+      "message": "\ud83d\udd0d [S3] Listing objects in bucket 'yakhack' with prefix ''"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.670523",
+      "level": "ERROR",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 139,
+      "function": "list_files_s3",
+      "message": "\u274c [S3] Error listing files: An error occurred (NoSuchBucket) when calling the ListObjectsV2 operation: The specified bucket does not exist"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.673181",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 115,
+      "function": "list_files_s3",
+      "message": "\ud83d\udd0d [S3] Listing objects in bucket 'yakhack' with prefix ''"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.677668",
+      "level": "ERROR",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 139,
+      "function": "list_files_s3",
+      "message": "\u274c [S3] Error listing files: An error occurred (NoSuchBucket) when calling the ListObjectsV2 operation: The specified bucket does not exist"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.679010",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 144,
+      "function": "find_files_recursive",
+      "message": "\ud83d\udd0d Starting recursive file search..."
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.680222",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 145,
+      "function": "find_files_recursive",
+      "message": "   Method: S3 API"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.681394",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 115,
+      "function": "list_files_s3",
+      "message": "\ud83d\udd0d [S3] Listing objects in bucket 'yakhack' with prefix ''"
+    },
+    {
+      "timestamp": "2025-08-28T09:06:42.685105",
+      "level": "ERROR",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 139,
+      "function": "list_files_s3",
+      "message": "\u274c [S3] Error listing files: An error occurred (NoSuchBucket) when calling the ListObjectsV2 operation: The specified bucket does not exist"
+    }
+  ]
+}
