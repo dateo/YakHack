@@ -231,7 +231,7 @@ while IFS= read -r bucket_name; do
 
                 FORMATTED_DATE=$(parse_date "$MODIFIED")
 
-                echo -e "       ${CYAN}📄 ${KEY}${NC}"
+                echo -e "       ${CYAN} ${KEY}${NC}"
                 echo -e "           Size: ${FORMATTED_SIZE}"
                 echo -e "           Modified: ${FORMATTED_DATE}"
             fi

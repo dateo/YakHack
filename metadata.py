@@ -46,7 +46,7 @@ def load_podcasts(
     index: str = "yakhack-podcasts"
 ) -> List[PodcastEntry]:
     client, _, _, _ = init_open_search()
-    logger.info(f"📂 [START] Loading podcasts from OpenSearch index: {index}")
+    logger.info(f" [START] Loading podcasts from OpenSearch index: {index}")
     
     try:
         resp = client.search(
@@ -120,7 +120,7 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
     search_name_lower = search_name.lower()
     
     if podcasts is None:
-        logger.info("📂 [STEP] Loading podcasts from OpenSearch...")
+        logger.info(" [STEP] Loading podcasts from OpenSearch...")
         load_start = time.time()
         podcasts = load_podcasts()
         load_time = time.time() - load_start
@@ -248,7 +248,7 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str,
     logger.info(f" [START] Extracting metadata from local file: {local_mp3_path}")
     logger.info(f" [ORIGINAL] Using original path for podcast name: {original_path}")
 
-    logger.info("🔄 [STEP] Loading MP3 file...")
+    logger.info(" [STEP] Loading MP3 file...")
     audio = MP3(local_mp3_path)
     logger.info(" [STEP] MP3 file loaded.")
     tags: Dict[str, Any] = audio.tags if audio.tags else {}
@@ -300,7 +300,7 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str,
         album = podcast_name_from_path
         logger.info(f" [ALBUM] No album tag, using podcast name from original path: '{album}'")
 
-    logger.info("🔗 [STEP] Collecting audio technical metadata...")
+    logger.info(" [STEP] Collecting audio technical metadata...")
     metadata = Metadata(
         title=get_tag("TIT2") or os.path.splitext(os.path.basename(original_path))[0], 
         artist=get_tag("TPE1") or "Unknown Artist",
@@ -317,7 +317,7 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str,
     logger.info(" [STEP] Basic metadata collected.")
     logger.info(f"   📅 Final date: {metadata.date}")
     logger.info(f"   📀 Final album: {metadata.album}")
-    logger.info(f"   🎵 Final title: {metadata.title}")
+    logger.info(f"    Final title: {metadata.title}")
 
     logger.info(f" [END] Metadata extraction complete using original path.")
     return metadata

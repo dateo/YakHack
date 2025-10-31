@@ -54,7 +54,7 @@ def apply_post_processing_cleanup(transcript_data, speaker_mapping=None):
     cleaned_data = apply_final_transcript_cleanup(transcript_data)
     
     if speaker_mapping:
-        logger.info("👥 [POST-PROCESS] Applying speaker name mapping to merged segments...")
+        logger.info(" [POST-PROCESS] Applying speaker name mapping to merged segments...")
         segments = cleaned_data.get("segments", [])
         word_segments = cleaned_data.get("word_segments", [])
         
@@ -86,7 +86,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
         with_ai_summary: Whether to generate AI-powered summaries and categorization
         display_name: The Human readable display name
     """
-    logger.info(f"🎧 [START] Processing: {mp3_file_path}")
+    logger.info(f" [START] Processing: {mp3_file_path}")
     process_start_time = time.time()
     
     base = os.path.splitext(os.path.basename(mp3_file_path))[0]
@@ -145,7 +145,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
                 withSpeakerAssignment = False
         
         episode_id = generate_episode_id(mp3_file_path, metadata)
-        logger.info(f"🆔 [ID] Generated episode ID: {episode_id}")
+        logger.info(f" [ID] Generated episode ID: {episode_id}")
         
         logger.info(f" [CHECK] Checking if episode exists in OpenSearch...")
         check_start = time.time()
@@ -153,14 +153,14 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
         check_time = time.time() - check_start
         
         if exists:
-            logger.info(f"⏭️ [SKIP] Episode already exists in OpenSearch (checked in {check_time:.2f}s)")
+            logger.info(f" [SKIP] Episode already exists in OpenSearch (checked in {check_time:.2f}s)")
             logger.info(f"   Episode ID: {episode_id}")
             logger.info(f"   File: {mp3_file_path}")
             return
         
         logger.info(f" [CHECK] Episode not found, proceeding with processing ({check_time:.2f}s)")
         
-        logger.info(f"🎙️ [TRANSCRIPTION] Starting word-for-word transcription pipeline...")
+        logger.info(f" [TRANSCRIPTION] Starting word-for-word transcription pipeline...")
         transcription_start = time.time()
         
         import whisperx
@@ -188,7 +188,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
         speaker_time = 0  
         
         if withSpeakerAssignment and podcast and podcast.default_speakers:
-            logger.info(f"🔊 [VOICE SAMPLES] Processing voice samples for {len(podcast.default_speakers)} speakers...")
+            logger.info(f" [VOICE SAMPLES] Processing voice samples for {len(podcast.default_speakers)} speakers...")
             for speaker in podcast.default_speakers:
                 if speaker.voice_sample_segment and speaker.voice_sample_segment.file:
                     vs_file = speaker.voice_sample_segment.file
@@ -271,7 +271,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
             logger.info(f" [SUMMARIZATION] Episode summary completed in {summary_time:.2f}s")
 
             if withSpeakerAssignment and speaker_mapping:
-                logger.info("👥 [SPEAKER SUMMARIES] Generating individual speaker summaries...")
+                logger.info(" [SPEAKER SUMMARIES] Generating individual speaker summaries...")
                 speaker_summary_start = time.time()
                 speaker_summaries = summarize_speaker_opinion_from_transcript(
                     transcript, speaker_mapping, episodeSummary
@@ -286,9 +286,9 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
                         name=speaker_name,
                         summary=summary
                     ))
-                    logger.info(f"   👤 {speaker_name}: {len(summary)} characters")
+                    logger.info(f"    {speaker_name}: {len(summary)} characters")
         else:
-            logger.info("⏭️ [SKIP] AI summary disabled - using basic mode")
+            logger.info(" [SKIP] AI summary disabled - using basic mode")
             if withSpeakerAssignment and speaker_mapping:
                 for speaker_id, speaker_name in speaker_mapping.items():
                     speakers_section.append(SpeakerSummary(
@@ -328,7 +328,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
             raise 
         
         total_time = time.time() - process_start_time
-        logger.info(f"🎯 [SUMMARY] Total processing time: {total_time:.2f}s")
+        logger.info(f" [SUMMARY] Total processing time: {total_time:.2f}s")
         logger.info(f"    Breakdown:")
         logger.info(f"      - Download: {download_time:.2f}s ({(download_time/total_time)*100:.1f}%)")
         logger.info(f"      - Existence check: {check_time:.2f}s ({(check_time/total_time)*100:.1f}%)")
@@ -346,7 +346,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
         
         logger.info(f"      - OpenSearch indexing: {index_time:.2f}s ({(index_time/total_time)*100:.1f}%)")
         
-        logger.info(f"🎧 [END] Finished processing: {mp3_file_path}")
+        logger.info(f" [END] Finished processing: {mp3_file_path}")
         logger.info(f" [RESULT] Episode indexed with ID: {episode_id}")
         logger.info(f" [PODCAST] Podcast name: '{podcast.podcast_name}' (for episode fetching)")
         logger.info(f" [MODE] AI Summary: {'Enabled' if with_ai_summary else 'Disabled'}")
@@ -366,7 +366,7 @@ def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", w
     if input_prefix:
         logger.info(f"   Starting from subdirectory: '{input_prefix}'")
     
-    logger.info(f"🔗 [TEST] Testing SeaweedFS connection...")
+    logger.info(f" [TEST] Testing SeaweedFS connection...")
     test_entries = storage.list_files_s3("")
     if not test_entries and input_prefix == "":
         logger.error(f" [ERROR] Cannot connect to SeaweedFS or bucket is empty")
@@ -391,7 +391,7 @@ def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", w
         if all_files:
             logger.info(f" Found {len(all_files)} total files:")
             for file_info in all_files[:10]:  
-                logger.info(f"   📄 {file_info['path']}")
+                logger.info(f"    {file_info['path']}")
         return
     
     logger.info(f" Found {len(mp3_files)} MP3 files in {scan_time:.2f}s:")
@@ -404,7 +404,7 @@ def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", w
     
     total_size_mb = total_size / (1024 * 1024)
     logger.info(f" Total size: {total_size_mb:.1f} MB")
-    logger.info(f"🎯 Processing mode: OpenSearch indexing only (no file creation)")
+    logger.info(f" Processing mode: OpenSearch indexing only (no file creation)")
     logger.info()
     
     processed_count = 0
@@ -416,7 +416,7 @@ def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", w
         file_path = file_info['path']
         file_name = file_info['name']
         
-        logger.info(f"🎵 [{i}/{len(mp3_files)}] Processing: {file_path}")
+        logger.info(f" [{i}/{len(mp3_files)}] Processing: {file_path}")
         file_start_time = time.time()
         
         try:
@@ -432,7 +432,7 @@ def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", w
             
             if "already exists" in str(e).lower() or "skip" in str(e).lower():
                 skipped_count += 1
-                logger.info(f"⏭️ Skipped (already exists): {file_name} in {file_time:.2f}s")
+                logger.info(f" Skipped (already exists): {file_name} in {file_time:.2f}s")
             else:
                 failed_count += 1
                 logger.error(f" Error processing {file_name} after {file_time:.2f}s: {e}", exc_info=True)
@@ -441,14 +441,14 @@ def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", w
     logger.info()
     logger.info(f" Processing Summary:")
     logger.info(f"    Successfully processed: {processed_count}")
-    logger.info(f"   ⏭️ Skipped (already exist): {skipped_count}")
+    logger.info(f"    Skipped (already exist): {skipped_count}")
     logger.info(f"    Failed: {failed_count}")
     logger.info(f"   ️  Total time: {total_processing_time:.2f}s")
     logger.info(f"    Average time per file: {avg_time:.2f}s")
     logger.info(f"    Bucket: {bucket}")
-    logger.info(f"   🎯 Mode: OpenSearch indexing only")
+    logger.info(f"    Mode: OpenSearch indexing only")
     if input_prefix:
-        logger.info(f"   📂 Subdirectory: {input_prefix}")
+        logger.info(f"    Subdirectory: {input_prefix}")
 
 def test_seaweed_connection():
     """Test SeaweedFS connection and JWT authentication."""
@@ -463,7 +463,7 @@ def test_seaweed_connection():
         for entry in entries[:3]:
             name = entry.get("Name", "Unknown")
             is_dir = entry.get("Attributes", {}).get("IsDirectory", False)
-            logger.info(f"   {'' if is_dir else '📄'} {name}")
+            logger.info(f"   {'' if is_dir else ''} {name}")
         
         return True
         
@@ -475,7 +475,7 @@ def test_seaweed_connection():
 if __name__ == "__main__":
     logger.info(" Streamlined YakHack Processor - OpenSearch Only")
     logger.info("=" * 55)
-    logger.info("🎯 Mode: Direct OpenSearch indexing (no file storage)")
+    logger.info(" Mode: Direct OpenSearch indexing (no file storage)")
     logger.info(" Features: Duplicate detection, speaker merging, enhanced categorization")
     
     logger.info("\n Testing OpenSearch connection...")
@@ -519,12 +519,12 @@ if __name__ == "__main__":
     hw_time = time.time() - hw_start
     logger.info(f" Hardware detection completed in {hw_time:.2f}s")
     
-    logger.info("\n🎵 Starting streamlined MP3 processing...")
+    logger.info("\n Starting streamlined MP3 processing...")
     logger.info(f"   Hardware: {hw.device}")
     logger.info(f"   Batch size: {hw.batch_size}")
     logger.info(f"   Compute type: {hw.compute_type}")
     logger.info(f"   Speaker assignment: Enabled")
-    logger.info(f"   🔗 Speaker merging: Enabled")
+    logger.info(f"    Speaker merging: Enabled")
     logger.info(f"    File storage: Disabled")
     logger.info(f"    OpenSearch only: Enabled")
     logger.info(f"    Duplicate detection: Enabled")
@@ -538,4 +538,4 @@ if __name__ == "__main__":
         hw=hw
     )
     total_processing_time = time.time() - processing_start
-    logger.info(f"\n🎯 All processing completed in {total_processing_time:.2f}s")
+    logger.info(f"\n All processing completed in {total_processing_time:.2f}s")

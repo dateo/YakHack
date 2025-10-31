@@ -14,7 +14,7 @@ from logger import logger
 
 def wait_for_ollama(max_retries=30, retry_delay=5):
     """Wait for Ollama service to become available."""
-    logger.info(f"🕐 Waiting for Ollama service at {OLLAMA_ENDPOINT}...")
+    logger.info(f" Waiting for Ollama service at {OLLAMA_ENDPOINT}...")
     
     for attempt in range(max_retries):
         try:
@@ -101,7 +101,7 @@ def setup_required_models():
     logger.info(f"    Successfully pulled: {success_count}/{len(required_models)} models")
     
     if success_count == len(required_models):
-        logger.info("🎉 All required models are ready!")
+        logger.info(" All required models are ready!")
         return True
     else:
         logger.warning(" Some models failed to download. YakHack may not work properly.")
@@ -150,14 +150,14 @@ def ollama_setup():
     
     logger.info(f"\n Installing required models...")
     if setup_required_models():
-        logger.info("\n🎉 Setup completed successfully!")
+        logger.info("\n Setup completed successfully!")
     else:
         logger.warning("\n Setup completed with some failures")
     
     logger.info(f"\n Verifying installation...")
     if verify_installation():
         logger.info(" Verification passed!")
-        logger.info("\n🎯 YakHack is ready to use with Ollama!")
+        logger.info("\n YakHack is ready to use with Ollama!")
     else:
         logger.error(" Verification failed!")
         sys.exit(1)

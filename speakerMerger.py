@@ -18,7 +18,7 @@ def merge_consecutive_speaker_segments(
     Returns:
         Updated transcript data with merged segments
     """
-    logger.info("🔗 [MERGE] Starting consecutive speaker segment merging...")
+    logger.info(" [MERGE] Starting consecutive speaker segment merging...")
     merge_start = time.time()
     
     segments = transcript_data.get("segments", [])
@@ -90,9 +90,9 @@ def merge_consecutive_speaker_segments(
                 }
                 
                 if gap > min_gap_seconds and merge_count <= 10:
-                    logger.info(f"   ⏭️ Gap too large for segment {i}: {gap:.2f}s > {min_gap_seconds}s")
+                    logger.info(f"    Gap too large for segment {i}: {gap:.2f}s > {min_gap_seconds}s")
                 elif new_duration > max_merge_duration and merge_count <= 10:
-                    logger.info(f"   ⏭️ Merged segment too long for segment {i}: {new_duration:.2f}s > {max_merge_duration}s")
+                    logger.info(f"    Merged segment too long for segment {i}: {new_duration:.2f}s > {max_merge_duration}s")
     
     if current_segment is not None:
         merged_segments.append(current_segment)
@@ -145,7 +145,7 @@ def update_word_segments_after_merge(
     if not word_segments:
         return word_segments
     
-    logger.info(f"🔤 [WORD MERGE] Updating {len(word_segments)} word segments...")
+    logger.info(f" [WORD MERGE] Updating {len(word_segments)} word segments...")
     
     speaker_timeline = []
     for seg in merged_segments:

@@ -122,7 +122,7 @@ async def lifespan(app: FastAPI):
         except ImportError:
             logger.warning(" Ollama setup module not available")
         
-        logger.info("🎉 YakHack API Server ready!")
+        logger.info(" YakHack API Server ready!")
         
     except Exception as e:
         logger.error(f" Startup failed: {str(e)}")
@@ -130,7 +130,7 @@ async def lifespan(app: FastAPI):
     
     yield
     
-    logger.info("🔄 YakHack API Server shutting down...")
+    logger.info(" YakHack API Server shutting down...")
     
     if processing_status["is_processing"]:
         logger.warning(" Server shutting down while processing is active")
@@ -285,7 +285,7 @@ async def run_force_file_processing(file_path: str, with_speaker_assignment: boo
    })
    
    try:
-       logger.info(f"🔄 FORCE processing single file: {file_path}")
+       logger.info(f" FORCE processing single file: {file_path}")
        processing_status["progress"]["current_stage"] = "processing"
        
        loop = asyncio.get_event_loop()
@@ -318,7 +318,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name)
     Process a file in FORCE mode - skips duplicate checking and overwrites existing entries.
     This is a wrapper around the main process function that bypasses the existence check.
     """
-    logger.info(f"🔄 [FORCE] Processing: {mp3_file_path}")
+    logger.info(f" [FORCE] Processing: {mp3_file_path}")
     logger.warning(f" [FORCE] Skipping duplicate check - will overwrite existing entries")
        
     process_start_time = time.time()
@@ -343,9 +343,9 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name)
         logger.info(" [FORCE] Loading podcast metadata...")
         metadata = extract_metadata_with_original_path(local_mp3_path, mp3_file_path, display_name)
         
-        logger.info("📂 [FORCE] Determining podcast from file path...")
+        logger.info(" [FORCE] Determining podcast from file path...")
         podcast_name_from_path = extract_podcast_name_from_path(mp3_file_path)
-        logger.info(f"🎧 [FORCE] Extracted podcast name from path: '{podcast_name_from_path}'")
+        logger.info(f" [FORCE] Extracted podcast name from path: '{podcast_name_from_path}'")
         
         podcast = find_podcast_entry(podcast_name_from_path)
         
@@ -369,11 +369,11 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name)
             logger.info(f" [FORCE] Found existing podcast: '{podcast.podcast_name}'")
         
         episode_id = hashlib.sha256(f"{mp3_file_path}_{metadata.title}_{metadata.artist}_{metadata.date}".encode()).hexdigest()[:16]
-        logger.info(f"🆔 [FORCE] Generated episode ID: {episode_id}")
+        logger.info(f" [FORCE] Generated episode ID: {episode_id}")
         
         logger.warning(f" [FORCE] Skipping existence check - processing regardless")
         
-        logger.info(f"🎙️ [FORCE] Starting transcription...")
+        logger.info(f" [FORCE] Starting transcription...")
         transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False)
         
         speaker_mapping = {}
@@ -422,7 +422,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name)
             raise
         
         total_time = time.time() - process_start_time
-        logger.info(f"🎯 [FORCE] FORCE processing completed in {total_time:.2f}s")
+        logger.info(f" [FORCE] FORCE processing completed in {total_time:.2f}s")
         logger.info(f" [FORCE] Episode processed with ID: {episode_id} (overwritten if existed)")
 
 
@@ -446,7 +446,7 @@ async def run_force_podcast_scan(all_files: List[Dict], podcast_name: str, bucke
    })
    
    try:
-       logger.info(f"🔄 Starting FORCE podcast processing: '{podcast_name}' ({len(all_files)} episodes)")
+       logger.info(f" Starting FORCE podcast processing: '{podcast_name}' ({len(all_files)} episodes)")
        processing_status["progress"]["current_stage"] = "force_processing"
        
        processed_count = 0
@@ -460,7 +460,7 @@ async def run_force_podcast_scan(all_files: List[Dict], podcast_name: str, bucke
                processing_status["current_file"] = file_path
                processing_status["progress"]["current_stage"] = f"force_processing {i}/{len(all_files)} - {podcast_name}"
                
-               logger.info(f"🔄 [{i}/{len(all_files)}] FORCE Processing '{podcast_name}': {file_name}")
+               logger.info(f" [{i}/{len(all_files)}] FORCE Processing '{podcast_name}': {file_name}")
                
                if i > 1:
                    elapsed = (datetime.now() - datetime.fromisoformat(processing_status["start_time"])).total_seconds()
@@ -495,7 +495,7 @@ async def run_force_podcast_scan(all_files: List[Dict], podcast_name: str, bucke
        
        processing_status["progress"]["current_stage"] = "completed"
        
-       logger.info(f"🎯 FORCE podcast processing completed for '{podcast_name}':")
+       logger.info(f" FORCE podcast processing completed for '{podcast_name}':")
        logger.info(f"    Successfully processed: {processed_count}")
        logger.info(f"    Failed: {failed_count}")
        logger.info(f"    Success rate: {(processed_count/(processed_count+failed_count)*100):.1f}%" if (processed_count+failed_count) > 0 else "    No files processed")
@@ -514,7 +514,7 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
     Process a file with priority given to path-derived podcast name.
     This function should be used instead of the main process() function.
     """
-    logger.info(f"🎵 [PATH-PRIORITY] Processing: {mp3_file_path}")
+    logger.info(f" [PATH-PRIORITY] Processing: {mp3_file_path}")
     
     process_start_time = time.time()
     
@@ -537,9 +537,9 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
         logger.info(" [PATH-PRIORITY] Loading podcast metadata...")
         metadata = extract_metadata_with_original_path(local_mp3_path, mp3_file_path, display_name)
         
-        logger.info("📂 [PATH-PRIORITY] Determining podcast from file path...")
+        logger.info(" [PATH-PRIORITY] Determining podcast from file path...")
         podcast_name_from_path = extract_podcast_name_from_path(mp3_file_path)
-        logger.info(f"🎧 [PATH-PRIORITY] Extracted podcast name from path: '{podcast_name_from_path}'")
+        logger.info(f" [PATH-PRIORITY] Extracted podcast name from path: '{podcast_name_from_path}'")
         
         podcast = find_podcast_entry(podcast_name_from_path)
         
@@ -563,13 +563,13 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
             logger.info(f" [PATH-PRIORITY] Found existing podcast: '{podcast.podcast_name}'")
         
         episode_id = hashlib.sha256(f"{mp3_file_path}_{metadata.title}_{metadata.artist}_{metadata.date}".encode()).hexdigest()[:16]
-        logger.info(f"🆔 [PATH-PRIORITY] Generated episode ID: {episode_id}")
+        logger.info(f" [PATH-PRIORITY] Generated episode ID: {episode_id}")
         
         if check_episode_exists(episode_id):
-            logger.info(f"⏭️ [PATH-PRIORITY] Episode already exists, skipping: {episode_id}")
+            logger.info(f" [PATH-PRIORITY] Episode already exists, skipping: {episode_id}")
             return
         
-        logger.info(f"🎙️ [PATH-PRIORITY] Starting transcription...")
+        logger.info(f" [PATH-PRIORITY] Starting transcription...")
         transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False)
         
         speaker_mapping = {}
@@ -618,7 +618,7 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
             raise
         
         total_time = time.time() - process_start_time
-        logger.info(f"🎯 [PATH-PRIORITY] Processing completed in {total_time:.2f}s")
+        logger.info(f" [PATH-PRIORITY] Processing completed in {total_time:.2f}s")
         logger.info(f" [PATH-PRIORITY] Episode processed with ID: {episode_id}")
 
 async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix: str, with_speaker_assignment: bool, with_ai_summary: bool, display_name: str):
@@ -654,7 +654,7 @@ async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix
                 processing_status["current_file"] = file_path
                 processing_status["progress"]["current_stage"] = f"processing {i}/{len(new_files)}"
                 
-                logger.info(f"🎵 [{i}/{len(new_files)}] Processing: {file_name}")
+                logger.info(f" [{i}/{len(new_files)}] Processing: {file_name}")
                 
                 if i > 1:
                     elapsed = (datetime.now() - datetime.fromisoformat(processing_status["start_time"])).total_seconds()
@@ -690,7 +690,7 @@ async def run_new_episodes_scan(new_files: List[Dict], bucket: str, input_prefix
         
         processing_status["progress"]["current_stage"] = "completed"
         
-        logger.info(f"🎯 Scan processing completed:")
+        logger.info(f" Scan processing completed:")
         logger.info(f"    Successfully processed: {processed_count}")
         logger.info(f"    Failed: {failed_count}")
         logger.info(f"    Success rate: {(processed_count/(processed_count+failed_count)*100):.1f}%" if (processed_count+failed_count) > 0 else "    No files processed")
@@ -915,7 +915,7 @@ async def force_process_file(request: ProcessFileRequest, background_tasks: Back
             request.with_speaker_assignment
         )
         
-        logger.info(f"🔄 Started FORCE processing file: {request.file_path}")
+        logger.info(f" Started FORCE processing file: {request.file_path}")
         
         return {
             "message": "Force file processing started (will overwrite existing)",
@@ -946,7 +946,7 @@ async def force_scan_for_episodes(background_tasks: BackgroundTasks,
         raise HTTPException(status_code=409, detail="Processing already in progress")
     
     try:
-        logger.info(f"🔄 Starting FORCE scan for episodes in {bucket}/{input_prefix}")
+        logger.info(f" Starting FORCE scan for episodes in {bucket}/{input_prefix}")
         
         mp3_files = storage.find_files_recursive(
             dir_path=input_prefix,
@@ -1007,7 +1007,7 @@ async def force_scan_podcast(podcast_name: str,
         from urllib.parse import unquote
         decoded_podcast_name = unquote(podcast_name)
         
-        logger.info(f"🔄 Starting FORCE scan for podcast: '{decoded_podcast_name}'")
+        logger.info(f" Starting FORCE scan for podcast: '{decoded_podcast_name}'")
         
         mp3_files = storage.find_files_recursive(
             dir_path=decoded_podcast_name,
@@ -1071,7 +1071,7 @@ async def process_all_files(request: ProcessAllRequest, background_tasks: Backgr
             request.display_name
         )
         
-        logger.info(f"🎵 Started batch processing: {len(mp3_files)} files")
+        logger.info(f" Started batch processing: {len(mp3_files)} files")
         
         return {
             "message": "Batch processing started",
@@ -1193,7 +1193,7 @@ async def scan_podcast_for_new_episodes(podcast_name: str,
         from urllib.parse import unquote
         decoded_podcast_name = unquote(podcast_name)
         
-        logger.info(f"🎧 Starting scan for podcast: '{decoded_podcast_name}'")
+        logger.info(f" Starting scan for podcast: '{decoded_podcast_name}'")
         
         podcast_prefix = decoded_podcast_name
         
@@ -1658,7 +1658,7 @@ async def run_single_file_processing(file_path: str, with_speaker_assignment: bo
     })
     
     try:
-        logger.info(f"🎵 Processing single file: {file_path}")
+        logger.info(f" Processing single file: {file_path}")
         processing_status["progress"]["current_stage"] = "processing"
         
         loop = asyncio.get_event_loop()
@@ -1706,7 +1706,7 @@ async def run_batch_processing(bucket: str, input_prefix: str, with_speaker_assi
     })
     
     try:
-        logger.info(f"🎵 Starting batch processing from {bucket}/{input_prefix}")
+        logger.info(f" Starting batch processing from {bucket}/{input_prefix}")
         processing_status["progress"]["current_stage"] = "scanning"
         
         mp3_files = storage.find_files_recursive(
@@ -1735,7 +1735,7 @@ async def run_batch_processing(bucket: str, input_prefix: str, with_speaker_assi
                 processing_status["current_file"] = file_path
                 processing_status["progress"]["current_stage"] = f"processing {i}/{len(mp3_files)}"
                 
-                logger.info(f"🎵 [{i}/{len(mp3_files)}] Processing: {file_name}")
+                logger.info(f" [{i}/{len(mp3_files)}] Processing: {file_name}")
                 
                 loop = asyncio.get_event_loop()
                 with ThreadPoolExecutor() as executor:
@@ -1825,7 +1825,7 @@ async def process_file(request: ProcessFileRequest, background_tasks: Background
             request.display_name
         )
         
-        logger.info(f"🎵 Started processing file: {request.file_path}")
+        logger.info(f" Started processing file: {request.file_path}")
         
         return {
             "message": "File processing started",
@@ -1921,7 +1921,7 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
     Process a file with FORCED priority to path-derived podcast name.
     This version completely ignores metadata album for podcast selection.
     """
-    logger.info(f"🎵 [FORCED-PATH] Processing: {mp3_file_path}")
+    logger.info(f" [FORCED-PATH] Processing: {mp3_file_path}")
     
     process_start_time = time.time()
     
@@ -1945,9 +1945,9 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
         logger.info(" [FORCED-PATH] Loading podcast metadata...")
         metadata = extract_metadata_with_original_path(local_mp3_path, mp3_file_path, display_name)
         
-        logger.info("📂 [FORCED-PATH] Determining podcast from file path ONLY...")
+        logger.info(" [FORCED-PATH] Determining podcast from file path ONLY...")
         podcast_name_from_path = extract_podcast_name_from_path(mp3_file_path)
-        logger.info(f"🎧 [FORCED-PATH] Extracted podcast name from path: '{podcast_name_from_path}'")
+        logger.info(f" [FORCED-PATH] Extracted podcast name from path: '{podcast_name_from_path}'")
         logger.info(f"📀 [FORCED-PATH] Metadata album (IGNORED): '{metadata.album}'")
         
         podcast = find_podcast_entry(podcast_name_from_path)
@@ -1981,13 +1981,13 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
             )
         
         episode_id = generate_episode_id(mp3_file_path, asdict(metadata))
-        logger.info(f"🆔 [FORCED-PATH] Generated episode ID: {episode_id}")
+        logger.info(f" [FORCED-PATH] Generated episode ID: {episode_id}")
         
         if check_episode_exists(episode_id):
-            logger.info(f"⏭️ [FORCED-PATH] Episode already exists, skipping: {episode_id}")
+            logger.info(f" [FORCED-PATH] Episode already exists, skipping: {episode_id}")
             return
         
-        logger.info(f"🎙️ [FORCED-PATH] Starting transcription...")
+        logger.info(f" [FORCED-PATH] Starting transcription...")
         transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False)
         
         speaker_mapping = {}
@@ -2039,7 +2039,7 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
             raise
         
         total_time = time.time() - process_start_time
-        logger.info(f"🎯 [FORCED-PATH] Processing completed in {total_time:.2f}s")
+        logger.info(f" [FORCED-PATH] Processing completed in {total_time:.2f}s")
         logger.info(f" [FORCED-PATH] Episode processed with ID: {episode_id}")
         
         logger.info(f" [FORCED-PATH] FINAL VERIFICATION:")
@@ -2054,7 +2054,7 @@ def process_file_force_fixed(mp3_file_path, with_speaker_assignment, hw):
     """
     FIXED Force processing function that completely ignores metadata album.
     """
-    logger.info(f"🔄 [FORCE-FIXED] Processing: {mp3_file_path}")
+    logger.info(f" [FORCE-FIXED] Processing: {mp3_file_path}")
     logger.warning(f" [FORCE-FIXED] Skipping duplicate check - will overwrite existing entries")
     logger.warning(f" [FORCE-FIXED] IGNORING metadata album - using PATH ONLY for podcast name")
        
@@ -2077,7 +2077,7 @@ async def debug_process_file(path: str, background_tasks: BackgroundTasks):
             True 
         )
         
-        logger.info(f"🔄 Started DEBUG processing file: {path}")
+        logger.info(f" Started DEBUG processing file: {path}")
         
         return {
             "message": "Debug file processing started",

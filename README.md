@@ -53,7 +53,7 @@
 ---
 
 - [YakHack](#yakhack)
-  - [🎙️ YakHack: Cut Through the Podcast Noise with AI](#️-yakhack-cut-through-the-podcast-noise-with-ai)
+  - [ YakHack: Cut Through the Podcast Noise with AI](#️-yakhack-cut-through-the-podcast-noise-with-ai)
     - [Why It Matters](#why-it-matters)
     - [🤔 What does YakHack mean?](#-what-does-yakhack-mean)
   - [ Features](#-features)
@@ -155,7 +155,7 @@
     - [v1.6.0 (Advanced Analytics \& ML)](#v160-advanced-analytics--ml)
   - [🙏 Acknowledgments](#-acknowledgments)
 
-## 🎙️ YakHack: Cut Through the Podcast Noise with AI
+##  YakHack: Cut Through the Podcast Noise with AI
 
 Tired of scrubbing through hours of podcast rambling to find the good parts? YakHack is your AI-powered sidekick that:
 
@@ -539,8 +539,8 @@ The YakHack API Server provides a RESTful interface for AI-powered podcast trans
 
 **Features:**
 
-- 🎙️ **Speech-to-Text**: High-accuracy transcription using WhisperX
-- 👥 **Speaker Diarization**: Automatic speaker identification and separation
+-  **Speech-to-Text**: High-accuracy transcription using WhisperX
+-  **Speaker Diarization**: Automatic speaker identification and separation
 - ️ **Content Analysis**: AI-powered categorization and topic extraction
 -  **Summarization**: Episode and speaker-specific summaries
 -  **Smart Scanning**: Duplicate detection and new episode processing
@@ -1454,7 +1454,7 @@ TypeScript interfaces for the YakHack data structure:
 
 ###  v1.3.0 (SeaweedFS & Enhanced UI) - COMPLETED
 
-**🎯 Goal:** Distributed file storage and improved user experience
+** Goal:** Distributed file storage and improved user experience
 
 ```diff
  SeaweedFS Integration:
@@ -1470,7 +1470,7 @@ TypeScript interfaces for the YakHack data structure:
 
 ### v1.4.0 (Guest Speaker Detection & Advanced Analytics)
 
-**🎯 Goal:** Automatically identify irregular participants
+** Goal:** Automatically identify irregular participants
 
 ```diff
 + Voiceprint Analysis:
@@ -1487,7 +1487,7 @@ TypeScript interfaces for the YakHack data structure:
 
 ### v1.5.0 (Cross-Podcast Citation Tracking)
 
-**🎯 Goal:** Map reference networks across shows
+** Goal:** Map reference networks across shows
 
 ```diff
 + Entity Resolution:
@@ -1503,7 +1503,7 @@ TypeScript interfaces for the YakHack data structure:
 
 ### v1.6.0 (Advanced Analytics & ML)
 
-**🎯 Goal:** Deep content insights and predictive analytics
+** Goal:** Deep content insights and predictive analytics
 
 ```diff
 + Sentiment Analysis:

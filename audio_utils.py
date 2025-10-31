@@ -27,14 +27,14 @@ def mp3_to_wav(mp3_path: str, output_path: str) -> str:
     Returns:
         Path to the WAV file (local)
     """
-    logger.info(f"🎵 [START] Converting MP3 to WAV: {mp3_path}")
+    logger.info(f" [START] Converting MP3 to WAV: {mp3_path}")
     
     base = os.path.splitext(os.path.basename(mp3_path))[0]
     wav_filename = f"{base}.wav"
     local_wav_path = os.path.join(output_path, wav_filename)
     
     if not os.path.exists(local_wav_path):
-        logger.info(f"🔄 [STEP] WAV file does not exist. Starting conversion to: {local_wav_path}")
+        logger.info(f" [STEP] WAV file does not exist. Starting conversion to: {local_wav_path}")
         
         if mp3_path.startswith("output/") or mp3_path.startswith("input/"):
             storage = _get_storage()
@@ -57,9 +57,9 @@ def mp3_to_wav(mp3_path: str, output_path: str) -> str:
         
         logger.info(f" [STEP] Conversion complete: {local_wav_path}")
     else:
-        logger.info(f"⏭️ [SKIP] WAV already exists: {local_wav_path}")
+        logger.info(f" [SKIP] WAV already exists: {local_wav_path}")
     
-    logger.info(f"🎵 [END] Returning WAV path: {local_wav_path}")
+    logger.info(f" [END] Returning WAV path: {local_wav_path}")
     return local_wav_path
 
 def load_audio_segment_from_seaweed(
@@ -162,11 +162,11 @@ def assign_speakers_by_voice_sample(
         
         if use_seaweed:
             file_path = f"output/{base}/{vs.file}"
-            logger.info(f"🔊 Loading reference sample for {speaker.name} from SeaweedFS: {file_path} [{vs.start}s - {vs.end}s]")
+            logger.info(f" Loading reference sample for {speaker.name} from SeaweedFS: {file_path} [{vs.start}s - {vs.end}s]")
         else:
             relative_file_path = f"{os.environ.get('OUTPUT_DIR', 'output')}/{base}/{vs.file}"
             file_path = os.path.abspath(relative_file_path)
-            logger.info(f"🔊 Loading reference sample for {speaker.name} from local: {file_path} [{vs.start}s - {vs.end}s]")
+            logger.info(f" Loading reference sample for {speaker.name} from local: {file_path} [{vs.start}s - {vs.end}s]")
         
         try:
             wav, sr = load_audio_segment(file_path, int(vs.start), int(vs.end))
@@ -199,7 +199,7 @@ def assign_speakers_by_voice_sample(
         if speaker_id in processed_speakers:
             continue
         
-        logger.info(f"🎙️ Processing segment {speaker_id} [{seg['start']}s - {seg['end']}s] in {audio_file_path}")
+        logger.info(f" Processing segment {speaker_id} [{seg['start']}s - {seg['end']}s] in {audio_file_path}")
         
         try:
             wav, sr = load_audio_segment(audio_file_path, int(seg['start']), int(seg['end']))

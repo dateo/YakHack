@@ -61,7 +61,7 @@ class SeaweedStorage:
         logger.info(f" [SEAWEED] Enhanced storage initialized")
         logger.info(f"   Filer URL: {self.filer_url}")
         logger.info(f"   Bucket: '{self.bucket}'")
-        logger.info(f"   📄 Configuration from config.py (.env file)")
+        logger.info(f"    Configuration from config.py (.env file)")
         
         logger.info(f"    API Status:")
         logger.info(f"       Filer API: Available")
@@ -228,7 +228,7 @@ class SeaweedStorage:
                         logger.info(f"{'  ' * (depth + 1)} Found directory: {entry_name}")
                         _scan_directory(full_path, depth + 1)
                     else:
-                        logger.info(f"{'  ' * (depth + 1)}📄 Found file: {entry_name} ({file_size} bytes)")
+                        logger.info(f"{'  ' * (depth + 1)} Found file: {entry_name} ({file_size} bytes)")
                         
                         if file_extensions is None:
                             found_files.append({
@@ -274,7 +274,7 @@ class SeaweedStorage:
         except Exception as e:
             logger.error(f" [S3] Error reading file {path}: {e}")
 
-            logger.info(f"🔄 [S3] Falling back to Filer API...")
+            logger.info(f" [S3] Falling back to Filer API...")
             return self._read_file_filer(path)
 
     def _read_file_filer(self, path: str) -> Optional[bytes]:
@@ -315,7 +315,7 @@ class SeaweedStorage:
             return True
         except Exception as e:
             logger.error(f" [S3] Error saving file {path}: {e}")
-            logger.info(f"🔄 [S3] Falling back to Filer API...")
+            logger.info(f" [S3] Falling back to Filer API...")
             return self._save_file_filer(path, content, content_type)
 
     def _save_file_filer(self, path: str, content: bytes, content_type: str) -> bool:
@@ -381,7 +381,7 @@ def test_enhanced_storage():
         logger.info(f" Found {len(mp3_files)} MP3 files:")
         for file_info in mp3_files:
             size_mb = file_info['size'] / (1024 * 1024) if file_info['size'] > 0 else 0
-            logger.info(f"   📄 {file_info['path']} ({size_mb:.1f} MB)")
+            logger.info(f"    {file_info['path']} ({size_mb:.1f} MB)")
     else:
         logger.error(" No MP3 files found")
 

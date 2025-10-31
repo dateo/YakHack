@@ -99,7 +99,7 @@ else
 fi
 
 echo ""
-echo "🎉 Setup completed successfully!"
+echo " Setup completed successfully!"
 echo ""
 echo " Summary:"
 echo "   • Container: ollama"

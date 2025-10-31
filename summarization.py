@@ -18,7 +18,7 @@ def analyze_speaker_patterns_from_merged_segments(transcript_data: Dict[str, Any
     Returns:
         Speaker analysis statistics
     """
-    logger.info("👥 [ANALYSIS] Analyzing speaker patterns from merged segments...")
+    logger.info(" [ANALYSIS] Analyzing speaker patterns from merged segments...")
     
     segments = transcript_data.get("segments", [])
     if not segments:
@@ -79,7 +79,7 @@ def analyze_speaker_patterns_from_merged_segments(transcript_data: Dict[str, Any
     logger.info(f"    {len(speaker_stats)} speakers identified")
     logger.info(f"    {len(segments)} merged segments analyzed")
     for speaker, stats in speaker_stats.items():
-        logger.info(f"   👤 {speaker}: {stats['total_duration']:.1f}s ({stats['percentage_of_total_time']:.1f}%), "
+        logger.info(f"    {speaker}: {stats['total_duration']:.1f}s ({stats['percentage_of_total_time']:.1f}%), "
               f"{stats['total_words']} words, {stats['speaking_rate']:.1f} wpm")
     
     return analysis
@@ -331,12 +331,12 @@ def categorize_podcast_enhanced(
         Categorization result with genre, topics, and public persons
     """
     logger.info("️ [CATEGORIZATION] Starting enhanced podcast categorization...")
-    logger.info(f"🔗 [CATEGORIZATION] Using Ollama endpoint: {OLLAMA_ENDPOINT}")
+    logger.info(f" [CATEGORIZATION] Using Ollama endpoint: {OLLAMA_ENDPOINT}")
     categorization_start = time.time()
     
     transcript_data = diarized_segments
     if apply_speaker_merging:
-        logger.info("🔗 [CATEGORIZATION] Applying speaker merging for better analysis...")
+        logger.info(" [CATEGORIZATION] Applying speaker merging for better analysis...")
         merge_start = time.time()
         transcript_data = apply_final_transcript_cleanup(diarized_segments)
         merge_time = time.time() - merge_start
@@ -412,7 +412,7 @@ def categorize_podcast_enhanced(
             llm_time = time.time() - llm_start
             
             logger.info(f"️ [CATEGORIZATION] LLM response received in {llm_time:.2f}s")
-            logger.info(f"📄 [CATEGORIZATION] Response length: {len(content)} characters")
+            logger.info(f" [CATEGORIZATION] Response length: {len(content)} characters")
             
             parse_start = time.time()
             result = parse_ollama_response(content)
@@ -458,7 +458,7 @@ def categorize_podcast_enhanced(
             else:
                 logger.error(f"    Parsing failed on attempt {attempt + 1}")
                 if attempt < max_retries:
-                    logger.info(f"   🔄 Retrying with simplified prompt...")
+                    logger.info(f"    Retrying with simplified prompt...")
                     prompt = f"""Analyze this transcript and return ONLY this JSON format:
 
 {{"genre": "Interview", "topics": ["topic1", "topic2"], "public_persons": ["name1"]}}
@@ -471,7 +471,7 @@ JSON:"""
             llm_time = time.time() - llm_start
             logger.error(f" [CATEGORIZATION] LLM error on attempt {attempt + 1} after {llm_time:.2f}s: {e}")
             if attempt < max_retries:
-                logger.info("   🔄 Retrying...")
+                logger.info("    Retrying...")
             
     total_time = time.time() - categorization_start
     logger.error(f" [CATEGORIZATION] All attempts failed after {total_time:.2f}s, using defaults")
@@ -538,8 +538,8 @@ def summarize_with_ollama(
     model: str = "mistral",
     language: str = "deutsch"
 ) -> str:
-    logger.info("📄 Generating summary via Ollama...")
-    logger.info(f"🔗 Using Ollama endpoint: {OLLAMA_ENDPOINT}")
+    logger.info(" Generating summary via Ollama...")
+    logger.info(f" Using Ollama endpoint: {OLLAMA_ENDPOINT}")
 
     segments = diarized_segments.get("segments", [])
     transcript = " ".join(seg.get("text", "") for seg in segments)
@@ -579,7 +579,7 @@ def summarize_speaker_opinion(
     language: str = "deutsch"
 ) -> str:
     logger.info(f" Generating summary for {speaker_name} via Ollama...")
-    logger.info(f"🔗 Using Ollama endpoint: {OLLAMA_ENDPOINT}")
+    logger.info(f" Using Ollama endpoint: {OLLAMA_ENDPOINT}")
     
     prompt = (
         f"Hier ist eine Zusammenfassung der gesamten Episode:\n{episode_summary}\n\n"
