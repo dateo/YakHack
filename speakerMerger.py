@@ -25,10 +25,10 @@ def merge_consecutive_speaker_segments(
     word_segments = transcript_data.get("word_segments", [])
     
     if not segments:
-        logger.warning("⚠️ [MERGE] No segments to merge")
+        logger.warning(" [MERGE] No segments to merge")
         return transcript_data
     
-    logger.info(f"📊 [MERGE] Processing {len(segments)} segments, {len(word_segments)} word segments")
+    logger.info(f" [MERGE] Processing {len(segments)} segments, {len(word_segments)} word segments")
     
     merged_segments = []
     current_segment = None
@@ -42,7 +42,7 @@ def merge_consecutive_speaker_segments(
         words = segment.get("words", [])
         
         if i < 5:
-            logger.info(f"   🔍 Segment {i}: Speaker={speaker}, Time={start_time:.2f}-{end_time:.2f}s, Text='{text[:50]}...'")
+            logger.info(f"    Segment {i}: Speaker={speaker}, Time={start_time:.2f}-{end_time:.2f}s, Text='{text[:50]}...'")
         
         if (current_segment is None or 
             current_segment.get("speaker") != speaker or
@@ -75,7 +75,7 @@ def merge_consecutive_speaker_segments(
                 current_segment["merged_from"] += 1
                 merge_count += 1
                 if merge_count <= 10:
-                    logger.info(f"   ✅ Merged segment {i} (gap: {gap:.2f}s, duration: {new_duration:.2f}s)")
+                    logger.info(f"    Merged segment {i} (gap: {gap:.2f}s, duration: {new_duration:.2f}s)")
                 
             else:
                 merged_segments.append(current_segment)
@@ -109,14 +109,14 @@ def merge_consecutive_speaker_segments(
     
     merge_time = time.time() - merge_start
     
-    logger.info(f"✅ [MERGE] Segment merging completed in {merge_time:.2f}s")
-    logger.info(f"   📊 Merge statistics:")
+    logger.info(f" [MERGE] Segment merging completed in {merge_time:.2f}s")
+    logger.info(f"    Merge statistics:")
     logger.info(f"      - Original segments: {original_count}")
     logger.info(f"      - Merged segments: {merged_count_final}")
     logger.info(f"      - Reduction: {original_count - merged_count_final} segments ({reduction_percent:.1f}%)")
     logger.info(f"      - Merges performed: {merge_count}")
     
-    logger.info(f"   📋 Sample merged segments:")
+    logger.info(f"    Sample merged segments:")
     for i, seg in enumerate(merged_segments[:3]):
         duration = seg["end"] - seg["start"]
         merged_from = seg.get("merged_from", 1)
@@ -178,7 +178,7 @@ def update_word_segments_after_merge(
         updated_word["speaker"] = assigned_speaker
         updated_words.append(updated_word)
     
-    logger.info(f"✅ [WORD MERGE] Updated {updates_made} word speaker assignments")
+    logger.info(f" [WORD MERGE] Updated {updates_made} word speaker assignments")
     return updated_words
 
 def apply_final_transcript_cleanup(transcript_data: Dict[str, Any]) -> Dict[str, Any]:
@@ -192,7 +192,7 @@ def apply_final_transcript_cleanup(transcript_data: Dict[str, Any]) -> Dict[str,
     Returns:
         Cleaned and optimized transcript data
     """
-    logger.info("🧹 [CLEANUP] Applying final transcript cleanup...")
+    logger.info(" [CLEANUP] Applying final transcript cleanup...")
     cleanup_start = time.time()
     
     merged_data = merge_consecutive_speaker_segments(
@@ -232,15 +232,15 @@ def apply_final_transcript_cleanup(transcript_data: Dict[str, Any]) -> Dict[str,
             timing_fixes += 1
     
     if timing_fixes > 0:
-        logger.info(f"🔧 [CLEANUP] Fixed {timing_fixes} timing overlaps")
+        logger.info(f" [CLEANUP] Fixed {timing_fixes} timing overlaps")
     
     cleanup_time = time.time() - cleanup_start
     
     final_segments = len(merged_data.get("segments", []))
     final_words = len(merged_data.get("word_segments", []))
     
-    logger.info(f"✅ [CLEANUP] Final cleanup completed in {cleanup_time:.2f}s")
-    logger.info(f"   📊 Final transcript structure:")
+    logger.info(f" [CLEANUP] Final cleanup completed in {cleanup_time:.2f}s")
+    logger.info(f"    Final transcript structure:")
     logger.info(f"      - Segments: {final_segments}")
     logger.info(f"      - Word segments: {final_words}")
     logger.info(f"      - Empty segments removed: {removed_empty}")

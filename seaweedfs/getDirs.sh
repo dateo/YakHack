@@ -16,7 +16,7 @@ CYAN='\033[0;36m'
 PURPLE='\033[0;35m'
 NC='\033[0m' # No Color
 
-echo -e "${BLUE}🌊 SeaweedFS S3 Storage Explorer${NC}"
+echo -e "${BLUE} SeaweedFS S3 Storage Explorer${NC}"
 echo "================================="
 
 # Function to create AWS v4 signature
@@ -157,11 +157,11 @@ echo "Endpoint: $SEAWEED_ENDPOINT"
 echo ""
 
 # Step 1: Get list of buckets
-echo -e "${YELLOW}📋 Fetching bucket list...${NC}"
+echo -e "${YELLOW} Fetching bucket list...${NC}"
 BUCKET_RESPONSE=$(make_s3_request "GET" "/" "" "")
 
 if [[ "$BUCKET_RESPONSE" == *"<Error>"* ]]; then
-    echo -e "${RED}❌ Failed to list buckets${NC}"
+    echo -e "${RED} Failed to list buckets${NC}"
     echo "Error: $BUCKET_RESPONSE"
     exit 1
 fi
@@ -175,13 +175,13 @@ if [[ -z "$BUCKET_NAMES" ]]; then
     echo -e "${BLUE}💡 To create a bucket, you can use:${NC}"
     echo "aws s3 mb s3://my-bucket --endpoint-url=$SEAWEED_ENDPOINT"
     echo ""
-    echo -e "${GREEN}✅ S3 API is working correctly!${NC}"
+    echo -e "${GREEN} S3 API is working correctly!${NC}"
     exit 0
 fi
 
 # Count buckets
 BUCKET_COUNT=$(echo "$BUCKET_NAMES" | wc -l)
-echo -e "${GREEN}✅ Found $BUCKET_COUNT bucket(s)${NC}"
+echo -e "${GREEN} Found $BUCKET_COUNT bucket(s)${NC}"
 echo ""
 
 TOTAL_FILES=0
@@ -191,14 +191,14 @@ TOTAL_SIZE=0
 while IFS= read -r bucket_name; do
     [[ -z "$bucket_name" ]] && continue
 
-    echo -e "${PURPLE}📁 Bucket: ${bucket_name}${NC}"
+    echo -e "${PURPLE} Bucket: ${bucket_name}${NC}"
     echo "   └── Contents:"
 
     # Get bucket contents
     CONTENT_RESPONSE=$(make_s3_request "GET" "/${bucket_name}" "" "")
 
     if [[ "$CONTENT_RESPONSE" == *"<Error>"* ]]; then
-        echo -e "       ${RED}❌ Error accessing bucket${NC}"
+        echo -e "       ${RED} Error accessing bucket${NC}"
         echo "       $CONTENT_RESPONSE"
         continue
     fi
@@ -251,7 +251,7 @@ while IFS= read -r bucket_name; do
 done <<<"$BUCKET_NAMES"
 
 # Summary
-echo -e "${BLUE}📊 Summary${NC}"
+echo -e "${BLUE} Summary${NC}"
 echo "==========="
 echo -e "Total Buckets: ${GREEN}$BUCKET_COUNT${NC}"
 echo -e "Total Files: ${GREEN}$TOTAL_FILES${NC}"
@@ -260,7 +260,7 @@ if [[ $TOTAL_SIZE -gt 0 ]]; then
     echo -e "Total Size: ${GREEN}$FORMATTED_TOTAL_SIZE${NC}"
 fi
 echo ""
-echo -e "${GREEN}✅ SeaweedFS S3 storage exploration complete!${NC}"
+echo -e "${GREEN} SeaweedFS S3 storage exploration complete!${NC}"
 
 # Provide usage examples
 echo ""

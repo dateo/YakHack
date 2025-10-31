@@ -56,18 +56,18 @@
   - [🎙️ YakHack: Cut Through the Podcast Noise with AI](#️-yakhack-cut-through-the-podcast-noise-with-ai)
     - [Why It Matters](#why-it-matters)
     - [🤔 What does YakHack mean?](#-what-does-yakhack-mean)
-  - [🚀 Features](#-features)
-  - [📊 Web Interface](#-web-interface)
+  - [ Features](#-features)
+  - [ Web Interface](#-web-interface)
     - [1. Podcast Overview](#1-podcast-overview)
     - [2. Episode Management](#2-episode-management)
     - [3. Episode Detail View](#3-episode-detail-view)
-  - [📦 Prerequisites](#-prerequisites)
+  - [ Prerequisites](#-prerequisites)
   - [🛠️ Installation](#️-installation)
   - [🎬 Usage](#-usage)
     - [Option 1: Manual File Upload (Recommended)](#option-1-manual-file-upload-recommended)
     - [Option 2: Directory Processing (Legacy)](#option-2-directory-processing-legacy)
     - [Code Workflow (Updated)](#code-workflow-updated)
-  - [📊 Web Interface](#-web-interface-1)
+  - [ Web Interface](#-web-interface-1)
     - [🎨 Interface Features:](#-interface-features)
     - [1. Podcast Overview](#1-podcast-overview-1)
     - [2. Episode Management](#2-episode-management-1)
@@ -139,17 +139,17 @@
       - [Log Analysis](#log-analysis)
     - [API Rate Limits](#api-rate-limits)
     - [Support](#support)
-  - [📊 Data Storage](#-data-storage)
+  - [ Data Storage](#-data-storage)
     - [SeaweedFS - File Storage](#seaweedfs---file-storage)
     - [OpenSearch - Metadata \& Search](#opensearch---metadata--search)
-  - [🔧 Manual Podcast Definition](#-manual-podcast-definition)
+  - [ Manual Podcast Definition](#-manual-podcast-definition)
       - [Example Configuration](#example-configuration)
   - [🏗️ Local Development](#️-local-development)
     - [SeaweedFS Setup](#seaweedfs-setup)
     - [OpenSearch Setup](#opensearch-setup)
     - [Type Definitions](#type-definitions)
   - [🗺️ Roadmap](#️-roadmap)
-    - [✅ v1.3.0 (SeaweedFS \& Enhanced UI) - COMPLETED](#-v130-seaweedfs--enhanced-ui---completed)
+    - [ v1.3.0 (SeaweedFS \& Enhanced UI) - COMPLETED](#-v130-seaweedfs--enhanced-ui---completed)
     - [v1.4.0 (Guest Speaker Detection \& Advanced Analytics)](#v140-guest-speaker-detection--advanced-analytics)
     - [v1.5.0 (Cross-Podcast Citation Tracking)](#v150-cross-podcast-citation-tracking)
     - [v1.6.0 (Advanced Analytics \& ML)](#v160-advanced-analytics--ml)
@@ -159,11 +159,11 @@
 
 Tired of scrubbing through hours of podcast rambling to find the good parts? YakHack is your AI-powered sidekick that:
 
-- ✅ Transcribes episodes with speaker detection
-- ✅ Summarizes key takeaways in seconds
-- ✅ Organizes insights with smart metadata
-- ✅ Stores data in OpenSearch for powerful analytics
-- ✅ Provides interactive web UI for exploration
+-  Transcribes episodes with speaker detection
+-  Summarizes key takeaways in seconds
+-  Organizes insights with smart metadata
+-  Stores data in OpenSearch for powerful analytics
+-  Provides interactive web UI for exploration
 
 Built for researchers, podcast producers, and curious minds, it turns audio yapping into structured knowledge—whether you're analyzing political debates, researching trends, or just saving time on your favorite shows.
 
@@ -187,7 +187,7 @@ The name YakHack is a playful mashup of:
 
 It embodies our mission: cutting through podcast verbosity to deliver the signal in the noise. Think of it like a machete for audio jungles—turning hours of unstructured yapping into searchable, scannable insights.
 
-## 🚀 Features
+##  Features
 
 - **AI-Powered Transcription**: Convert podcast audio to text using WhisperX
 - **Speaker Diarization**: Identify and separate different speakers in conversations
@@ -202,7 +202,7 @@ It embodies our mission: cutting through podcast verbosity to deliver the signal
 - **Theming Support**: Light and dark mode themes for optimal viewing experience
 - **Internationalization**: Multi-language support with German and English localization
 
-## 📊 Web Interface
+##  Web Interface
 
 YakHack now includes a comprehensive web interface with three main views, featuring theming support and internationalization:
 
@@ -268,7 +268,7 @@ Three comprehensive tabs:
 - Average Duration metrics
 - Word frequency visualizations
 
-## 📦 Prerequisites
+##  Prerequisites
 
 Before using YakHack, ensure you have:
 
@@ -427,7 +427,7 @@ flowchart TD
     style R fill:#90EE90,stroke:#333
 ```
 
-## 📊 Web Interface
+##  Web Interface
 
 ### 🎨 Interface Features:
 
@@ -541,11 +541,11 @@ The YakHack API Server provides a RESTful interface for AI-powered podcast trans
 
 - 🎙️ **Speech-to-Text**: High-accuracy transcription using WhisperX
 - 👥 **Speaker Diarization**: Automatic speaker identification and separation
-- 🏷️ **Content Analysis**: AI-powered categorization and topic extraction
-- 📝 **Summarization**: Episode and speaker-specific summaries
-- 🔍 **Smart Scanning**: Duplicate detection and new episode processing
-- 💾 **Distributed Storage**: SeaweedFS integration for scalable file storage
-- 📊 **Search & Analytics**: OpenSearch integration for powerful querying
+- ️ **Content Analysis**: AI-powered categorization and topic extraction
+-  **Summarization**: Episode and speaker-specific summaries
+-  **Smart Scanning**: Duplicate detection and new episode processing
+-  **Distributed Storage**: SeaweedFS integration for scalable file storage
+-  **Search & Analytics**: OpenSearch integration for powerful querying
 
 ---
 
@@ -1313,7 +1313,7 @@ For additional help:
 - **Real-time Logs**: http://localhost:8000/logs/stream
 - **Configuration**: http://localhost:8000/config
 
-## 📊 Data Storage
+##  Data Storage
 
 YakHack uses a hybrid storage architecture:
 
@@ -1338,7 +1338,7 @@ This architecture enables:
 - **Scalability**: Handle thousands of episodes and terabytes of audio
 - **Reliability**: Distributed storage with redundancy
 
-## 🔧 Manual Podcast Definition
+##  Manual Podcast Definition
 
 The `podcast/podcast.json` file contains metadata about all podcasts you want to process. Here's how to configure it:
 
@@ -1452,16 +1452,16 @@ TypeScript interfaces for the YakHack data structure:
 | !      | Infrastructure change |
 | #      | UI/Visualization      |
 
-### ✅ v1.3.0 (SeaweedFS & Enhanced UI) - COMPLETED
+###  v1.3.0 (SeaweedFS & Enhanced UI) - COMPLETED
 
 **🎯 Goal:** Distributed file storage and improved user experience
 
 ```diff
-✅ SeaweedFS Integration:
+ SeaweedFS Integration:
   - Distributed file storage for audio files
   - Direct audio streaming in web interface
   - Scalable media asset management
-✅ Enhanced UI Features:
+ Enhanced UI Features:
   - Manual file upload via drag-and-drop
   - Audio playbook integrated in transcription view
   - File deletion and management capabilities

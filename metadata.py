@@ -26,17 +26,17 @@ def extract_podcast_name_from_path(mp3_path: str) -> str:
             
             decoded_name = unquote(podcast_dir)
             
-            logger.info(f"   📁 [PATH] Extracted podcast name from path: '{podcast_dir}' → '{decoded_name}'")
+            logger.info(f"    [PATH] Extracted podcast name from path: '{podcast_dir}' → '{decoded_name}'")
             return decoded_name
         else:
             filename = os.path.splitext(os.path.basename(mp3_path))[0]
-            logger.info(f"   📁 [PATH] No directory structure, using filename: '{filename}'")
+            logger.info(f"    [PATH] No directory structure, using filename: '{filename}'")
             return filename
             
     except Exception as e:
-        logger.warning(f"   ⚠️ [PATH] Error extracting podcast name from path: {e}")
+        logger.warning(f"    [PATH] Error extracting podcast name from path: {e}")
         filename = os.path.splitext(os.path.basename(mp3_path))[0]
-        logger.info(f"   📁 [PATH] Fallback to filename: '{filename}'")
+        logger.info(f"    [PATH] Fallback to filename: '{filename}'")
         return filename
 
 def get_fallback(d, key, fallback):
@@ -57,44 +57,44 @@ def load_podcasts(
             }
         )
         
-        logger.info(f"🔍 [DEBUG] Full response keys: {list(resp.keys())}")
-        logger.info(f"🔍 [DEBUG] Response status: {resp.get('status', 'N/A')}")
+        logger.info(f" [DEBUG] Full response keys: {list(resp.keys())}")
+        logger.info(f" [DEBUG] Response status: {resp.get('status', 'N/A')}")
         
         if 'hits' in resp:
             hits_data = resp['hits']
-            logger.info(f"🔍 [DEBUG] Hits keys: {list(hits_data.keys())}")
-            logger.info(f"🔍 [DEBUG] Total hits: {hits_data.get('total', 'N/A')}")
+            logger.info(f" [DEBUG] Hits keys: {list(hits_data.keys())}")
+            logger.info(f" [DEBUG] Total hits: {hits_data.get('total', 'N/A')}")
             
             if 'hits' in hits_data:
                 actual_hits = hits_data['hits']
-                logger.info(f"✅ [OPENSEARCH] Query successful, found {len(actual_hits)} podcast entries")
+                logger.info(f" [OPENSEARCH] Query successful, found {len(actual_hits)} podcast entries")
                 
                 if actual_hits:
-                    logger.info(f"🔍 [DEBUG] First hit keys: {list(actual_hits[0].keys())}")
-                    logger.info(f"🔍 [DEBUG] First hit sample: {actual_hits[0]}")
+                    logger.info(f" [DEBUG] First hit keys: {list(actual_hits[0].keys())}")
+                    logger.info(f" [DEBUG] First hit sample: {actual_hits[0]}")
                 
                 podcasts = []
                 for hit in actual_hits:
                     try:
                         source = hit.get('_source', {})
-                        logger.info(f"🔍 [DEBUG] Hit source: {source}")
+                        logger.info(f" [DEBUG] Hit source: {source}")
                     except Exception as convert_error:
-                        logger.error(f"❌ [CONVERSION] Error converting hit to PodcastEntry: {convert_error}")
-                        logger.error(f"🔍 [DEBUG] Problematic hit: {hit}")
+                        logger.error(f" [CONVERSION] Error converting hit to PodcastEntry: {convert_error}")
+                        logger.error(f" [DEBUG] Problematic hit: {hit}")
                 
                 return podcasts
             else:
-                logger.warning(f"⚠️ [OPENSEARCH] No 'hits' array in hits object")
+                logger.warning(f" [OPENSEARCH] No 'hits' array in hits object")
         else:
-            logger.warning(f"⚠️ [OPENSEARCH] No 'hits' key in response")
+            logger.warning(f" [OPENSEARCH] No 'hits' key in response")
             
         return []
         
     except Exception as e:
-        logger.error(f"❌ [OPENSEARCH] Error querying podcasts index: {e}")
-        logger.error(f"🔍 [DEBUG] Exception type: {type(e)}")
-        logger.error(f"🔍 [DEBUG] Exception details: {str(e)}")
-        logger.warning(f"⚠️ [OPENSEARCH] This might be because the podcast index doesn't exist yet")
+        logger.error(f" [OPENSEARCH] Error querying podcasts index: {e}")
+        logger.error(f" [DEBUG] Exception type: {type(e)}")
+        logger.error(f" [DEBUG] Exception details: {str(e)}")
+        logger.warning(f" [OPENSEARCH] This might be because the podcast index doesn't exist yet")
         return []
 def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None, create_fallback: bool = True) -> Optional[PodcastEntry]:
     """
@@ -108,10 +108,10 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
     Returns:
         PodcastEntry if found or created, None if no match and create_fallback=False
     """
-    logger.info(f"🔍 [START] Searching for podcast entry matching: '{name}'")
+    logger.info(f" [START] Searching for podcast entry matching: '{name}'")
     
     if not name or not name.strip():
-        logger.warning("⚠️ [WARNING] Empty or None podcast name provided")
+        logger.warning(" [WARNING] Empty or None podcast name provided")
         if create_fallback:
             return _create_fallback_podcast("unknown_podcast", "Empty podcast name")
         return None
@@ -124,15 +124,15 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
         load_start = time.time()
         podcasts = load_podcasts()
         load_time = time.time() - load_start
-        logger.info(f"✅ [STEP] Loaded {len(podcasts)} podcasts in {load_time:.2f}s")
+        logger.info(f" [STEP] Loaded {len(podcasts)} podcasts in {load_time:.2f}s")
     
     if not podcasts:
-        logger.warning("⚠️ [WARNING] No podcasts loaded from OpenSearch")
+        logger.warning(" [WARNING] No podcasts loaded from OpenSearch")
         if create_fallback:
             return _create_fallback_podcast(search_name, "No podcasts available in database")
         return None
     
-    logger.info(f"🔍 [STEP] Searching through {len(podcasts)} podcast entries...")
+    logger.info(f" [STEP] Searching through {len(podcasts)} podcast entries...")
     logger.info(f"   Original name: '{search_name}'")
     logger.info(f"   Search term (lowercase): '{search_name_lower}'")
     
@@ -145,18 +145,18 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
         logger.info(f"   - [CHECK {i+1}] Comparing with: '{podcast_name}'")
         
         if search_name_lower == podcast_name_lower:
-            logger.info(f"✅ [EXACT MATCH] Found exact match: {podcast_name}")
+            logger.info(f" [EXACT MATCH] Found exact match: {podcast_name}")
             return entry
         
         if podcast_name_lower in search_name_lower:
             confidence = len(podcast_name_lower) / len(search_name_lower)
             matches.append((entry, confidence, "podcast_in_search", podcast_name))
-            logger.info(f"   ✅ [SUBSTRING] '{podcast_name}' found in search term (confidence: {confidence:.2f})")
+            logger.info(f"    [SUBSTRING] '{podcast_name}' found in search term (confidence: {confidence:.2f})")
         
         elif search_name_lower in podcast_name_lower:
             confidence = len(search_name_lower) / len(podcast_name_lower)
             matches.append((entry, confidence, "search_in_podcast", podcast_name))
-            logger.info(f"   ✅ [REVERSE] Search term found in '{podcast_name}' (confidence: {confidence:.2f})")
+            logger.info(f"    [REVERSE] Search term found in '{podcast_name}' (confidence: {confidence:.2f})")
         
         search_words = set(search_name_lower.split())
         podcast_words = set(podcast_name_lower.split())
@@ -167,7 +167,7 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
                 word_confidence = len(common_words) / max(len(search_words), len(podcast_words))
                 if word_confidence >= 0.3: 
                     matches.append((entry, word_confidence, "word_match", podcast_name))
-                    logger.info(f"   ✅ [WORDS] Common words {common_words} (confidence: {word_confidence:.2f})")
+                    logger.info(f"    [WORDS] Common words {common_words} (confidence: {word_confidence:.2f})")
     
     if matches:
         def match_score(match_tuple):
@@ -183,24 +183,24 @@ def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None,
         best_match = matches[0]
         entry, confidence, match_type, podcast_name = best_match
         
-        logger.info(f"✅ [BEST MATCH] Selected: '{podcast_name}'")
+        logger.info(f" [BEST MATCH] Selected: '{podcast_name}'")
         logger.info(f"   Match type: {match_type}")
         logger.info(f"   Confidence: {confidence:.2f}")
         
         if len(matches) > 1:
-            logger.info(f"   📋 Other potential matches:")
+            logger.info(f"    Other potential matches:")
             for entry_alt, conf_alt, type_alt, name_alt in matches[1:3]:
                 logger.info(f"      - '{name_alt}' ({type_alt}, confidence: {conf_alt:.2f})")
         
         return entry
     
-    logger.error("❌ [NO MATCH] No matching podcast entry found")
+    logger.error(" [NO MATCH] No matching podcast entry found")
     
     if create_fallback:
-        logger.info(f"🔧 [FALLBACK] Creating fallback podcast entry")
+        logger.info(f" [FALLBACK] Creating fallback podcast entry")
         return _create_fallback_podcast(search_name, f"No match found for '{search_name}'")
     
-    logger.warning("⚠️ [END] No podcast entry found and fallback disabled")
+    logger.warning(" [END] No podcast entry found and fallback disabled")
     return None
 
 def _create_fallback_podcast(name: str, reason: str) -> PodcastEntry:
@@ -214,7 +214,7 @@ def _create_fallback_podcast(name: str, reason: str) -> PodcastEntry:
     Returns:
         Minimal PodcastEntry with safe defaults
     """
-    logger.info(f"🔧 [FALLBACK] Creating fallback podcast entry: '{name}'")
+    logger.info(f" [FALLBACK] Creating fallback podcast entry: '{name}'")
     logger.info(f"   Reason: {reason}")
     
     safe_name = name.strip() if name else "unknown_podcast"
@@ -227,7 +227,7 @@ def _create_fallback_podcast(name: str, reason: str) -> PodcastEntry:
         default_speakers=[]
     )
     
-    logger.info(f"✅ [FALLBACK] Created fallback podcast:")
+    logger.info(f" [FALLBACK] Created fallback podcast:")
     logger.info(f"   Name: {fallback_entry.podcast_name}")
     logger.info(f"   Language: {fallback_entry.language}")
     logger.info(f"   Speakers: {len(fallback_entry.default_speakers)} (none)")
@@ -245,12 +245,12 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str,
     Returns:
         Metadata with correct podcast name from original path
     """
-    logger.info(f"🔍 [START] Extracting metadata from local file: {local_mp3_path}")
-    logger.info(f"🔍 [ORIGINAL] Using original path for podcast name: {original_path}")
+    logger.info(f" [START] Extracting metadata from local file: {local_mp3_path}")
+    logger.info(f" [ORIGINAL] Using original path for podcast name: {original_path}")
 
     logger.info("🔄 [STEP] Loading MP3 file...")
     audio = MP3(local_mp3_path)
-    logger.info("✅ [STEP] MP3 file loaded.")
+    logger.info(" [STEP] MP3 file loaded.")
     tags: Dict[str, Any] = audio.tags if audio.tags else {}
     logger.info(f"🔖 [STEP] Found {len(tags)} tags in MP3 file.")
 
@@ -279,26 +279,26 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str,
                     exact_date = dt.strftime("%Y-%m-01") 
                 else:
                     exact_date = dt.strftime("%Y-%m-%d")
-                logger.info(f"✅ [STEP] Date parsed as: {exact_date}")
+                logger.info(f" [STEP] Date parsed as: {exact_date}")
                 break
             except ValueError:
                 continue
         
         if exact_date == current_date:  
-            logger.warning(f"⚠️ [WARNING] Could not parse date format '{raw_date}', using current date: {current_date}")
+            logger.warning(f" [WARNING] Could not parse date format '{raw_date}', using current date: {current_date}")
     else:
-        logger.warning(f"⚠️ [WARNING] No date tag found, using current date: {current_date}")
+        logger.warning(f" [WARNING] No date tag found, using current date: {current_date}")
 
     podcast_name_from_path = extract_podcast_name_from_path(original_path)
-    logger.info(f"📁 [PATH] Using original path for podcast name: '{podcast_name_from_path}'")
+    logger.info(f" [PATH] Using original path for podcast name: '{podcast_name_from_path}'")
     
     album_tag = get_tag("TALB")
     if album_tag:
         album = album_tag
-        logger.info(f"✅ [ALBUM] Using album tag: '{album}'")
+        logger.info(f" [ALBUM] Using album tag: '{album}'")
     else:
         album = podcast_name_from_path
-        logger.info(f"🔧 [ALBUM] No album tag, using podcast name from original path: '{album}'")
+        logger.info(f" [ALBUM] No album tag, using podcast name from original path: '{album}'")
 
     logger.info("🔗 [STEP] Collecting audio technical metadata...")
     metadata = Metadata(
@@ -314,11 +314,11 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str,
         channels=audio.info.channels,
         display_name=display_name
     )
-    logger.info("✅ [STEP] Basic metadata collected.")
+    logger.info(" [STEP] Basic metadata collected.")
     logger.info(f"   📅 Final date: {metadata.date}")
     logger.info(f"   📀 Final album: {metadata.album}")
     logger.info(f"   🎵 Final title: {metadata.title}")
 
-    logger.info(f"✅ [END] Metadata extraction complete using original path.")
+    logger.info(f" [END] Metadata extraction complete using original path.")
     return metadata
 

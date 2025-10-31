@@ -8,17 +8,17 @@ echo "=============================="
 
 # Check if Docker is installed
 if ! command -v docker &> /dev/null; then
-    echo "❌ Docker is not installed. Please install Docker first."
+    echo " Docker is not installed. Please install Docker first."
     exit 1
 fi
 
 # Check if Docker is running
 if ! docker info &> /dev/null; then
-    echo "❌ Docker is not running. Please start Docker first."
+    echo " Docker is not running. Please start Docker first."
     exit 1
 fi
 
-echo "✅ Docker is available and running"
+echo " Docker is available and running"
 
 # Check for GPU support
 GPU_SUPPORT=""
@@ -26,7 +26,7 @@ if command -v nvidia-smi &> /dev/null; then
     echo "🎮 NVIDIA GPU detected, enabling GPU support"
     GPU_SUPPORT="--gpus=all"
 else
-    echo "💾 No GPU detected, using CPU mode"
+    echo " No GPU detected, using CPU mode"
 fi
 
 # Stop existing container if running
@@ -42,11 +42,11 @@ if docker ps -aq -f name=ollama | grep -q .; then
 fi
 
 # Create volume if it doesn't exist
-echo "📁 Creating persistent volume..."
+echo " Creating persistent volume..."
 docker volume create ollama || true
 
 # Run Ollama container
-echo "🚀 Starting Ollama container..."
+echo " Starting Ollama container..."
 docker run -d \
     $GPU_SUPPORT \
     -v ollama:/root/.ollama \
@@ -61,11 +61,11 @@ sleep 10
 # Wait for service to be accessible
 for i in {1..30}; do
     if curl -s http://localhost:11434/api/tags > /dev/null 2>&1; then
-        echo "✅ Ollama service is ready!"
+        echo " Ollama service is ready!"
         break
     fi
     if [ $i -eq 30 ]; then
-        echo "❌ Ollama service did not start properly"
+        echo " Ollama service did not start properly"
         docker logs ollama
         exit 1
     fi
@@ -74,34 +74,34 @@ for i in {1..30}; do
 done
 
 # Install Mistral model
-echo "📦 Installing Mistral model (this may take several minutes)..."
+echo " Installing Mistral model (this may take several minutes)..."
 docker exec ollama ollama pull mistral
 
 # Verify installation
-echo "🔍 Verifying installation..."
+echo " Verifying installation..."
 MODELS=$(docker exec ollama ollama list | grep mistral || true)
 if [ -n "$MODELS" ]; then
-    echo "✅ Mistral model installed successfully!"
-    echo "📋 Available models:"
+    echo " Mistral model installed successfully!"
+    echo " Available models:"
     docker exec ollama ollama list
 else
-    echo "❌ Failed to install Mistral model"
+    echo " Failed to install Mistral model"
     exit 1
 fi
 
 # Test generation
-echo "🧪 Testing generation..."
+echo " Testing generation..."
 TEST_RESULT=$(docker exec ollama ollama run mistral "Say 'test successful'" --verbose=false 2>/dev/null | head -1 || true)
 if [ -n "$TEST_RESULT" ]; then
-    echo "✅ Generation test passed: $TEST_RESULT"
+    echo " Generation test passed: $TEST_RESULT"
 else
-    echo "⚠️ Generation test inconclusive, but model is installed"
+    echo " Generation test inconclusive, but model is installed"
 fi
 
 echo ""
 echo "🎉 Setup completed successfully!"
 echo ""
-echo "📋 Summary:"
+echo " Summary:"
 echo "   • Container: ollama"
 echo "   • Endpoint: http://localhost:11434"
 echo "   • Model: mistral"
