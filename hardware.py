@@ -10,7 +10,7 @@ def detect_hardware() -> HardwareConfig:
     Detects available hardware and returns appropriate parameters for speech-to-text models.
     Falls back to CPU if CUDA is unavailable or initialization fails.
     """
-    logger.info("🔍 [START] Advanced hardware detection running...")
+    logger.info(" [START] Advanced hardware detection running...")
 
     try:
         import torch
@@ -27,7 +27,7 @@ def detect_hardware() -> HardwareConfig:
                     test_tensor = torch.randn(10, 10, device=device, dtype=torch.float16)
                     _ = test_tensor @ test_tensor.T
                     compute_type = "float16"
-                    logger.info("✅ [STEP] float16 compute verified on GPU")
+                    logger.info(" [STEP] float16 compute verified on GPU")
                 except Exception:
                     compute_type = "float32"
                     logger.warning("⚠️ [STEP] float16 not supported, using float32")
@@ -43,7 +43,7 @@ def detect_hardware() -> HardwareConfig:
                     batch_size = 8 if compute_type == "float16" else 4
 
                 config = HardwareConfig(device="cuda", batch_size=batch_size, compute_type=compute_type)
-                logger.info(f"✅ [END] GPU config: {config}")
+                logger.info(f" [END] GPU config: {config}")
                 return config
 
             except Exception as e:
@@ -69,7 +69,7 @@ def check_ollama_and_models(model_name: str = "mistral") -> bool:
     Returns:
         True if Ollama is available and working, False otherwise
     """
-    logger.info(f"🔍 [START] Checking Ollama server at {OLLAMA_ENDPOINT}...")
+    logger.info(f" [START] Checking Ollama server at {OLLAMA_ENDPOINT}...")
     
     try:
         logger.info(f"🌐 [STEP] Configuring Ollama client for endpoint: {OLLAMA_ENDPOINT}")
@@ -82,7 +82,7 @@ def check_ollama_and_models(model_name: str = "mistral") -> bool:
             logger.info("📦 [STEP] Available models found:")
             for model in models:
                 logger.info(f"   - {model.get('name')}")
-            logger.info("✅ [END] Ollama is ready with available models.")
+            logger.info(" [END] Ollama is ready with available models.")
             return True
         else:
             logger.warning(f"⚠️ [WARNING] No models available. Attempting to download '{model_name}'...")
@@ -112,7 +112,7 @@ def _pull_model_with_progress(ollama_client: ollama.Client, model_name: str) -> 
             status = progress.get('status', '')
             
             if status == 'pulling manifest':
-                print("\n📋 Pulling manifest...", flush=True)
+                print("\n Pulling manifest...", flush=True)
             
             elif status.startswith('pulling'):
                 digest = progress.get('digest', '')
@@ -157,13 +157,13 @@ def _pull_model_with_progress(ollama_client: ollama.Client, model_name: str) -> 
                 print("🧹 Cleaning up unused layers...", flush=True)
             
             elif status == 'success':
-                print("\n✅ Download complete!", flush=True)
-                logger.info(f"✅ [SUCCESS] Model '{model_name}' downloaded successfully!")
+                print("\n Download complete!", flush=True)
+                logger.info(f" [SUCCESS] Model '{model_name}' downloaded successfully!")
                 return True
         
         # Fallback success if loop completes
         print()
-        logger.info(f"✅ [END] Model '{model_name}' pull completed.")
+        logger.info(f" [END] Model '{model_name}' pull completed.")
         return True
         
     except Exception as pull_error:
@@ -188,7 +188,7 @@ def test_ollama_connection() -> tuple[bool, str]:
         Tuple of (success: bool, message: str)
     """
     try:
-        logger.info(f"🔍 [TEST] Testing Ollama connection to {OLLAMA_ENDPOINT}...")
+        logger.info(f" [TEST] Testing Ollama connection to {OLLAMA_ENDPOINT}...")
         
         client = get_ollama_client()
         models = client.list().get("models", [])
@@ -198,7 +198,7 @@ def test_ollama_connection() -> tuple[bool, str]:
             message = f"Connected to Ollama at {OLLAMA_ENDPOINT} with {len(models)} models: {', '.join(model_names[:3])}"
             if len(models) > 3:
                 message += f" (and {len(models) - 3} more)"
-            logger.info(f"✅ [TEST] {message}")
+            logger.info(f" [TEST] {message}")
             return True, message
         else:
             message = f"Connected to Ollama at {OLLAMA_ENDPOINT} but no models available"

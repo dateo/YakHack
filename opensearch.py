@@ -48,7 +48,7 @@ def validate_and_clean_document(segment_doc: dict) -> dict:
             valid_date = None
             if not date_value:
                 valid_date = datetime.now().strftime("%Y-%m-%d")
-                logger.info(f"   📅 [DATE] Empty → '{valid_date}'")
+                logger.info(f"    [DATE] Empty → '{valid_date}'")
             else:
                 for fmt in [
                     "%Y-%m-%d",
@@ -66,10 +66,10 @@ def validate_and_clean_document(segment_doc: dict) -> dict:
                     except ValueError:
                         continue
                 if valid_date:
-                    logger.info(f"   📅 [DATE] '{date_value}' → '{valid_date}' (validated)")
+                    logger.info(f"    [DATE] '{date_value}' → '{valid_date}' (validated)")
                 else:
                     valid_date = datetime.now().strftime("%Y-%m-%d")
-                    logger.info(f"   📅 [DATE] '{date_value}' → '{valid_date}' (invalid replaced)")
+                    logger.info(f"    [DATE] '{date_value}' → '{valid_date}' (invalid replaced)")
             metadata["date"] = valid_date
 
         for field in ["duration_seconds", "bitrate_kbps", "sample_rate_hz", "channels"]:

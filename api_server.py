@@ -1948,7 +1948,7 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
         logger.info(" [FORCED-PATH] Determining podcast from file path ONLY...")
         podcast_name_from_path = extract_podcast_name_from_path(mp3_file_path)
         logger.info(f" [FORCED-PATH] Extracted podcast name from path: '{podcast_name_from_path}'")
-        logger.info(f"📀 [FORCED-PATH] Metadata album (IGNORED): '{metadata.album}'")
+        logger.info(f" [FORCED-PATH] Metadata album (IGNORED): '{metadata.album}'")
         
         podcast = find_podcast_entry(podcast_name_from_path)
         

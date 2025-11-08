@@ -252,7 +252,7 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str,
     audio = MP3(local_mp3_path)
     logger.info(" [STEP] MP3 file loaded.")
     tags: Dict[str, Any] = audio.tags if audio.tags else {}
-    logger.info(f"🔖 [STEP] Found {len(tags)} tags in MP3 file.")
+    logger.info(f" [STEP] Found {len(tags)} tags in MP3 file.")
 
     def get_tag(tag: str, default: str = "") -> str:
         value = tags.get(tag)
@@ -269,7 +269,7 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str,
     exact_date: str = current_date 
     
     if raw_date and raw_date.strip():
-        logger.info(f"📅 [STEP] Parsing date tag: {raw_date}")
+        logger.info(f" [STEP] Parsing date tag: {raw_date}")
         for fmt in ("%Y-%m-%d", "%Y-%m-%dT%H:%M:%S", "%Y-%m", "%Y"):
             try:
                 dt = datetime.strptime(raw_date.strip(), fmt)
@@ -315,8 +315,8 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str,
         display_name=display_name
     )
     logger.info(" [STEP] Basic metadata collected.")
-    logger.info(f"   📅 Final date: {metadata.date}")
-    logger.info(f"   📀 Final album: {metadata.album}")
+    logger.info(f"    Final date: {metadata.date}")
+    logger.info(f"    Final album: {metadata.album}")
     logger.info(f"    Final title: {metadata.title}")
 
     logger.info(f" [END] Metadata extraction complete using original path.")
