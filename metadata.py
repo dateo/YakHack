@@ -7,6 +7,10 @@ from opensearch import init_open_search
 import time
 from urllib.parse import unquote
 from logger import logger
+from mutagen.mp4 import MP4
+from mutagen.wave import WAVE
+from mutagen.flac import FLAC
+import magic
 
 def extract_podcast_name_from_path(mp3_path: str) -> str:
     """
@@ -96,6 +100,7 @@ def load_podcasts(
         logger.error(f" [DEBUG] Exception details: {str(e)}")
         logger.warning(f" [OPENSEARCH] This might be because the podcast index doesn't exist yet")
         return []
+
 def find_podcast_entry(name: str, podcasts: Optional[List[PodcastEntry]] = None, create_fallback: bool = True) -> Optional[PodcastEntry]:
     """
     Find a podcast entry by name with robust matching and optional fallback creation.
@@ -234,25 +239,49 @@ def _create_fallback_podcast(name: str, reason: str) -> PodcastEntry:
     
     return fallback_entry
 
-def extract_metadata_with_original_path(local_mp3_path: str, original_path: str, display_name: str) -> Metadata:
-    """
-    Extract metadata from local MP3 file but use original path for podcast name derivation.
-    
-    Args:
-        local_mp3_path: Local temporary path to MP3 file for audio analysis
-        original_path: Original SeaweedFS path for podcast name extraction
-        
-    Returns:
-        Metadata with correct podcast name from original path
-    """
-    logger.info(f" [START] Extracting metadata from local file: {local_mp3_path}")
-    logger.info(f" [ORIGINAL] Using original path for podcast name: {original_path}")
+AUDIO_TYPE_MAP = {
+    "audio/mpeg": MP3,
+    "audio/mp3": MP3,
+    "audio/mp4": MP4,
+    "audio/x-m4a": MP4,
+    "video/mp4": MP4,
+    "audio/wav": WAVE,
+    "audio/x-wav": WAVE,
+    "audio/flac": FLAC,
+}
 
-    logger.info(" [STEP] Loading MP3 file...")
-    audio = MP3(local_mp3_path)
-    logger.info(" [STEP] MP3 file loaded.")
+def detect_mime_type(file_path: str) -> str:
+    """
+    Detect the MIME type of a file based on its content.
+    """
+    mime = magic.Magic(mime=True)
+    mime_type = mime.from_file(file_path)
+    return mime_type
+
+def extract_metadata_with_original_path(
+    local_audio_path: str,
+    original_path: str,
+    display_name: str
+) -> Metadata:
+    """
+    Extract metadata from an audio file based on its MIME type and use original path
+    for podcast name derivation.
+    """
+    content_type = detect_mime_type(local_audio_path)
+    
+    logger.info(f" [START] Extracting metadata from local file: {local_audio_path}")
+    logger.info(f" [ORIGINAL] Using original path for podcast name: {original_path}")
+    logger.info(f" [STEP] Detected content type: {content_type}")
+
+    mutagen_class = AUDIO_TYPE_MAP.get(content_type)
+    if not mutagen_class:
+        raise ValueError(f"Unsupported audio type: {content_type}")
+
+    audio = mutagen_class(local_audio_path)
+    
+    logger.info(f" [STEP] Audio file loaded: {type(audio).__name__}")
     tags: Dict[str, Any] = audio.tags if audio.tags else {}
-    logger.info(f" [STEP] Found {len(tags)} tags in MP3 file.")
+    logger.info(f" [STEP] Found {len(tags)} tags in audio file.")
 
     def get_tag(tag: str, default: str = "") -> str:
         value = tags.get(tag)
@@ -274,9 +303,9 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str,
             try:
                 dt = datetime.strptime(raw_date.strip(), fmt)
                 if fmt == "%Y":
-                    exact_date = dt.strftime("%Y-01-01") 
+                    exact_date = dt.strftime("%Y-01-01")
                 elif fmt == "%Y-%m":
-                    exact_date = dt.strftime("%Y-%m-01") 
+                    exact_date = dt.strftime("%Y-%m-01")
                 else:
                     exact_date = dt.strftime("%Y-%m-%d")
                 logger.info(f" [STEP] Date parsed as: {exact_date}")
@@ -284,7 +313,7 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str,
             except ValueError:
                 continue
         
-        if exact_date == current_date:  
+        if exact_date == current_date:
             logger.warning(f" [WARNING] Could not parse date format '{raw_date}', using current date: {current_date}")
     else:
         logger.warning(f" [WARNING] No date tag found, using current date: {current_date}")
@@ -293,12 +322,8 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str,
     logger.info(f" [PATH] Using original path for podcast name: '{podcast_name_from_path}'")
     
     album_tag = get_tag("TALB")
-    if album_tag:
-        album = album_tag
-        logger.info(f" [ALBUM] Using album tag: '{album}'")
-    else:
-        album = podcast_name_from_path
-        logger.info(f" [ALBUM] No album tag, using podcast name from original path: '{album}'")
+    album = album_tag if album_tag else podcast_name_from_path
+    logger.info(f" [ALBUM] Using album: '{album}'")
 
     logger.info(" [STEP] Collecting audio technical metadata...")
     metadata = Metadata(
@@ -309,16 +334,16 @@ def extract_metadata_with_original_path(local_mp3_path: str, original_path: str,
         genre=get_tag("TCON") or "Unknown",
         comment=get_tag("COMM::'eng'"),
         duration_seconds=round(audio.info.length, 2),
-        bitrate_kbps=int(audio.info.bitrate / 1000),
-        sample_rate_hz=audio.info.sample_rate,
-        channels=audio.info.channels,
+        bitrate_kbps=int(audio.info.bitrate / 1000) if hasattr(audio.info, "bitrate") else 0,
+        sample_rate_hz=getattr(audio.info, "sample_rate", 0),
+        channels=getattr(audio.info, "channels", 0),
         display_name=display_name
     )
-    logger.info(" [STEP] Basic metadata collected.")
+
+    logger.info(" [STEP] Metadata collection complete.")
     logger.info(f"    Final date: {metadata.date}")
     logger.info(f"    Final album: {metadata.album}")
     logger.info(f"    Final title: {metadata.title}")
-
     logger.info(f" [END] Metadata extraction complete using original path.")
-    return metadata
 
+    return metadata

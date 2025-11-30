@@ -31,7 +31,7 @@ fi
 
 # Stop existing container if running
 if docker ps -q -f name=ollama | grep -q .; then
-    echo "🛑 Stopping existing Ollama container..."
+    echo " Stopping existing Ollama container..."
     docker stop ollama
 fi
 

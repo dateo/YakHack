@@ -14,7 +14,7 @@ def detect_hardware() -> HardwareConfig:
 
     try:
         import torch
-        logger.info("📦 [STEP] torch successfully imported.")
+        logger.info(" [STEP] torch successfully imported.")
 
         if torch.cuda.is_available():
             logger.info("🎮 [STEP] CUDA reports availability, testing GPU...")
@@ -30,7 +30,7 @@ def detect_hardware() -> HardwareConfig:
                     logger.info(" [STEP] float16 compute verified on GPU")
                 except Exception:
                     compute_type = "float32"
-                    logger.warning("⚠️ [STEP] float16 not supported, using float32")
+                    logger.warning("[STEP] float16 not supported, using float32")
 
                 total_mem = torch.cuda.get_device_properties(0).total_memory // (1024 ** 3)
                 logger.info(f"💾 [STEP] GPU VRAM detected: {total_mem} GB")
@@ -47,10 +47,10 @@ def detect_hardware() -> HardwareConfig:
                 return config
 
             except Exception as e:
-                logger.warning(f"⚠️ [STEP] GPU init/test failed: {e}, falling back to CPU.")
+                logger.warning(f"[STEP] GPU init/test failed: {e}, falling back to CPU.")
 
         else:
-            logger.warning("🛑 [STEP] No CUDA GPU found, using CPU.")
+            logger.warning(" [STEP] No CUDA GPU found, using CPU.")
 
     except ImportError:
         logger.warning("❌ [ERROR] torch not available, using CPU fallback.")
@@ -58,7 +58,7 @@ def detect_hardware() -> HardwareConfig:
         logger.warning(f"❌ [ERROR] Hardware detection error: {e}, using CPU fallback.")
 
     config = HardwareConfig(device="cpu", batch_size=4, compute_type="float32")
-    logger.info(f"🖥️ [END] CPU fallback: {config}")
+    logger.info(f" [END] CPU fallback: {config}")
     return config
 
 def check_ollama_and_models(model_name: str = "mistral") -> bool:
@@ -72,20 +72,20 @@ def check_ollama_and_models(model_name: str = "mistral") -> bool:
     logger.info(f" [START] Checking Ollama server at {OLLAMA_ENDPOINT}...")
     
     try:
-        logger.info(f"🌐 [STEP] Configuring Ollama client for endpoint: {OLLAMA_ENDPOINT}")
+        logger.info(f" [STEP] Configuring Ollama client for endpoint: {OLLAMA_ENDPOINT}")
         ollama_client = ollama.Client(host=OLLAMA_ENDPOINT)
         
-        logger.info("🌐 [STEP] Querying available models via ollama.list()...")
+        logger.info(" [STEP] Querying available models via ollama.list()...")
         models: List[Dict[str, Any]] = ollama_client.list().get("models", [])
         
         if models:
-            logger.info("📦 [STEP] Available models found:")
+            logger.info(" [STEP] Available models found:")
             for model in models:
                 logger.info(f"   - {model.get('name')}")
             logger.info(" [END] Ollama is ready with available models.")
             return True
         else:
-            logger.warning(f"⚠️ [WARNING] No models available. Attempting to download '{model_name}'...")
+            logger.warning(f"[WARNING] No models available. Attempting to download '{model_name}'...")
             return _pull_model_with_progress(ollama_client, model_name)
             
     except Exception as e:
@@ -102,7 +102,7 @@ def _pull_model_with_progress(ollama_client: ollama.Client, model_name: str) -> 
         True if successful, False otherwise
     """
     try:
-        logger.info(f"📥 [STEP] Starting download of '{model_name}'...")
+        logger.info(f" [STEP] Starting download of '{model_name}'...")
         
         # Track layers to show consolidated progress
         layers_status = {}
@@ -144,14 +144,14 @@ def _pull_model_with_progress(ollama_client: ollama.Client, model_name: str) -> 
                         import time
                         current_time = time.time()
                         if current_time - last_update > 0.1:  # Update every 100ms max
-                            print(f"\r📥 Downloading: [{bar}] {percentage:.1f}% ({completed_mb:.1f}/{total_mb:.1f} MB) - {len(layers_status)} layers", end='', flush=True)
+                            print(f"\r Downloading: [{bar}] {percentage:.1f}% ({completed_mb:.1f}/{total_mb:.1f} MB) - {len(layers_status)} layers", end='', flush=True)
                             last_update = current_time
             
             elif status == 'verifying sha256 digest':
-                print("\n🔐 Verifying integrity...", flush=True)
+                print("\n Verifying integrity...", flush=True)
             
             elif status == 'writing manifest':
-                print("📝 Writing manifest...", flush=True)
+                print(" Writing manifest...", flush=True)
             
             elif status == 'removing any unused layers':
                 print("🧹 Cleaning up unused layers...", flush=True)
@@ -202,7 +202,7 @@ def test_ollama_connection() -> tuple[bool, str]:
             return True, message
         else:
             message = f"Connected to Ollama at {OLLAMA_ENDPOINT} but no models available"
-            logger.warning(f"⚠️ [TEST] {message}")
+            logger.warning(f"[TEST] {message}")
             check_ollama_and_models()
             return True, message
             
