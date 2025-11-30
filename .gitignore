@@ -6,3 +6,7 @@ venv/
 .nvm/
 yakhack_api.log
 logs/app.json
+*.pt
+*.pth
+*.h5
+*.ckpt
