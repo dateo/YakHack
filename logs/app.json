@@ -56069,6 +56069,1846 @@
       "line_number": 455,
       "function": "register_checkpoint_hooks",
       "message": "Registered checkpoint load hook for _recover"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:17.893098",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 133,
+      "function": "lifespan",
+      "message": " YakHack API Server shutting down..."
+    },
+    {
+      "timestamp": "2025-11-30T21:50:17.968471",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 138,
+      "function": "lifespan",
+      "message": " YakHack API Server shutdown complete"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:47.351248",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 38,
+      "function": "__init__",
+      "message": "============================================================"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:47.497677",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 90,
+      "function": "_ensure_s3_bucket_exists",
+      "message": " Existing buckets (visible to this key): ['yakhack']"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:47.578625",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 93,
+      "function": "_ensure_s3_bucket_exists",
+      "message": " S3 bucket already exists (listed): yakhack"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:47.648118",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 56,
+      "function": "__init__",
+      "message": " S3 client initialized successfully"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:47.713225",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 61,
+      "function": "__init__",
+      "message": " [SEAWEED] Enhanced storage initialized"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:47.775603",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 62,
+      "function": "__init__",
+      "message": "   Filer URL: http://0.0.0.0:8888"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:47.843792",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 63,
+      "function": "__init__",
+      "message": "   Bucket: 'yakhack'"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:47.905236",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 64,
+      "function": "__init__",
+      "message": "    Configuration from config.py (.env file)"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:47.969418",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 66,
+      "function": "__init__",
+      "message": "    API Status:"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:48.033467",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 67,
+      "function": "__init__",
+      "message": "       Filer API: Available"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:48.096726",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 69,
+      "function": "__init__",
+      "message": "       S3 API:  Available"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:48.165206",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 70,
+      "function": "__init__",
+      "message": "       S3 Endpoint: http://0.0.0.0:8333"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:48.228713",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 71,
+      "function": "__init__",
+      "message": "       Access Key: admin-C4xT3WAgIjrj"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:48.291099",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 72,
+      "function": "__init__",
+      "message": "       Preferred Method: S3"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:48.440996",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 81,
+      "function": "<module>",
+      "message": " All YakHack modules imported successfully"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:48.515929",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2150,
+      "function": "main",
+      "message": " Starting YakHack API Server..."
+    },
+    {
+      "timestamp": "2025-11-30T21:50:48.574652",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2151,
+      "function": "main",
+      "message": "   Host: 0.0.0.0"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:48.636225",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2152,
+      "function": "main",
+      "message": "   Port: 8000"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:48.697868",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2153,
+      "function": "main",
+      "message": "   Debug: False"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:48.759633",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2154,
+      "function": "main",
+      "message": "   Workers: 1"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:48.821816",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2155,
+      "function": "main",
+      "message": ""
+    },
+    {
+      "timestamp": "2025-11-30T21:50:48.886520",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2156,
+      "function": "main",
+      "message": " API Documentation: http://0.0.0.0:8000/docs"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:48.955212",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2157,
+      "function": "main",
+      "message": " Health Check: http://0.0.0.0:8000/health"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:49.017545",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 2158,
+      "function": "main",
+      "message": ""
+    },
+    {
+      "timestamp": "2025-11-30T21:50:49.085073",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 81,
+      "function": "<module>",
+      "message": " All YakHack modules imported successfully"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:49.153704",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 91,
+      "function": "lifespan",
+      "message": " YakHack API Server starting up..."
+    },
+    {
+      "timestamp": "2025-11-30T21:50:49.212207",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 98,
+      "function": "lifespan",
+      "message": " Detecting hardware configuration..."
+    },
+    {
+      "timestamp": "2025-11-30T21:50:49.276029",
+      "level": "INFO",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 13,
+      "function": "detect_hardware",
+      "message": " [START] Advanced hardware detection running..."
+    },
+    {
+      "timestamp": "2025-11-30T21:50:49.344726",
+      "level": "INFO",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 17,
+      "function": "detect_hardware",
+      "message": " [STEP] torch successfully imported."
+    },
+    {
+      "timestamp": "2025-11-30T21:50:49.412364",
+      "level": "WARNING",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 53,
+      "function": "detect_hardware",
+      "message": " [STEP] No CUDA GPU found, using CPU."
+    },
+    {
+      "timestamp": "2025-11-30T21:50:49.478778",
+      "level": "INFO",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 61,
+      "function": "detect_hardware",
+      "message": " [END] CPU fallback: HardwareConfig(device='cpu', batch_size=4, compute_type='float32')"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:49.546561",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 100,
+      "function": "lifespan",
+      "message": " Hardware detected: {hardware_config.device} (batch_size: {hardware_config.batch_size})"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:49.608043",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 102,
+      "function": "lifespan",
+      "message": " Initializing SeaweedFS connection..."
+    },
+    {
+      "timestamp": "2025-11-30T21:50:49.676074",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 38,
+      "function": "__init__",
+      "message": "============================================================"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:49.744974",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 90,
+      "function": "_ensure_s3_bucket_exists",
+      "message": " Existing buckets (visible to this key): ['yakhack']"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:49.802810",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 93,
+      "function": "_ensure_s3_bucket_exists",
+      "message": " S3 bucket already exists (listed): yakhack"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:49.867978",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 56,
+      "function": "__init__",
+      "message": " S3 client initialized successfully"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:49.926847",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 61,
+      "function": "__init__",
+      "message": " [SEAWEED] Enhanced storage initialized"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:49.988743",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 62,
+      "function": "__init__",
+      "message": "   Filer URL: http://0.0.0.0:8888"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:50.051109",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 63,
+      "function": "__init__",
+      "message": "   Bucket: 'yakhack'"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:50.114010",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 64,
+      "function": "__init__",
+      "message": "    Configuration from config.py (.env file)"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:50.174805",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 66,
+      "function": "__init__",
+      "message": "    API Status:"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:50.237921",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 67,
+      "function": "__init__",
+      "message": "       Filer API: Available"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:50.299270",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 69,
+      "function": "__init__",
+      "message": "       S3 API:  Available"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:50.360947",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 70,
+      "function": "__init__",
+      "message": "       S3 Endpoint: http://0.0.0.0:8333"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:50.422275",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 71,
+      "function": "__init__",
+      "message": "       Access Key: admin-C4xT3WAgIjrj"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:50.485745",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 72,
+      "function": "__init__",
+      "message": "       Preferred Method: S3"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:50.548071",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 104,
+      "function": "lifespan",
+      "message": " SeaweedFS storage initialized"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:50.608952",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 106,
+      "function": "lifespan",
+      "message": " Loading configuration..."
+    },
+    {
+      "timestamp": "2025-11-30T21:50:50.670456",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 35,
+      "function": "show_config",
+      "message": " Configuration loaded from .env file:"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:50.732255",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 36,
+      "function": "show_config",
+      "message": "=================================================="
+    },
+    {
+      "timestamp": "2025-11-30T21:50:50.798683",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 38,
+      "function": "show_config",
+      "message": " OpenSearch:"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:50.860639",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 39,
+      "function": "show_config",
+      "message": "   Endpoint: 0.0.0.0:9200"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:50.921955",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 40,
+      "function": "show_config",
+      "message": "   Password: ***"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:50.983061",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 42,
+      "function": "show_config",
+      "message": "\n SeaweedFS:"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:51.048421",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 43,
+      "function": "show_config",
+      "message": "   Master URL: http://0.0.0.0:9333"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:51.110154",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 44,
+      "function": "show_config",
+      "message": "   Filer URL: http://0.0.0.0:8888"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:51.171649",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 45,
+      "function": "show_config",
+      "message": "   S3 Endpoint: http://0.0.0.0:8333"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:51.233490",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 46,
+      "function": "show_config",
+      "message": "   Bucket: yakhack"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:51.297314",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 48,
+      "function": "show_config",
+      "message": "\n Authentication:"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:51.358962",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 49,
+      "function": "show_config",
+      "message": "   JWT Secret: ***"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:51.420581",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 50,
+      "function": "show_config",
+      "message": "   S3 Access Key: admin-C4xT3WAgIjrj"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:51.482490",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 51,
+      "function": "show_config",
+      "message": "   S3 Secret Key: ***"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:51.544129",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 53,
+      "function": "show_config",
+      "message": "\n AI/ML:"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:51.605734",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 54,
+      "function": "show_config",
+      "message": "   Hugging Face Token: ***"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:51.667428",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 55,
+      "function": "show_config",
+      "message": "   Ollama Endpoint: http://localhost:11434"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:51.729471",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 57,
+      "function": "show_config",
+      "message": "\n Directories:"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:51.791391",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 58,
+      "function": "show_config",
+      "message": "   Input: input"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:51.853600",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 59,
+      "function": "show_config",
+      "message": "   Output: output"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:51.915893",
+      "level": "INFO",
+      "logger": "root",
+      "module": "config",
+      "filename": "config.py",
+      "line_number": 96,
+      "function": "validate_config",
+      "message": " Configuration is complete!"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:51.978335",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 110,
+      "function": "lifespan",
+      "message": " Configuration validation passed"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:52.040420",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 114,
+      "function": "lifespan",
+      "message": " Waiting for Ollama service at http://localhost:11434..."
+    },
+    {
+      "timestamp": "2025-11-30T21:50:52.102950",
+      "level": "INFO",
+      "logger": "root",
+      "module": "setup_ollama",
+      "filename": "setup_ollama.py",
+      "line_number": 17,
+      "function": "wait_for_ollama",
+      "message": " Waiting for Ollama service at http://localhost:11434..."
+    },
+    {
+      "timestamp": "2025-11-30T21:50:52.164518",
+      "level": "INFO",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 191,
+      "function": "test_ollama_connection",
+      "message": " [TEST] Testing Ollama connection to http://localhost:11434..."
+    },
+    {
+      "timestamp": "2025-11-30T21:50:52.243179",
+      "level": "INFO",
+      "logger": "httpx",
+      "module": "_client",
+      "filename": "_client.py",
+      "line_number": 1025,
+      "function": "_send_single_request",
+      "message": "HTTP Request: GET http://localhost:11434/api/tags \"HTTP/1.1 200 OK\""
+    },
+    {
+      "timestamp": "2025-11-30T21:50:52.302443",
+      "level": "INFO",
+      "logger": "root",
+      "module": "hardware",
+      "filename": "hardware.py",
+      "line_number": 201,
+      "function": "test_ollama_connection",
+      "message": " [TEST] Connected to Ollama at http://localhost:11434 with 1 models: unknown"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:52.363945",
+      "level": "INFO",
+      "logger": "root",
+      "module": "setup_ollama",
+      "filename": "setup_ollama.py",
+      "line_number": 23,
+      "function": "wait_for_ollama",
+      "message": " Ollama is ready: Connected to Ollama at http://localhost:11434 with 1 models: unknown"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:52.425921",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 119,
+      "function": "lifespan",
+      "message": " Ollama service is ready"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:52.487825",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 125,
+      "function": "lifespan",
+      "message": " YakHack API Server ready!"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:59.750137",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 1810,
+      "function": "process_file",
+      "message": "DEBUG: Checking file exists for: bedf7ce6-7f55-4041-933d-01cf7b6661eb/f72e24a6-1e09-4237-bf1c-05a5d104bfbc"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:59.832546",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 1811,
+      "function": "process_file",
+      "message": "DEBUG: Storage config: <seaweed_storage.SeaweedStorage object at 0x73b1e1ada4b0>"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:59.927872",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 1816,
+      "function": "process_file",
+      "message": "DEBUG: Checking if use with Speaker assignment: True"
+    },
+    {
+      "timestamp": "2025-11-30T21:50:59.997584",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 1817,
+      "function": "process_file",
+      "message": "DEBUG: Checking if use with AI summary: True"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:00.069501",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 1828,
+      "function": "process_file",
+      "message": " Started processing file: bedf7ce6-7f55-4041-933d-01cf7b6661eb/f72e24a6-1e09-4237-bf1c-05a5d104bfbc"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:00.142688",
+      "level": "INFO",
+      "logger": "root",
+      "module": "api_server",
+      "filename": "api_server.py",
+      "line_number": 1661,
+      "function": "run_single_file_processing",
+      "message": " Processing single file: bedf7ce6-7f55-4041-933d-01cf7b6661eb/f72e24a6-1e09-4237-bf1c-05a5d104bfbc"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:00.211670",
+      "level": "INFO",
+      "logger": "root",
+      "module": "main",
+      "filename": "main.py",
+      "line_number": 89,
+      "function": "process",
+      "message": " [START] Processing: bedf7ce6-7f55-4041-933d-01cf7b6661eb/f72e24a6-1e09-4237-bf1c-05a5d104bfbc"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:00.288289",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 33,
+      "function": "extract_podcast_name_from_path",
+      "message": "    [PATH] Extracted podcast name from path: 'bedf7ce6-7f55-4041-933d-01cf7b6661eb' \u2192 'bedf7ce6-7f55-4041-933d-01cf7b6661eb'"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:00.360635",
+      "level": "INFO",
+      "logger": "root",
+      "module": "main",
+      "filename": "main.py",
+      "line_number": 95,
+      "function": "process",
+      "message": " [PATH] Extracted podcast name: 'bedf7ce6-7f55-4041-933d-01cf7b6661eb'"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:00.431237",
+      "level": "INFO",
+      "logger": "root",
+      "module": "main",
+      "filename": "main.py",
+      "line_number": 106,
+      "function": "process",
+      "message": " [DOWNLOAD] Downloading MP3 from SeaweedFS..."
+    },
+    {
+      "timestamp": "2025-11-30T21:51:00.498939",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 269,
+      "function": "_read_file_s3",
+      "message": " [S3] Reading file: bedf7ce6-7f55-4041-933d-01cf7b6661eb/f72e24a6-1e09-4237-bf1c-05a5d104bfbc"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:00.582905",
+      "level": "INFO",
+      "logger": "root",
+      "module": "seaweed_storage",
+      "filename": "seaweed_storage.py",
+      "line_number": 272,
+      "function": "_read_file_s3",
+      "message": " [S3] File read successfully (12051623 bytes)"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:00.651926",
+      "level": "INFO",
+      "logger": "root",
+      "module": "main",
+      "filename": "main.py",
+      "line_number": 116,
+      "function": "process",
+      "message": " [DOWNLOAD] MP3 downloaded to temporary location (12051623 bytes) in 0.15s"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:00.715046",
+      "level": "INFO",
+      "logger": "root",
+      "module": "main",
+      "filename": "main.py",
+      "line_number": 118,
+      "function": "process",
+      "message": " [METADATA] Loading podcast metadata..."
+    },
+    {
+      "timestamp": "2025-11-30T21:51:00.791320",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 272,
+      "function": "extract_metadata_with_original_path",
+      "message": " [START] Extracting metadata from local file: /tmp/tmpp3di1z40/f72e24a6-1e09-4237-bf1c-05a5d104bfbc"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:00.853287",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 273,
+      "function": "extract_metadata_with_original_path",
+      "message": " [ORIGINAL] Using original path for podcast name: bedf7ce6-7f55-4041-933d-01cf7b6661eb/f72e24a6-1e09-4237-bf1c-05a5d104bfbc"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:00.919495",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 274,
+      "function": "extract_metadata_with_original_path",
+      "message": " [STEP] Detected content type: audio/x-m4a"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:00.987029",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 282,
+      "function": "extract_metadata_with_original_path",
+      "message": " [STEP] Audio file loaded: MP4"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:01.052266",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 284,
+      "function": "extract_metadata_with_original_path",
+      "message": " [STEP] Found 1 tags in audio file."
+    },
+    {
+      "timestamp": "2025-11-30T21:51:01.125464",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 292,
+      "function": "get_tag",
+      "message": "   - [TAG] TDRC: (default: '')"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:01.191062",
+      "level": "WARNING",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 319,
+      "function": "extract_metadata_with_original_path",
+      "message": " [WARNING] No date tag found, using current date: 2025-11-30"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:01.256759",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 33,
+      "function": "extract_podcast_name_from_path",
+      "message": "    [PATH] Extracted podcast name from path: 'bedf7ce6-7f55-4041-933d-01cf7b6661eb' \u2192 'bedf7ce6-7f55-4041-933d-01cf7b6661eb'"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:01.321516",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 322,
+      "function": "extract_metadata_with_original_path",
+      "message": " [PATH] Using original path for podcast name: 'bedf7ce6-7f55-4041-933d-01cf7b6661eb'"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:01.387420",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 292,
+      "function": "get_tag",
+      "message": "   - [TAG] TALB: (default: '')"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:01.452702",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 326,
+      "function": "extract_metadata_with_original_path",
+      "message": " [ALBUM] Using album: 'bedf7ce6-7f55-4041-933d-01cf7b6661eb'"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:01.519034",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 328,
+      "function": "extract_metadata_with_original_path",
+      "message": " [STEP] Collecting audio technical metadata..."
+    },
+    {
+      "timestamp": "2025-11-30T21:51:01.584317",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 292,
+      "function": "get_tag",
+      "message": "   - [TAG] TIT2: (default: '')"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:01.649707",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 292,
+      "function": "get_tag",
+      "message": "   - [TAG] TPE1: (default: '')"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:01.715730",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 292,
+      "function": "get_tag",
+      "message": "   - [TAG] TCON: (default: '')"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:01.781164",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 292,
+      "function": "get_tag",
+      "message": "   - [TAG] COMM::'eng': (default: '')"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:01.845359",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 343,
+      "function": "extract_metadata_with_original_path",
+      "message": " [STEP] Metadata collection complete."
+    },
+    {
+      "timestamp": "2025-11-30T21:51:01.913165",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 344,
+      "function": "extract_metadata_with_original_path",
+      "message": "    Final date: 2025-11-30"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:01.978581",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 345,
+      "function": "extract_metadata_with_original_path",
+      "message": "    Final album: bedf7ce6-7f55-4041-933d-01cf7b6661eb"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:02.044522",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 346,
+      "function": "extract_metadata_with_original_path",
+      "message": "    Final title: f72e24a6-1e09-4237-bf1c-05a5d104bfbc"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:02.110346",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 347,
+      "function": "extract_metadata_with_original_path",
+      "message": " [END] Metadata extraction complete using original path."
+    },
+    {
+      "timestamp": "2025-11-30T21:51:02.176560",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 116,
+      "function": "find_podcast_entry",
+      "message": " [START] Searching for podcast entry matching: 'bedf7ce6-7f55-4041-933d-01cf7b6661eb'"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:02.245074",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 128,
+      "function": "find_podcast_entry",
+      "message": " [STEP] Loading podcasts from OpenSearch..."
+    },
+    {
+      "timestamp": "2025-11-30T21:51:02.312448",
+      "level": "INFO",
+      "logger": "root",
+      "module": "opensearch",
+      "filename": "opensearch.py",
+      "line_number": 176,
+      "function": "init_open_search",
+      "message": " [INIT] Initializing OpenSearch..."
+    },
+    {
+      "timestamp": "2025-11-30T21:51:02.379376",
+      "level": "INFO",
+      "logger": "root",
+      "module": "opensearch",
+      "filename": "opensearch.py",
+      "line_number": 186,
+      "function": "init_open_search",
+      "message": " [INIT] Loading SentenceTransformer model..."
+    },
+    {
+      "timestamp": "2025-11-30T21:51:02.446093",
+      "level": "INFO",
+      "logger": "sentence_transformers.SentenceTransformer",
+      "module": "SentenceTransformer",
+      "filename": "SentenceTransformer.py",
+      "line_number": 211,
+      "function": "__init__",
+      "message": "Use pytorch device_name: cpu"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:02.509352",
+      "level": "INFO",
+      "logger": "sentence_transformers.SentenceTransformer",
+      "module": "SentenceTransformer",
+      "filename": "SentenceTransformer.py",
+      "line_number": 219,
+      "function": "__init__",
+      "message": "Load pretrained SentenceTransformer: all-MiniLM-L6-v2"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:04.435239",
+      "level": "INFO",
+      "logger": "root",
+      "module": "opensearch",
+      "filename": "opensearch.py",
+      "line_number": 193,
+      "function": "init_open_search",
+      "message": " [INIT] SentenceTransformer loaded with embedding dimension: 384"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:04.524408",
+      "level": "INFO",
+      "logger": "opensearch",
+      "module": "base",
+      "filename": "base.py",
+      "line_number": 258,
+      "function": "log_request_success",
+      "message": "HEAD https://0.0.0.0:9200/yakhack_index [status:200 request:0.026s]"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:04.590006",
+      "level": "INFO",
+      "logger": "root",
+      "module": "opensearch",
+      "filename": "opensearch.py",
+      "line_number": 311,
+      "function": "init_open_search",
+      "message": " [INIT] Index 'yakhack_index' already exists."
+    },
+    {
+      "timestamp": "2025-11-30T21:51:04.656879",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 53,
+      "function": "load_podcasts",
+      "message": " [START] Loading podcasts from OpenSearch index: yakhack-podcasts"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:04.727801",
+      "level": "INFO",
+      "logger": "opensearch",
+      "module": "base",
+      "filename": "base.py",
+      "line_number": 258,
+      "function": "log_request_success",
+      "message": "POST https://0.0.0.0:9200/yakhack-podcasts/_search?size=1000 [status:200 request:0.005s]"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:04.793409",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 64,
+      "function": "load_podcasts",
+      "message": " [DEBUG] Full response keys: ['took', 'timed_out', '_shards', 'hits']"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:04.860244",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 65,
+      "function": "load_podcasts",
+      "message": " [DEBUG] Response status: N/A"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:04.924773",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 69,
+      "function": "load_podcasts",
+      "message": " [DEBUG] Hits keys: ['total', 'max_score', 'hits']"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:04.990785",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 70,
+      "function": "load_podcasts",
+      "message": " [DEBUG] Total hits: {'value': 1, 'relation': 'eq'}"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:05.059073",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 74,
+      "function": "load_podcasts",
+      "message": " [OPENSEARCH] Query successful, found 1 podcast entries"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:05.125362",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 77,
+      "function": "load_podcasts",
+      "message": " [DEBUG] First hit keys: ['_index', '_id', '_score', '_source']"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:05.190903",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 78,
+      "function": "load_podcasts",
+      "message": " [DEBUG] First hit sample: {'_index': 'yakhack-podcasts', '_id': 'bedf7ce6-7f55-4041-933d-01cf7b6661eb', '_score': 1.0, '_source': {'podcast_name': 'Merle', 'description': '', 'language': 'en', 'banner': '', 'default_speakers': [{'name': 'Merle', 'description': '', 'avatar': ''}, {'name': 'Guest', 'description': '', 'avatar': ''}], 'id': 'bedf7ce6-7f55-4041-933d-01cf7b6661eb', 'updated_at': '2025-11-30T20:17:41.857Z', 'created_at': '2025-11-30T20:17:41.857Z'}}"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:05.255342",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 84,
+      "function": "load_podcasts",
+      "message": " [DEBUG] Hit source: {'podcast_name': 'Merle', 'description': '', 'language': 'en', 'banner': '', 'default_speakers': [{'name': 'Merle', 'description': '', 'avatar': ''}, {'name': 'Guest', 'description': '', 'avatar': ''}], 'id': 'bedf7ce6-7f55-4041-933d-01cf7b6661eb', 'updated_at': '2025-11-30T20:17:41.857Z', 'created_at': '2025-11-30T20:17:41.857Z'}"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:05.323631",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 132,
+      "function": "find_podcast_entry",
+      "message": " [STEP] Loaded 0 podcasts in 3.01s"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:05.390327",
+      "level": "WARNING",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 135,
+      "function": "find_podcast_entry",
+      "message": " [WARNING] No podcasts loaded from OpenSearch"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:05.455589",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 222,
+      "function": "_create_fallback_podcast",
+      "message": " [FALLBACK] Creating fallback podcast entry: 'bedf7ce6-7f55-4041-933d-01cf7b6661eb'"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:05.520497",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 223,
+      "function": "_create_fallback_podcast",
+      "message": "   Reason: No podcasts available in database"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:05.588244",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 235,
+      "function": "_create_fallback_podcast",
+      "message": " [FALLBACK] Created fallback podcast:"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:05.654288",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 236,
+      "function": "_create_fallback_podcast",
+      "message": "   Name: bedf7ce6-7f55-4041-933d-01cf7b6661eb"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:05.719420",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 237,
+      "function": "_create_fallback_podcast",
+      "message": "   Language: de"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:05.787892",
+      "level": "INFO",
+      "logger": "root",
+      "module": "metadata",
+      "filename": "metadata.py",
+      "line_number": 238,
+      "function": "_create_fallback_podcast",
+      "message": "   Speakers: 0 (none)"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:05.853192",
+      "level": "INFO",
+      "logger": "root",
+      "module": "main",
+      "filename": "main.py",
+      "line_number": 129,
+      "function": "process",
+      "message": " [METADATA] Metadata extraction completed in 5.07s"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:05.918772",
+      "level": "INFO",
+      "logger": "root",
+      "module": "main",
+      "filename": "main.py",
+      "line_number": 148,
+      "function": "process",
+      "message": " [ID] Generated episode ID: 5e764a963a15d99a"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:05.984166",
+      "level": "INFO",
+      "logger": "root",
+      "module": "main",
+      "filename": "main.py",
+      "line_number": 150,
+      "function": "process",
+      "message": " [CHECK] Checking if episode exists in OpenSearch..."
+    },
+    {
+      "timestamp": "2025-11-30T21:51:06.048340",
+      "level": "INFO",
+      "logger": "root",
+      "module": "opensearch",
+      "filename": "opensearch.py",
+      "line_number": 176,
+      "function": "init_open_search",
+      "message": " [INIT] Initializing OpenSearch..."
+    },
+    {
+      "timestamp": "2025-11-30T21:51:06.114872",
+      "level": "INFO",
+      "logger": "root",
+      "module": "opensearch",
+      "filename": "opensearch.py",
+      "line_number": 186,
+      "function": "init_open_search",
+      "message": " [INIT] Loading SentenceTransformer model..."
+    },
+    {
+      "timestamp": "2025-11-30T21:51:06.187806",
+      "level": "INFO",
+      "logger": "sentence_transformers.SentenceTransformer",
+      "module": "SentenceTransformer",
+      "filename": "SentenceTransformer.py",
+      "line_number": 211,
+      "function": "__init__",
+      "message": "Use pytorch device_name: cpu"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:06.259180",
+      "level": "INFO",
+      "logger": "sentence_transformers.SentenceTransformer",
+      "module": "SentenceTransformer",
+      "filename": "SentenceTransformer.py",
+      "line_number": 219,
+      "function": "__init__",
+      "message": "Load pretrained SentenceTransformer: all-MiniLM-L6-v2"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:07.807405",
+      "level": "INFO",
+      "logger": "root",
+      "module": "opensearch",
+      "filename": "opensearch.py",
+      "line_number": 193,
+      "function": "init_open_search",
+      "message": " [INIT] SentenceTransformer loaded with embedding dimension: 384"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:07.906664",
+      "level": "INFO",
+      "logger": "opensearch",
+      "module": "base",
+      "filename": "base.py",
+      "line_number": 258,
+      "function": "log_request_success",
+      "message": "HEAD https://0.0.0.0:9200/yakhack_index [status:200 request:0.028s]"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:07.978282",
+      "level": "INFO",
+      "logger": "root",
+      "module": "opensearch",
+      "filename": "opensearch.py",
+      "line_number": 311,
+      "function": "init_open_search",
+      "message": " [INIT] Index 'yakhack_index' already exists."
+    },
+    {
+      "timestamp": "2025-11-30T21:51:08.050274",
+      "level": "WARNING",
+      "logger": "opensearch",
+      "module": "base",
+      "filename": "base.py",
+      "line_number": 280,
+      "function": "log_request_fail",
+      "message": "GET https://0.0.0.0:9200/yakhack_index/_doc/5e764a963a15d99a [status:404 request:0.004s]"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:08.124669",
+      "level": "INFO",
+      "logger": "root",
+      "module": "opensearch",
+      "filename": "opensearch.py",
+      "line_number": 340,
+      "function": "check_episode_exists",
+      "message": " [OPENSEARCH] Error checking episode existence: NotFoundError(404, '{\"_index\":\"yakhack_index\",\"_id\":\"5e764a963a15d99a\",\"found\":false}')"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:08.198472",
+      "level": "INFO",
+      "logger": "root",
+      "module": "main",
+      "filename": "main.py",
+      "line_number": 161,
+      "function": "process",
+      "message": " [CHECK] Episode not found, proceeding with processing (2.15s)"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:08.266415",
+      "level": "INFO",
+      "logger": "root",
+      "module": "main",
+      "filename": "main.py",
+      "line_number": 163,
+      "function": "process",
+      "message": " [TRANSCRIPTION] Starting word-for-word transcription pipeline..."
+    },
+    {
+      "timestamp": "2025-11-30T21:51:09.505564",
+      "level": "INFO",
+      "logger": "root",
+      "module": "main",
+      "filename": "main.py",
+      "line_number": 171,
+      "function": "process",
+      "message": " [AUDIO] Duration: 1403.4s (23.4 minutes)"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:09.571125",
+      "level": "INFO",
+      "logger": "root",
+      "module": "main",
+      "filename": "main.py",
+      "line_number": 172,
+      "function": "process",
+      "message": " [MODE] Word-for-word transcription (preserving exact WhisperX output)"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:09.635072",
+      "level": "INFO",
+      "logger": "root",
+      "module": "transcription",
+      "filename": "transcription.py",
+      "line_number": 158,
+      "function": "runTranscribe",
+      "message": " [START] Word-for-word processing: /tmp/tmpp3di1z40/f72e24a6-1e09-4237-bf1c-05a5d104bfbc"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:09.699078",
+      "level": "INFO",
+      "logger": "root",
+      "module": "transcription",
+      "filename": "transcription.py",
+      "line_number": 159,
+      "function": "runTranscribe",
+      "message": "   Output directory: /tmp/tmpp3di1z40/output/f72e24a6-1e09-4237-bf1c-05a5d104bfbc"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:09.764896",
+      "level": "INFO",
+      "logger": "root",
+      "module": "transcription",
+      "filename": "transcription.py",
+      "line_number": 160,
+      "function": "runTranscribe",
+      "message": "   Speaker assignment: Enabled"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:09.832095",
+      "level": "INFO",
+      "logger": "root",
+      "module": "transcription",
+      "filename": "transcription.py",
+      "line_number": 161,
+      "function": "runTranscribe",
+      "message": "   Post-processing: Disabled (preserving exact WhisperX output)"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:09.907274",
+      "level": "INFO",
+      "logger": "root",
+      "module": "transcription",
+      "filename": "transcription.py",
+      "line_number": 162,
+      "function": "runTranscribe",
+      "message": "   Hardware: cpu (batch_size: 4, compute_type: float32)"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:09.977491",
+      "level": "INFO",
+      "logger": "root",
+      "module": "audio_utils",
+      "filename": "audio_utils.py",
+      "line_number": 30,
+      "function": "audio_to_wav",
+      "message": " [START] Converting audio to WAV: /tmp/tmpp3di1z40/f72e24a6-1e09-4237-bf1c-05a5d104bfbc"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:10.055223",
+      "level": "INFO",
+      "logger": "root",
+      "module": "audio_utils",
+      "filename": "audio_utils.py",
+      "line_number": 51,
+      "function": "audio_to_wav",
+      "message": " [STEP] Detected content type: audio/x-m4a"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:11.225945",
+      "level": "INFO",
+      "logger": "root",
+      "module": "audio_utils",
+      "filename": "audio_utils.py",
+      "line_number": 67,
+      "function": "audio_to_wav",
+      "message": " [STEP] Conversion complete: /tmp/tmpp3di1z40/output/f72e24a6-1e09-4237-bf1c-05a5d104bfbc/f72e24a6-1e09-4237-bf1c-05a5d104bfbc.wav"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:11.288147",
+      "level": "INFO",
+      "logger": "root",
+      "module": "audio_utils",
+      "filename": "audio_utils.py",
+      "line_number": 72,
+      "function": "audio_to_wav",
+      "message": " [END] Returning WAV path: /tmp/tmpp3di1z40/output/f72e24a6-1e09-4237-bf1c-05a5d104bfbc/f72e24a6-1e09-4237-bf1c-05a5d104bfbc.wav"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:11.361315",
+      "level": "INFO",
+      "logger": "root",
+      "module": "transcription",
+      "filename": "transcription.py",
+      "line_number": 167,
+      "function": "runTranscribe",
+      "message": " [CONVERT] MP3 to WAV conversion completed in 1.38s"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:11.429821",
+      "level": "INFO",
+      "logger": "root",
+      "module": "transcription",
+      "filename": "transcription.py",
+      "line_number": 177,
+      "function": "runTranscribe",
+      "message": " [MODE] Running transcription with speaker assignment"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:11.498884",
+      "level": "INFO",
+      "logger": "root",
+      "module": "transcription",
+      "filename": "transcription.py",
+      "line_number": 94,
+      "function": "transcribeWithSpeakerAssignment",
+      "message": " [START] Transcribing with speaker assignment: /tmp/tmpp3di1z40/output/f72e24a6-1e09-4237-bf1c-05a5d104bfbc/f72e24a6-1e09-4237-bf1c-05a5d104bfbc.wav"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:11.773734",
+      "level": "INFO",
+      "logger": "root",
+      "module": "transcription",
+      "filename": "transcription.py",
+      "line_number": 98,
+      "function": "transcribeWithSpeakerAssignment",
+      "message": " [INFO] Audio duration: 0:23:23"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:11.835687",
+      "level": "INFO",
+      "logger": "root",
+      "module": "transcription",
+      "filename": "transcription.py",
+      "line_number": 100,
+      "function": "transcribeWithSpeakerAssignment",
+      "message": " [PHASE 1/4] Running basic transcription..."
+    },
+    {
+      "timestamp": "2025-11-30T21:51:11.901295",
+      "level": "INFO",
+      "logger": "root",
+      "module": "transcription",
+      "filename": "transcription.py",
+      "line_number": 22,
+      "function": "transcribe",
+      "message": " [START] Transcribing audio: /tmp/tmpp3di1z40/output/f72e24a6-1e09-4237-bf1c-05a5d104bfbc/f72e24a6-1e09-4237-bf1c-05a5d104bfbc.wav"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:11.968926",
+      "level": "INFO",
+      "logger": "root",
+      "module": "transcription",
+      "filename": "transcription.py",
+      "line_number": 44,
+      "function": "transcribe",
+      "message": " [ATTEMPT 1/2] Trying config: device=cpu, compute_type=float32, batch_size=4"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:12.036123",
+      "level": "INFO",
+      "logger": "root",
+      "module": "transcription",
+      "filename": "transcription.py",
+      "line_number": 46,
+      "function": "transcribe",
+      "message": " [STEP] Loading WhisperX model (large-v2) for language: de"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:12.445642",
+      "level": "DEBUG",
+      "logger": "speechbrain.utils.checkpoints",
+      "module": "checkpoints",
+      "filename": "checkpoints.py",
+      "line_number": 452,
+      "function": "register_checkpoint_hooks",
+      "message": "Registered checkpoint save hook for _speechbrain_save"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:12.508230",
+      "level": "DEBUG",
+      "logger": "speechbrain.utils.checkpoints",
+      "module": "checkpoints",
+      "filename": "checkpoints.py",
+      "line_number": 455,
+      "function": "register_checkpoint_hooks",
+      "message": "Registered checkpoint load hook for _speechbrain_load"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:12.580682",
+      "level": "DEBUG",
+      "logger": "speechbrain.utils.checkpoints",
+      "module": "checkpoints",
+      "filename": "checkpoints.py",
+      "line_number": 452,
+      "function": "register_checkpoint_hooks",
+      "message": "Registered checkpoint save hook for save"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:12.652599",
+      "level": "DEBUG",
+      "logger": "speechbrain.utils.checkpoints",
+      "module": "checkpoints",
+      "filename": "checkpoints.py",
+      "line_number": 455,
+      "function": "register_checkpoint_hooks",
+      "message": "Registered checkpoint load hook for load"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:12.818553",
+      "level": "INFO",
+      "logger": "speechbrain.utils.quirks",
+      "module": "quirks",
+      "filename": "quirks.py",
+      "line_number": 115,
+      "function": "log_applied_quirks",
+      "message": "Applied quirks (see `speechbrain.utils.quirks`): [disable_jit_profiling, allow_tf32]"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:12.885838",
+      "level": "INFO",
+      "logger": "speechbrain.utils.quirks",
+      "module": "quirks",
+      "filename": "quirks.py",
+      "line_number": 120,
+      "function": "log_applied_quirks",
+      "message": "Excluded quirks specified by the `SB_DISABLE_QUIRKS` environment (comma-separated list): []"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:12.948399",
+      "level": "DEBUG",
+      "logger": "speechbrain.utils.checkpoints",
+      "module": "checkpoints",
+      "filename": "checkpoints.py",
+      "line_number": 452,
+      "function": "register_checkpoint_hooks",
+      "message": "Registered checkpoint save hook for _save"
+    },
+    {
+      "timestamp": "2025-11-30T21:51:13.011944",
+      "level": "DEBUG",
+      "logger": "speechbrain.utils.checkpoints",
+      "module": "checkpoints",
+      "filename": "checkpoints.py",
+      "line_number": 455,
+      "function": "register_checkpoint_hooks",
+      "message": "Registered checkpoint load hook for _recover"
     }
   ]
 }

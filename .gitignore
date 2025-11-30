@@ -2,5 +2,6 @@ __pycache__
 .env
 input/
 ponywurst/
+venv/
 .nvm/
 yakhack_api.log

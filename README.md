@@ -375,7 +375,7 @@ flowchart TD
     B --> C[Check Ollama Status]
     C -->|Ollama Running| D[Create Output Directories]
     C -->|Ollama Not Running| E[Exit with Error]
-    D --> F[Convert MP3 to WAV]
+    D --> F[Convert Audoi to WAV]
     F --> G[Detect Hardware]
     G --> H{Speaker Diarization?}
 

@@ -4,7 +4,7 @@ import os
 import json
 import time
 from config import HUGGING_FACE_TOKEN
-from audio_utils import mp3_to_wav
+from audio_utils import audio_to_wav
 from speakerMerger import apply_final_transcript_cleanup
 from logger import logger
 from typesavtey import HardwareConfig
@@ -162,9 +162,9 @@ def runTranscribe(mp3_file, withSpeakerAssignment, fullPath, hw, enable_post_pro
     logger.info(f"   Hardware: {hw.device} (batch_size: {hw.batch_size}, compute_type: {hw.compute_type})")
     
     wav_conversion_start = time.time()
-    wav_file = mp3_to_wav(mp3_file, fullPath)
+    wav_file = audio_to_wav(mp3_file, fullPath)
     wav_conversion_time = time.time() - wav_conversion_start
-    logger.info(f" [CONVERT] MP3 to WAV conversion completed in {wav_conversion_time:.2f}s")
+    logger.info(f" [CONVERT] Audoi to WAV conversion completed in {wav_conversion_time:.2f}s")
     
     if withSpeakerAssignment:
         output_path = f"{fullPath}/transcript.json"

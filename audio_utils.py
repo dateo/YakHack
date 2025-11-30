@@ -1,10 +1,10 @@
-from typing import Optional, Dict, Any, List, Tuple, Union
+from typing import Optional, Dict, Any, List, Tuple
 from pydub import AudioSegment
 import ffmpeg
 import os
 import numpy as np
 from resemblyzer import VoiceEncoder
-from metadata import Speaker, VoiceSampleSegment
+from metadata import Speaker, VoiceSampleSegment, detect_mime_type
 import tempfile
 from logger import logger
 
@@ -16,49 +16,59 @@ def _get_storage():
         "yakhack"
     )
 
-def mp3_to_wav(mp3_path: str, output_path: str) -> str:
+def audio_to_wav(audio_path: str, output_path: str) -> str:
     """
-    Convert MP3 to WAV. Works with both local files and SeaweedFS paths.
+    Convert audio file to WAV. Supports MP3, M4A, WAV, FLAC, etc.
     
     Args:
-        mp3_path: Path to MP3 file (local or SeaweedFS)
+        audio_path: Path to audio file (local or SeaweedFS)
         output_path: Output directory path (local)
         
     Returns:
         Path to the WAV file (local)
     """
-    logger.info(f" [START] Converting MP3 to WAV: {mp3_path}")
+    logger.info(f" [START] Converting audio to WAV: {audio_path}")
     
-    base = os.path.splitext(os.path.basename(mp3_path))[0]
+    base = os.path.splitext(os.path.basename(audio_path))[0]
     wav_filename = f"{base}.wav"
     local_wav_path = os.path.join(output_path, wav_filename)
     
-    if not os.path.exists(local_wav_path):
-        logger.info(f" [STEP] WAV file does not exist. Starting conversion to: {local_wav_path}")
-        
-        if mp3_path.startswith("output/") or mp3_path.startswith("input/"):
-            storage = _get_storage()
-            with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp_mp3:
-                mp3_content = storage.read_file(mp3_path)
-                if not mp3_content:
-                    raise FileNotFoundError(f"Could not read MP3 from SeaweedFS: {mp3_path}")
-                tmp_mp3.write(mp3_content)
-                tmp_mp3_path = tmp_mp3.name
-            
-            ffmpeg.input(tmp_mp3_path).output(
-                local_wav_path, ar=16000, ac=1, acodec="pcm_s16le"
-            ).run(overwrite_output=True, quiet=True)
-            
-            os.unlink(tmp_mp3_path)
-        else:
-            ffmpeg.input(mp3_path).output(
-                local_wav_path, ar=16000, ac=1, acodec="pcm_s16le"
-            ).run(overwrite_output=True, quiet=True)
-        
-        logger.info(f" [STEP] Conversion complete: {local_wav_path}")
-    else:
+    if os.path.exists(local_wav_path):
         logger.info(f" [SKIP] WAV already exists: {local_wav_path}")
+        return local_wav_path
+
+    local_input_path = audio_path
+    if audio_path.startswith("output/") or audio_path.startswith("input/"):
+        storage = _get_storage()
+        with tempfile.NamedTemporaryFile(delete=False) as tmp_audio:
+            content = storage.read_file(audio_path)
+            if not content:
+                raise FileNotFoundError(f"Could not read audio from SeaweedFS: {audio_path}")
+            tmp_audio.write(content)
+            local_input_path = tmp_audio.name
+
+    mime_type = detect_mime_type(local_input_path)
+    logger.info(f" [STEP] Detected content type: {mime_type}")
+
+    SUPPORTED_AUDIO_MIME_TYPES = [
+        "audio/mpeg", "audio/mp3",
+        "audio/mp4", "audio/x-m4a", "video/mp4",
+        "audio/wav", "audio/x-wav",
+        "audio/flac", "audio/ogg", "audio/aac"
+    ]
+
+    if mime_type not in SUPPORTED_AUDIO_MIME_TYPES:
+        raise ValueError(f"Unsupported audio type: {mime_type}")
+
+    ffmpeg.input(local_input_path).output(
+        local_wav_path, ar=16000, ac=1, acodec="pcm_s16le"
+    ).run(overwrite_output=True, quiet=True)
     
+    logger.info(f" [STEP] Conversion complete: {local_wav_path}")
+
+    if local_input_path != audio_path:
+        os.unlink(local_input_path)
+
     logger.info(f" [END] Returning WAV path: {local_wav_path}")
     return local_wav_path
 
