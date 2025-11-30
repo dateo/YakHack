@@ -5,3 +5,4 @@ ponywurst/
 venv/
 .nvm/
 yakhack_api.log
+logs/app.json
