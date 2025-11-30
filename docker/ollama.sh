@@ -23,7 +23,7 @@ echo " Docker is available and running"
 # Check for GPU support
 GPU_SUPPORT=""
 if command -v nvidia-smi &> /dev/null; then
-    echo "🎮 NVIDIA GPU detected, enabling GPU support"
+    echo " NVIDIA GPU detected, enabling GPU support"
     GPU_SUPPORT="--gpus=all"
 else
     echo " No GPU detected, using CPU mode"

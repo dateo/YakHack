@@ -4,62 +4,153 @@ from typing import Dict, Any, List
 from typesavtey import HardwareConfig
 from config import OLLAMA_ENDPOINT
 from logger import logger
+import multiprocessing
+
+from dataclasses import dataclass
+from typing import List, Optional
+import multiprocessing
+from logger import logger
+
+
+@dataclass
+class HardwareConfig:
+    """Configuration for detected hardware."""
+    device: str
+    batch_size: int
+    compute_type: str
+    devices: Optional[List] = None
+    
+    def __str__(self):
+        return f"Device: {self.device}, Batch: {self.batch_size}, Type: {self.compute_type}"
+
 
 def detect_hardware() -> HardwareConfig:
     """
-    Detects available hardware and returns appropriate parameters for speech-to-text models.
-    Falls back to CPU if CUDA is unavailable or initialization fails.
+    Detect available hardware and return optimal configuration.
+    Checks for CUDA, MPS (Apple Silicon), ROCm (AMD), and falls back to CPU.
     """
-    logger.info(" [START] Advanced hardware detection running...")
-
+    logger.info("🔍 [START] Advanced hardware detection running...")
+    
     try:
         import torch
-        logger.info(" [STEP] torch successfully imported.")
-
-        if torch.cuda.is_available():
-            logger.info("🎮 [STEP] CUDA reports availability, testing GPU...")
-
-            try:
-                device = torch.device("cuda:0")
-                _ = torch.cuda.current_device()
-
-                try:
-                    test_tensor = torch.randn(10, 10, device=device, dtype=torch.float16)
-                    _ = test_tensor @ test_tensor.T
-                    compute_type = "float16"
-                    logger.info(" [STEP] float16 compute verified on GPU")
-                except Exception:
-                    compute_type = "float32"
-                    logger.warning("[STEP] float16 not supported, using float32")
-
-                total_mem = torch.cuda.get_device_properties(0).total_memory // (1024 ** 3)
-                logger.info(f"💾 [STEP] GPU VRAM detected: {total_mem} GB")
-
-                if total_mem >= 16:
-                    batch_size = 32 if compute_type == "float16" else 16
-                elif total_mem >= 8:
-                    batch_size = 16 if compute_type == "float16" else 8
-                else:
-                    batch_size = 8 if compute_type == "float16" else 4
-
-                config = HardwareConfig(device="cuda", batch_size=batch_size, compute_type=compute_type)
-                logger.info(f" [END] GPU config: {config}")
-                return config
-
-            except Exception as e:
-                logger.warning(f"[STEP] GPU init/test failed: {e}, falling back to CPU.")
-
-        else:
-            logger.warning(" [STEP] No CUDA GPU found, using CPU.")
-
     except ImportError:
-        logger.warning("❌ [ERROR] torch not available, using CPU fallback.")
+        logger.warning(" torch not installed, falling back to CPU.")
+        cpu_count = multiprocessing.cpu_count()
+        return HardwareConfig(
+            device="cpu",
+            batch_size=cpu_count,
+            compute_type="float32"
+        )
+    
+    try:
+        if torch.cuda.is_available():
+            num_gpus = torch.cuda.device_count()
+            devices = [torch.device(f"cuda:{i}") for i in range(num_gpus)]
+            logger.info(f" Detected {num_gpus} CUDA GPU(s): {devices}")
+            
+            try:
+                test_tensor = torch.randn(10, 10, device=devices[0], dtype=torch.float16)
+                _ = test_tensor @ test_tensor.T
+                compute_type = "float16"
+                logger.info(" FP16 compute supported")
+            except Exception as e:
+                compute_type = "float32"
+                logger.info(f" FP16 not supported, using FP32: {e}")
+            
+            total_mem = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+            logger.info(f" GPU Memory: {total_mem:.2f} GB")
+            
+            if total_mem >= 16:
+                batch_size = 32 if compute_type == "float16" else 16
+            elif total_mem >= 8:
+                batch_size = 16 if compute_type == "float16" else 8
+            else:
+                batch_size = 8 if compute_type == "float16" else 4
+            
+            config = HardwareConfig(
+                device="cuda",
+                batch_size=batch_size,
+                compute_type=compute_type,
+                devices=devices
+            )
+            logger.info(f" [END] GPU config: {config}")
+            return config
+            
     except Exception as e:
-        logger.warning(f"❌ [ERROR] Hardware detection error: {e}, using CPU fallback.")
-
-    config = HardwareConfig(device="cpu", batch_size=4, compute_type="float32")
+        logger.warning(f" [STEP] CUDA detection failed: {e}")
+    
+    try:
+        if (hasattr(torch.backends, "mps") and 
+            torch.backends.mps.is_built() and 
+            torch.backends.mps.is_available()):
+            
+            logger.info(" Apple MPS / Metal GPU detected.")
+            config = HardwareConfig(
+                device="mps",
+                batch_size=16,
+                compute_type="float16",
+                devices=[torch.device("mps")]
+            )
+            logger.info(f" [END] MPS config: {config}")
+            return config
+            
+    except Exception as e:
+        logger.warning(f" [STEP] MPS detection failed: {e}")
+    
+    try:
+        if hasattr(torch, "has_rocm") and getattr(torch.version, "hip", None) is not None:
+            logger.info(" AMD ROCm GPU detected.")
+            config = HardwareConfig(
+                device="hip",
+                batch_size=16,
+                compute_type="float16",
+                devices=["hip"]
+            )
+            logger.info(f" [END] ROCm config: {config}")
+            return config
+            
+    except Exception as e:
+        logger.warning(f" [STEP] ROCm detection failed: {e}")
+    
+    cpu_count = multiprocessing.cpu_count()
+    logger.info(f" [STEP] Falling back to CPU ({cpu_count} cores).")
+    config = HardwareConfig(
+        device="cpu",
+        batch_size=cpu_count,
+        compute_type="float32"
+    )
     logger.info(f" [END] CPU fallback: {config}")
     return config
+
+
+def get_device_info() -> dict:
+    """Get detailed information about the detected device."""
+    try:
+        import torch
+        config = detect_hardware()
+        
+        info = {
+            "device": config.device,
+            "batch_size": config.batch_size,
+            "compute_type": config.compute_type,
+        }
+        
+        if config.device == "cuda" and torch.cuda.is_available():
+            info["gpu_name"] = torch.cuda.get_device_name(0)
+            info["gpu_count"] = torch.cuda.device_count()
+            info["cuda_version"] = torch.version.cuda
+            info["total_memory_gb"] = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+        elif config.device == "cpu":
+            info["cpu_count"] = multiprocessing.cpu_count()
+        
+        return info
+        
+    except ImportError:
+        return {
+            "device": "cpu",
+            "cpu_count": multiprocessing.cpu_count(),
+            "note": "PyTorch not installed"
+        }
 
 def check_ollama_and_models(model_name: str = "mistral") -> bool:
     """
@@ -89,7 +180,7 @@ def check_ollama_and_models(model_name: str = "mistral") -> bool:
             return _pull_model_with_progress(ollama_client, model_name)
             
     except Exception as e:
-        logger.error(f"❌ [ERROR] Failed to connect to Ollama: {e}")
+        logger.error(f" [ERROR] Failed to connect to Ollama: {e}")
         return False
 
 def _pull_model_with_progress(ollama_client: ollama.Client, model_name: str) -> bool:
@@ -168,7 +259,7 @@ def _pull_model_with_progress(ollama_client: ollama.Client, model_name: str) -> 
         
     except Exception as pull_error:
         print()  
-        logger.error(f"❌ [ERROR] Failed to pull model '{model_name}': {pull_error}")
+        logger.error(f" [ERROR] Failed to pull model '{model_name}': {pull_error}")
         return False
     
 def get_ollama_client():
@@ -208,5 +299,5 @@ def test_ollama_connection() -> tuple[bool, str]:
             
     except Exception as e:
         message = f"Failed to connect to Ollama at {OLLAMA_ENDPOINT}: {str(e)}"
-        logger.error(f"❌ [TEST] {message}")
+        logger.error(f" [TEST] {message}")
         return False, message
