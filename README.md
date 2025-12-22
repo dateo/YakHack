@@ -62,13 +62,13 @@
     - [2. Episode Management](#2-episode-management)
     - [3. Episode Detail View](#3-episode-detail-view)
   - [ Prerequisites](#-prerequisites)
-  - [🛠️ Installation](#️-installation)
-  - [🎬 Usage](#-usage)
+  - [ Installation](#️-installation)
+  - [ Usage](#-usage)
     - [Option 1: Manual File Upload (Recommended)](#option-1-manual-file-upload-recommended)
     - [Option 2: Directory Processing (Legacy)](#option-2-directory-processing-legacy)
     - [Code Workflow (Updated)](#code-workflow-updated)
   - [ Web Interface](#-web-interface-1)
-    - [🎨 Interface Features:](#-interface-features)
+    - [ Interface Features:](#-interface-features)
     - [1. Podcast Overview](#1-podcast-overview-1)
     - [2. Episode Management](#2-episode-management-1)
     - [3. Episode Detail View](#3-episode-detail-view-1)
@@ -144,16 +144,16 @@
     - [OpenSearch - Metadata \& Search](#opensearch---metadata--search)
   - [ Manual Podcast Definition](#-manual-podcast-definition)
       - [Example Configuration](#example-configuration)
-  - [🏗️ Local Development](#️-local-development)
+  - [ Local Development](#️-local-development)
     - [SeaweedFS Setup](#seaweedfs-setup)
     - [OpenSearch Setup](#opensearch-setup)
     - [Type Definitions](#type-definitions)
-  - [🗺️ Roadmap](#️-roadmap)
+  - [ Roadmap](#️-roadmap)
     - [ v1.3.0 (SeaweedFS \& Enhanced UI) - COMPLETED](#-v130-seaweedfs--enhanced-ui---completed)
     - [v1.4.0 (Guest Speaker Detection \& Advanced Analytics)](#v140-guest-speaker-detection--advanced-analytics)
     - [v1.5.0 (Cross-Podcast Citation Tracking)](#v150-cross-podcast-citation-tracking)
     - [v1.6.0 (Advanced Analytics \& ML)](#v160-advanced-analytics--ml)
-  - [🙏 Acknowledgments](#-acknowledgments)
+  - [ Acknowledgments](#-acknowledgments)
 
 ##  YakHack: Cut Through the Podcast Noise with AI
 
@@ -206,7 +206,7 @@ It embodies our mission: cutting through podcast verbosity to deliver the signal
 
 YakHack now includes a comprehensive web interface with three main views, featuring theming support and internationalization:
 
-**🎨 Interface Features:**
+** Interface Features:**
 
 - **Theming**: Toggle between light and dark modes
 - **Languages**: German and English interface localization
@@ -279,7 +279,7 @@ Before using YakHack, ensure you have:
 - [SeaweedFS](https://github.com/seaweedfs/seaweedfs) cluster for file storage
 - Hugging Face account with access to [pyannote/speaker-diarization-3.1](https://huggingface.co/pyannote/speaker-diarization-3.1)
 
-## 🛠️ Installation
+##  Installation
 
 1. Clone the repository:
 
@@ -344,7 +344,7 @@ docker-compose --profile cpu up --build
    docker-compose up opensearch opensearch-dashboards seaweedfs
    ```
 
-## 🎬 Usage
+##  Usage
 
 ### Option 1: Manual File Upload (Recommended)
 
@@ -429,7 +429,7 @@ flowchart TD
 
 ##  Web Interface
 
-### 🎨 Interface Features:
+###  Interface Features:
 
 - Theming: Toggle between light and dark modes
 - Languages: German and English interface localization
@@ -1377,7 +1377,7 @@ The `podcast/podcast.json` file contains metadata about all podcasts you want to
 ]
 ```
 
-## 🏗️ Local Development
+##  Local Development
 
 For local development, you need to set up the OpenSearch stack:
 
@@ -1442,7 +1442,7 @@ TypeScript interfaces for the YakHack data structure:
 | `PodcastEntry`       | Podcast metadata with default speakers and branding            |
 | `PodcastEpisode`     | Complete episode data structure for OpenSearch storage         |
 
-## 🗺️ Roadmap
+##  Roadmap
 
 **Legend**
 
@@ -1517,7 +1517,7 @@ TypeScript interfaces for the YakHack data structure:
   - Trending topic detection
 ```
 
-## 🙏 Acknowledgments
+##  Acknowledgments
 
 - WhisperX for speech recognition
 - Ollama for AI summarization

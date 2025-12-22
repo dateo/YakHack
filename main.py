@@ -5,7 +5,7 @@ from metadata import extract_metadata_with_original_path, find_podcast_entry, ex
 from audio_utils import assign_speakers_by_voice_sample
 from summarization import categorize_podcast_enhanced, summarize_with_ollama, summarize_speaker_opinion_from_transcript
 from speakerMerger import apply_final_transcript_cleanup
-from hardware import detect_hardware
+from hardware import HardwareDetector
 from config import OLLAMA_ENDPOINT
 from typesavtey import Result, EpisodeSummary, SpeakerSummary
 from dataclasses import asdict
@@ -208,14 +208,14 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
                     else:
                         logger.warning(f" [WARNING] Voice sample not found in SeaweedFS: {seaweed_vs_path}")
             
-            logger.info("🎭 [SPEAKER ASSIGNMENT] Starting speaker identification...")
+            logger.info("[SPEAKER ASSIGNMENT] Starting speaker identification...")
             speaker_start = time.time()
             speaker_mapping = assign_speakers_by_voice_sample(transcript, podcast.default_speakers)
             speaker_time = time.time() - speaker_start
             logger.info(f" [SPEAKER ASSIGNMENT] Completed in {speaker_time:.2f}s")
             logger.info(f"    Speaker mapping: {speaker_mapping}")
         elif withSpeakerAssignment:
-            logger.info("🎭 [SPEAKER ASSIGNMENT] Basic speaker diarization (no reference speakers)")
+            logger.info("[SPEAKER ASSIGNMENT] Basic speaker diarization (no reference speakers)")
             speaker_start = time.time()
             segments = transcript.get("segments", [])
             detected_speakers = set(seg.get("speaker") for seg in segments if seg.get("speaker"))
@@ -235,7 +235,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
         speaker_summary_time = 0
         
         if with_ai_summary:
-            logger.info("️ [CATEGORIZATION] Analyzing content with enhanced categorization...")
+            logger.info(" [CATEGORIZATION] Analyzing content with enhanced categorization...")
             categorize_start = time.time()
             categorize = categorize_podcast_enhanced(
                 transcript,
@@ -509,13 +509,8 @@ if __name__ == "__main__":
     
     logger.info("\n Detecting hardware...")
     hw_start = time.time()
-    hw = detect_hardware()
-    hw_time = time.time() - hw_start
-    logger.info(f" Hardware detection completed in {hw_time:.2f}s")
-    
-    logger.info("\n Detecting hardware...")
-    hw_start = time.time()
-    hw = detect_hardware()
+    detector = HardwareDetector()
+    hw = detector.detect_all()
     hw_time = time.time() - hw_start
     logger.info(f" Hardware detection completed in {hw_time:.2f}s")
     

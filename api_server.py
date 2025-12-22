@@ -74,10 +74,7 @@ storage = None
 
 try:
     from opensearch import check_episode_exists
-    from hardware import detect_hardware
-    from seaweed_storage import SeaweedStorage
     from main import process, generate_episode_id
-    from config import show_config, validate_config
     logger.info(" All YakHack modules imported successfully")
 except ImportError as e:
     logger.error(f" Failed to import YakHack modules: {e}")
@@ -91,12 +88,13 @@ async def lifespan(app: FastAPI):
     logger.info(" YakHack API Server starting up...")
     
     try:
-        from hardware import detect_hardware
+        from hardware import HardwareDetector
         from seaweed_storage import SeaweedStorage
         from config import show_config, validate_config, OLLAMA_ENDPOINT
         
         logger.info(" Detecting hardware configuration...")
-        hardware_config = detect_hardware()
+        detector = HardwareDetector()
+        hardware_config = detector.detect_all()
         logger.info(" Hardware detected: {hardware_config.device} (batch_size: {hardware_config.batch_size})")
         
         logger.info(" Initializing SeaweedFS connection...")
@@ -384,7 +382,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name)
         logger.info(" [FORCE] Applying cleanup...")
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
         
-        logger.info("️ [FORCE] Analyzing content...")
+        logger.info(" [FORCE] Analyzing content...")
         categorize = categorize_podcast_enhanced(transcript, model='mistral', use_opensearch_context=True, apply_speaker_merging=False)
         if not categorize:
             categorize = {"genre": "unknown", "topics": [], "public_persons": []}
@@ -580,7 +578,7 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
         logger.info(" [PATH-PRIORITY] Applying cleanup...")
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
         
-        logger.info("️ [PATH-PRIORITY] Analyzing content...")
+        logger.info(" [PATH-PRIORITY] Analyzing content...")
         categorize = categorize_podcast_enhanced(transcript, model='mistral', use_opensearch_context=True, apply_speaker_merging=False)
         if not categorize:
             categorize = {"genre": "unknown", "topics": [], "public_persons": []}
@@ -863,8 +861,9 @@ async def get_hardware():
     """Get hardware configuration and capabilities."""
     try:
         if not hardware_config:
-            from hardware import detect_hardware
-            hw = detect_hardware()
+            from hardware import HardwareDetector
+            detector = HardwareDetector()
+            hw = detector.detect_all()
         else:
             hw = hardware_config
         
@@ -1998,7 +1997,7 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
         logger.info(" [FORCED-PATH] Applying cleanup...")
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
         
-        logger.info("️ [FORCED-PATH] Analyzing content...")
+        logger.info(" [FORCED-PATH] Analyzing content...")
         categorize = categorize_podcast_enhanced(transcript, model='mistral', use_opensearch_context=True, apply_speaker_merging=False)
         if not categorize:
             categorize = {"genre": "unknown", "topics": [], "public_persons": []}

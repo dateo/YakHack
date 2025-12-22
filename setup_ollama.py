@@ -23,10 +23,10 @@ def wait_for_ollama(max_retries=30, retry_delay=5):
                 logger.info(f" Ollama is ready: {message}")
                 return True
             else:
-                logger.info(f"⏳ Attempt {attempt + 1}/{max_retries}: {message}")
+                logger.info(f" Attempt {attempt + 1}/{max_retries}: {message}")
                 
         except Exception as e:
-            logger.info(f"⏳ Attempt {attempt + 1}/{max_retries}: Connection failed - {e}")
+            logger.info(f" Attempt {attempt + 1}/{max_retries}: Connection failed - {e}")
         
         if attempt < max_retries - 1:
             logger.info(f"   Retrying in {retry_delay} seconds...")

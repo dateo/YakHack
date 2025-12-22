@@ -55,7 +55,7 @@ docker run -d \
     --restart unless-stopped \
     ollama/ollama
 
-echo "⏳ Waiting for Ollama service to be ready..."
+echo " Waiting for Ollama service to be ready..."
 sleep 10
 
 # Wait for service to be accessible
@@ -107,7 +107,7 @@ echo "   • Endpoint: http://localhost:11434"
 echo "   • Model: mistral"
 echo "   • Volume: ollama (persistent storage)"
 echo ""
-echo "🛠️  Useful commands:"
+echo "  Useful commands:"
 echo "   • View logs: docker logs ollama"
 echo "   • Test model: docker exec -it ollama ollama run mistral"
 echo "   • Stop service: docker stop ollama"

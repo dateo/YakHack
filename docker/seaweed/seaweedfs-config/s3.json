@@ -32,5 +32,7 @@
         "Write"
       ]
     }
-  ]
+  ],
+  "allowEmptyFolder": true,
+  "allowDeleteBucketNotEmpty": true
 }

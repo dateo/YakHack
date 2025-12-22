@@ -330,7 +330,7 @@ def categorize_podcast_enhanced(
     Returns:
         Categorization result with genre, topics, and public persons
     """
-    logger.info("️ [CATEGORIZATION] Starting enhanced podcast categorization...")
+    logger.info(" [CATEGORIZATION] Starting enhanced podcast categorization...")
     logger.info(f" [CATEGORIZATION] Using Ollama endpoint: {OLLAMA_ENDPOINT}")
     categorization_start = time.time()
     
@@ -361,7 +361,7 @@ def categorize_podcast_enhanced(
         existing_categories = get_existing_categories_from_opensearch()
         similar_episodes = find_similar_episodes(transcript, limit=2) 
         context_time = time.time() - context_start
-        logger.info(f"️ [CATEGORIZATION] Context retrieval took {context_time:.2f}s")
+        logger.info(f" [CATEGORIZATION] Context retrieval took {context_time:.2f}s")
     else:
         logger.warning(" [CATEGORIZATION] Skipping OpenSearch context (disabled)")
     
@@ -411,7 +411,7 @@ def categorize_podcast_enhanced(
             content = response['message']['content']
             llm_time = time.time() - llm_start
             
-            logger.info(f"️ [CATEGORIZATION] LLM response received in {llm_time:.2f}s")
+            logger.info(f" [CATEGORIZATION] LLM response received in {llm_time:.2f}s")
             logger.info(f" [CATEGORIZATION] Response length: {len(content)} characters")
             
             parse_start = time.time()

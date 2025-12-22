@@ -3,8 +3,8 @@
 
 # Configuration
 SEAWEED_ENDPOINT="http://0.0.0.0:8333"
-ACCESS_KEY="admin-9TWGs1MqjY8b"
-SECRET_KEY="6FZvQKPrN9FPxhh9MIssKcyfXUkvbvOi"
+ACCESS_KEY="admin-C4xT3WAgIjrj"
+SECRET_KEY="xBNnu4Ya2C5wunk2bvoIOEQ85hw0t5bH"
 REGION="us-east-1"
 
 # Colors for output
