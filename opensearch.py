@@ -310,7 +310,7 @@ def init_open_search():
     if client.indices.exists(index=index_name):
         logger.info(f" [INIT] Index '{index_name}' already exists.")
     else:
-        logger.info(f"🔨 [INIT] Creating index '{index_name}'...")
+        logger.info(f"[INIT] Creating index '{index_name}'...")
         client.indices.create(index=index_name, body=index_body)
         logger.info(f" [INIT] Index '{index_name}' created successfully.")
         

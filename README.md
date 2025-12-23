@@ -53,22 +53,22 @@
 ---
 
 - [YakHack](#yakhack)
-  - [ YakHack: Cut Through the Podcast Noise with AI](#️-yakhack-cut-through-the-podcast-noise-with-ai)
+  - [YakHack: Cut Through the Podcast Noise with AI](#yakhack-cut-through-the-podcast-noise-with-ai)
     - [Why It Matters](#why-it-matters)
     - [🤔 What does YakHack mean?](#-what-does-yakhack-mean)
-  - [ Features](#-features)
-  - [ Web Interface](#-web-interface)
+  - [Features](#features)
+  - [Web Interface](#web-interface)
     - [1. Podcast Overview](#1-podcast-overview)
     - [2. Episode Management](#2-episode-management)
     - [3. Episode Detail View](#3-episode-detail-view)
-  - [ Prerequisites](#-prerequisites)
-  - [ Installation](#️-installation)
-  - [ Usage](#-usage)
+  - [Prerequisites](#prerequisites)
+  - [Installation](#installation)
+  - [Usage](#usage)
     - [Option 1: Manual File Upload (Recommended)](#option-1-manual-file-upload-recommended)
     - [Option 2: Directory Processing (Legacy)](#option-2-directory-processing-legacy)
     - [Code Workflow (Updated)](#code-workflow-updated)
-  - [ Web Interface](#-web-interface-1)
-    - [ Interface Features:](#-interface-features)
+  - [Web Interface](#web-interface-1)
+    - [Interface Features:](#interface-features)
     - [1. Podcast Overview](#1-podcast-overview-1)
     - [2. Episode Management](#2-episode-management-1)
     - [3. Episode Detail View](#3-episode-detail-view-1)
@@ -139,21 +139,21 @@
       - [Log Analysis](#log-analysis)
     - [API Rate Limits](#api-rate-limits)
     - [Support](#support)
-  - [ Data Storage](#-data-storage)
+  - [Data Storage](#data-storage)
     - [SeaweedFS - File Storage](#seaweedfs---file-storage)
     - [OpenSearch - Metadata \& Search](#opensearch---metadata--search)
-  - [ Manual Podcast Definition](#-manual-podcast-definition)
+  - [Manual Podcast Definition](#manual-podcast-definition)
       - [Example Configuration](#example-configuration)
-  - [ Local Development](#️-local-development)
+  - [Local Development](#local-development)
     - [SeaweedFS Setup](#seaweedfs-setup)
     - [OpenSearch Setup](#opensearch-setup)
     - [Type Definitions](#type-definitions)
-  - [ Roadmap](#️-roadmap)
-    - [ v1.3.0 (SeaweedFS \& Enhanced UI) - COMPLETED](#-v130-seaweedfs--enhanced-ui---completed)
+  - [Roadmap](#roadmap)
+    - [v1.3.0 (SeaweedFS \& Enhanced UI) - COMPLETED](#v130-seaweedfs--enhanced-ui---completed)
     - [v1.4.0 (Guest Speaker Detection \& Advanced Analytics)](#v140-guest-speaker-detection--advanced-analytics)
     - [v1.5.0 (Cross-Podcast Citation Tracking)](#v150-cross-podcast-citation-tracking)
     - [v1.6.0 (Advanced Analytics \& ML)](#v160-advanced-analytics--ml)
-  - [ Acknowledgments](#-acknowledgments)
+  - [Acknowledgments](#acknowledgments)
 
 ##  YakHack: Cut Through the Podcast Noise with AI
 
@@ -1527,3 +1527,53 @@ TypeScript interfaces for the YakHack data structure:
 
 > docker build --no-cache -t yakhack-runner -f docker/Dockerfile.gpu .
 > docker compose --profile cpu up -d
+
+---
+
+Prepare for ML
+
+https://github.com/opensearch-project/ml-commons/blob/main/docs/docker/docker-compose.yml
+
+```
+POST _plugins/_ml/models/_register
+{
+  "name": "huggingface/sentence-transformers/all-MiniLM-L6-v2",
+  "version": "1.0.1",
+  "model_format": "TORCH_SCRIPT"
+}
+```
+
+```
+{ "name": "huggingface/sentence-transformers/all-MiniLM-L6-v2", "version": "1.0.1", "model_format": "TORCH_SCRIPT" }
+```
+
+```
+{ "task_id": "r_JHTZsB8W25RqTDMSWP", "status": "CREATED" }
+```
+
+```
+GET _plugins/_ml/tasks/r_JHTZsB8W25RqTDMSWP
+```
+
+```
+{
+  "model_id": "xfFHTZsBn7_7RrRoMWTd",
+  "task_type": "REGISTER_MODEL",
+  "function_name": "TEXT_EMBEDDING",
+  "state": "COMPLETED",
+  "worker_node": [
+    "DPQNetaHS2efyFlIXXaKKQ"
+  ],
+  "create_time": 1766528070030,
+  "last_update_time": 1766528081552,
+  "is_async": true
+}
+```
+
+``` 
+{
+  "task_id": "ufJJTZsB8W25RqTDkSUz",
+  "task_type": "DEPLOY_MODEL",
+  "status": "CREATED"
+}
+```

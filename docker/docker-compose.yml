@@ -1,6 +1,6 @@
 version: "3"
-
 services:
+
   opensearch-node1:
     restart: always
     image: opensearchproject/opensearch:2.19.2
@@ -8,10 +8,10 @@ services:
     environment:
       - cluster.name=opensearch-cluster
       - node.name=opensearch-node1
-      - discovery.seed_hosts=opensearch-node1
-      - cluster.initial_master_nodes=opensearch-node1
+      - discovery.seed_hosts=opensearch-node1,opensearch-node2
+      - cluster.initial_cluster_manager_nodes=opensearch-node1,opensearch-node2
       - bootstrap.memory_lock=true
-      - "OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g -Dhttp.max_content_length=500mb"
+      - "OPENSEARCH_JAVA_OPTS=-Xms2g -Xmx2g"
       - plugins.security.disabled=false
       - http.max_content_length=500mb
     env_file:
@@ -30,8 +30,75 @@ services:
       - 9600:9600
     networks:
       - yakhack-network
-    mem_limit: 2g
+    mem_limit: 4g
     cpus: 2
+    healthcheck:
+      test: ["CMD-SHELL", "curl -k -u admin:${OPENSEARCH_INITIAL_ADMIN_PASSWORD} https://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+  opensearch-node2:
+    image: opensearchproject/opensearch:2.19.2
+    container_name: opensearch-node2
+    environment:
+      - cluster.name=opensearch-cluster
+      - node.name=opensearch-node2
+      - discovery.seed_hosts=opensearch-node1,opensearch-node2
+      - cluster.initial_cluster_manager_nodes=opensearch-node1,opensearch-node2
+      - bootstrap.memory_lock=true
+      - "OPENSEARCH_JAVA_OPTS=-Xms2g -Xmx2g"
+      - plugins.security.disabled=false
+      - http.max_content_length=500mb
+    env_file:
+      - ../.env
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    mem_limit: 4g
+    cpus: 2
+    volumes:
+      - opensearch-data2:/usr/share/opensearch/data
+    networks:
+      - yakhack-network
+      
+  opensearch-ml:
+    restart: always
+    image: opensearchproject/opensearch:2.19.2
+    container_name: opensearch-ml
+    environment:
+      - cluster.name=opensearch-cluster
+      - node.name=opensearch-ml
+      - plugins.security.disabled=false
+      - http.max_content_length=500mb
+      - cluster.name=opensearch-cluster
+      - node.roles=ml
+      - discovery.seed_hosts=opensearch-node1,opensearch-node2
+      - cluster.initial_cluster_manager_nodes=opensearch-node1,opensearch-node2
+      - bootstrap.memory_lock=true
+      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
+    env_file:
+      - ../.env
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - opensearch-ml-data:/usr/share/opensearch/data
+    networks:
+      - yakhack-network
+    mem_limit: 4g
+    cpus: 2
+    depends_on:
+      opensearch-node1:
+        condition: service_healthy
 
   seaweedfs-master:
     restart: always
@@ -86,63 +153,6 @@ services:
     networks:
       - yakhack-network
 
-  # GPU SERVICES
-  #  ollama:
-  #    image: ollama/ollama:latest
-  #    container_name: ollama
-  #    restart: unless-stopped
-  #    ports:
-  #      - "11434:11434"
-  #    deploy:
-  #      resources:
-  #        reservations:
-  #          devices:
-  #            - driver: nvidia
-  #              count: all
-  #              capabilities: [gpu]
-  #    environment:
-  #      - NVIDIA_VISIBLE_DEVICES=all
-  #      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
-  #      - OLLAMA_PRELOAD_MODELS=mistral
-  #    volumes:
-  #      - ollama_data:/root/.ollama
-  #    networks:
-  #      - yakhack-network
-  #    profiles:
-  #      - gpu
-  #    healthcheck:
-  #      test: ["CMD", "curl", "-f", "http://localhost:11434"]
-  #      interval: 30s
-  #      timeout: 10s
-  #      retries: 3
-
-  #  yakhack-runner:
-  #    container_name: yakhack-runner-cpu
-  #    build:
-  #      context: ..
-  #      dockerfile: Dockerfile.gpu
-  #    ports:
-  #      - "8000:8000"
-  #    deploy:
-  #      resources:
-  #        reservations:
-  #          devices:
-  #            - capabilities: [gpu]
-  #    env_file:
-  #      - ../.env
-  #    restart: always
-  #    depends_on:
-  #      - seaweedfs-master
-  #      - seaweedfs-filer
-  #      - seaweedfs-volume
-  #      - opensearch-node1
-  #      - ollama
-  #    networks:
-  #      - yakhack-network
-  #    profiles:
-  #      - gpu
-
-  # CPU ONLY SERVICES
   ollama-cpu:
     image: ollama/ollama:latest
     container_name: ollama-cpu
@@ -150,13 +160,11 @@ services:
     ports:
       - "11434:11434"
     environment:
-      - OLLAMA_MAX_MEMORY=8GB
+      - OLLAMA_MAX_MEMORY=15GB
     volumes:
       - ollama_data:/root/.ollama
     networks:
       - yakhack-network
-    #    profiles:
-    #      - cpu
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:11434"]
       interval: 30s
@@ -183,9 +191,106 @@ services:
 #      - yakhack-network
 #    profiles:
 #      - cpu
+#  ollama-nvidia:
+#    image: ollama/ollama:latest
+#    container_name: ollama
+#    restart: unless-stopped
+#    ports:
+#      - "11434:11434"
+#    deploy:
+#      resources:
+#        reservations:
+#          devices:
+#            - driver: nvidia
+#              count: all
+#              capabilities: [gpu]
+#    environment:
+#      - NVIDIA_VISIBLE_DEVICES=all
+#      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+#      - OLLAMA_PRELOAD_MODELS=mistral
+#    volumes:
+#      - ollama_data:/root/.ollama
+#    networks:
+#      - yakhack-network
+#    healthcheck:
+#      test: ["CMD", "curl", "-f", "http://localhost:11434"]
+#      interval: 30s
+#      timeout: 10s
+#      retries: 3
+#    profiles:
+#      - gpu
+#  ollama-amd:
+#    image: ollama/ollama:rocm
+#    container_name: ollama
+#    restart: unless-stopped
+#    ports:
+#      - "11434:11434"
+#    devices:
+#      - /dev/kfd
+#      - /dev/dri
+#    environment:
+#      # GPU Settings
+#      - HSA_OVERRIDE_GFX_VERSION=11.0.1
+#      - GPU_MAX_HEAP_SIZE=100
+#      - GPU_MAX_ALLOC_PERCENT=100
+#      - HSA_ENABLE_SDMA=0
+#      
+#      # Ollama Optimization for Low VRAM
+#      - OLLAMA_NUM_PARALLEL=2          # Allow 2 parallel requests
+#      - OLLAMA_NUM_THREADS=8           # Use 8 CPU threads
+#      - OLLAMA_MAX_LOADED_MODELS=1     # Only keep 1 model loaded
+#      - OLLAMA_KEEP_ALIVE=3m           # Unload after 3 min idle
+#      - OLLAMA_FLASH_ATTENTION=true    # Enable efficient attention
+#      - OLLAMA_CONTEXT_LENGTH=2048     # Reduce context for less memory
+#      - OLLAMA_DEBUG=INFO              # Keep debug logging
+#      
+#    volumes:
+#      - ollama_data:/root/.ollama
+#    networks:
+#      - yakhack-network
+#    
+#    mem_limit: 6g
+#    memswap_limit: 8g
+#    shm_size: 1g
+#    cpus: 8
+#    
+#    healthcheck:
+#      test: ["CMD", "curl", "-f", "http://localhost:11434"]
+#      interval: 30s
+#      timeout: 10s
+#      retries: 3
+#      start_period: 30s
+#  yakhack-runner:
+#    container_name: yakhack-runner-cpu
+#    build:
+#      context: ..
+#      dockerfile: Dockerfile.gpu
+#    ports:
+#      - "8000:8000"
+#    deploy:
+#      resources:
+#        reservations:
+#          devices:
+#            - capabilities: [gpu]
+#    env_file:
+#      - ../.env
+#    restart: always
+#    depends_on:
+#      - seaweedfs-master
+#      - seaweedfs-filer
+#      - seaweedfs-volume
+#      - opensearch-node1
+#      - ollama
+#    networks:
+#      - yakhack-network
+#    profiles:
+#      - gpu
+
 volumes:
   ollama_data:
   opensearch-data1:
+  opensearch-data2:
+  opensearch-ml-data:
   seaweedfs-master-data:
   seaweedfs-volume-data:
   seaweedfs-filer-data:
