@@ -10,3 +10,6 @@ logs/app.json
 *.pth
 *.h5
 *.ckpt
+AGENT.md
+PROJECT.md
+skills.md

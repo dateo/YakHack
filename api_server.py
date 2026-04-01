@@ -99,6 +99,9 @@ async def lifespan(app: FastAPI):
         
         logger.info(" Initializing SeaweedFS connection...")
         storage = SeaweedStorage()
+        seaweed_status = storage.validate_setup()
+        if not seaweed_status["bucket_ok"]:
+            raise RuntimeError(f"SeaweedFS setup invalid: {seaweed_status['errors']}")
         logger.info(" SeaweedFS storage initialized")
         
         logger.info(" Loading configuration...")
@@ -111,12 +114,12 @@ async def lifespan(app: FastAPI):
         
         logger.info(f" Waiting for Ollama service at {OLLAMA_ENDPOINT}...")
         try:
-            from setup_ollama import wait_for_ollama
+            from setup_ollama import ensure_ollama_ready
             
-            if wait_for_ollama(max_retries=20, retry_delay=3):
-                logger.info(" Ollama service is ready")
+            if ensure_ollama_ready(max_retries=20, retry_delay=3):
+                logger.info(" Ollama service is ready and required models are installed")
             else:
-                logger.warning(" Ollama service not available - some features may not work")
+                logger.warning(" Ollama service or required models unavailable - some features may not work")
         except ImportError:
             logger.warning(" Ollama setup module not available")
         
@@ -716,8 +719,14 @@ async def health_check():
         seaweed_ok = True
         seaweed_msg = "Connected"
         try:
-            test_files = storage.list_files_s3("")
-            seaweed_msg = f"Connected ({len(test_files)} files visible)"
+            seaweed_status = storage.validate_setup()
+            seaweed_ok = seaweed_status["bucket_ok"]
+            test_files = storage.find_files_recursive(file_extensions=['.mp3']) if seaweed_ok else []
+            seaweed_msg = (
+                f"Connected ({len(test_files)} MP3 files visible via {seaweed_status['connection_method']})"
+                if seaweed_ok
+                else "; ".join(seaweed_status["errors"])
+            )
         except Exception as e:
             seaweed_ok = False
             seaweed_msg = str(e)
@@ -791,6 +800,7 @@ async def health_ollama():
     try:
         from hardware import test_ollama_connection, get_ollama_client
         from config import OLLAMA_ENDPOINT
+        from setup_ollama import REQUIRED_MODELS, get_installed_model_names
         
         is_healthy, message = test_ollama_connection()
         
@@ -804,11 +814,19 @@ async def health_ollama():
                 client = get_ollama_client()
                 models_response = client.list()
                 models = models_response.get("models", [])
+                installed_models = get_installed_model_names()
+                required_models = [item["name"] for item in REQUIRED_MODELS]
+                missing_models = [
+                    model_name for model_name in required_models
+                    if model_name not in installed_models and model_name.split(":")[0] not in installed_models
+                ]
                 
                 details.update({
                     "available_models": [model.get("name") for model in models],
                     "model_count": len(models),
-                    "connection_method": "Custom endpoint" if OLLAMA_ENDPOINT != "http://localhost:11434" else "Default localhost"
+                    "connection_method": "Custom endpoint" if OLLAMA_ENDPOINT != "http://localhost:11434" else "Default localhost",
+                    "required_models": required_models,
+                    "missing_models": missing_models,
                 })
             except Exception as e:
                 details["models_error"] = str(e)
@@ -831,8 +849,11 @@ async def health_ollama():
 async def health_seaweedfs():
     """SeaweedFS connection health check."""
     try:
-        files = storage.list_files_s3("")
-        
+        seaweed_status = storage.validate_setup()
+        if not seaweed_status["bucket_ok"]:
+            raise RuntimeError("; ".join(seaweed_status["errors"]))
+
+        files = storage.list_files_s3("") if storage.s3_available else storage.find_files_recursive()
         mp3_files = storage.find_files_recursive(file_extensions=['.mp3'])
         
         details = {
@@ -840,7 +861,9 @@ async def health_seaweedfs():
             "mp3_files": len(mp3_files),
             "connection_method": "S3 API" if storage.s3_available else "Filer API",
             "bucket": storage.bucket,
-            "filer_url": storage.filer_url
+            "filer_url": storage.filer_url,
+            "s3_endpoint": storage.s3_endpoint,
+            "setup": seaweed_status,
         }
         
         return HealthResponse(

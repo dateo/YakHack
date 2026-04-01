@@ -12,6 +12,13 @@ from config import OLLAMA_ENDPOINT
 from hardware import get_ollama_client, test_ollama_connection
 from logger import logger
 
+REQUIRED_MODELS = [
+    {
+        "name": "mistral",
+        "description": "Main model for podcast summarization and categorization",
+    },
+]
+
 def wait_for_ollama(max_retries=30, retry_delay=5):
     """Wait for Ollama service to become available."""
     logger.info(f" Waiting for Ollama service at {OLLAMA_ENDPOINT}...")
@@ -78,14 +85,23 @@ def list_available_models():
         logger.error(f" Failed to list models: {e}")
         return []
 
+
+def get_installed_model_names() -> set[str]:
+    models = list_available_models()
+    installed = set()
+    for model in models:
+        name = str(model.get("name", "")).strip()
+        if not name:
+            continue
+        installed.add(name)
+        base_name = name.split(":")[0].strip()
+        if base_name:
+            installed.add(base_name)
+    return installed
+
 def setup_required_models():
     """Set up the models required for YakHack."""
-    required_models = [
-        {
-            "name": "mistral",
-            "description": "Main model for podcast summarization and categorization"
-        },
-    ]
+    required_models = REQUIRED_MODELS
     
     logger.info(f" Setting up {len(required_models)} required models for YakHack...")
     
@@ -106,6 +122,36 @@ def setup_required_models():
     else:
         logger.warning(" Some models failed to download. YakHack may not work properly.")
         return False
+
+
+def ensure_required_models(required_models=None):
+    """Ensure required Ollama models exist locally, pulling missing ones."""
+    required_models = required_models or REQUIRED_MODELS
+    installed = get_installed_model_names()
+
+    missing = [
+        model_info for model_info in required_models
+        if model_info["name"] not in installed and model_info["name"].split(":")[0] not in installed
+    ]
+
+    if not missing:
+        logger.info(" All required Ollama models are already installed")
+        return True
+
+    logger.info(f" Missing Ollama models detected: {[model['name'] for model in missing]}")
+    success = True
+    for model_info in missing:
+        pulled = pull_model(model_info["name"], model_info.get("description", ""))
+        success = success and pulled
+    return success
+
+
+def ensure_ollama_ready(max_retries=30, retry_delay=5, required_models=None):
+    """Wait for Ollama and ensure all required models are installed."""
+    if not wait_for_ollama(max_retries=max_retries, retry_delay=retry_delay):
+        return False
+
+    return ensure_required_models(required_models=required_models)
 
 def verify_installation():
     """Verify that the installation is working correctly."""

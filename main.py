@@ -13,7 +13,7 @@ from seaweed_storage import SeaweedStorage
 import tempfile
 import time
 import hashlib
-from setup_ollama import wait_for_ollama
+from setup_ollama import ensure_ollama_ready
 from logger import logger
 
 storage = SeaweedStorage()
@@ -456,14 +456,17 @@ def test_seaweed_connection():
     
     try:
         test_start = time.time()
-        entries = storage.list_files_s3("")
+        status = storage.validate_setup()
+        if not status["bucket_ok"]:
+            logger.error(f" [TEST] SeaweedFS setup invalid: {status['errors']}")
+            return False
+
+        entries = storage.list_files_s3("") if storage.s3_available else storage.find_files_recursive()
         test_time = time.time() - test_start
         logger.info(f" [TEST] Connection successful in {test_time:.2f}s, found {len(entries)} entries")
-        
+
         for entry in entries[:3]:
-            name = entry.get("Name", "Unknown")
-            is_dir = entry.get("Attributes", {}).get("IsDirectory", False)
-            logger.info(f"   {'' if is_dir else ''} {name}")
+            logger.info(f"   {entry.get('path', entry.get('name', 'Unknown'))}")
         
         return True
         
@@ -499,12 +502,12 @@ if __name__ == "__main__":
     logger.info(f"\n Testing Ollama connection at {OLLAMA_ENDPOINT}...")
     
     
-    if not wait_for_ollama(max_retries=10, retry_delay=3):
+    if not ensure_ollama_ready(max_retries=10, retry_delay=3):
         logger.info(" Cannot connect to Ollama. Please check:")
         logger.info(f"   1. Ollama is running at {OLLAMA_ENDPOINT}")
         logger.info("   2. Network connectivity to Ollama service")
         logger.info("   3. OLLAMA_ENDPOINT environment variable is correct")
-        logger.info("   4. Required models are available (run setup_ollama.py)")
+        logger.info("   4. Required models can be pulled from Ollama")
         exit(1)
     
     logger.info("\n Detecting hardware...")

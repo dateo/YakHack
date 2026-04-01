@@ -1,6 +1,7 @@
 import os
 import requests
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
+from urllib.parse import urlparse, urlunparse
 import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
@@ -22,13 +23,12 @@ class SeaweedStorage:
     Uses configuration imported from config.py which loads .env file.
     """
     def __init__(self, filer_url: str = None, bucket: str = None, use_s3: bool = True, prefer_s3: bool = True):
-
-        self.filer_url = (filer_url or SEAWEED_FILER_URL).rstrip('/')
+        self.filer_url = self._normalize_client_url((filer_url or SEAWEED_FILER_URL).rstrip('/'))
         self.bucket = (bucket or SEAWEED_BUCKET).strip('/')
         self.use_s3 = use_s3
         self.prefer_s3 = prefer_s3
         
-        self.s3_endpoint = SEAWEED_S3_ENDPOINT
+        self.s3_endpoint = self._normalize_client_url(SEAWEED_S3_ENDPOINT)
         self.s3_access_key = SEAWEED_S3_ACCESS_KEY
         self.s3_secret_key = SEAWEED_S3_SECRET_KEY
         self.jwt_secret = SEAWEED_JWT_SECRET_KEY
@@ -78,6 +78,64 @@ class SeaweedStorage:
             raise ValueError("SEAWEED_FILER_URL not configured in .env file")
         if not self.bucket:
             raise ValueError("SEAWEED_BUCKET not configured in .env file")
+
+    def _normalize_client_url(self, url: str) -> str:
+        """Replace bind-all hosts with a client-usable localhost target."""
+        if not url:
+            return url
+
+        parsed = urlparse(url)
+        hostname = parsed.hostname or ""
+        if hostname != "0.0.0.0":
+            return url
+
+        netloc = parsed.netloc.replace("0.0.0.0", "127.0.0.1")
+        normalized = urlunparse(parsed._replace(netloc=netloc))
+        logger.warning(" Normalized SeaweedFS endpoint from %s to %s for client access", url, normalized)
+        return normalized
+
+    def validate_setup(self) -> Dict[str, Any]:
+        """Validate filer and bucket accessibility for startup health checks."""
+        result: Dict[str, Any] = {
+            "bucket": self.bucket,
+            "filer_url": self.filer_url,
+            "s3_endpoint": self.s3_endpoint,
+            "s3_available": self.s3_available,
+            "filer_ok": False,
+            "filer_auth_required": False,
+            "bucket_ok": False,
+            "connection_method": "s3" if self.s3_available and self.prefer_s3 else "filer",
+            "errors": [],
+        }
+
+        try:
+            root_url = f"{self.filer_url}/{self.bucket}/?pretty=y" if self.bucket else f"{self.filer_url}/?pretty=y"
+            response = requests.get(root_url, timeout=10)
+            if response.ok:
+                result["filer_ok"] = True
+                result["bucket_ok"] = True
+            elif response.status_code in (401, 403):
+                result["filer_ok"] = True
+                result["filer_auth_required"] = True
+                result["errors"].append(f"Filer requires auth (HTTP {response.status_code}) for {root_url}")
+            else:
+                result["errors"].append(f"Filer returned HTTP {response.status_code} for {root_url}")
+        except Exception as exc:
+            result["errors"].append(f"Filer check failed: {exc}")
+
+        if self.s3_client:
+            try:
+                if self._ensure_s3_bucket_exists():
+                    self.s3_client.head_bucket(Bucket=self.bucket)
+                    result["s3_available"] = True
+                    result["bucket_ok"] = True
+            except Exception as exc:
+                result["errors"].append(f"S3 bucket check failed: {exc}")
+
+        if result["s3_available"] or (result["filer_ok"] and not result["filer_auth_required"]):
+            result["bucket_ok"] = True
+
+        return result
 
     def _ensure_s3_bucket_exists(self) -> bool:
         """Ensure the S3 bucket exists, create if it doesn't."""

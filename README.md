@@ -1,5 +1,17 @@
 # YakHack
 
+## Documentation
+
+Project documentation is organized under:
+
+- `docs/technical` for architecture and implementation details
+- `docs/user` for end-user guidance
+
+Start with:
+
+- `docs/technical/README.md`
+- `docs/user/README.md`
+
 <div align="center">
   <a href="https://github.com/noahzmr/YakHack">
     <img src="https://avatars.githubusercontent.com/u/65290559?v=4" alt="Logo" width="320">

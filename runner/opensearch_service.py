@@ -1,0 +1,176 @@
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+
+from config import HUGGING_FACE_TOKEN, OPENSEARCH_ENDPOINT, OPENSEARCH_INITIAL_ADMIN_PASSWORD
+from runner.hardware_manager import hardware_manager
+from runner.models import Episode, TranscriptSegment, dataclass_to_dict
+
+
+class OpenSearchService:
+    def __init__(self, index_name: str = "yakhack_index") -> None:
+        self.index_name = index_name
+
+    def _load_client(self):  # type: ignore[no-untyped-def]
+        from opensearchpy import OpenSearch
+
+        return hardware_manager.get_or_load(
+            "opensearch:client",
+            lambda: OpenSearch(
+                hosts=[{"host": OPENSEARCH_ENDPOINT, "port": 9200}],
+                http_compress=True,
+                use_ssl=True,
+                verify_certs=False,
+                http_auth=("admin", OPENSEARCH_INITIAL_ADMIN_PASSWORD),
+            ),
+        )
+
+    def _load_model(self):  # type: ignore[no-untyped-def]
+        from sentence_transformers import SentenceTransformer
+
+        if HUGGING_FACE_TOKEN:
+            return hardware_manager.get_or_load(
+                "opensearch:embedding-model",
+                lambda: SentenceTransformer("all-MiniLM-L6-v2", token=HUGGING_FACE_TOKEN),
+            )
+        return hardware_manager.get_or_load(
+            "opensearch:embedding-model",
+            lambda: SentenceTransformer("all-MiniLM-L6-v2"),
+        )
+
+    def init(self) -> Tuple[Any, Any, str, Dict[str, Any]]:
+        client = self._load_client()
+        model = self._load_model()
+        index_body = self.build_index_mapping(model.get_sentence_embedding_dimension())
+        if not client.indices.exists(index=self.index_name):
+            client.indices.create(index=self.index_name, body=index_body)
+        return client, model, self.index_name, index_body
+
+    def build_index_mapping(self, embedding_dim: int) -> Dict[str, Any]:
+        return {
+            "settings": {
+                "index": {
+                    "knn": True,
+                    "number_of_shards": 1,
+                    "number_of_replicas": 0,
+                    "refresh_interval": "30s",
+                }
+            },
+            "mappings": {
+                "properties": {
+                    "document_type": {"type": "keyword"},
+                    "episode_id": {"type": "keyword"},
+                    "segment_id": {"type": "keyword"},
+                    "text_current": {"type": "text"},
+                    "text_original": {"type": "text"},
+                    "updated": {"type": "boolean"},
+                    "updated_by": {"type": "keyword"},
+                    "updated_at": {"type": "date"},
+                    "start": {"type": "float"},
+                    "end": {"type": "float"},
+                    "speaker": {"type": "keyword"},
+                    "embedding": {
+                        "type": "knn_vector",
+                        "dimension": embedding_dim,
+                        "method": {
+                            "name": "hnsw",
+                            "engine": "faiss",
+                            "space_type": "innerproduct",
+                        },
+                    },
+                    "episode": {"type": "object", "enabled": True},
+                    "summary": {"type": "object", "enabled": True},
+                }
+            },
+        }
+
+    def validate_and_clean_document(self, segment_doc: Dict[str, Any]) -> Dict[str, Any]:
+        cleaned = dataclass_to_dict(segment_doc)
+        episode_metadata = cleaned.get("episodeMetadata", {})
+        if "date" in episode_metadata:
+            cleaned["episodeMetadata"]["date"] = self._normalize_date(episode_metadata.get("date"))
+        return cleaned
+
+    def _normalize_date(self, date_value: Any) -> str:
+        text = str(date_value or "").strip()
+        if not text:
+            return datetime.utcnow().strftime("%Y-%m-%d")
+        for fmt in (
+            "%Y-%m-%d",
+            "%Y-%m-%dT%H:%M:%S",
+            "%Y-%m-%d %H:%M:%S",
+            "%Y/%m/%d",
+            "%d.%m.%Y",
+            "%Y-%m",
+            "%Y",
+        ):
+            try:
+                return datetime.strptime(text, fmt).strftime("%Y-%m-%d")
+            except ValueError:
+                continue
+        return datetime.utcnow().strftime("%Y-%m-%d")
+
+    def check_episode_exists(self, episode_id: str) -> bool:
+        client, _, index_name, _ = self.init()
+        try:
+            client.get(index=index_name, id=episode_id)
+            return True
+        except Exception as exc:
+            if "not_found" in str(exc).lower():
+                return False
+            raise
+
+    def insert_document(self, document: Dict[str, Any], document_id: Optional[str] = None) -> Dict[str, Any]:
+        client, _, index_name, _ = self.init()
+        cleaned = self.validate_and_clean_document(document)
+        if document_id:
+            return client.index(index=index_name, id=document_id, body=cleaned)
+        return client.index(index=index_name, body=cleaned)
+
+    def build_segment_documents(self, episode: Episode) -> List[Dict[str, Any]]:
+        docs: List[Dict[str, Any]] = []
+        episode_block = episode.to_ui_document()["episode"]
+        for index, segment in enumerate(episode.content.segments):
+            segment_id = segment.segment_id or f"{episode.episode_id}:{index}"
+            segment.segment_id = segment_id
+            docs.append(
+                {
+                    "document_type": "segment",
+                    "episode_id": episode.episode_id,
+                    "segment_id": segment_id,
+                    "text_current": segment.active_text(),
+                    "text_original": segment.text_original,
+                    "updated": segment.updated,
+                    "updated_by": segment.updated_by,
+                    "updated_at": segment.updated_at or None,
+                    "start": segment.start,
+                    "end": segment.end,
+                    "speaker": segment.speaker,
+                    "embedding": segment.embedding,
+                    "episode": episode_block,
+                    "summary": dataclass_to_dict(episode.summary),
+                }
+            )
+        return docs
+
+    def batch_index_documents(self, documents: Sequence[Dict[str, Any]]) -> int:
+        if not documents:
+            return 0
+
+        client, _, index_name, _ = self.init()
+        from opensearchpy.helpers import bulk
+
+        actions = [
+            {
+                "_index": index_name,
+                "_id": document.get("segment_id") or document.get("episode_id"),
+                "_source": document,
+            }
+            for document in documents
+        ]
+        bulk(client, actions, refresh=False)
+        return len(actions)
+
+
+open_search_service = OpenSearchService()
