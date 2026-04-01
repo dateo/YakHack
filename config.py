@@ -26,6 +26,17 @@ SEAWEED_S3_USER_SECRET_KEY = os.getenv("SEAWEED_S3_USER_SECRET_KEY")
 # Ollama Configuration
 OLLAMA_ENDPOINT = os.getenv("OLLAMA_ENDPOINT", "http://ollama:11434")
 
+# Hardware Override Configuration
+YAKHACK_DEVICE = os.getenv("YAKHACK_DEVICE")
+YAKHACK_ACCELERATOR_KIND = os.getenv("YAKHACK_ACCELERATOR_KIND")
+YAKHACK_ACCELERATOR_BACKEND = os.getenv("YAKHACK_ACCELERATOR_BACKEND")
+YAKHACK_ACCELERATOR_NAME = os.getenv("YAKHACK_ACCELERATOR_NAME")
+YAKHACK_COMPUTE_TYPE = os.getenv("YAKHACK_COMPUTE_TYPE")
+YAKHACK_BATCH_SIZE = os.getenv("YAKHACK_BATCH_SIZE")
+YAKHACK_GPU_MEMORY_GB = os.getenv("YAKHACK_GPU_MEMORY_GB")
+YAKHACK_NPU_NAME = os.getenv("YAKHACK_NPU_NAME")
+YAKHACK_NPU_BACKEND = os.getenv("YAKHACK_NPU_BACKEND")
+
 # Directory Configuration
 OUTPUT_DIR = "output"
 INPUT_DIR = "input"
@@ -53,6 +64,13 @@ def show_config():
     logger.info("\n AI/ML:")
     logger.info(f"   Hugging Face Token: {'***' if HUGGING_FACE_TOKEN else 'Not set'}")
     logger.info(f"   Ollama Endpoint: {OLLAMA_ENDPOINT}")
+    logger.info("   Hardware override:")
+    logger.info(f"     Device: {YAKHACK_DEVICE or 'auto'}")
+    logger.info(f"     Accelerator kind: {YAKHACK_ACCELERATOR_KIND or 'auto'}")
+    logger.info(f"     Accelerator backend: {YAKHACK_ACCELERATOR_BACKEND or 'auto'}")
+    logger.info(f"     Accelerator name: {YAKHACK_ACCELERATOR_NAME or 'auto'}")
+    logger.info(f"     Compute type: {YAKHACK_COMPUTE_TYPE or 'auto'}")
+    logger.info(f"     Batch size: {YAKHACK_BATCH_SIZE or 'auto'}")
     
     logger.info(f"\n Directories:")
     logger.info(f"   Input: {INPUT_DIR}")

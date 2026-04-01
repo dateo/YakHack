@@ -194,6 +194,9 @@ class HealthResponse(BaseModel):
 
 class HardwareResponse(BaseModel):
     device: str
+    accelerator_kind: str
+    accelerator_backend: str
+    accelerator_name: str
     batch_size: int
     compute_type: str
     gpu_memory_gb: Optional[float] = None
@@ -903,6 +906,9 @@ async def get_hardware():
         
         return HardwareResponse(
             device=hw.device,
+            accelerator_kind=hw.accelerator_kind,
+            accelerator_backend=hw.accelerator_backend,
+            accelerator_name=hw.accelerator_name,
             batch_size=hw.batch_size,
             compute_type=hw.compute_type,
             gpu_memory_gb=gpu_memory,

@@ -111,13 +111,30 @@ class OpenSearchService:
                 continue
         return datetime.utcnow().strftime("%Y-%m-%d")
 
+    def _is_missing_document_error(self, exc: Exception) -> bool:
+        status_code = getattr(exc, "status_code", None)
+        if status_code == 404:
+            return True
+
+        status = getattr(exc, "status", None)
+        if status == 404:
+            return True
+
+        message = str(exc).lower()
+        return "not_found" in message or '"found":false' in message or "404" in message
+
     def check_episode_exists(self, episode_id: str) -> bool:
         client, _, index_name, _ = self.init()
+        try:
+            return bool(client.exists(index=index_name, id=episode_id))
+        except Exception as exc:
+            if self._is_missing_document_error(exc):
+                return False
         try:
             client.get(index=index_name, id=episode_id)
             return True
         except Exception as exc:
-            if "not_found" in str(exc).lower():
+            if self._is_missing_document_error(exc):
                 return False
             raise
 

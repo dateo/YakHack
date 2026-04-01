@@ -25,6 +25,9 @@ class HardwareConfig:
     batch_size: int = 4
     compute_type: str = "float32"
     gpu_memory_gb: Optional[float] = None
+    accelerator_kind: str = "cpu"
+    accelerator_backend: str = "cpu"
+    accelerator_name: str = "CPU"
     cpu_cores: int = 1
     ram_gb: float = 0.0
     detected_at: str = field(default_factory=utc_now_iso)

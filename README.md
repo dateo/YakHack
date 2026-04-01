@@ -646,6 +646,9 @@ curl http://localhost:8000/hardware
 ```json
 {
   "device": "cuda",
+  "accelerator_kind": "nvidia",
+  "accelerator_backend": "cuda",
+  "accelerator_name": "NVIDIA GPU",
   "batch_size": 16,
   "compute_type": "float16",
   "gpu_memory_gb": 24.0,

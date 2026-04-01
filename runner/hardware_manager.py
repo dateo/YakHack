@@ -27,34 +27,139 @@ class HardwareManager:
         except (AttributeError, OSError, ValueError):
             return 0.0
 
-    def _detect_cuda(self) -> tuple[bool, Optional[float]]:
+    def _environment_override(self) -> Optional[HardwareConfig]:
+        device = os.getenv("YAKHACK_DEVICE")
+        accelerator_kind = os.getenv("YAKHACK_ACCELERATOR_KIND")
+        accelerator_backend = os.getenv("YAKHACK_ACCELERATOR_BACKEND")
+        accelerator_name = os.getenv("YAKHACK_ACCELERATOR_NAME")
+
+        if not any((device, accelerator_kind, accelerator_backend, accelerator_name)):
+            return None
+
+        selected_device = (device or "cpu").strip().lower()
+        selected_kind = (accelerator_kind or selected_device).strip().lower()
+        selected_backend = (accelerator_backend or selected_device).strip().lower()
+        selected_name = (accelerator_name or selected_kind.upper()).strip()
+
+        batch_size_text = os.getenv("YAKHACK_BATCH_SIZE")
+        gpu_memory_text = os.getenv("YAKHACK_GPU_MEMORY_GB")
+
+        try:
+            batch_size = int(batch_size_text) if batch_size_text else (16 if selected_device == "cuda" else 4)
+        except ValueError:
+            batch_size = 4
+
+        compute_type = os.getenv("YAKHACK_COMPUTE_TYPE", "float16" if selected_device == "cuda" else "float32").strip()
+
+        try:
+            gpu_memory_gb = float(gpu_memory_text) if gpu_memory_text else None
+        except ValueError:
+            gpu_memory_gb = None
+
+        return HardwareConfig(
+            device=selected_device,
+            batch_size=batch_size,
+            compute_type=compute_type,
+            gpu_memory_gb=gpu_memory_gb,
+            accelerator_kind=selected_kind,
+            accelerator_backend=selected_backend,
+            accelerator_name=selected_name,
+            cpu_cores=self._detect_cpu_cores(),
+            ram_gb=self._detect_ram_gb(),
+        )
+
+    def _detect_cuda(self) -> tuple[bool, Optional[float], Optional[str], Optional[str], Optional[str]]:
         try:
             import torch
 
             if not torch.cuda.is_available():
-                return False, None
+                return False, None, None, None, None
 
             index = torch.cuda.current_device()
             props = torch.cuda.get_device_properties(index)
-            return True, round(props.total_memory / (1024 ** 3), 2)
+            accelerator_name = getattr(props, "name", "CUDA GPU")
+            backend = "rocm" if getattr(torch.version, "hip", None) else "cuda"
+            kind = "amd" if backend == "rocm" else "nvidia"
+            return True, round(props.total_memory / (1024 ** 3), 2), accelerator_name, backend, kind
         except Exception:
-            return False, None
+            return False, None, None, None, None
+
+    def _detect_xpu(self) -> tuple[bool, Optional[str], Optional[str]]:
+        try:
+            import torch
+
+            if not hasattr(torch, "xpu") or not torch.xpu.is_available():
+                return False, None, None
+
+            accelerator_name = "XPU"
+            if hasattr(torch.xpu, "get_device_name"):
+                accelerator_name = torch.xpu.get_device_name(torch.xpu.current_device())
+            return True, accelerator_name, "xpu"
+        except Exception:
+            return False, None, None
+
+    def _detect_npu(self) -> tuple[bool, Optional[str], Optional[str]]:
+        device_name = os.getenv("YAKHACK_NPU_NAME")
+        device_backend = os.getenv("YAKHACK_NPU_BACKEND")
+        if device_name or device_backend:
+            return True, device_name or "NPU", device_backend or "npu"
+
+        for candidate in ("/dev/accel", "/sys/class/accel", "/sys/class/apex"):
+            if os.path.exists(candidate):
+                return True, "NPU", "npu"
+        return False, None, None
 
     def get_config(self) -> HardwareConfig:
         with self._lock:
             if self._config is not None:
                 return self._config
 
-            has_cuda, gpu_memory_gb = self._detect_cuda()
-            device = "cuda" if has_cuda else "cpu"
-            compute_type = "float16" if has_cuda else "float32"
-            batch_size = 16 if has_cuda else 4
+            override = self._environment_override()
+            if override is not None:
+                self._config = override
+                return self._config
+
+            has_cuda, gpu_memory_gb, accelerator_name, accelerator_backend, accelerator_kind = self._detect_cuda()
+            if has_cuda:
+                device = "cuda"
+                compute_type = "float16"
+                batch_size = 16
+            else:
+                has_xpu, xpu_name, xpu_backend = self._detect_xpu()
+                if has_xpu:
+                    device = "xpu"
+                    compute_type = "float16"
+                    batch_size = 8
+                    accelerator_name = xpu_name or "XPU"
+                    accelerator_backend = xpu_backend or "xpu"
+                    accelerator_kind = "npu"
+                    gpu_memory_gb = None
+                else:
+                    has_npu, npu_name, npu_backend = self._detect_npu()
+                    if has_npu:
+                        device = "npu"
+                        compute_type = "float16"
+                        batch_size = 8
+                        accelerator_name = npu_name or "NPU"
+                        accelerator_backend = npu_backend or "npu"
+                        accelerator_kind = "npu"
+                        gpu_memory_gb = None
+                    else:
+                        device = "cpu"
+                        compute_type = "float32"
+                        batch_size = 4
+                        accelerator_name = "CPU"
+                        accelerator_backend = "cpu"
+                        accelerator_kind = "cpu"
 
             self._config = HardwareConfig(
                 device=device,
                 batch_size=batch_size,
                 compute_type=compute_type,
                 gpu_memory_gb=gpu_memory_gb,
+                accelerator_kind=accelerator_kind or device,
+                accelerator_backend=accelerator_backend or device,
+                accelerator_name=accelerator_name or device.upper(),
                 cpu_cores=self._detect_cpu_cores(),
                 ram_gb=self._detect_ram_gb(),
             )

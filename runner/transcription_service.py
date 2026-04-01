@@ -40,6 +40,15 @@ def _model_candidates(hw: HardwareConfig) -> list[HardwareConfig]:
     return unique
 
 
+def _is_cuda_runtime_mismatch(exc: Exception) -> bool:
+    message = str(exc).lower()
+    return (
+        "cuda failed" in message
+        or "cuda driver version is insufficient" in message
+        or "cuda runtime version" in message
+    )
+
+
 def _load_transcription_model(config: HardwareConfig, language: str):
     whisperx = _load_whisperx()
     key = f"whisperx:model:large-v2:{language}:{config.device}:{config.compute_type}"
@@ -73,13 +82,14 @@ def _load_diarization_pipeline(device: str):
     )
 
 
-def transcribe(audio_file: str, hw: HardwareConfig) -> Tuple[Any, Dict[str, Any]]:
-    whisperx = _load_whisperx()
-    language = "de"
+def _select_transcription_model(hw: HardwareConfig, language: str):
     selected_config: HardwareConfig | None = None
     model = None
+    candidates = _model_candidates(hw)
+    index = 0
 
-    for config in _model_candidates(hw):
+    while index < len(candidates):
+        config = candidates[index]
         try:
             model = _load_transcription_model(config, language)
             selected_config = config
@@ -90,7 +100,7 @@ def transcribe(audio_file: str, hw: HardwareConfig) -> Tuple[Any, Dict[str, Any]
                 config.batch_size,
             )
             break
-        except Exception:
+        except Exception as exc:
             logger.warning(
                 "WhisperX failed for device=%s compute_type=%s batch_size=%s",
                 config.device,
@@ -98,9 +108,22 @@ def transcribe(audio_file: str, hw: HardwareConfig) -> Tuple[Any, Dict[str, Any]
                 config.batch_size,
                 exc_info=True,
             )
+            if config.device == "cuda" and _is_cuda_runtime_mismatch(exc):
+                candidates = [candidate for candidate in candidates if candidate.device != "cuda"]
+                index = 0
+                continue
+        index += 1
 
     if model is None or selected_config is None:
         raise RuntimeError("Failed to load WhisperX model for all candidate configurations")
+
+    return model, selected_config
+
+
+def transcribe(audio_file: str, hw: HardwareConfig) -> Tuple[Any, Dict[str, Any], HardwareConfig]:
+    whisperx = _load_whisperx()
+    language = "de"
+    model, selected_config = _select_transcription_model(hw, language)
 
     audio = whisperx.load_audio(audio_file)
     result = model.transcribe(audio, batch_size=selected_config.batch_size)
@@ -118,7 +141,7 @@ def transcribe(audio_file: str, hw: HardwareConfig) -> Tuple[Any, Dict[str, Any]
     except Exception:
         logger.warning("WhisperX alignment failed; using transcription output without alignment", exc_info=True)
 
-    return audio, apply_final_transcript_cleanup(result)
+    return audio, apply_final_transcript_cleanup(result), selected_config
 
 
 def transcribeWithSpeakerAssignment(audio_file: str, hw: HardwareConfig) -> Dict[str, Any]:
@@ -126,8 +149,8 @@ def transcribeWithSpeakerAssignment(audio_file: str, hw: HardwareConfig) -> Dict
     audio_preview = whisperx.load_audio(audio_file)
     logger.info("Audio duration for diarization: %s", format_seconds(len(audio_preview) / 16000))
 
-    audio, base_transcript = transcribe(audio_file, hw)
-    diarizer = _load_diarization_pipeline(hw.device)
+    audio, base_transcript, selected_config = transcribe(audio_file, hw)
+    diarizer = _load_diarization_pipeline(selected_config.device)
     diarize_segments = diarizer(audio, min_speakers=2, max_speakers=4)
     result = whisperx.assign_word_speakers(diarize_segments, base_transcript)
     return apply_final_transcript_cleanup(result)
@@ -152,5 +175,5 @@ def runTranscribe(
     if withSpeakerAssignment:
         return transcribeWithSpeakerAssignment(wav_file, hw)
 
-    _, result = transcribe(wav_file, hw)
+    _, result, _ = transcribe(wav_file, hw)
     return result

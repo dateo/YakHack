@@ -17,8 +17,10 @@ class HardwareDetector:
     def detect_all(self) -> HardwareConfig:
         config = self._manager.get_config()
         logger.info(
-            "Selected hardware device=%s compute_type=%s batch_size=%s gpu_memory_gb=%s",
+            "Selected hardware device=%s accelerator_kind=%s backend=%s compute_type=%s batch_size=%s gpu_memory_gb=%s",
             config.device,
+            config.accelerator_kind,
+            config.accelerator_backend,
             config.compute_type,
             config.batch_size,
             config.gpu_memory_gb,
