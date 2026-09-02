@@ -37,7 +37,7 @@ import tempfile
 import hashlib
 from main import extract_metadata_with_original_path, apply_post_processing_cleanup
 from opensearch import insert_segment
-from transcription import runTranscribe
+from transcription import get_transcription_progress, reset_transcription_progress, runTranscribe
 from audio_utils import assign_speakers_by_voice_sample
 from summarization import categorize_podcast_enhanced, summarize_with_ollama, summarize_speaker_opinion_from_transcript
 from metadata import find_podcast_entry
@@ -61,7 +61,8 @@ processing_status = {
         "total_files": 0,
         "processed_files": 0,
         "failed_files": 0,
-        "current_stage": "idle"
+        "current_stage": "idle",
+        "transcription": get_transcription_progress(),
     },
     "start_time": None,
     "estimated_completion": None,
@@ -71,6 +72,12 @@ processing_status = {
 processing_logs = []
 hardware_config = None
 storage = None
+
+
+def get_speaker_profile_manager():
+    from runner.speaker_profiles import SpeakerProfileManager
+
+    return SpeakerProfileManager(storage=storage)
 
 try:
     from opensearch import check_episode_exists
@@ -162,7 +169,8 @@ processing_status = {
         "total_files": 0,
         "processed_files": 0,
         "failed_files": 0,
-        "current_stage": "idle"
+        "current_stage": "idle",
+        "transcription": get_transcription_progress(),
     },
     "start_time": None,
     "estimated_completion": None,
@@ -211,6 +219,31 @@ class ProcessingStatusResponse(BaseModel):
     start_time: Optional[str]
     estimated_completion: Optional[str]
     last_error: Optional[str]
+
+
+class SpeakerNameUpdateRequest(BaseModel):
+    name: str
+    actor: str = "system"
+    reason: str = "manual speaker rename"
+
+
+class AssignmentReviewRequest(BaseModel):
+    accepted: bool
+    actor: str = "system"
+    reason: str = "manual assignment review"
+
+
+class SpeakerMergeRequest(BaseModel):
+    primary_speaker_id: str
+    secondary_speaker_id: str
+    actor: str = "system"
+    reason: str = "manual speaker merge"
+
+
+class ReprocessRequest(BaseModel):
+    actor: str = "system"
+    reason: str = "manual reprocess"
+    speaker_ids: Optional[List[str]] = None
 
 def extract_podcast_name_from_path(mp3_path: str) -> str:
     """Extract podcast name from file path (moved here for API use)."""
@@ -1438,7 +1471,98 @@ async def preview_podcast_scan(podcast_name: str,
 @app.get("/status", response_model=ProcessingStatusResponse)
 async def get_processing_status():
     """Get current processing status."""
-    return ProcessingStatusResponse(**processing_status)
+    status_snapshot = {
+        **processing_status,
+        "progress": {
+            **processing_status["progress"],
+            "transcription": get_transcription_progress(),
+        },
+    }
+    return ProcessingStatusResponse(**status_snapshot)
+
+
+@app.get("/speakers")
+async def get_speaker_profiles():
+    manager = get_speaker_profile_manager()
+    return {
+        "profiles": manager.load_profiles(),
+        "episode_speakers": manager.load_episode_speakers(),
+        "audit": manager.load_audit_records(),
+    }
+
+
+@app.patch("/speakers/{speaker_id}")
+async def update_speaker_profile_name(speaker_id: str, request: SpeakerNameUpdateRequest):
+    manager = get_speaker_profile_manager()
+    try:
+        profile = manager.update_speaker_name(
+            speaker_id,
+            name=request.name,
+            actor=request.actor,
+            reason=request.reason,
+        )
+        return {"status": "ok", "profile": profile}
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.post("/speakers/merge")
+async def merge_speaker_profiles(request: SpeakerMergeRequest):
+    manager = get_speaker_profile_manager()
+    try:
+        result = manager.merge_profiles(
+            request.primary_speaker_id,
+            request.secondary_speaker_id,
+            actor=request.actor,
+            reason=request.reason,
+        )
+        return {"status": "ok", "result": result}
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.patch("/speakers/episodes/{episode_id}/assignments/{assignment_index}")
+async def review_speaker_assignment(episode_id: str, assignment_index: int, request: AssignmentReviewRequest):
+    manager = get_speaker_profile_manager()
+    try:
+        assignment = manager.set_assignment_review(
+            episode_id,
+            assignment_index,
+            accepted=request.accepted,
+            actor=request.actor,
+            reason=request.reason,
+        )
+        return {"status": "ok", "assignment": assignment}
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except IndexError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/speakers/{speaker_id}/reprocess")
+async def reprocess_speaker(speaker_id: str, request: ReprocessRequest):
+    manager = get_speaker_profile_manager()
+    try:
+        entry = manager.mark_speaker_for_reprocess(
+            speaker_id,
+            actor=request.actor,
+            reason=request.reason,
+        )
+        return {"status": "ok", "audit": entry}
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.post("/speakers/episodes/{episode_id}/reprocess")
+async def reprocess_episode_speakers(episode_id: str, request: ReprocessRequest):
+    manager = get_speaker_profile_manager()
+    entry = manager.mark_episode_for_reprocess(
+        episode_id,
+        actor=request.actor,
+        reason=request.reason,
+        speaker_ids=request.speaker_ids,
+    )
+    return {"status": "ok", "audit": entry}
 
 @app.get("/logs")
 async def get_logs(

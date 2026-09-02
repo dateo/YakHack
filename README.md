@@ -879,7 +879,15 @@ curl http://localhost:8000/status
     "total_files": 3,
     "processed_files": 1,
     "failed_files": 0,
-    "current_stage": "processing 2/3"
+    "current_stage": "processing 2/3",
+    "transcription": {
+      "active": true,
+      "phase": "transcribing",
+      "percent": 45,
+      "message": "Running WhisperX transcription on cpu",
+      "started_at": "2025-07-15T14:31:00",
+      "updated_at": "2025-07-15T14:31:20"
+    }
   },
   "start_time": "2025-07-15T14:30:00",
   "estimated_completion": "2025-07-15T16:45:00",
@@ -897,7 +905,15 @@ curl http://localhost:8000/status
     "total_files": 0,
     "processed_files": 0,
     "failed_files": 0,
-    "current_stage": "idle"
+    "current_stage": "idle",
+    "transcription": {
+      "active": false,
+      "phase": "idle",
+      "percent": 0,
+      "message": "",
+      "started_at": null,
+      "updated_at": null
+    }
   },
   "start_time": null,
   "estimated_completion": null,

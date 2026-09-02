@@ -15,6 +15,7 @@ import time
 import hashlib
 from setup_ollama import ensure_ollama_ready
 from logger import logger
+from runner.speaker_profiles import SpeakerProfileManager
 
 storage = SeaweedStorage()
 
@@ -229,7 +230,43 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
         postprocess_time = time.time() - postprocess_start
         logger.info(f" [POST-PROCESSING] Cleanup and merging completed in {postprocess_time:.2f}s")
-        
+
+        speaker_profile_manager = SpeakerProfileManager(storage=storage)
+        speaker_profile_result = {"episode_speakers": [], "profiles": []}
+        if withSpeakerAssignment:
+            try:
+                speaker_profile_result = speaker_profile_manager.ingest_episode(
+                    episode_id=episode_id,
+                    audio_file_path=local_mp3_path,
+                    transcript=transcript,
+                    speaker_name_map=speaker_mapping,
+                    actor="system",
+                )
+                logger.info(
+                    " [SPEAKER PROFILES] Persisted %s speaker assignments and %s profiles",
+                    len(speaker_profile_result["episode_speakers"]),
+                    len(speaker_profile_result["profiles"]),
+                )
+            except Exception as exc:
+                logger.error(" [SPEAKER PROFILES] Failed to persist speaker profiles: %s", exc, exc_info=True)
+                speaker_profile_manager.record_empty_episode(
+                    episode_id=episode_id,
+                    actor="system",
+                    reason="speaker_profile_persistence_failed",
+                )
+        else:
+            speaker_profile_manager.record_empty_episode(
+                episode_id=episode_id,
+                actor="system",
+                reason="speaker_assignment_disabled",
+            )
+
+        profile_id_by_label = {
+            item["provenance"]["source_speaker_label"]: item["speaker_id"]
+            for item in speaker_profile_result.get("episode_speakers", [])
+            if item.get("provenance", {}).get("source_speaker_label")
+        }
+
         categorize_time = 0
         summary_time = 0
         speaker_summary_time = 0
@@ -282,7 +319,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
                 for speaker_id, speaker_name in speaker_mapping.items():
                     summary = speaker_summaries.get(speaker_name, "")
                     speakers_section.append(SpeakerSummary(
-                        id=speaker_id,
+                        id=profile_id_by_label.get(speaker_id, speaker_id),
                         name=speaker_name,
                         summary=summary
                     ))
@@ -292,7 +329,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
             if withSpeakerAssignment and speaker_mapping:
                 for speaker_id, speaker_name in speaker_mapping.items():
                     speakers_section.append(SpeakerSummary(
-                        id=speaker_id,
+                        id=profile_id_by_label.get(speaker_id, speaker_id),
                         name=speaker_name,
                         summary="" 
                     ))

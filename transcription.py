@@ -1,3 +1,19 @@
-from runner.transcription_service import format_seconds, runTranscribe, transcribe, transcribeWithSpeakerAssignment
+from runner.transcription_service import (
+    format_seconds,
+    get_transcription_progress,
+    reset_transcription_progress,
+    runTranscribe,
+    transcribe,
+    transcribeWithSpeakerAssignment,
+    update_transcription_progress,
+)
 
-__all__ = ["format_seconds", "runTranscribe", "transcribe", "transcribeWithSpeakerAssignment"]
+__all__ = [
+    "format_seconds",
+    "get_transcription_progress",
+    "reset_transcription_progress",
+    "runTranscribe",
+    "transcribe",
+    "transcribeWithSpeakerAssignment",
+    "update_transcription_progress",
+]

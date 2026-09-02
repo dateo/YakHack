@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "YakHack Speaker Outputs",
+  "type": "object",
+  "properties": {
+    "speakers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/speakerProfile"
+      }
+    },
+    "episode_speakers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/episodeSpeakerSegment"
+        }
+      }
+    },
+    "audit": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/auditRecord"
+      }
+    }
+  },
+  "required": [
+    "speakers",
+    "episode_speakers",
+    "audit"
+  ],
+  "$defs": {
+    "speakerProfile": {
+      "type": "object",
+      "required": [
+        "speaker_id",
+        "embedding",
+        "episodes",
+        "last_updated",
+        "confidence",
+        "created_from_episode"
+      ],
+      "properties": {
+        "speaker_id": { "type": "string" },
+        "embedding": {
+          "type": "array",
+          "items": { "type": "number" }
+        },
+        "episodes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "last_updated": { "type": "string" },
+        "confidence": { "type": "number" },
+        "created_from_episode": { "type": "string" },
+        "name": { "type": "string" },
+        "source": { "type": "string" },
+        "matched_by": { "type": "string" },
+        "updated_by": { "type": "string" },
+        "merge_history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "review_required": { "type": "boolean" },
+        "source_speaker_label": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "episodeSpeakerSegment": {
+      "type": "object",
+      "required": [
+        "speaker_id",
+        "start",
+        "end",
+        "assignment_mode"
+      ],
+      "properties": {
+        "speaker_id": { "type": "string" },
+        "start": { "type": "number" },
+        "end": { "type": "number" },
+        "assignment_mode": { "type": "string" },
+        "review_status": { "type": "string" },
+        "confidence": { "type": "number" },
+        "source": { "type": "string" },
+        "matched_by": { "type": "string" },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "auditRecord": {
+      "type": "object",
+      "required": [
+        "action",
+        "actor",
+        "timestamp",
+        "reason",
+        "affected_episode_ids",
+        "affected_speaker_ids"
+      ],
+      "properties": {
+        "action": { "type": "string" },
+        "actor": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "reason": { "type": "string" },
+        "affected_episode_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "affected_speaker_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

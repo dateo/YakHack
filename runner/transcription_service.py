@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import os
+import threading
+from datetime import datetime
 from typing import Any, Dict, Tuple
 
 from audio_utils import audio_to_wav
@@ -10,6 +12,52 @@ from logger import logger
 from runner.hardware_manager import hardware_manager
 from runner.models import HardwareConfig
 from runner.segmentation import apply_final_transcript_cleanup
+
+
+_transcription_progress_lock = threading.RLock()
+_transcription_progress: Dict[str, Any] = {
+    "active": False,
+    "phase": "idle",
+    "percent": 0,
+    "message": "",
+    "started_at": None,
+    "updated_at": None,
+}
+
+
+def reset_transcription_progress() -> None:
+    with _transcription_progress_lock:
+        _transcription_progress.update(
+            {
+                "active": False,
+                "phase": "idle",
+                "percent": 0,
+                "message": "",
+                "started_at": None,
+                "updated_at": datetime.now().isoformat(),
+            }
+        )
+
+
+def update_transcription_progress(phase: str, percent: int, message: str, *, active: bool = True) -> None:
+    with _transcription_progress_lock:
+        started_at = _transcription_progress.get("started_at")
+        now = datetime.now().isoformat()
+        _transcription_progress.update(
+            {
+                "active": active,
+                "phase": phase,
+                "percent": max(0, min(100, percent)),
+                "message": message,
+                "started_at": started_at or now,
+                "updated_at": now,
+            }
+        )
+
+
+def get_transcription_progress() -> Dict[str, Any]:
+    with _transcription_progress_lock:
+        return dict(_transcription_progress)
 
 
 def format_seconds(seconds: float) -> str:
@@ -101,6 +149,17 @@ def _select_transcription_model(hw: HardwareConfig, language: str):
             )
             break
         except Exception as exc:
+            if config.device == "cuda" and _is_cuda_runtime_mismatch(exc):
+                logger.warning(
+                    "WhisperX CUDA backend unavailable for device=%s compute_type=%s batch_size=%s; falling back to CPU: %s",
+                    config.device,
+                    config.compute_type,
+                    config.batch_size,
+                    exc,
+                )
+                candidates = [candidate for candidate in candidates if candidate.device != "cuda"]
+                index = 0
+                continue
             logger.warning(
                 "WhisperX failed for device=%s compute_type=%s batch_size=%s",
                 config.device,
@@ -108,10 +167,6 @@ def _select_transcription_model(hw: HardwareConfig, language: str):
                 config.batch_size,
                 exc_info=True,
             )
-            if config.device == "cuda" and _is_cuda_runtime_mismatch(exc):
-                candidates = [candidate for candidate in candidates if candidate.device != "cuda"]
-                index = 0
-                continue
         index += 1
 
     if model is None or selected_config is None:
@@ -123,12 +178,19 @@ def _select_transcription_model(hw: HardwareConfig, language: str):
 def transcribe(audio_file: str, hw: HardwareConfig) -> Tuple[Any, Dict[str, Any], HardwareConfig]:
     whisperx = _load_whisperx()
     language = "de"
+    update_transcription_progress("loading_model", 15, "Loading WhisperX model")
     model, selected_config = _select_transcription_model(hw, language)
 
     audio = whisperx.load_audio(audio_file)
+    update_transcription_progress(
+        "transcribing",
+        45,
+        f"Running WhisperX transcription on {selected_config.device}",
+    )
     result = model.transcribe(audio, batch_size=selected_config.batch_size)
 
     try:
+        update_transcription_progress("aligning", 70, "Aligning transcript segments")
         model_a, metadata = _load_alignment_model(language, selected_config.device)
         result = whisperx.align(
             result["segments"],
@@ -141,6 +203,7 @@ def transcribe(audio_file: str, hw: HardwareConfig) -> Tuple[Any, Dict[str, Any]
     except Exception:
         logger.warning("WhisperX alignment failed; using transcription output without alignment", exc_info=True)
 
+    update_transcription_progress("cleanup", 85, "Finalizing transcript segments")
     return audio, apply_final_transcript_cleanup(result), selected_config
 
 
@@ -150,9 +213,12 @@ def transcribeWithSpeakerAssignment(audio_file: str, hw: HardwareConfig) -> Dict
     logger.info("Audio duration for diarization: %s", format_seconds(len(audio_preview) / 16000))
 
     audio, base_transcript, selected_config = transcribe(audio_file, hw)
+    update_transcription_progress("diarization", 90, "Performing speaker diarization")
     diarizer = _load_diarization_pipeline(selected_config.device)
     diarize_segments = diarizer(audio, min_speakers=2, max_speakers=4)
+    update_transcription_progress("speaker_assignment", 95, "Assigning speakers to words")
     result = whisperx.assign_word_speakers(diarize_segments, base_transcript)
+    update_transcription_progress("completed", 100, "WhisperX transcription completed", active=False)
     return apply_final_transcript_cleanup(result)
 
 
@@ -165,15 +231,24 @@ def runTranscribe(
 ) -> Dict[str, Any]:
     del enable_post_processing
 
-    wav_file = audio_to_wav(mp3_file, fullPath)
-    output_name = "transcript.json" if withSpeakerAssignment else "raw_transcript.json"
-    output_path = os.path.join(fullPath, output_name)
-    if os.path.exists(output_path):
-        with open(output_path, "r", encoding="utf-8") as handle:
-            return json.load(handle)
+    reset_transcription_progress()
+    update_transcription_progress("preparing_audio", 5, "Preparing audio for WhisperX")
 
-    if withSpeakerAssignment:
-        return transcribeWithSpeakerAssignment(wav_file, hw)
+    try:
+        wav_file = audio_to_wav(mp3_file, fullPath)
+        output_name = "transcript.json" if withSpeakerAssignment else "raw_transcript.json"
+        output_path = os.path.join(fullPath, output_name)
+        if os.path.exists(output_path):
+            update_transcription_progress("completed", 100, "Loaded existing transcript", active=False)
+            with open(output_path, "r", encoding="utf-8") as handle:
+                return json.load(handle)
 
-    _, result, _ = transcribe(wav_file, hw)
-    return result
+        if withSpeakerAssignment:
+            return transcribeWithSpeakerAssignment(wav_file, hw)
+
+        _, result, _ = transcribe(wav_file, hw)
+        update_transcription_progress("completed", 100, "WhisperX transcription completed", active=False)
+        return result
+    except Exception:
+        update_transcription_progress("failed", 100, "WhisperX transcription failed", active=False)
+        raise
