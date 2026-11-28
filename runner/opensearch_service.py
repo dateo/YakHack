@@ -3,7 +3,14 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from config import HUGGING_FACE_TOKEN, OPENSEARCH_ENDPOINT, OPENSEARCH_INITIAL_ADMIN_PASSWORD
+from config import (
+    HUGGING_FACE_TOKEN,
+    OPENSEARCH_HOST,
+    OPENSEARCH_INITIAL_ADMIN_PASSWORD,
+    OPENSEARCH_PORT_NUMBER,
+    OPENSEARCH_USE_SSL,
+    OPENSEARCH_USER,
+)
 from runner.hardware_manager import hardware_manager
 from runner.models import Episode, TranscriptSegment, dataclass_to_dict
 
@@ -18,11 +25,11 @@ class OpenSearchService:
         return hardware_manager.get_or_load(
             "opensearch:client",
             lambda: OpenSearch(
-                hosts=[{"host": OPENSEARCH_ENDPOINT, "port": 9200}],
+                hosts=[{"host": OPENSEARCH_HOST, "port": OPENSEARCH_PORT_NUMBER}],
                 http_compress=True,
-                use_ssl=True,
+                use_ssl=OPENSEARCH_USE_SSL,
                 verify_certs=False,
-                http_auth=("admin", OPENSEARCH_INITIAL_ADMIN_PASSWORD),
+                http_auth=(OPENSEARCH_USER, OPENSEARCH_INITIAL_ADMIN_PASSWORD),
             ),
         )
 

@@ -11,6 +11,26 @@ OPENSEARCH_INITIAL_ADMIN_PASSWORD = os.getenv("OPENSEARCH_INITIAL_ADMIN_PASSWORD
 OPENSEARCH_ENDPOINT = os.getenv("OPENSEARCH_ENDPOINT", "opensearch-node1")
 OPENSEARCH_PORT = os.getenv("OPENSEARCH_PORT", "9200")
 
+
+def parse_opensearch_endpoint(endpoint: str, default_port: str = "9200") -> tuple[str, int, bool]:
+    """
+    Accept "host", "host:port" or a full URL ("https://host:9200") and return
+    (host, port, use_ssl). Without a scheme, TLS is used, as before.
+    """
+    from urllib.parse import urlsplit
+
+    raw = (endpoint or "").strip().rstrip("/")
+    parts = urlsplit(raw if "://" in raw else f"https://{raw}")
+    host = parts.hostname or raw
+    port = parts.port or int(default_port or 9200)
+    return host, port, parts.scheme != "http"
+
+
+OPENSEARCH_HOST, OPENSEARCH_PORT_NUMBER, OPENSEARCH_USE_SSL = parse_opensearch_endpoint(
+    OPENSEARCH_ENDPOINT, OPENSEARCH_PORT
+)
+OPENSEARCH_USER = os.getenv("OPENSEARCH_USER", "admin")
+
 # SeaweedFS Configuration
 SEAWEED_MASTER_URL = os.getenv("SEAWEED_MASTER_URL", "http://seaweedfs-master:9333")
 SEAWEED_FILER_URL = os.getenv("SEAWEED_FILER_URL", "http://seaweedfs-filer:8888")
@@ -56,7 +76,7 @@ def show_config():
     logger.info("=" * 50)
     
     logger.info(" OpenSearch:")
-    logger.info(f"   Endpoint: {OPENSEARCH_ENDPOINT}:{OPENSEARCH_PORT}")
+    logger.info(f"   Endpoint: {'https' if OPENSEARCH_USE_SSL else 'http'}://{OPENSEARCH_HOST}:{OPENSEARCH_PORT_NUMBER}")
     logger.info(f"   Password: {'***' if OPENSEARCH_INITIAL_ADMIN_PASSWORD else 'Not set'}")
     
     logger.info("\n SeaweedFS:")
