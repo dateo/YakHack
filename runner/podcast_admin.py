@@ -531,6 +531,83 @@ class PodcastAdmin:
         return {"episode_id": episode_id, "deleted_documents": deleted, "audio_deleted": audio_deleted}
 
 
+    # --- deleting a podcast ---
+
+    def delete_podcast(self, podcast_name: str, delete_audio: bool = False) -> Dict[str, Any]:
+        """
+        Delete a podcast: its definition, every episode and segment document
+        filed under it, and optionally the episodes' audio files.
+
+        Episodes are matched by the exact stored name (keyword fields), never
+        by text search, so "Lanz" cannot match "Lanz & Precht".
+
+        Raises:
+            PodcastNotFoundError: neither a definition nor any episode exists.
+        """
+        client = self._client()
+        wanted = str(podcast_name or "").strip()
+        definitions = [
+            hit for hit in self._search(client, self.podcasts_index, {"size": PODCAST_DEFINITIONS_LIMIT, "query": {"match_all": {}}})
+            if str(hit.get("_source", {}).get("podcast_name") or "").strip().lower() == wanted.lower()
+        ]
+        exact = [h for h in definitions if str(h["_source"].get("podcast_name") or "").strip() == wanted]
+        definitions = exact or definitions
+        name = str(definitions[0]["_source"]["podcast_name"]).strip() if definitions else wanted
+
+        by_name = {
+            "bool": {
+                "should": [
+                    {"term": {"podcast_name": name}},
+                    {"term": {"podcast.podcast_name.keyword": name}},
+                ],
+                "minimum_should_match": 1,
+            }
+        }
+
+        source_files: List[str] = []
+        if delete_audio:
+            episodes = self._search(
+                client,
+                self.transcripts_index,
+                {"size": 10000, "query": {"bool": {"must_not": [_SEGMENT_FILTER], "filter": [by_name]}},
+                 "_source": {"includes": ["source_file"]}},
+            )
+            source_files = sorted({str(h.get("_source", {}).get("source_file") or "").strip() for h in episodes} - {""})
+
+        try:
+            response = client.delete_by_query(
+                index=self.transcripts_index, body={"query": by_name}, refresh=True, conflicts="proceed"
+            )
+        except Exception as exc:
+            if _is_missing(exc):
+                response = {"deleted": 0}
+            else:
+                logger.error(f" [ADMIN] Could not delete the episodes of {name}: {exc}")
+                raise AdminUnavailableError(str(exc)) from exc
+        deleted = int(response.get("deleted") or 0)
+
+        for hit in definitions:
+            try:
+                client.delete(index=self.podcasts_index, id=hit["_id"], refresh=True)
+            except Exception as exc:
+                if not _is_missing(exc):
+                    logger.error(f" [ADMIN] Could not delete the podcast definition {name}: {exc}")
+                    raise AdminUnavailableError(str(exc)) from exc
+
+        if not definitions and deleted == 0:
+            raise PodcastNotFoundError(f"No podcast named {wanted}.")
+
+        audio_deleted = 0
+        if source_files:
+            storage = self.storage_factory()
+            if storage is None:
+                logger.warning(f" [ADMIN] No audio storage configured; kept {len(source_files)} audio files of {name}")
+            else:
+                audio_deleted = sum(1 for path in source_files if storage.delete_file(path))
+        logger.info(f" [ADMIN] Deleted podcast {name}: {deleted} documents, {audio_deleted} audio files")
+        return {"podcast_name": name, "deleted_documents": deleted, "audio_files_deleted": audio_deleted}
+
+
 __all__ = [
     "ALLOWED_AUDIO_EXTENSIONS",
     "AUDIO_CONTENT_TYPES",

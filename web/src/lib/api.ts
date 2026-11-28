@@ -174,6 +174,11 @@ export const api = {
   jobs: () => request<{ jobs: Job[]; status: ProcessingStatus }>("/jobs"),
   reprocess: (episodeId: string) =>
     request<{ job: Job }>(`/episodes/${encodeURIComponent(episodeId)}/reprocess`, { method: "POST" }).then((r) => r.job),
+  deletePodcast: (podcast: string, deleteAudio: boolean) =>
+    request<{ podcast_name: string; deleted_documents: number; audio_files_deleted: number }>(
+      `/podcasts/${encodeURIComponent(podcast)}?delete_audio=${deleteAudio}`,
+      { method: "DELETE" },
+    ),
   deleteEpisode: (episodeId: string, deleteAudio: boolean) =>
     request<{ episode_id: string; deleted_documents: number; audio_deleted: boolean }>(
       `/episodes/${encodeURIComponent(episodeId)}?delete_audio=${deleteAudio}`,

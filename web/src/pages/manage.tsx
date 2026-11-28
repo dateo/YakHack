@@ -381,3 +381,56 @@ export function EpisodeActions({ episodeId, podcast, title }: { episodeId: strin
     </>
   );
 }
+
+// --- Delete podcast -----------------------------------------------------------
+
+export function DeletePodcastAction({ podcast, episodeCount }: { podcast: string; episodeCount: number | undefined }) {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [deleteAudio, setDeleteAudio] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function run() {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api.deletePodcast(podcast, deleteAudio);
+      setOpen(false);
+      navigate("/podcasts", { replace: true });
+    } catch (err) {
+      setOpen(false);
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const episodes = episodeCount === undefined ? "all its episodes" : episodeCount === 1 ? "its 1 episode" : `its ${episodeCount} episodes`;
+  return (
+    <>
+      <Button variant="danger-outline" onClick={() => setOpen(true)}>
+        <Trash2 aria-hidden /> Delete podcast
+      </Button>
+      {error && (
+        <div className="basis-full">
+          <Banner>{error}</Banner>
+        </div>
+      )}
+      <ConfirmDialog
+        open={open}
+        title={`Delete ${podcast}?`}
+        confirmLabel="Delete podcast"
+        danger
+        busy={busy}
+        onConfirm={() => void run()}
+        onCancel={() => setOpen(false)}
+      >
+        <p>The podcast, {episodes}, their transcripts and summaries are removed from YakHack. This cannot be undone.</p>
+        <div className="mt-3">
+          <Checkbox id="delete-podcast-audio" label="Also delete the audio files" checked={deleteAudio} onChange={(e) => setDeleteAudio(e.target.checked)} />
+        </div>
+      </ConfirmDialog>
+    </>
+  );
+}

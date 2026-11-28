@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { MessageSquareText, Plus, Podcast as PodcastIcon, RotateCw, Upload } from "lucide-react";
-import { CreatePodcastSheet, EpisodeActions, UploadSheet } from "@/pages/manage";
+import { CreatePodcastSheet, DeletePodcastAction, EpisodeActions, UploadSheet } from "@/pages/manage";
 import { Page } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Banner, Chip, EmptyState, Skeleton } from "@/components/ui/status";
@@ -128,7 +128,8 @@ export function EpisodesPage() {
         </Link>
       }
       actions={
-        <>
+        <div className="flex flex-wrap justify-end gap-2">
+          <DeletePodcastAction podcast={podcast} episodeCount={data?.length} />
           <Button asChild>
             <Link to={`/ask?podcast=${encodeURIComponent(podcast)}`}>
               <MessageSquareText aria-hidden /> Ask about this podcast
@@ -137,7 +138,7 @@ export function EpisodesPage() {
           <Button variant="primary" onClick={() => setUploading(true)}>
             <Upload aria-hidden /> Upload episodes
           </Button>
-        </>
+        </div>
       }
     >
       <UploadSheet

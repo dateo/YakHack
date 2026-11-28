@@ -54,8 +54,10 @@ def _matches(doc_id, doc, query):
         return True
     if "term" in query:
         field, value = next(iter(query["term"].items()))
-        field = field.removesuffix(".keyword")
-        return doc.get(field) == value
+        value_at = doc
+        for part in field.removesuffix(".keyword").split("."):
+            value_at = value_at.get(part) if isinstance(value_at, dict) else None
+        return value_at == value
     if "ids" in query:
         return doc_id in query["ids"]["values"]
     if "bool" in query:
@@ -109,6 +111,13 @@ class FakeOpenSearch:
         self.indexed.append((index, id, refresh))
         self.docs.setdefault(index, {})[id] = body
         return {"_id": id}
+
+    def delete(self, index, id, refresh=False):
+        self._check()
+        if id not in self.docs.get(index, {}):
+            raise NotFound("not_found")
+        del self.docs[index][id]
+        return {"result": "deleted"}
 
     def delete_by_query(self, index, body, refresh=False, conflicts=None):
         self._check()
@@ -395,3 +404,54 @@ def test_delete_unavailable():
     client = FakeOpenSearch(transcripts=episode_docs(), error=ConnectionError("timeout"))
     with pytest.raises(AdminUnavailableError, match="timeout"):
         PodcastAdmin(lambda: client).delete_episode("ep1")
+
+
+# --- deleting a podcast -------------------------------------------------------
+
+
+def _two_podcasts():
+    transcripts = {**episode_docs("ep1", "Pod/a.mp3", 2), **episode_docs("ep2", "Pod/b.mp3", 2)}
+    other = episode_docs("ep9", "Pod Two/z.mp3", 1)
+    for doc in other.values():
+        if "podcast_name" in doc:
+            doc["podcast_name"] = "Pod Two"
+        doc.get("podcast", {})["podcast_name"] = "Pod Two"
+        if "episode" in doc:
+            doc["episode"]["podcast"]["podcast_name"] = "Pod Two"
+    transcripts.update(other)
+    podcasts = {"Pod": {"podcast_name": "Pod"}, "Pod Two": {"podcast_name": "Pod Two"}}
+    return FakeOpenSearch(podcasts=podcasts, transcripts=transcripts)
+
+
+def test_delete_podcast_removes_definition_episodes_and_segments_only_of_that_podcast():
+    client, storage = _two_podcasts(), FakeStorage()
+    admin = PodcastAdmin(lambda: client, lambda: storage)
+
+    result = admin.delete_podcast("pod", delete_audio=True)
+
+    assert result == {"podcast_name": "Pod", "deleted_documents": 6, "audio_files_deleted": 2}
+    assert sorted(storage.deleted) == ["Pod/a.mp3", "Pod/b.mp3"]
+    assert set(client.docs[PODCASTS_INDEX]) == {"Pod Two"}
+    assert set(client.docs[TRANSCRIPTS_INDEX]) == {"ep9", "ep9:0"}
+
+
+def test_delete_podcast_keeps_audio_unless_asked():
+    client, storage = _two_podcasts(), FakeStorage()
+
+    result = PodcastAdmin(lambda: client, lambda: storage).delete_podcast("Pod")
+
+    assert result["audio_files_deleted"] == 0 and storage.deleted == []
+
+
+def test_delete_unknown_podcast_is_not_found():
+    with pytest.raises(PodcastNotFoundError, match="No podcast named Nope"):
+        PodcastAdmin(lambda: _two_podcasts()).delete_podcast("Nope")
+
+
+def test_delete_podcast_without_episodes_removes_the_definition():
+    client = FakeOpenSearch(podcasts={"Empty": {"podcast_name": "Empty"}}, transcripts={})
+
+    result = PodcastAdmin(lambda: client).delete_podcast("Empty")
+
+    assert result["deleted_documents"] == 0
+    assert client.docs[PODCASTS_INDEX] == {}

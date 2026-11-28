@@ -1320,6 +1320,26 @@ async def reprocess_episode(episode_id: str):
     return {"job": job_queue.job_dict(job)}
 
 
+@app.delete("/podcasts/{podcast_name:path}")
+async def delete_podcast(podcast_name: str, delete_audio: bool = Query(False, description="Also delete the episodes' audio files")):
+    """
+    Delete a podcast, its episodes and their transcripts, and optionally the audio files.
+
+    409 while any of its episodes is queued or being processed.
+    """
+    wanted = podcast_name.strip().lower()
+    busy = [
+        job for job in job_queue.snapshot()
+        if job["status"] in ("queued", "processing") and str(job.get("podcast_name") or "").strip().lower() == wanted
+    ]
+    if busy:
+        raise HTTPException(
+            status_code=409,
+            detail=f"{len(busy)} episode(s) of this podcast are being processed or waiting. Delete the podcast once they have finished.",
+        )
+    return await _admin_call(get_podcast_admin().delete_podcast, podcast_name, delete_audio)
+
+
 @app.delete("/episodes/{episode_id}")
 async def delete_episode(episode_id: str, delete_audio: bool = Query(False, description="Also delete the audio file")):
     """
