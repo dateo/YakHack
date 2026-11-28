@@ -7,6 +7,9 @@ Runs against a real API with its services (the local Docker stack is enough):
     venv/bin/python api_server.py &
     YAKHACK_E2E_API=http://localhost:8000 venv/bin/python -m pytest -q tests/e2e -s
 
+The API must run with AUTH_MODE=off, or YAKHACK_E2E_TOKEN must hold an
+access token of an admin (the test deletes its podcast at the end).
+
 Skipped unless YAKHACK_E2E_API is set and a reference conversation exists in
 tests/fixtures/audio/ (build them with scripts/build_test_conversations.py).
 
@@ -40,6 +43,9 @@ MAX_WER = float(os.getenv("YAKHACK_E2E_MAX_WER", "0.30"))
 SPEAKER_TOLERANCE = int(os.getenv("YAKHACK_E2E_SPEAKER_TOLERANCE", "1"))
 JOB_TIMEOUT = int(os.getenv("YAKHACK_E2E_JOB_TIMEOUT", "1800"))
 ASK = os.getenv("YAKHACK_E2E_CHAT") == "1"
+# The API checks sign-ins: pass an admin's access token (the test deletes its podcast), or run
+# the API with AUTH_MODE=off for this test.
+TOKEN = os.getenv("YAKHACK_E2E_TOKEN")
 
 pytestmark = [
     pytest.mark.e2e,
@@ -50,7 +56,8 @@ pytestmark = [
 
 @pytest.fixture(scope="module")
 def client():
-    with httpx.Client(base_url=API, timeout=120) as c:
+    headers = {"Authorization": f"Bearer {TOKEN}"} if TOKEN else {}
+    with httpx.Client(base_url=API, timeout=120, headers=headers) as c:
         yield c
 
 

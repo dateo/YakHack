@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { Activity, MessageSquareText, Monitor, Moon, Podcast, Sun } from "lucide-react";
+import { Activity, LogOut, MessageSquareText, Monitor, Moon, Podcast, Sun } from "lucide-react";
+import { useAuth } from "@/components/auth";
+import type { Role } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 /*
@@ -10,11 +12,51 @@ import { cn } from "@/lib/utils";
  * has four places, not forty.
  */
 
-const nav = [
-  { to: "/ask", label: "Ask", icon: MessageSquareText },
-  { to: "/podcasts", label: "Podcasts", icon: Podcast },
-  { to: "/processing", label: "Processing", icon: Activity },
+const nav: { to: string; label: string; icon: typeof Activity; role: Role }[] = [
+  { to: "/ask", label: "Ask", icon: MessageSquareText, role: "viewer" },
+  { to: "/podcasts", label: "Podcasts", icon: Podcast, role: "viewer" },
+  { to: "/processing", label: "Processing", icon: Activity, role: "editor" },
 ];
+
+const roleLabel: Record<Role, string> = { viewer: "Viewer", reviewer: "Reviewer", editor: "Editor", admin: "Admin" };
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "?") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+}
+
+/** Who is signed in, their role, and signing out (dateo AppShell account slot). */
+function Account() {
+  const { me, signInOff, signOut } = useAuth();
+  const name = me.name || me.username;
+  const role = me.role ? roleLabel[me.role] : "";
+  return (
+    <div className="flex items-center gap-2 border-t border-white/10 px-3 py-2 max-md:flex-col max-md:px-0">
+      <span
+        className="grid size-8 shrink-0 place-items-center rounded-full bg-nav-hover type-caption font-medium text-nav-active"
+        title={`${name} · ${role}`}
+        aria-hidden
+      >
+        {initials(name)}
+      </span>
+      <div className="min-w-0 flex-1 max-md:sr-only">
+        <p className="truncate type-label text-nav-active">{name}</p>
+        <p className="truncate type-caption text-nav-section">{signInOff ? `${role} · sign-in off` : role}</p>
+      </div>
+      {!signInOff && (
+        <button
+          type="button"
+          onClick={signOut}
+          aria-label="Sign out"
+          title="Sign out"
+          className="grid size-8 place-items-center rounded-md hover:bg-nav-hover hover:text-nav-active"
+        >
+          <LogOut className="size-4" aria-hidden />
+        </button>
+      )}
+    </div>
+  );
+}
 
 type Theme = "system" | "light" | "dark";
 const themeIcons = { system: Monitor, light: Sun, dark: Moon } as const;
@@ -45,6 +87,7 @@ function useTheme(): [Theme, () => void] {
 export function AppShell() {
   const [theme, cycleTheme] = useTheme();
   const ThemeIcon = themeIcons[theme];
+  const { can } = useAuth();
   return (
     <div className="flex h-full">
       <aside className="flex w-[var(--sidebar-w)] shrink-0 flex-col bg-nav text-nav-foreground max-md:w-14">
@@ -53,7 +96,7 @@ export function AppShell() {
           <img src="/brand/yakhack-symbol-small-light.svg" alt="YakHack" className="hidden size-7 rounded-sm bg-white p-0.5 max-md:block" />
         </div>
         <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5 px-2 py-2">
-          {nav.map(({ to, label, icon: Icon }) => (
+          {nav.filter((item) => can(item.role)).map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -72,6 +115,7 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
+        <Account />
         <div className="flex items-center justify-between border-t border-white/10 px-3 py-2 max-md:justify-center">
           <span className="type-caption text-nav-section max-md:hidden">by dateo</span>
           <button
