@@ -22,7 +22,7 @@ Start with:
     <br />
     <a href="https://github.com/noahzmr/YakHack/issues/new" target="_blank"><strong>Report error »</strong></a>
   <p align="center">
-    Hacking through podcast yapping with AI.
+    Research platform for recorded speech: transcripts, speakers, and answers with their sources.
     <br />
     <br />
     <a href="https://github.com/m-bain/whisperX" target="_blank">
@@ -64,9 +64,9 @@ Start with:
 ---
 
 - [YakHack](#yakhack)
-  - [YakHack: Cut Through the Podcast Noise with AI](#yakhack-cut-through-the-podcast-noise-with-ai)
+  - [What YakHack does](#what-yakhack-does)
     - [Why It Matters](#why-it-matters)
-    - [🤔 What does YakHack mean?](#-what-does-yakhack-mean)
+    - [The name](#the-name)
   - [Features](#features)
   - [Web Interface](#web-interface)
     - [1. Podcast Overview](#1-podcast-overview)
@@ -166,39 +166,34 @@ Start with:
     - [v1.6.0 (Advanced Analytics \& ML)](#v160-advanced-analytics--ml)
   - [Acknowledgments](#acknowledgments)
 
-##  YakHack: Cut Through the Podcast Noise with AI
+## What YakHack does
 
-Tired of scrubbing through hours of podcast rambling to find the good parts? YakHack is your AI-powered sidekick that:
+YakHack turns podcast episodes and other recordings into data you can search and analyse. It:
 
--  Transcribes episodes with speaker detection
--  Summarizes key takeaways in seconds
--  Organizes insights with smart metadata
--  Stores data in OpenSearch for powerful analytics
--  Provides interactive web UI for exploration
+- transcribes episodes and tells speakers apart, recognising the regulars and flagging guests
+- summarises each episode
+- extracts podcast and episode metadata
+- stores transcripts in OpenSearch for full-text and semantic search
+- shows podcasts, episodes and analytics in a web interface
 
-Built for researchers, podcast producers, and curious minds, it turns audio yapping into structured knowledge—whether you're analyzing political debates, researching trends, or just saving time on your favorite shows.
+It is built for researchers, editors and podcast producers who need to find what was said, by whom and when, across many episodes.
 
-### Why It Matters
+### Why it matters
 
-Podcasts are exploding (over 5 million shows exist!), but finding specific insights is like searching for a needle in a haystack. YakHack automates the tedious work so you can:
+Finding one statement in hundreds of hours of audio is slow. YakHack does the transcription and indexing so you can:
 
-- Study content at scale (e.g., track themes across episodes)
-- Clip shareable highlights effortlessly
-- Archive knowledge searchably
-- Analyze trends across episodes with interactive dashboards
+- study content at scale, for example track a theme across episodes
+- find a passage and quote it with speaker and time
+- keep an archive you can search
+- compare episodes in dashboards
 
-Powered by WhisperX, Ollama, pyannote, OpenSearch, and SeaweedFS, it's designed to handle everything from solo rants to multi-speaker roundtables with enterprise-grade storage and search capabilities.
+It runs on WhisperX, Ollama, pyannote, OpenSearch and SeaweedFS, and handles anything from a single speaker to a panel.
 
-### 🤔 What does YakHack mean?
+### The name
 
-The name YakHack is a playful mashup of:
+YakHack combines "yak", talk that goes on and on, with "hack", working through it with software. The product finds the signal in the talk. The logo, Signal to data, shows the same idea: a waveform that turns into a measurement. YakHack is a product of dateo; brand rules are in [docs/brand](docs/brand/README.md).
 
-- **"Yak"** → From yapping (endless chatter)
-- **"Hack"** → Hacking through the noise with AI
-
-It embodies our mission: cutting through podcast verbosity to deliver the signal in the noise. Think of it like a machete for audio jungles—turning hours of unstructured yapping into searchable, scannable insights.
-
-##  Features
+## Features
 
 - **AI-Powered Transcription**: Convert podcast audio to text using WhisperX
 - **Speaker Diarization**: Identify and separate different speakers in conversations
@@ -213,7 +208,7 @@ It embodies our mission: cutting through podcast verbosity to deliver the signal
 - **Theming Support**: Light and dark mode themes for optimal viewing experience
 - **Internationalization**: Multi-language support with German and English localization
 
-##  Web Interface
+## Web Interface
 
 YakHack now includes a comprehensive web interface with three main views, featuring theming support and internationalization:
 
@@ -279,7 +274,7 @@ Three comprehensive tabs:
 - Average Duration metrics
 - Word frequency visualizations
 
-##  Prerequisites
+## Prerequisites
 
 Before using YakHack, ensure you have:
 
@@ -290,7 +285,7 @@ Before using YakHack, ensure you have:
 - [SeaweedFS](https://github.com/seaweedfs/seaweedfs) cluster for file storage
 - Hugging Face account with access to [pyannote/speaker-diarization-3.1](https://huggingface.co/pyannote/speaker-diarization-3.1)
 
-##  Installation
+## Installation
 
 1. Clone the repository:
 
@@ -355,7 +350,7 @@ docker-compose --profile cpu up --build
    docker-compose up opensearch opensearch-dashboards seaweedfs
    ```
 
-##  Usage
+## Usage
 
 ### Option 1: Manual File Upload (Recommended)
 
@@ -438,9 +433,9 @@ flowchart TD
     style R fill:#90EE90,stroke:#333
 ```
 
-##  Web Interface
+## Web Interface
 
-###  Interface Features:
+### Interface Features:
 
 - Theming: Toggle between light and dark modes
 - Languages: German and English interface localization
@@ -1343,7 +1338,7 @@ For additional help:
 - **Real-time Logs**: http://localhost:8000/logs/stream
 - **Configuration**: http://localhost:8000/config
 
-##  Data Storage
+## Data Storage
 
 YakHack uses a hybrid storage architecture:
 
@@ -1368,7 +1363,7 @@ This architecture enables:
 - **Scalability**: Handle thousands of episodes and terabytes of audio
 - **Reliability**: Distributed storage with redundancy
 
-##  Manual Podcast Definition
+## Manual Podcast Definition
 
 The `podcast/podcast.json` file contains metadata about all podcasts you want to process. Here's how to configure it:
 
@@ -1407,7 +1402,7 @@ The `podcast/podcast.json` file contains metadata about all podcasts you want to
 ]
 ```
 
-##  Local Development
+## Local Development
 
 For local development, you need to set up the OpenSearch stack:
 
@@ -1472,7 +1467,7 @@ TypeScript interfaces for the YakHack data structure:
 | `PodcastEntry`       | Podcast metadata with default speakers and branding            |
 | `PodcastEpisode`     | Complete episode data structure for OpenSearch storage         |
 
-##  Roadmap
+## Roadmap
 
 **Legend**
 
@@ -1482,7 +1477,7 @@ TypeScript interfaces for the YakHack data structure:
 | !      | Infrastructure change |
 | #      | UI/Visualization      |
 
-###  v1.3.0 (SeaweedFS & Enhanced UI) - COMPLETED
+### v1.3.0 (SeaweedFS & Enhanced UI) - COMPLETED
 
 ** Goal:** Distributed file storage and improved user experience
 
@@ -1547,7 +1542,7 @@ TypeScript interfaces for the YakHack data structure:
   - Trending topic detection
 ```
 
-##  Acknowledgments
+## Acknowledgments
 
 - WhisperX for speech recognition
 - Ollama for AI summarization
