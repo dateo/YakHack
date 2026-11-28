@@ -111,9 +111,16 @@ async def lifespan(app: FastAPI):
         logger.info(" Initializing SeaweedFS connection...")
         storage = SeaweedStorage()
         seaweed_status = storage.validate_setup()
-        if not seaweed_status["bucket_ok"]:
-            raise RuntimeError(f"SeaweedFS setup invalid: {seaweed_status['errors']}")
-        logger.info(" SeaweedFS storage initialized")
+        if seaweed_status["bucket_ok"]:
+            logger.info(" SeaweedFS storage initialized")
+        else:
+            # Audio storage is needed for uploads and playback, not for browsing
+            # transcripts or asking questions: keep serving, and let
+            # /health/seaweedfs report the problem.
+            logger.warning(
+                f" SeaweedFS is unavailable; uploads and audio playback will fail until it is reachable: "
+                f"{'; '.join(seaweed_status['errors'])}"
+            )
         
         logger.info(" Loading configuration...")
         show_config()

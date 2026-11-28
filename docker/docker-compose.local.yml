@@ -1,0 +1,80 @@
+# Local development stack: the services the YakHack API needs, on localhost.
+#
+#   docker compose -f docker/docker-compose.local.yml up -d            # OpenSearch + SeaweedFS
+#   docker compose -f docker/docker-compose.local.yml --profile llm up -d   # also Ollama
+#
+# Then start the API with the matching settings (see docker/local.env):
+#
+#   set -a; . docker/local.env; set +a; venv/bin/python api_server.py
+#
+# Security is off and the S3 keys are fixed dev values: for a laptop, never
+# for a shared or reachable host. Data lives in named volumes; remove them
+# with "down -v" to start empty.
+
+name: yakhack-local
+
+services:
+  opensearch:
+    image: opensearchproject/opensearch:2.19.2
+    container_name: yakhack-opensearch
+    environment:
+      - discovery.type=single-node
+      - bootstrap.memory_lock=true
+      - "OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g"
+      - DISABLE_SECURITY_PLUGIN=true
+      - DISABLE_INSTALL_DEMO_CONFIG=true
+      - http.max_content_length=500mb
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+      nofile: { soft: 65536, hard: 65536 }
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    ports:
+      - "127.0.0.1:9200:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:3.84
+    container_name: yakhack-seaweedfs
+    # master, volume, filer and S3 in one process
+    command: >
+      server -dir=/data -ip=127.0.0.1 -ip.bind=0.0.0.0
+      -master.port=9333 -volume.port=8080
+      -filer -filer.port=8888
+      -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    volumes:
+      - seaweedfs-data:/data
+      - ./local/s3.json:/etc/seaweedfs/s3.json:ro
+    ports:
+      - "127.0.0.1:9333:9333"
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8888:8888"
+      - "127.0.0.1:8333:8333"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8888/ >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+
+  ollama:
+    image: ollama/ollama:0.12.6
+    container_name: yakhack-ollama
+    profiles: ["llm"]
+    environment:
+      # chat answers send several passages; the default window is too small
+      - OLLAMA_CONTEXT_LENGTH=8192
+    volumes:
+      - ollama-data:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+
+volumes:
+  opensearch-data:
+  seaweedfs-data:
+  ollama-data:

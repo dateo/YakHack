@@ -1,0 +1,11 @@
+{
+  "identities": [
+    {
+      "name": "yakhack-local",
+      "credentials": [
+        { "accessKey": "yakhack-local", "secretKey": "yakhack-local-dev-only" }
+      ],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    }
+  ]
+}
