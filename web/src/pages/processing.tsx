@@ -4,6 +4,7 @@ import { Database, HardDrive, ListOrdered, Pause, Play, RotateCw, Sparkles } fro
 import { Page } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Banner, EmptyState, Skeleton, StatusBadge } from "@/components/ui/status";
+import { getEventStream } from "@/a2ui/stream";
 import { api, type Health, type Job, type ProcessingStatus } from "@/lib/api";
 import { formatTimestamp } from "@/lib/format";
 import { useAsync } from "@/lib/use-async";
@@ -116,18 +117,30 @@ function LiveLog() {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const source = new EventSource("/api/logs/stream");
-    source.onopen = () => setConnected(true);
-    source.onerror = () => setConnected(false);
-    source.onmessage = (e) => {
-      try {
-        const event = JSON.parse(e.data);
-        if (event.type === "log" && !pausedRef.current) setLines((l) => [...l.slice(-299), event.data as LogLine]);
-      } catch {
-        /* ignore malformed events */
-      }
+    // fetch instead of EventSource, which cannot send the sign-in token; reconnects like EventSource would.
+    const controller = new AbortController();
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const connect = () => {
+      getEventStream(
+        "/api/logs/stream",
+        (event) => {
+          const e = event as { type?: string; data?: unknown };
+          if (e?.type === "log" && !pausedRef.current) setLines((l) => [...l.slice(-299), e.data as LogLine]);
+        },
+        controller.signal,
+        () => setConnected(true),
+      )
+        .catch(() => undefined)
+        .finally(() => {
+          setConnected(false);
+          if (!controller.signal.aborted) retry = setTimeout(connect, 5000);
+        });
     };
-    return () => source.close();
+    connect();
+    return () => {
+      controller.abort();
+      clearTimeout(retry);
+    };
   }, []);
 
   useEffect(() => {

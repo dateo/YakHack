@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 import "@/styles/index.css";
 import { AppShell } from "@/components/app-shell";
+import { AuthProvider, RequireRole } from "@/components/auth";
 // The Ask page carries the A2UI renderer; load it only when it is opened.
 const AskPage = lazy(() => import("@/pages/ask").then((m) => ({ default: m.AskPage })));
 import { EpisodePage, EpisodesPage, PodcastsPage } from "@/pages/library";
@@ -25,7 +26,14 @@ const router = createBrowserRouter([
       { path: "podcasts", element: <PodcastsPage /> },
       { path: "podcasts/:podcast", element: <EpisodesPage /> },
       { path: "episodes/:episodeId", element: <EpisodePage /> },
-      { path: "processing", element: <ProcessingPage /> },
+      {
+        path: "processing",
+        element: (
+          <RequireRole role="editor" fallback={<Navigate to="/ask" replace />}>
+            <ProcessingPage />
+          </RequireRole>
+        ),
+      },
       { path: "*", element: <Navigate to="/ask" replace /> },
     ],
   },
@@ -33,6 +41,8 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <AuthProvider onReturn={(path) => void router.navigate(path, { replace: true })}>
+      <RouterProvider router={router} />
+    </AuthProvider>
   </StrictMode>,
 );

@@ -44,4 +44,10 @@ Answers arrive as [A2UI 1.0](https://a2ui.org/specification/v1.0-a2ui/) messages
 
 To add a component: define its schema and view in the catalog, use it in `answer_layout` in `runner/a2ui.py`, and add it to the test in `src/a2ui/answer.test.tsx`.
 
-Not built yet: sign-in (Keycloak), voice samples for speakers, transcript editing.
+## Sign-in
+
+- `src/lib/auth.ts`: the OIDC client (`oidc-client-ts`, code flow with PKCE), the in-memory access token, and the role helpers. The API client (`src/lib/api.ts`), the event streams (`src/a2ui/stream.ts`) and uploads all send the token. A 401 ends the session.
+- `src/components/auth.tsx`: `AuthProvider` gates the app (sign-in screen, "no access yet" screen, the callback at `/auth/callback`); `useAuth()` and `<RequireRole role="editor">` hide what a role may not do. The API enforces roles either way.
+- The settings come from the API (`GET /api/auth/config`), so there is nothing to configure at build time. Roles and the local test users are described in `docs/technical/authentication.md` and `docs/technical/deployment.md`.
+
+Not built yet: voice samples for speakers, transcript editing.

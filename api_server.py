@@ -45,6 +45,7 @@ import tempfile
 import hashlib
 from main import extract_metadata_with_original_path, apply_post_processing_cleanup
 from runner.segment_index import index_result_segments_logged
+from runner.auth import Principal, get_authenticator, require, signed_in
 from opensearch import insert_segment
 from transcription import get_transcription_progress, reset_transcription_progress, runTranscribe
 from audio_utils import assign_speakers_by_voice_sample
@@ -102,6 +103,13 @@ async def lifespan(app: FastAPI):
     global hardware_config, storage
     
     logger.info(" YakHack API Server starting up...")
+
+    # Refuse to start with sign-in settings that cannot work, before anything else.
+    auth = get_authenticator()
+    if auth.settings.enabled:
+        logger.info(f" Sign-in: Keycloak realm {auth.settings.issuer}, API client {auth.settings.audience}")
+    else:
+        logger.warning(" Sign-in is OFF (AUTH_MODE=off): every request acts as an admin. Only for a laptop.")
     
     try:
         from hardware import HardwareDetector
@@ -181,13 +189,38 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# The web app reaches the API through its own origin (/api proxy); other
+# browser origins must be listed. Tokens travel in the Authorization header,
+# never in cookies, so credentials are not allowed cross-origin.
+_cors_origins = [o.strip() for o in os.getenv("CORS_ALLOW_ORIGINS", "").split(",") if o.strip()]
+if _cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_cors_origins,
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["Authorization", "Content-Type", "X-YakHack-Service-Token"],
+    )
+
+
+@app.get("/auth/config")
+async def auth_config():
+    """What the web app needs to start a sign-in (public: it holds no secrets)."""
+    settings = get_authenticator().settings
+    if not settings.enabled:
+        return {"mode": "off"}
+    return {
+        "mode": "oidc",
+        "issuer": settings.issuer,
+        "client_id": settings.web_client_id,
+        "scope": "openid profile email",
+    }
+
+
+@app.get("/auth/me")
+async def auth_me(principal: Principal = signed_in()):
+    """The signed-in person and their YakHack role, as the API sees them."""
+    return principal.public()
 
 processing_status = {
     "is_processing": False,
@@ -822,7 +855,7 @@ async def health_check():
             timestamp=datetime.now().isoformat()
         )
     
-@app.get("/health/opensearch", response_model=HealthResponse)
+@app.get("/health/opensearch", response_model=HealthResponse, dependencies=[require("editor", service=True)])
 async def health_opensearch():
     """OpenSearch connection health check."""
     try:
@@ -859,7 +892,7 @@ async def health_opensearch():
             timestamp=datetime.now().isoformat()
         )
 
-@app.get("/health/ollama", response_model=HealthResponse)
+@app.get("/health/ollama", response_model=HealthResponse, dependencies=[require("editor", service=True)])
 async def health_ollama():
     """Ollama connection health check with configurable endpoint."""
     try:
@@ -910,7 +943,7 @@ async def health_ollama():
             details={"endpoint": OLLAMA_ENDPOINT}
         )
     
-@app.get("/health/llm", response_model=HealthResponse)
+@app.get("/health/llm", response_model=HealthResponse, dependencies=[require("editor", service=True)])
 async def health_llm():
     """Language model server health: any OpenAI-compatible server (Ollama by default)."""
     from config import LLM_BASE_URL, LLM_MODEL, LLM_USES_OLLAMA
@@ -956,7 +989,7 @@ def get_chat_service():
     return _chat_service
 
 
-@app.post("/chat")
+@app.post("/chat", dependencies=[require("viewer")])
 async def chat(request: ChatRequest):
     """
     Answer a question from the transcripts (YakHack#9).
@@ -1012,7 +1045,7 @@ async def _read_library(method, *args):
         raise HTTPException(status_code=503, detail=f"The transcripts could not be loaded. {exc}")
 
 
-@app.get("/podcasts")
+@app.get("/podcasts", dependencies=[require("viewer")])
 async def list_podcasts():
     """
     All podcasts, sorted by name, with episode count and latest publish date.
@@ -1023,13 +1056,13 @@ async def list_podcasts():
     return await _read_library(get_library_service().list_podcasts)
 
 
-@app.get("/podcasts/{podcast_name:path}/episodes")
+@app.get("/podcasts/{podcast_name:path}/episodes", dependencies=[require("viewer")])
 async def list_podcast_episodes(podcast_name: str):
     """A podcast's episodes, newest first. 404 if the podcast is unknown."""
     return await _read_library(get_library_service().list_episodes, podcast_name)
 
 
-@app.get("/episodes/{episode_id}")
+@app.get("/episodes/{episode_id}", dependencies=[require("viewer")])
 async def get_episode(episode_id: str):
     """One episode with its full transcript, segments ordered by start time."""
     return await _read_library(get_library_service().get_episode, episode_id)
@@ -1208,7 +1241,7 @@ def _status_body() -> Dict[str, Any]:
     return ProcessingStatusResponse(**snapshot).model_dump()
 
 
-@app.post("/podcasts", status_code=201)
+@app.post("/podcasts", status_code=201, dependencies=[require("editor")])
 async def create_podcast(request: CreatePodcastRequest):
     """
     Define a new podcast in yakhack-podcasts.
@@ -1226,7 +1259,7 @@ async def create_podcast(request: CreatePodcastRequest):
     )
 
 
-@app.post("/podcasts/{podcast_name:path}/episodes", status_code=202)
+@app.post("/podcasts/{podcast_name:path}/episodes", status_code=202, dependencies=[require("editor")])
 async def upload_episode(
     podcast_name: str,
     file: UploadFile = File(...),
@@ -1294,13 +1327,13 @@ async def upload_episode(
     return {"job": job_queue.job_dict(job)}
 
 
-@app.get("/jobs")
+@app.get("/jobs", dependencies=[require("editor")])
 async def list_jobs():
     """Upload and reprocess jobs, newest first (the last 50), with the processing status."""
     return {"jobs": job_queue.snapshot(), "status": _status_body()}
 
 
-@app.post("/episodes/{episode_id}/reprocess", status_code=202)
+@app.post("/episodes/{episode_id}/reprocess", status_code=202, dependencies=[require("editor")])
 async def reprocess_episode(episode_id: str):
     """Queue an episode to be transcribed again from its stored audio file (force processing)."""
     from runner.jobs import KIND_REPROCESS
@@ -1320,7 +1353,7 @@ async def reprocess_episode(episode_id: str):
     return {"job": job_queue.job_dict(job)}
 
 
-@app.delete("/podcasts/{podcast_name:path}")
+@app.delete("/podcasts/{podcast_name:path}", dependencies=[require("admin")])
 async def delete_podcast(podcast_name: str, delete_audio: bool = Query(False, description="Also delete the episodes' audio files")):
     """
     Delete a podcast, its episodes and their transcripts, and optionally the audio files.
@@ -1340,7 +1373,7 @@ async def delete_podcast(podcast_name: str, delete_audio: bool = Query(False, de
     return await _admin_call(get_podcast_admin().delete_podcast, podcast_name, delete_audio)
 
 
-@app.delete("/episodes/{episode_id}")
+@app.delete("/episodes/{episode_id}", dependencies=[require("editor")])
 async def delete_episode(episode_id: str, delete_audio: bool = Query(False, description="Also delete the audio file")):
     """
     Delete an episode and all its segment documents, and optionally its audio file.
@@ -1362,7 +1395,7 @@ async def delete_episode(episode_id: str, delete_audio: bool = Query(False, desc
     return await _admin_call(admin.delete_episode, episode_id, delete_audio)
 
 
-@app.post("/chat/stream")
+@app.post("/chat/stream", dependencies=[require("viewer")])
 async def chat_stream(request: ChatRequest):
     """
     The answer to a question as A2UI 1.0 messages over server-sent events.
@@ -1399,7 +1432,7 @@ async def chat_stream(request: ChatRequest):
     )
 
 
-@app.get("/health/seaweedfs", response_model=HealthResponse)
+@app.get("/health/seaweedfs", response_model=HealthResponse, dependencies=[require("editor", service=True)])
 async def health_seaweedfs():
     """SeaweedFS connection health check."""
     try:
@@ -1433,7 +1466,7 @@ async def health_seaweedfs():
             timestamp=datetime.now().isoformat()
         )
 
-@app.get("/hardware", response_model=HardwareResponse)
+@app.get("/hardware", response_model=HardwareResponse, dependencies=[require("editor", service=True)])
 async def get_hardware():
     """Get hardware configuration and capabilities."""
     try:
@@ -1470,7 +1503,7 @@ async def get_hardware():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Hardware detection failed: {str(e)}")
     
-@app.post("/process/force")
+@app.post("/process/force", dependencies=[require("admin", service=True)])
 async def force_process_file(request: ProcessFileRequest, background_tasks: BackgroundTasks):
     """
     Force process a single MP3 file, even if it already exists in OpenSearch.
@@ -1509,7 +1542,7 @@ async def force_process_file(request: ProcessFileRequest, background_tasks: Back
         logger.error(f" Failed to start force file processing: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/scan/force")
+@app.post("/scan/force", dependencies=[require("admin", service=True)])
 async def force_scan_for_episodes(background_tasks: BackgroundTasks,
                                  bucket: str = Query("yakhack", description="SeaweedFS bucket to scan"),
                                  input_prefix: str = Query("", description="Directory prefix to scan"),
@@ -1568,7 +1601,7 @@ async def force_scan_for_episodes(background_tasks: BackgroundTasks,
         logger.error(f" Failed to start force episode scan: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/scan/podcast/{podcast_name}/force")
+@app.post("/scan/podcast/{podcast_name}/force", dependencies=[require("admin", service=True)])
 async def force_scan_podcast(podcast_name: str,
                             background_tasks: BackgroundTasks,
                             bucket: str = Query("yakhack", description="SeaweedFS bucket to scan"),
@@ -1630,7 +1663,7 @@ async def force_scan_podcast(podcast_name: str,
         logger.error(f" Failed to start force podcast scan for '{podcast_name}': {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/process/all")
+@app.post("/process/all", dependencies=[require("admin", service=True)])
 async def process_all_files(request: ProcessAllRequest, background_tasks: BackgroundTasks):
     """Process all MP3 files from SeaweedFS."""
     if _processing_busy():
@@ -1671,7 +1704,7 @@ async def process_all_files(request: ProcessAllRequest, background_tasks: Backgr
         logger.error(f" Failed to start batch processing: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/scan")
+@app.post("/scan", dependencies=[require("admin", service=True)])
 async def scan_for_new_episodes(background_tasks: BackgroundTasks, 
                                 bucket: str = Query("yakhack", description="SeaweedFS bucket to scan"),
                                 input_prefix: str = Query("", description="Directory prefix to scan"),
@@ -1752,7 +1785,7 @@ async def scan_for_new_episodes(background_tasks: BackgroundTasks,
         logger.error(f" Failed to start episode scan: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.post("/scan/podcast/{podcast_name}")
+@app.post("/scan/podcast/{podcast_name}", dependencies=[require("admin", service=True)])
 async def scan_podcast_for_new_episodes(podcast_name: str,
                                        background_tasks: BackgroundTasks,
                                        bucket: str = Query("yakhack", description="SeaweedFS bucket to scan"),
@@ -1837,7 +1870,7 @@ async def scan_podcast_for_new_episodes(podcast_name: str,
         logger.error(f" Failed to start podcast scan for '{podcast_name}': {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("/scan/preview")
+@app.get("/scan/preview", dependencies=[require("admin", service=True)])
 async def preview_scan(bucket: str = Query("yakhack", description="SeaweedFS bucket to scan"),
                       input_prefix: str = Query("", description="Directory prefix to scan")):
     """
@@ -1914,7 +1947,7 @@ async def preview_scan(bucket: str = Query("yakhack", description="SeaweedFS buc
         logger.error(f" Scan preview failed: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("/scan/podcast/{podcast_name}/preview")
+@app.get("/scan/podcast/{podcast_name}/preview", dependencies=[require("admin", service=True)])
 async def preview_podcast_scan(podcast_name: str,
                               bucket: str = Query("yakhack", description="SeaweedFS bucket to scan")):
     """
@@ -1993,7 +2026,7 @@ async def preview_podcast_scan(podcast_name: str,
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.get("/status", response_model=ProcessingStatusResponse)
+@app.get("/status", response_model=ProcessingStatusResponse, dependencies=[require("editor", service=True)])
 async def get_processing_status():
     """Get current processing status."""
     status_snapshot = {
@@ -2006,7 +2039,7 @@ async def get_processing_status():
     return ProcessingStatusResponse(**status_snapshot)
 
 
-@app.get("/speakers")
+@app.get("/speakers", dependencies=[require("viewer")])
 async def get_speaker_profiles():
     manager = get_speaker_profile_manager()
     return {
@@ -2016,7 +2049,7 @@ async def get_speaker_profiles():
     }
 
 
-@app.patch("/speakers/{speaker_id}")
+@app.patch("/speakers/{speaker_id}", dependencies=[require("editor")])
 async def update_speaker_profile_name(speaker_id: str, request: SpeakerNameUpdateRequest):
     manager = get_speaker_profile_manager()
     try:
@@ -2031,7 +2064,7 @@ async def update_speaker_profile_name(speaker_id: str, request: SpeakerNameUpdat
         raise HTTPException(status_code=404, detail=str(exc))
 
 
-@app.post("/speakers/merge")
+@app.post("/speakers/merge", dependencies=[require("editor")])
 async def merge_speaker_profiles(request: SpeakerMergeRequest):
     manager = get_speaker_profile_manager()
     try:
@@ -2046,7 +2079,7 @@ async def merge_speaker_profiles(request: SpeakerMergeRequest):
         raise HTTPException(status_code=404, detail=str(exc))
 
 
-@app.patch("/speakers/episodes/{episode_id}/assignments/{assignment_index}")
+@app.patch("/speakers/episodes/{episode_id}/assignments/{assignment_index}", dependencies=[require("editor")])
 async def review_speaker_assignment(episode_id: str, assignment_index: int, request: AssignmentReviewRequest):
     manager = get_speaker_profile_manager()
     try:
@@ -2064,7 +2097,7 @@ async def review_speaker_assignment(episode_id: str, assignment_index: int, requ
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-@app.post("/speakers/{speaker_id}/reprocess")
+@app.post("/speakers/{speaker_id}/reprocess", dependencies=[require("editor")])
 async def reprocess_speaker(speaker_id: str, request: ReprocessRequest):
     manager = get_speaker_profile_manager()
     try:
@@ -2078,7 +2111,7 @@ async def reprocess_speaker(speaker_id: str, request: ReprocessRequest):
         raise HTTPException(status_code=404, detail=str(exc))
 
 
-@app.post("/speakers/episodes/{episode_id}/reprocess")
+@app.post("/speakers/episodes/{episode_id}/reprocess", dependencies=[require("editor")])
 async def reprocess_episode_speakers(episode_id: str, request: ReprocessRequest):
     manager = get_speaker_profile_manager()
     entry = manager.mark_episode_for_reprocess(
@@ -2089,7 +2122,7 @@ async def reprocess_episode_speakers(episode_id: str, request: ReprocessRequest)
     )
     return {"status": "ok", "audit": entry}
 
-@app.get("/logs")
+@app.get("/logs", dependencies=[require("editor")])
 async def get_logs(
     limit: int = Query(100, description="Number of logs to return", ge=1, le=1000),
     offset: int = Query(0, description="Number of logs to skip", ge=0),
@@ -2145,7 +2178,7 @@ async def get_logs(
     return response_data
 
 
-@app.get("/logs/stream")
+@app.get("/logs/stream", dependencies=[require("editor")])
 async def stream_logs(level: Optional[str] = None, search: Optional[str] = None):
     async def log_generator():
         last_count = 0
@@ -2176,7 +2209,7 @@ async def stream_logs(level: Optional[str] = None, search: Optional[str] = None)
     return StreamingResponse(log_generator(), media_type="text/event-stream")
 
 
-@app.get("/logs/download")
+@app.get("/logs/download", dependencies=[require("editor")])
 async def download_logs(
     level: Optional[str] = Query(None, description="Filter by log level"),
     start_time: Optional[str] = Query(None, description="Start time filter"),
@@ -2418,7 +2451,7 @@ async def run_batch_processing(bucket: str, input_prefix: str, with_speaker_assi
         processing_status["is_processing"] = False
         processing_status["current_file"] = None
 
-@app.get("/config")
+@app.get("/config", dependencies=[require("admin")])
 async def get_config():
     """Get current configuration."""
     try:
@@ -2447,7 +2480,7 @@ async def get_config():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to get config: {str(e)}")
     
-@app.post("/process/file")
+@app.post("/process/file", dependencies=[require("admin", service=True)])
 async def process_file(request: ProcessFileRequest, background_tasks: BackgroundTasks):
     """Process a single MP3 file (only if not already processed)."""
     if _processing_busy():
@@ -2511,7 +2544,7 @@ async def root():
         }
     }
 
-@app.get("/debug/metadata/{path:path}")
+@app.get("/debug/metadata/{path:path}", dependencies=[require("admin")])
 async def debug_metadata_extraction(path: str):
     """Debug endpoint to see what metadata is being extracted."""
     try:
@@ -2709,7 +2742,7 @@ def process_file_force_fixed(mp3_file_path, with_speaker_assignment, hw):
     return process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignment, hw)
 
 
-@app.post("/debug/process/{path:path}")
+@app.post("/debug/process/{path:path}", dependencies=[require("admin")])
 async def debug_process_file(path: str, background_tasks: BackgroundTasks):
     """Debug endpoint to process a file with detailed logging."""
     if _processing_busy():

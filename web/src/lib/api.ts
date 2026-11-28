@@ -1,3 +1,5 @@
+import { authHeaders, reportUnauthorized, type Me } from "@/lib/auth";
+
 /**
  * The YakHack API as the web app sees it. All calls go to /api/*, which the
  * dev server (and the production reverse proxy) forwards to FastAPI.
@@ -90,11 +92,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(`/api${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+      headers: { "Content-Type": "application/json", ...authHeaders(), ...(init?.headers ?? {}) },
     });
   } catch {
     throw new ApiError(0, "The YakHack server could not be reached. Check that it is running.");
   }
+  if (res.status === 401) reportUnauthorized();
   if (!res.ok) {
     let detail = "";
     try {
@@ -152,6 +155,7 @@ function uploadEpisode(podcast: string, file: File, opts: UploadOptions, onProgr
 
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `/api/podcasts/${encodeURIComponent(podcast)}/episodes`);
+    Object.entries(authHeaders()).forEach(([name, value]) => xhr.setRequestHeader(name, value));
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     xhr.onerror = () => reject(new ApiError(0, "The YakHack server could not be reached. Check that it is running."));
     xhr.onload = () => {
@@ -161,6 +165,7 @@ function uploadEpisode(podcast: string, file: File, opts: UploadOptions, onProgr
       } catch {
         /* not JSON */
       }
+      if (xhr.status === 401) reportUnauthorized();
       if (xhr.status >= 200 && xhr.status < 300 && body.job) resolve(body.job);
       else reject(new ApiError(xhr.status, typeof body.detail === "string" ? body.detail : `The server answered ${xhr.status}.`));
     };
@@ -169,6 +174,7 @@ function uploadEpisode(podcast: string, file: File, opts: UploadOptions, onProgr
 }
 
 export const api = {
+  me: () => request<Me>("/auth/me"),
   createPodcast: (body: NewPodcast) => request<NewPodcast>("/podcasts", { method: "POST", body: JSON.stringify(body) }),
   uploadEpisode,
   jobs: () => request<{ jobs: Job[]; status: ProcessingStatus }>("/jobs"),

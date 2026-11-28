@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { MessageSquareText, Plus, Podcast as PodcastIcon, RotateCw, Upload } from "lucide-react";
 import { CreatePodcastSheet, DeletePodcastAction, EpisodeActions, UploadSheet } from "@/pages/manage";
 import { Page } from "@/components/app-shell";
+import { RequireRole, useAuth } from "@/components/auth";
 import { Button } from "@/components/ui/button";
 import { Banner, Chip, EmptyState, Skeleton } from "@/components/ui/status";
 import { api } from "@/lib/api";
@@ -39,14 +40,17 @@ export function PodcastsPage() {
   const navigate = useNavigate();
   const { data, error, loading, slow, reload } = useAsync(() => api.podcasts(), []);
   const [creating, setCreating] = useState(false);
+  const { can } = useAuth();
   return (
     <Page
       title="Podcasts"
       breadcrumb="Library"
       actions={
-        <Button variant="primary" onClick={() => setCreating(true)}>
-          <Plus aria-hidden /> Create podcast
-        </Button>
+        <RequireRole role="editor">
+          <Button variant="primary" onClick={() => setCreating(true)}>
+            <Plus aria-hidden /> Create podcast
+          </Button>
+        </RequireRole>
       }
     >
       <CreatePodcastSheet
@@ -101,12 +105,14 @@ export function PodcastsPage() {
             icon={PodcastIcon}
             title="No podcasts yet"
             action={
-              <Button variant="primary" onClick={() => setCreating(true)}>
-                <Plus aria-hidden /> Create podcast
-              </Button>
+              can("editor") && (
+                <Button variant="primary" onClick={() => setCreating(true)}>
+                  <Plus aria-hidden /> Create podcast
+                </Button>
+              )
             }
           >
-            Create a podcast, then upload its episodes.
+            {can("editor") ? "Create a podcast, then upload its episodes." : "Podcasts appear here once an editor has created them."}
           </EmptyState>
         )}
       </TableFrame>
@@ -119,6 +125,7 @@ export function EpisodesPage() {
   const navigate = useNavigate();
   const { data, error, loading, slow, reload } = useAsync(() => api.episodes(podcast), [podcast]);
   const [uploading, setUploading] = useState(false);
+  const { can } = useAuth();
   return (
     <Page
       title={podcast}
@@ -129,15 +136,19 @@ export function EpisodesPage() {
       }
       actions={
         <div className="flex flex-wrap justify-end gap-2">
-          <DeletePodcastAction podcast={podcast} episodeCount={data?.length} />
+          <RequireRole role="admin">
+            <DeletePodcastAction podcast={podcast} episodeCount={data?.length} />
+          </RequireRole>
           <Button asChild>
             <Link to={`/ask?podcast=${encodeURIComponent(podcast)}`}>
               <MessageSquareText aria-hidden /> Ask about this podcast
             </Link>
           </Button>
-          <Button variant="primary" onClick={() => setUploading(true)}>
-            <Upload aria-hidden /> Upload episodes
-          </Button>
+          <RequireRole role="editor">
+            <Button variant="primary" onClick={() => setUploading(true)}>
+              <Upload aria-hidden /> Upload episodes
+            </Button>
+          </RequireRole>
         </div>
       }
     >
@@ -195,12 +206,16 @@ export function EpisodesPage() {
             icon={PodcastIcon}
             title="No episodes yet"
             action={
-              <Button variant="primary" onClick={() => setUploading(true)}>
-                <Upload aria-hidden /> Upload episodes
-              </Button>
+              can("editor") && (
+                <Button variant="primary" onClick={() => setUploading(true)}>
+                  <Upload aria-hidden /> Upload episodes
+                </Button>
+              )
             }
           >
-            Upload audio files of {podcast}. They appear here once transcribed.
+            {can("editor")
+              ? `Upload audio files of ${podcast}. They appear here once transcribed.`
+              : "Episodes appear here once an editor has uploaded them and they are transcribed."}
           </EmptyState>
         )}
       </TableFrame>
@@ -246,7 +261,9 @@ export function EpisodePage() {
       actions={
         data && (
           <div className="flex flex-wrap justify-end gap-2">
-            <EpisodeActions episodeId={data.episode_id} podcast={data.podcast_name} title={data.title} />
+            <RequireRole role="editor">
+              <EpisodeActions episodeId={data.episode_id} podcast={data.podcast_name} title={data.title} />
+            </RequireRole>
             <Button variant="primary" asChild>
             <Link
               to={`/ask?podcast=${encodeURIComponent(data.podcast_name)}&episode=${encodeURIComponent(data.episode_id)}&title=${encodeURIComponent(data.title)}`}
