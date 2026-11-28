@@ -36,17 +36,18 @@ class EmbeddingService:
         """
         if not texts:
             return []
+        return await asyncio.to_thread(self.encode_texts, texts, batch_size)
 
+    def encode_texts(self, texts: Sequence[str], batch_size: int = 16) -> List[List[float]]:
+        """Blocking form of embed_texts, for synchronous processing code."""
+        if not texts:
+            return []
         model = self._load_model()
-
-        def encode_batch() -> List[List[float]]:
-            return model.encode(
-                list(texts),
-                batch_size=batch_size,
-                normalize_embeddings=True,
-            ).tolist()
-
-        return await asyncio.to_thread(encode_batch)
+        return model.encode(
+            list(texts),
+            batch_size=batch_size,
+            normalize_embeddings=True,
+        ).tolist()
 
     def dimension(self) -> int:
         """

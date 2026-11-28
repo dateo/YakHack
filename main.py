@@ -1,4 +1,5 @@
 import os
+from runner.segment_index import index_result_segments_logged
 from opensearch import insert_segment, test_opensearch_connection, check_episode_exists
 from transcription import runTranscribe
 from metadata import extract_metadata_with_original_path, find_podcast_entry, extract_podcast_name_from_path
@@ -367,6 +368,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
         try:
             logger.info(f"DEBUG {mp3_file_path}")
             response = insert_segment(result_dict, episode_id)
+            index_result_segments_logged(result_dict, episode_id)
             index_time = time.time() - index_start
             logger.info(f" [OPENSEARCH] Successfully indexed in {index_time:.2f}s")
             logger.info(f"   Document ID: {response.get('_id', 'unknown')}")
