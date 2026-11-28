@@ -1,0 +1,84 @@
+@import "@fontsource-variable/ibm-plex-sans/wght.css";
+@import "@fontsource-variable/ibm-plex-sans/wght-italic.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* shadcn/ui's colour names, themed only by dateo tokens (see design/dateo-tokens.json). */
+@theme inline {
+  --color-background: var(--bg-page);
+  --color-foreground: var(--fg);
+  --color-card: var(--bg-surface);
+  --color-card-foreground: var(--fg);
+  --color-popover: var(--bg-surface);
+  --color-popover-foreground: var(--fg);
+  --color-primary: var(--brand);
+  --color-primary-hover: var(--brand-hover);
+  --color-primary-foreground: var(--brand-ink);
+  --color-primary-soft: var(--brand-soft);
+  --color-muted: var(--bg-subtle);
+  --color-muted-foreground: var(--fg-muted);
+  --color-subtle-foreground: var(--fg-subtle);
+  --color-accent: var(--bg-hover);
+  --color-accent-foreground: var(--fg);
+  --color-selected: var(--bg-selected);
+  --color-sunken: var(--bg-sunken);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--control-border);
+  --color-ring: var(--focus);
+  --color-destructive: var(--danger);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-nav: var(--nav-bg);
+  --color-nav-foreground: var(--nav-fg);
+  --color-nav-active: var(--nav-fg-active);
+  --color-nav-hover: var(--nav-hover);
+  --color-nav-section: var(--nav-section);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+
+  --ease-ui: var(--ease-ui);
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  html, body, #root { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg-page);
+    color: var(--fg);
+    font: var(--type-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+  }
+}
+
+/* dateo text styles as utilities */
+@utility type-page-title { font: var(--type-page-title); }
+@utility type-section-title { font: var(--type-section-title); }
+@utility type-object-title { font: var(--type-object-title); }
+@utility type-body { font: var(--type-body); }
+@utility type-table { font: var(--type-table); }
+@utility type-label { font: var(--type-label); }
+@utility type-caption { font: var(--type-caption); }
+@utility type-kpi { font: var(--type-kpi); font-variant-numeric: tabular-nums; }
+@utility type-data { font: var(--type-data); }
+@utility tabular { font-variant-numeric: tabular-nums; }

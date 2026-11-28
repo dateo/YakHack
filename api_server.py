@@ -17,6 +17,9 @@ Endpoints:
 - GET /scan/preview - Preview scan results
 - GET /status - Current processing status
 - GET /logs - Recent processing logs
+- GET /podcasts - Podcasts with episode counts
+- GET /podcasts/{podcast_name}/episodes - A podcast's episodes, newest first
+- GET /episodes/{episode_id} - One episode with its full transcript
 
 Usage:
     python api_server.py [--host 0.0.0.0] [--port 8000] [--debug]
@@ -966,6 +969,53 @@ async def chat(request: ChatRequest):
             status_code=503,
             detail=f"The transcripts could not be searched. {exc}",
         )
+
+
+_library_service = None
+
+
+def get_library_service():
+    global _library_service
+    if _library_service is None:
+        from runner.library import LibraryService
+
+        _library_service = LibraryService()
+    return _library_service
+
+
+async def _read_library(method, *args):
+    """Run a blocking LibraryService call, mapping its errors to HTTP status codes."""
+    from runner.library import LibraryNotFoundError, LibraryUnavailableError
+
+    try:
+        return await asyncio.to_thread(method, *args)
+    except LibraryNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except LibraryUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=f"The transcripts could not be loaded. {exc}")
+
+
+@app.get("/podcasts")
+async def list_podcasts():
+    """
+    All podcasts, sorted by name, with episode count and latest publish date.
+
+    Podcasts defined in yakhack-podcasts without any transcribed episode are
+    listed with episode_count 0.
+    """
+    return await _read_library(get_library_service().list_podcasts)
+
+
+@app.get("/podcasts/{podcast_name:path}/episodes")
+async def list_podcast_episodes(podcast_name: str):
+    """A podcast's episodes, newest first. 404 if the podcast is unknown."""
+    return await _read_library(get_library_service().list_episodes, podcast_name)
+
+
+@app.get("/episodes/{episode_id}")
+async def get_episode(episode_id: str):
+    """One episode with its full transcript, segments ordered by start time."""
+    return await _read_library(get_library_service().get_episode, episode_id)
 
 
 @app.get("/health/seaweedfs", response_model=HealthResponse)
