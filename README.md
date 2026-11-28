@@ -14,18 +14,17 @@ Start with:
 
 <div align="center">
   <a href="https://github.com/noahzmr/YakHack">
-    <img src="https://avatars.githubusercontent.com/u/65290559?v=4" alt="Logo" width="320">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo/yakhack-horizontal-by-dateo-dark.svg">
+      <img src="docs/brand/logo/yakhack-horizontal-by-dateo-light.svg" alt="YakHack by dateo" width="360">
+    </picture>
   </a>
-
-  <h3 align="center">YakHack</h3>
     <br />
     <a href="https://github.com/noahzmr/YakHack/issues/new" target="_blank"><strong>Report error »</strong></a>
   <p align="center">
     Hacking through podcast yapping with AI.
     <br />
     <br />
-    <a href="https://ponywurst.com" target="_blank">
-    </a>
     <a href="https://github.com/m-bain/whisperX" target="_blank">
         <img src="https://img.shields.io/badge/WhisperX-FF6F00?style=flat-square&logo=openai&logoColor=white" alt="WhisperX">
     </a>
