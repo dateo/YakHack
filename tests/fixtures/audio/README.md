@@ -6,15 +6,15 @@ Each `conversation-<lang>.mp3` is built from Mozilla Common Voice clips (CC0): a
 
 ## Build them
 
-1. Sign in to the [Mozilla Data Collective](https://mozilladatacollective.com) and download a Common Voice release for German and for English. Extract each, so that a folder with `validated.tsv` and `clips/` exists.
+1. Sign in to the [Mozilla Data Collective](https://mozilladatacollective.com) and download a Common Voice Scripted Speech release for German and for English. Use only datasets whose licence field says CC0 1.0. Extract each, so that a folder with `validated.tsv` and `clips/` exists.
 2. From the repo root (needs ffmpeg):
 
 ```
-venv/bin/python scripts/build_test_conversations.py --cv-dir <path>/de --lang de --corpus "Common Voice <version>"
-venv/bin/python scripts/build_test_conversations.py --cv-dir <path>/en --lang en --corpus "Common Voice <version>"
+venv/bin/python scripts/build_test_conversations.py --cv-dir <path>/cv-corpus-<version>/de
+venv/bin/python scripts/build_test_conversations.py --cv-dir <path>/cv-corpus-<version>/en
 ```
 
-The same release and `--seed` always give the same files. Commit the `.mp3`, `.json` and `LICENSES.md`.
+Language and release are detected from the download; `--lang` and `--corpus` override them. The same release and `--seed` always give the same files. Commit the `.mp3`, `.json` and `LICENSES.md`.
 
 ## Larger recordings
 

@@ -99,3 +99,15 @@ def test_librivox_section_lookup_by_title_or_number():
     assert fetch.pick_section(book, "1")["title"] == "Zueignung"
     with pytest.raises(SystemExit, match="Sections: 1: Zueignung"):
         fetch.pick_section(book, "Walpurgisnacht")
+
+
+def test_language_and_release_are_detected_from_the_download(tmp_path):
+    cv = tmp_path / "cv-corpus-21.0-2025-03-14" / "de"
+    cv.mkdir(parents=True)
+    (cv / "validated.tsv").write_text("client_id\tpath\tsentence\tup_votes\tdown_votes\n", encoding="utf-8")
+    assert build.detect_language(cv) == "de"
+    assert build.detect_corpus(cv) == "Common Voice 21.0"
+
+    (cv / "validated.tsv").write_text("client_id\tpath\tsentence\tup_votes\tdown_votes\tlocale\nc\tp.mp3\tSatz\t2\t0\tde-AT\n", encoding="utf-8")
+    assert build.detect_language(cv) == "de-AT"
+    assert build.detect_corpus(tmp_path) == "Common Voice"

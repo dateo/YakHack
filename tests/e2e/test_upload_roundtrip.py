@@ -16,8 +16,8 @@ the audio, waits for the job, then checks:
   - number of speakers within YAKHACK_E2E_SPEAKER_TOLERANCE (default 1) of the reference
   - a question taken from one reference sentence returns that passage among its sources
     (only when YAKHACK_E2E_CHAT=1, since it needs the language model)
-The episode and its audio are deleted afterwards. The podcast entry stays (the
-API has no podcast deletion yet); its "e2e-" prefix marks it.
+Afterwards the whole test podcast is deleted, audio files included, also
+when a check failed.
 """
 
 from __future__ import annotations
@@ -75,7 +75,13 @@ def test_upload_transcribe_and_ask(client, ref_path):
     podcast = f"e2e-{ref['language']}-{uuid.uuid4().hex[:6]}"
     client.post("/podcasts", json={"podcast_name": podcast, "language": ref["language"],
                                    "description": "End-to-end test; safe to delete.", "default_speakers": []}).raise_for_status()
+    try:
+        check_conversation(client, podcast, ref, audio)
+    finally:
+        client.delete(f"/podcasts/{podcast}", params={"delete_audio": "true"})
 
+
+def check_conversation(client: httpx.Client, podcast: str, ref: dict, audio: Path) -> None:
     with open(audio, "rb") as fh:
         resp = client.post(f"/podcasts/{podcast}/episodes",
                            files={"file": (audio.name, fh, "audio/mpeg")},
@@ -86,25 +92,22 @@ def test_upload_transcribe_and_ask(client, ref_path):
     episode_id = job["episode_id"]
     assert episode_id, "job finished without an episode id"
 
-    try:
-        episode = client.get(f"/episodes/{episode_id}").raise_for_status().json()
-        segments = episode["segments"]
+    episode = client.get(f"/episodes/{episode_id}").raise_for_status().json()
+    segments = episode["segments"]
 
-        reference_text = " ".join(s["text"] for s in ref["segments"])
-        hypothesis = " ".join(s["text"] for s in segments)
-        wer = word_error_rate(reference_text, hypothesis)
-        print(f"\n{ref['name']}: {wer}")
-        assert wer.wer <= MAX_WER, f"{ref['name']}: {wer}"
+    reference_text = " ".join(s["text"] for s in ref["segments"])
+    hypothesis = " ".join(s["text"] for s in segments)
+    wer = word_error_rate(reference_text, hypothesis)
+    print(f"\n{ref['name']}: {wer}")
+    assert wer.wer <= MAX_WER, f"{ref['name']}: {wer}"
 
-        found, expected = distinct_speakers(segments), len(ref["speakers"])
-        print(f"{ref['name']}: {found} speakers found, {expected} in the reference")
-        assert abs(found - expected) <= SPEAKER_TOLERANCE
+    found, expected = distinct_speakers(segments), len(ref["speakers"])
+    print(f"{ref['name']}: {found} speakers found, {expected} in the reference")
+    assert abs(found - expected) <= SPEAKER_TOLERANCE
 
-        if ASK:
-            target = max(ref["segments"], key=lambda s: len(s["text"]))
-            answer = client.post("/chat", json={"question": target["text"], "scope": "episode",
-                                                "podcast_name": podcast, "episode_id": episode_id}).raise_for_status().json()
-            hits = [c for c in answer["context"] if overlap_seconds(c["start"], c["end"], target["start"] - 2, target["end"] + 2) > 0]
-            assert hits, f"no cited passage near {target['start']}–{target['end']} s for: {target['text']}"
-    finally:
-        client.delete(f"/episodes/{episode_id}", params={"delete_audio": "true"})
+    if ASK:
+        target = max(ref["segments"], key=lambda s: len(s["text"]))
+        answer = client.post("/chat", json={"question": target["text"], "scope": "episode",
+                                            "podcast_name": podcast, "episode_id": episode_id}).raise_for_status().json()
+        hits = [c for c in answer["context"] if overlap_seconds(c["start"], c["end"], target["start"] - 2, target["end"] + 2) > 0]
+        assert hits, f"no cited passage near {target['start']}–{target['end']} s for: {target['text']}"
