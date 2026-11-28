@@ -42,22 +42,42 @@
         "created_from_episode"
       ],
       "properties": {
-        "speaker_id": { "type": "string" },
+        "speaker_id": {
+          "type": "string"
+        },
         "embedding": {
           "type": "array",
-          "items": { "type": "number" }
+          "items": {
+            "type": "number"
+          }
         },
         "episodes": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
-        "last_updated": { "type": "string" },
-        "confidence": { "type": "number" },
-        "created_from_episode": { "type": "string" },
-        "name": { "type": "string" },
-        "source": { "type": "string" },
-        "matched_by": { "type": "string" },
-        "updated_by": { "type": "string" },
+        "last_updated": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "created_from_episode": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "matched_by": {
+          "type": "string"
+        },
+        "updated_by": {
+          "type": "string"
+        },
         "merge_history": {
           "type": "array",
           "items": {
@@ -65,8 +85,19 @@
             "additionalProperties": true
           }
         },
-        "review_required": { "type": "boolean" },
-        "source_speaker_label": { "type": "string" }
+        "review_required": {
+          "type": "boolean"
+        },
+        "source_speaker_label": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "regular",
+            "guest"
+          ]
+        }
       },
       "additionalProperties": true
     },
@@ -79,17 +110,40 @@
         "assignment_mode"
       ],
       "properties": {
-        "speaker_id": { "type": "string" },
-        "start": { "type": "number" },
-        "end": { "type": "number" },
-        "assignment_mode": { "type": "string" },
-        "review_status": { "type": "string" },
-        "confidence": { "type": "number" },
-        "source": { "type": "string" },
-        "matched_by": { "type": "string" },
+        "speaker_id": {
+          "type": "string"
+        },
+        "start": {
+          "type": "number"
+        },
+        "end": {
+          "type": "number"
+        },
+        "assignment_mode": {
+          "type": "string"
+        },
+        "review_status": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "source": {
+          "type": "string"
+        },
+        "matched_by": {
+          "type": "string"
+        },
         "provenance": {
           "type": "object",
           "additionalProperties": true
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "regular",
+            "guest"
+          ]
         }
       },
       "additionalProperties": true
@@ -105,17 +159,29 @@
         "affected_speaker_ids"
       ],
       "properties": {
-        "action": { "type": "string" },
-        "actor": { "type": "string" },
-        "timestamp": { "type": "string" },
-        "reason": { "type": "string" },
+        "action": {
+          "type": "string"
+        },
+        "actor": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
         "affected_episode_ids": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
         "affected_speaker_ids": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": true

@@ -2,7 +2,7 @@ import os
 from opensearch import insert_segment, test_opensearch_connection, check_episode_exists
 from transcription import runTranscribe
 from metadata import extract_metadata_with_original_path, find_podcast_entry, extract_podcast_name_from_path
-from audio_utils import assign_speakers_by_voice_sample
+from audio_utils import assign_speakers_with_confidence
 from summarization import categorize_podcast_enhanced, summarize_with_ollama, summarize_speaker_opinion_from_transcript
 from speakerMerger import apply_final_transcript_cleanup
 from hardware import HardwareDetector
@@ -177,7 +177,8 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
             withSpeakerAssignment, 
             local_output_dir, 
             hw, 
-            enable_post_processing=False  
+            enable_post_processing=False,
+            language=podcast.language,
         )
         
         transcription_time = time.time() - transcription_start
@@ -186,6 +187,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
         logger.info(f"    Result: Exact WhisperX output with speaker assignments")
         
         speaker_mapping = {}
+        speaker_roles = {}
         speaker_time = 0  
         
         if withSpeakerAssignment and podcast and podcast.default_speakers:
@@ -211,16 +213,24 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
             
             logger.info("[SPEAKER ASSIGNMENT] Starting speaker identification...")
             speaker_start = time.time()
-            speaker_mapping = assign_speakers_by_voice_sample(transcript, podcast.default_speakers)
+            speaker_assignments = assign_speakers_with_confidence(transcript, podcast.default_speakers)
+            speaker_mapping = {sid: a.name for sid, a in speaker_assignments.items()}
+            speaker_roles = {
+                sid: ("guest" if a.is_guest else "regular") for sid, a in speaker_assignments.items()
+            }
             speaker_time = time.time() - speaker_start
             logger.info(f" [SPEAKER ASSIGNMENT] Completed in {speaker_time:.2f}s")
             logger.info(f"    Speaker mapping: {speaker_mapping}")
+            guests = [sid for sid, a in speaker_assignments.items() if a.is_guest]
+            if guests:
+                logger.info(f"    Guests detected: {len(guests)} of {len(speaker_assignments)} speakers")
         elif withSpeakerAssignment:
             logger.info("[SPEAKER ASSIGNMENT] Basic speaker diarization (no reference speakers)")
             speaker_start = time.time()
             segments = transcript.get("segments", [])
             detected_speakers = set(seg.get("speaker") for seg in segments if seg.get("speaker"))
             speaker_mapping = {speaker_id: f"Speaker {speaker_id}" for speaker_id in detected_speakers if speaker_id}
+            speaker_roles = {speaker_id: "guest" for speaker_id in speaker_mapping}
             speaker_time = time.time() - speaker_start
             logger.info(f" [SPEAKER ASSIGNMENT] Basic assignment completed in {speaker_time:.2f}s")
             logger.info(f"    Detected speakers: {list(speaker_mapping.keys())}")
@@ -240,6 +250,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
                     audio_file_path=local_mp3_path,
                     transcript=transcript,
                     speaker_name_map=speaker_mapping,
+                    speaker_roles=speaker_roles,
                     actor="system",
                 )
                 logger.info(
@@ -321,7 +332,8 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
                     speakers_section.append(SpeakerSummary(
                         id=profile_id_by_label.get(speaker_id, speaker_id),
                         name=speaker_name,
-                        summary=summary
+                        summary=summary,
+                        role=speaker_roles.get(speaker_id, "regular"),
                     ))
                     logger.info(f"    {speaker_name}: {len(summary)} characters")
         else:
@@ -331,7 +343,8 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
                     speakers_section.append(SpeakerSummary(
                         id=profile_id_by_label.get(speaker_id, speaker_id),
                         name=speaker_name,
-                        summary="" 
+                        summary="",
+                        role=speaker_roles.get(speaker_id, "regular"),
                     ))
 
         logger.info(" [RESULT] Building final result structure...")

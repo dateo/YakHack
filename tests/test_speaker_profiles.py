@@ -1,3 +1,4 @@
+import numpy as np
 import json
 
 from runner.contract_validation import validate_speaker_outputs
@@ -299,3 +300,58 @@ def test_match_skips_profiles_with_other_embedding_width(tmp_path):
     )
 
     assert len(result["profiles"]) == 2
+
+
+def test_audit_append_does_not_rewrite_history(tmp_path):
+    """
+    The audit log is append-only: earlier bytes must stay byte-identical so a
+    rename costs one append instead of rewriting the whole history.
+    """
+    manager = SpeakerProfileManager(data_dir=str(tmp_path), high_threshold=0.95, review_threshold=0.85)
+    created = manager.ingest_episode(
+        episode_id="episode-1",
+        audio_file_path="demo.wav",
+        transcript=_transcript({"speaker": "A", "start": 0.0, "end": 5.0}),
+        speaker_embeddings={"A": [1.0, 0.0]},
+    )
+    speaker_id = created["profiles"][0]["speaker_id"]
+
+    audit_file = tmp_path / "speaker_audit.jsonl"
+    prefix = audit_file.read_bytes()
+
+    manager.update_speaker_name(speaker_id, name="Jane", actor="admin", reason="rename")
+
+    after = audit_file.read_bytes()
+    assert after.startswith(prefix)
+    assert len(after) > len(prefix)
+    assert len(manager.load_audit_records()) == 2
+
+
+def test_compute_speaker_embeddings_decodes_audio_once(tmp_path, monkeypatch):
+    """Embedding extraction sampled up to 5 clips per speaker, each a decode."""
+    import runner.speaker_profiles as sp
+
+    decodes = []
+
+    def fake_load_audio_segments(file_path, ranges):
+        decodes.append(len(ranges))
+        return [(np.asarray([0.0], dtype=np.float32), 16000) for _ in ranges]
+
+    class StubEncoder:
+        def embed_utterance(self, wav):
+            return np.asarray([1.0, 0.0], dtype=np.float32)
+
+    monkeypatch.setattr("audio_utils.load_audio_segments", fake_load_audio_segments)
+
+    manager = SpeakerProfileManager(data_dir=str(tmp_path), encoder=StubEncoder())
+    transcript = _transcript(
+        *[{"speaker": "A", "start": float(i), "end": float(i) + 1} for i in range(4)],
+        *[{"speaker": "B", "start": float(i + 10), "end": float(i) + 11} for i in range(4)],
+    )
+
+    embeddings = manager._compute_speaker_embeddings("demo.wav", transcript)
+
+    assert set(embeddings) == {"A", "B"}
+    # One batched call covering every sampled clip, not one call per clip.
+    assert len(decodes) == 1
+    assert decodes[0] == 8

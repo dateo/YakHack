@@ -411,7 +411,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name)
         logger.warning(f" [FORCE] Skipping existence check - processing regardless")
         
         logger.info(f" [FORCE] Starting transcription...")
-        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False)
+        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de")
         
         speaker_mapping = {}
         if with_speaker_assignment and podcast and podcast.default_speakers:
@@ -607,7 +607,7 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
             return
         
         logger.info(f" [PATH-PRIORITY] Starting transcription...")
-        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False)
+        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de")
         
         speaker_mapping = {}
         if with_speaker_assignment and podcast and podcast.default_speakers:
@@ -1651,37 +1651,6 @@ async def stream_logs(level: Optional[str] = None, search: Optional[str] = None)
     return StreamingResponse(log_generator(), media_type="text/event-stream")
 
 
-@app.get("/logs/stream")
-async def stream_logs(level: Optional[str] = None, search: Optional[str] = None):
-    async def log_generator():
-        last_count = 0
-        yield f"data: {json.dumps({'type': 'connection', 'message': 'Connected', 'timestamp': datetime.now().isoformat()})}\n\n"
-
-        while True:
-            try:
-                logs = load_logs_from_file()
-                if len(logs) > last_count:
-                    new_logs = logs[last_count:]
-                    for log in new_logs:
-                        if level and log.get("level", "").upper() != level.upper():
-                            continue
-                        if search and search.lower() not in log.get("message", "").lower():
-                            continue
-                        yield f"data: {json.dumps({'type': 'log', 'data': log})}\n\n"
-                    last_count = len(logs)
-
-                yield f"data: {json.dumps({'type': 'heartbeat', 'timestamp': datetime.now().isoformat()})}\n\n"
-                await asyncio.sleep(1)
-
-            except asyncio.CancelledError:
-                break
-            except Exception as e:
-                yield f"data: {json.dumps({'type': 'error','message': str(e),'timestamp': datetime.now().isoformat()})}\n\n"
-                await asyncio.sleep(5)
-
-    return StreamingResponse(log_generator(), media_type="text/event-stream")
-
-
 @app.get("/logs/download")
 async def download_logs(
     level: Optional[str] = Query(None, description="Filter by log level"),
@@ -2140,7 +2109,7 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
             return
         
         logger.info(f" [FORCED-PATH] Starting transcription...")
-        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False)
+        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de")
         
         speaker_mapping = {}
         if with_speaker_assignment and podcast and podcast.default_speakers:

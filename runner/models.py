@@ -138,6 +138,7 @@ class SpeakerSummary:
     id: str = ""
     name: str = ""
     summary: str = ""
+    role: str = "regular"
 
 
 @dataclass(slots=True)

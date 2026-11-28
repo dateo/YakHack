@@ -35,11 +35,27 @@ def batch_index_segments(documents):
     return open_search_service.batch_index_documents(documents)
 
 
+def search_segments(
+    embedding,
+    *,
+    top_n: int = 5,
+    podcast_name: Optional[str] = None,
+    episode_title: Optional[str] = None,
+):
+    return open_search_service.search_segments(
+        embedding,
+        top_n=top_n,
+        podcast_name=podcast_name,
+        episode_title=episode_title,
+    )
+
+
 __all__ = [
     "batch_index_segments",
     "check_episode_exists",
     "init_open_search",
     "insert_segment",
+    "search_segments",
     "test_opensearch_connection",
     "validate_and_clean_document",
 ]

@@ -62,6 +62,11 @@ class OpenSearchService:
                     "document_type": {"type": "keyword"},
                     "episode_id": {"type": "keyword"},
                     "segment_id": {"type": "keyword"},
+                    # Promoted out of the nested episode block so retrieval can
+                    # filter on them directly instead of relying on dynamic
+                    # mapping of episode.podcast.podcast_name.
+                    "podcast_name": {"type": "keyword"},
+                    "episode_title": {"type": "keyword"},
                     "text_current": {"type": "text"},
                     "text_original": {"type": "text"},
                     "updated": {"type": "boolean"},
@@ -148,6 +153,8 @@ class OpenSearchService:
     def build_segment_documents(self, episode: Episode) -> List[Dict[str, Any]]:
         docs: List[Dict[str, Any]] = []
         episode_block = episode.to_ui_document()["episode"]
+        podcast_name = episode.podcast.podcast_name if episode.podcast else ""
+        episode_title = (episode.metadata.title or episode.metadata.display_name) if episode.metadata else ""
         for index, segment in enumerate(episode.content.segments):
             segment_id = segment.segment_id or f"{episode.episode_id}:{index}"
             segment.segment_id = segment_id
@@ -156,6 +163,8 @@ class OpenSearchService:
                     "document_type": "segment",
                     "episode_id": episode.episode_id,
                     "segment_id": segment_id,
+                    "podcast_name": podcast_name,
+                    "episode_title": episode_title,
                     "text_current": segment.active_text(),
                     "text_original": segment.text_original,
                     "updated": segment.updated,
@@ -170,6 +179,98 @@ class OpenSearchService:
                 }
             )
         return docs
+
+    def build_segment_search_body(
+        self,
+        embedding: Sequence[float],
+        *,
+        top_n: int = 5,
+        podcast_name: Optional[str] = None,
+        episode_id: Optional[str] = None,
+        episode_title: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Build the k-NN request body for transcript segment retrieval.
+
+        document_type is always constrained so episode-level documents, which
+        carry no embedding, cannot appear among the results. Filters are passed
+        inside the knn clause so OpenSearch pre-filters rather than discarding
+        matches after the fact, which would silently return fewer than top_n.
+        """
+        filters: List[Dict[str, Any]] = [{"term": {"document_type": "segment"}}]
+        if podcast_name:
+            filters.append({"term": {"podcast_name": podcast_name}})
+        if episode_id:
+            filters.append({"term": {"episode_id": episode_id}})
+        if episode_title:
+            filters.append({"term": {"episode_title": episode_title}})
+
+        knn: Dict[str, Any] = {"vector": list(embedding), "k": top_n}
+        knn["filter"] = {"bool": {"filter": filters}}
+
+        return {
+            "size": top_n,
+            "query": {"knn": {"embedding": knn}},
+            "_source": [
+                "segment_id",
+                "episode_id",
+                "podcast_name",
+                "episode_title",
+                "speaker",
+                "start",
+                "end",
+                "text_current",
+                "text_original",
+            ],
+        }
+
+    def search_segments(
+        self,
+        embedding: Sequence[float],
+        *,
+        top_n: int = 5,
+        podcast_name: Optional[str] = None,
+        episode_id: Optional[str] = None,
+        episode_title: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        Find transcript segments semantically closest to an embedded question.
+
+        Args:
+            embedding: question vector, from EmbeddingService.embed_question
+            top_n: maximum segments to return
+            podcast_name: restrict to one podcast
+            episode_id: restrict to one episode by stable id
+            episode_title: restrict to one episode by title
+
+        Returns:
+            Segments ordered most relevant first, each with speaker, start,
+            end and text alongside its identifiers and relevance score.
+        """
+        client, _, index_name, _ = self.init()
+        body = self.build_segment_search_body(
+            embedding,
+            top_n=top_n,
+            podcast_name=podcast_name,
+            episode_id=episode_id,
+            episode_title=episode_title,
+        )
+        response = client.search(index=index_name, body=body)
+        return [self._segment_hit_to_result(hit) for hit in response.get("hits", {}).get("hits", [])]
+
+    def _segment_hit_to_result(self, hit: Dict[str, Any]) -> Dict[str, Any]:
+        source = hit.get("_source", {})
+        return {
+            "segment_id": source.get("segment_id", ""),
+            "episode_id": source.get("episode_id", ""),
+            "podcast_name": source.get("podcast_name", ""),
+            "episode_title": source.get("episode_title", ""),
+            "speaker": source.get("speaker", ""),
+            "start": source.get("start", 0.0),
+            "end": source.get("end", 0.0),
+            "text": source.get("text_current") or source.get("text_original") or "",
+            "score": hit.get("_score", 0.0),
+        }
 
     def batch_index_documents(self, documents: Sequence[Dict[str, Any]]) -> int:
         if not documents:

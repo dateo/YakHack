@@ -74,7 +74,7 @@ def test_diarization_uses_selected_fallback_device(monkeypatch):
     monkeypatch.setattr("runner.transcription_service._load_whisperx", lambda: DummyWhisperX())
     monkeypatch.setattr(
         "runner.transcription_service.transcribe",
-        lambda audio_file, hw: ("audio", {"segments": [], "word_segments": []}, HardwareConfig(device="cpu")),
+        lambda audio_file, hw, language="de": ("audio", {"segments": [], "word_segments": []}, HardwareConfig(device="cpu")),
     )
 
     def fake_load_diarization_pipeline(device):
@@ -95,7 +95,7 @@ def test_run_transcribe_exposes_completed_progress(monkeypatch, tmp_path):
     monkeypatch.setattr("runner.transcription_service.os.path.exists", lambda path: False)
     monkeypatch.setattr(
         "runner.transcription_service.transcribe",
-        lambda audio_file, hw: ("audio", {"segments": [], "word_segments": []}, HardwareConfig(device="cpu")),
+        lambda audio_file, hw, language="de": ("audio", {"segments": [], "word_segments": []}, HardwareConfig(device="cpu")),
     )
 
     result = runTranscribe("demo.mp3", False, str(tmp_path), HardwareConfig(device="cpu"))
@@ -150,3 +150,97 @@ def test_model_cache_keys_stay_language_scoped(monkeypatch):
 
     assert len(set(keys)) == 4
     assert all(":en:" in key or ":de:" in key for key in keys)
+
+
+def test_normalize_language_maps_names_and_regions_to_codes():
+    from runner.transcription_service import normalize_language
+
+    assert normalize_language("de") == "de"
+    assert normalize_language("Deutsch") == "de"
+    assert normalize_language("english") == "en"
+    assert normalize_language("en-US") == "en"
+    assert normalize_language("en_GB") == "en"
+    assert normalize_language(None) == "de"
+    assert normalize_language("") == "de"
+    assert normalize_language("fr") == "fr"
+
+
+def test_runtranscribe_passes_podcast_language_to_model(monkeypatch, tmp_path):
+    """The podcast's language must reach WhisperX, not just the summaries."""
+    from runner import transcription_service
+
+    seen = []
+
+    def fake_load(config, language):
+        seen.append(language)
+        return DummyModel()
+
+    monkeypatch.setattr(transcription_service, "_load_transcription_model", fake_load)
+    monkeypatch.setattr(transcription_service, "audio_to_wav", lambda mp3, path: "demo.wav")
+    monkeypatch.setattr(
+        transcription_service,
+        "_load_whisperx",
+        lambda: type("W", (), {"load_audio": staticmethod(lambda path: [0.0])})(),
+    )
+    monkeypatch.setattr(
+        transcription_service,
+        "_load_alignment_model",
+        lambda language, device: (_ for _ in ()).throw(RuntimeError("no align model")),
+    )
+
+    transcription_service.runTranscribe(
+        "demo.mp3", False, str(tmp_path), HardwareConfig(device="cpu"), language="english"
+    )
+
+    assert seen == ["en"]
+
+
+def test_runtranscribe_defaults_to_german_when_language_omitted(monkeypatch, tmp_path):
+    from runner import transcription_service
+
+    seen = []
+
+    def fake_load(config, language):
+        seen.append(language)
+        return DummyModel()
+
+    monkeypatch.setattr(transcription_service, "_load_transcription_model", fake_load)
+    monkeypatch.setattr(transcription_service, "audio_to_wav", lambda mp3, path: "demo.wav")
+    monkeypatch.setattr(
+        transcription_service,
+        "_load_whisperx",
+        lambda: type("W", (), {"load_audio": staticmethod(lambda path: [0.0])})(),
+    )
+    monkeypatch.setattr(
+        transcription_service,
+        "_load_alignment_model",
+        lambda language, device: (_ for _ in ()).throw(RuntimeError("no align model")),
+    )
+
+    transcription_service.runTranscribe("demo.mp3", False, str(tmp_path), HardwareConfig(device="cpu"))
+
+    assert seen == ["de"]
+
+
+def test_alignment_failure_for_unsupported_language_keeps_transcript(monkeypatch, tmp_path):
+    """An exotic language must degrade to unaligned output, never drop the transcript."""
+    from runner import transcription_service
+
+    monkeypatch.setattr(transcription_service, "_load_transcription_model", lambda config, language: DummyModel())
+    monkeypatch.setattr(transcription_service, "audio_to_wav", lambda mp3, path: "demo.wav")
+    monkeypatch.setattr(
+        transcription_service,
+        "_load_whisperx",
+        lambda: type("W", (), {"load_audio": staticmethod(lambda path: [0.0])})(),
+    )
+    monkeypatch.setattr(
+        transcription_service,
+        "_load_alignment_model",
+        lambda language, device: (_ for _ in ()).throw(RuntimeError("no align model for xx")),
+    )
+
+    result = transcription_service.runTranscribe(
+        "demo.mp3", False, str(tmp_path), HardwareConfig(device="cpu"), language="xx"
+    )
+
+    assert "segments" in result

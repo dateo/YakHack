@@ -44,6 +44,11 @@ def _check(value: Any, schema: Dict[str, Any], root: Dict[str, Any], path: str, 
             errors.append(f"{path}: expected {expected}, got {type(value).__name__}")
             return
 
+    allowed = schema.get("enum")
+    if allowed is not None and value not in allowed:
+        errors.append(f"{path}: {value!r} is not one of {allowed}")
+        return
+
     if isinstance(value, dict):
         for key in schema.get("required", []):
             if key not in value:

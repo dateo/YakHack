@@ -26,15 +26,53 @@ class EmbeddingService:
         )
 
     async def embed_texts(self, texts: Sequence[str], batch_size: int = 16) -> List[List[float]]:
+        """
+        Encode texts as L2-normalized embedding vectors.
+
+        The OpenSearch knn_vector field uses space_type "innerproduct", which
+        only equals cosine similarity for unit-length vectors. Without
+        normalization a segment's ranking depends on its vector magnitude, so
+        long segments outrank shorter, more relevant ones.
+        """
         if not texts:
             return []
 
         model = self._load_model()
 
         def encode_batch() -> List[List[float]]:
-            return model.encode(list(texts), batch_size=batch_size).tolist()
+            return model.encode(
+                list(texts),
+                batch_size=batch_size,
+                normalize_embeddings=True,
+            ).tolist()
 
         return await asyncio.to_thread(encode_batch)
+
+    def dimension(self) -> int:
+        """
+        Width of the vectors this service produces.
+
+        Callers use it to assert the encoder still matches the knn_vector
+        dimension configured on the index.
+        """
+        return int(self._load_model().get_sentence_embedding_dimension())
+
+    async def embed_question(self, question: str) -> List[float]:
+        """
+        Encode a user question for k-NN retrieval.
+
+        Uses the same model and normalization as transcript segments; a query
+        encoded by a different model would not be comparable to what is stored.
+
+        Raises:
+            ValueError: if the question is empty or only whitespace.
+        """
+        text = (question or "").strip()
+        if not text:
+            raise ValueError("question must not be empty")
+
+        vectors = await self.embed_texts([text])
+        return vectors[0]
 
     async def embed_segments(
         self,
