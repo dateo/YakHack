@@ -4,7 +4,7 @@ import json
 import os
 import threading
 from datetime import datetime
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 from audio_utils import audio_to_wav
 from config import HUGGING_FACE_TOKEN
@@ -12,6 +12,35 @@ from logger import logger
 from runner.hardware_manager import hardware_manager
 from runner.models import HardwareConfig
 from runner.segmentation import apply_final_transcript_cleanup
+
+
+DEFAULT_LANGUAGE = "de"
+
+
+def normalize_language(language: Optional[str]) -> str:
+    """
+    Reduce a configured language to the code WhisperX expects.
+
+    PodcastEntry.language carries values such as "de", "deutsch" or "en-US";
+    WhisperX wants a bare two-letter code.
+    """
+    if not language:
+        return DEFAULT_LANGUAGE
+
+    code = str(language).strip().lower().replace("_", "-")
+    if not code:
+        return DEFAULT_LANGUAGE
+
+    aliases = {
+        "deutsch": "de",
+        "german": "de",
+        "english": "en",
+        "englisch": "en",
+    }
+    if code in aliases:
+        return aliases[code]
+
+    return code.split("-")[0]
 
 
 _transcription_progress_lock = threading.RLock()
@@ -175,9 +204,13 @@ def _select_transcription_model(hw: HardwareConfig, language: str):
     return model, selected_config
 
 
-def transcribe(audio_file: str, hw: HardwareConfig) -> Tuple[Any, Dict[str, Any], HardwareConfig]:
+def transcribe(
+    audio_file: str,
+    hw: HardwareConfig,
+    language: str = DEFAULT_LANGUAGE,
+) -> Tuple[Any, Dict[str, Any], HardwareConfig]:
     whisperx = _load_whisperx()
-    language = "de"
+    language = normalize_language(language)
     update_transcription_progress("loading_model", 15, "Loading WhisperX model")
     model, selected_config = _select_transcription_model(hw, language)
 
@@ -207,12 +240,16 @@ def transcribe(audio_file: str, hw: HardwareConfig) -> Tuple[Any, Dict[str, Any]
     return audio, apply_final_transcript_cleanup(result), selected_config
 
 
-def transcribeWithSpeakerAssignment(audio_file: str, hw: HardwareConfig) -> Dict[str, Any]:
+def transcribeWithSpeakerAssignment(
+    audio_file: str,
+    hw: HardwareConfig,
+    language: str = DEFAULT_LANGUAGE,
+) -> Dict[str, Any]:
     whisperx = _load_whisperx()
     audio_preview = whisperx.load_audio(audio_file)
     logger.info("Audio duration for diarization: %s", format_seconds(len(audio_preview) / 16000))
 
-    audio, base_transcript, selected_config = transcribe(audio_file, hw)
+    audio, base_transcript, selected_config = transcribe(audio_file, hw, language)
     update_transcription_progress("diarization", 90, "Performing speaker diarization")
     diarizer = _load_diarization_pipeline(selected_config.device)
     diarize_segments = diarizer(audio, min_speakers=2, max_speakers=4)
@@ -228,6 +265,7 @@ def runTranscribe(
     fullPath: str,
     hw: HardwareConfig,
     enable_post_processing: bool = False,
+    language: str = DEFAULT_LANGUAGE,
 ) -> Dict[str, Any]:
     del enable_post_processing
 
@@ -244,9 +282,9 @@ def runTranscribe(
                 return json.load(handle)
 
         if withSpeakerAssignment:
-            return transcribeWithSpeakerAssignment(wav_file, hw)
+            return transcribeWithSpeakerAssignment(wav_file, hw, language)
 
-        _, result, _ = transcribe(wav_file, hw)
+        _, result, _ = transcribe(wav_file, hw, language)
         update_transcription_progress("completed", 100, "WhisperX transcription completed", active=False)
         return result
     except Exception:

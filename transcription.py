@@ -1,6 +1,7 @@
 from runner.transcription_service import (
     format_seconds,
     get_transcription_progress,
+    normalize_language,
     reset_transcription_progress,
     runTranscribe,
     transcribe,
@@ -11,6 +12,7 @@ from runner.transcription_service import (
 __all__ = [
     "format_seconds",
     "get_transcription_progress",
+    "normalize_language",
     "reset_transcription_progress",
     "runTranscribe",
     "transcribe",

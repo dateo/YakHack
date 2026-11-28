@@ -411,7 +411,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name)
         logger.warning(f" [FORCE] Skipping existence check - processing regardless")
         
         logger.info(f" [FORCE] Starting transcription...")
-        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False)
+        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de")
         
         speaker_mapping = {}
         if with_speaker_assignment and podcast and podcast.default_speakers:
@@ -607,7 +607,7 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
             return
         
         logger.info(f" [PATH-PRIORITY] Starting transcription...")
-        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False)
+        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de")
         
         speaker_mapping = {}
         if with_speaker_assignment and podcast and podcast.default_speakers:
@@ -2140,7 +2140,7 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
             return
         
         logger.info(f" [FORCED-PATH] Starting transcription...")
-        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False)
+        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de")
         
         speaker_mapping = {}
         if with_speaker_assignment and podcast and podcast.default_speakers:

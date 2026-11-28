@@ -19,6 +19,10 @@ MAX_EMBEDDING_CLIPS_PER_SPEAKER = 5
 
 DEFAULT_HIGH_THRESHOLD = 0.95
 DEFAULT_REVIEW_THRESHOLD = 0.85
+DEFAULT_IDENTIFY_THRESHOLD = 0.75
+
+ROLE_REGULAR = "regular"
+ROLE_GUEST = "guest"
 
 
 def utc_now_iso() -> str:
@@ -35,6 +39,7 @@ def load_threshold_config(config_path: Optional[str] = None) -> Dict[str, float]
     thresholds = {
         "speaker_match_threshold_high": DEFAULT_HIGH_THRESHOLD,
         "speaker_match_threshold_review": DEFAULT_REVIEW_THRESHOLD,
+        "speaker_identify_threshold": DEFAULT_IDENTIFY_THRESHOLD,
     }
 
     path = Path(config_path) if config_path else Path(__file__).with_name("config.yaml")
@@ -53,6 +58,7 @@ def load_threshold_config(config_path: Optional[str] = None) -> Dict[str, float]
     for key, env_name in (
         ("speaker_match_threshold_high", "SPEAKER_MATCH_THRESHOLD_HIGH"),
         ("speaker_match_threshold_review", "SPEAKER_MATCH_THRESHOLD_REVIEW"),
+        ("speaker_identify_threshold", "SPEAKER_IDENTIFY_THRESHOLD"),
     ):
         raw = os.getenv(env_name)
         if raw:
@@ -82,6 +88,7 @@ class MatchResult:
     matched_by: str
     review_required: bool
     created: bool
+    role: str = ROLE_REGULAR
 
 
 class SpeakerProfileManager:
@@ -166,8 +173,10 @@ class SpeakerProfileManager:
         actor: str = "system",
         reason: str = "episode_processing",
         speaker_embeddings: Optional[Dict[str, List[float]]] = None,
+        speaker_roles: Optional[Dict[str, str]] = None,
     ) -> Dict[str, Any]:
         speaker_name_map = speaker_name_map or {}
+        speaker_roles = speaker_roles or {}
         profiles = self.load_profiles()
         episode_speakers = self.load_episode_speakers()
         audit_records = self.load_audit_records()
@@ -183,6 +192,7 @@ class SpeakerProfileManager:
                 embedding=embedding,
                 actor=actor,
                 speaker_name=speaker_name_map.get(speaker_label),
+                role=speaker_roles.get(speaker_label, ROLE_REGULAR),
             )
 
         assignments = self._build_episode_assignments(
@@ -477,6 +487,7 @@ class SpeakerProfileManager:
         embedding: List[float],
         actor: str,
         speaker_name: Optional[str],
+        role: str = ROLE_REGULAR,
     ) -> MatchResult:
         best_profile, best_score = self._best_matching_profile(profiles, embedding)
 
@@ -488,6 +499,11 @@ class SpeakerProfileManager:
             best_profile["last_updated"] = utc_now_iso()
             if speaker_name and not best_profile.get("name"):
                 best_profile["name"] = speaker_name
+            # A profile identified as a regular keeps that role; a guest
+            # profile is promoted once the speaker is recognised as a regular.
+            existing_role = best_profile.get("role", ROLE_REGULAR)
+            resolved_role = ROLE_REGULAR if ROLE_REGULAR in (existing_role, role) else ROLE_GUEST
+            best_profile["role"] = resolved_role
             return MatchResult(
                 speaker_id=best_profile["speaker_id"],
                 confidence=best_score,
@@ -495,6 +511,7 @@ class SpeakerProfileManager:
                 matched_by="embedding_similarity",
                 review_required=False,
                 created=False,
+                role=resolved_role,
             )
 
         review_required = best_profile is not None and best_score >= self.review_threshold
@@ -512,6 +529,7 @@ class SpeakerProfileManager:
             "merge_history": [],
             "review_required": review_required,
             "source_speaker_label": speaker_label,
+            "role": role,
         }
         profiles.append(new_profile)
         return MatchResult(
@@ -521,6 +539,7 @@ class SpeakerProfileManager:
             matched_by=new_profile["matched_by"],
             review_required=review_required,
             created=True,
+            role=role,
         )
 
     def _best_matching_profile(
@@ -589,6 +608,7 @@ class SpeakerProfileManager:
                 "confidence": result.confidence,
                 "source": "ASR",
                 "matched_by": result.matched_by,
+                "role": result.role,
                 "provenance": {
                     "actor": actor,
                     "timestamp": timestamp,
@@ -604,6 +624,7 @@ class SpeakerProfileManager:
             segment["speaker_id"] = result.speaker_id
             if speaker_name_map.get(speaker_label):
                 segment["speaker_name"] = speaker_name_map[speaker_label]
+            segment["speaker_role"] = result.role
             segment["speaker_profile_confidence"] = result.confidence
             segment["speaker_assignment_mode"] = result.assignment_mode
             segment["speaker_review_required"] = result.review_required

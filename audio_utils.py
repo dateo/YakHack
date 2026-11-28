@@ -1,4 +1,5 @@
 from contextlib import contextmanager
+from dataclasses import dataclass
 from typing import Optional, Dict, Any, List, Sequence, Tuple
 from pydub import AudioSegment
 import ffmpeg
@@ -191,6 +192,28 @@ def load_audio_segment(file_path: str, start_sec: int, end_sec: int) -> Tuple[np
     with _opened_audio(file_path) as audio:
         return _slice_to_samples(audio, start_sec, end_sec)
 
+@dataclass
+class SpeakerAssignment:
+    """
+    Outcome of matching one diarized speaker against the podcast regulars.
+
+    name           display name: a regular's name, or "Guest N" / "Unbekannt"
+    confidence     cosine similarity to the closest regular (0.0 if none)
+    is_guest       True when no regular cleared the identification threshold
+    closest_match  closest regular's name, even when below threshold
+    """
+    name: str
+    confidence: float = 0.0
+    is_guest: bool = False
+    closest_match: Optional[str] = None
+
+
+def _identify_threshold() -> float:
+    from runner.speaker_profiles import load_threshold_config
+
+    return load_threshold_config()["speaker_identify_threshold"]
+
+
 def assign_speakers_by_voice_sample(
     diarized_segments: Dict[str, Any],
     default_speakers: List[Speaker],
@@ -199,17 +222,56 @@ def assign_speakers_by_voice_sample(
 ) -> Dict[Any, str]:
     """
     Assign speakers by comparing voice samples.
-    
+
+    Thin wrapper over assign_speakers_with_confidence that keeps the original
+    speaker-id-to-name mapping for existing callers.
+
     Args:
         diarized_segments: Segments with speaker IDs
         default_speakers: List of known speakers with voice samples
         encoder: Optional pre-initialized VoiceEncoder
         use_seaweed: Whether to look for files in SeaweedFS
-        
+
     Returns:
         Mapping of speaker IDs to speaker names
     """
-    logger.info(" Starting speaker assignment using voice samples...")
+    assignments = assign_speakers_with_confidence(
+        diarized_segments,
+        default_speakers,
+        encoder=encoder,
+        use_seaweed=use_seaweed,
+    )
+    return {speaker_id: assignment.name for speaker_id, assignment in assignments.items()}
+
+
+def assign_speakers_with_confidence(
+    diarized_segments: Dict[str, Any],
+    default_speakers: List[Speaker],
+    encoder: Optional[VoiceEncoder] = None,
+    use_seaweed: bool = True,
+    identify_threshold: Optional[float] = None,
+) -> Dict[Any, SpeakerAssignment]:
+    """
+    Assign speakers by voice sample, reporting confidence and guest status.
+
+    A diarized speaker is only given a regular's name when similarity clears
+    identify_threshold. Without that floor the closest regular always won, so
+    a first-time guest was silently reported as a regular.
+
+    Args:
+        diarized_segments: Segments with speaker IDs
+        default_speakers: List of known speakers with voice samples
+        encoder: Optional pre-initialized VoiceEncoder
+        use_seaweed: Whether to look for files in SeaweedFS
+        identify_threshold: Minimum similarity to accept a regular
+
+    Returns:
+        Mapping of speaker IDs to SpeakerAssignment
+    """
+    if identify_threshold is None:
+        identify_threshold = _identify_threshold()
+
+    logger.info(f" Starting speaker assignment using voice samples (threshold {identify_threshold:.2f})...")
 
     if encoder is None:
         encoder = get_voice_encoder()
@@ -247,7 +309,7 @@ def assign_speakers_by_voice_sample(
             except Exception as e:
                 logger.error(f" Failed to embed voice sample for {name}: {e}")
 
-    speaker_id_to_name: Dict[Any, str] = {}
+    speaker_id_to_name: Dict[Any, SpeakerAssignment] = {}
 
     audio_file_path = None
     for speaker in default_speakers:
@@ -280,7 +342,7 @@ def assign_speakers_by_voice_sample(
         )
     except Exception as e:
         logger.error(f" Failed to load audio for speaker assignment from {audio_file_path}: {e}")
-        return {speaker_id: "Unbekannt" for speaker_id in probe_segments}
+        return {speaker_id: SpeakerAssignment(name="Unbekannt") for speaker_id in probe_segments}
 
     reference_names = list(reference_embeddings)
     reference_matrix = (
@@ -289,13 +351,18 @@ def assign_speakers_by_voice_sample(
         else None
     )
 
+    guest_count = 0
+
     for speaker_id, (wav, _sr) in zip(probe_segments, clips):
         try:
             seg_emb = encoder.embed_utterance(wav)
 
             if reference_matrix is None:
-                speaker_id_to_name[speaker_id] = "Unbekannt"
-                logger.error(f" No reference speakers available for assignment for {speaker_id}.")
+                guest_count += 1
+                speaker_id_to_name[speaker_id] = SpeakerAssignment(
+                    name=f"Guest {guest_count}", is_guest=True
+                )
+                logger.warning(f" No reference speakers available; treating {speaker_id} as a guest.")
                 continue
 
             scores = reference_matrix @ np.asarray(seg_emb, dtype=np.float32)
@@ -303,12 +370,34 @@ def assign_speakers_by_voice_sample(
             for name, sim in zip(reference_names, scores):
                 logger.info(f"    🔹 Similarity to {name}: {float(sim):.4f}")
 
-            best_speaker = reference_names[int(np.argmax(scores))]
-            speaker_id_to_name[speaker_id] = best_speaker
-            logger.info(f"➡️ Assigned {speaker_id} to: {best_speaker}")
+            best_index = int(np.argmax(scores))
+            best_speaker = reference_names[best_index]
+            best_score = float(scores[best_index])
+
+            if best_score >= identify_threshold:
+                speaker_id_to_name[speaker_id] = SpeakerAssignment(
+                    name=best_speaker,
+                    confidence=best_score,
+                    is_guest=False,
+                    closest_match=best_speaker,
+                )
+                logger.info(f"➡️ Assigned {speaker_id} to: {best_speaker} ({best_score:.4f})")
+            else:
+                guest_count += 1
+                speaker_id_to_name[speaker_id] = SpeakerAssignment(
+                    name=f"Guest {guest_count}",
+                    confidence=best_score,
+                    is_guest=True,
+                    closest_match=best_speaker,
+                )
+                logger.info(
+                    f"➡️ {speaker_id} is below the identification threshold "
+                    f"(closest {best_speaker} at {best_score:.4f} < {identify_threshold:.2f}); "
+                    f"flagged as Guest {guest_count}"
+                )
         except Exception as e:
             logger.error(f" Failed to process segment {speaker_id}: {e}")
-            speaker_id_to_name[speaker_id] = "Unbekannt"
+            speaker_id_to_name[speaker_id] = SpeakerAssignment(name="Unbekannt")
 
     logger.info(" Speaker assignment complete.")
     return speaker_id_to_name
