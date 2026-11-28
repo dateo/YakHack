@@ -1,0 +1,287 @@
+import { useEffect, useMemo } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { MessageSquareText, Podcast as PodcastIcon, RotateCw } from "lucide-react";
+import { Page } from "@/components/app-shell";
+import { Button } from "@/components/ui/button";
+import { Banner, Chip, EmptyState, Skeleton } from "@/components/ui/status";
+import { api } from "@/lib/api";
+import { formatCount, formatDate, formatDuration, formatTimestamp } from "@/lib/format";
+import { useAsync } from "@/lib/use-async";
+import { cn } from "@/lib/utils";
+
+/* Podcasts, a podcast's episodes and one episode's transcript (dateo DataTable rows are links). */
+
+const th = "h-9 px-3 text-left type-label text-muted-foreground bg-muted border-b border-border";
+const td = "h-[var(--row-h)] px-3 type-table border-b border-border";
+
+function TableFrame({ children }: { children: React.ReactNode }) {
+  return <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-sm">{children}</div>;
+}
+
+function LoadingRows({ cols }: { cols: number }) {
+  return (
+    <>
+      {Array.from({ length: 5 }, (_, r) => (
+        <tr key={r}>
+          {Array.from({ length: cols }, (_, c) => (
+            <td key={c} className={td}>
+              <Skeleton className="h-3.5 w-3/4" />
+            </td>
+          ))}
+        </tr>
+      ))}
+    </>
+  );
+}
+
+export function PodcastsPage() {
+  const navigate = useNavigate();
+  const { data, error, loading, slow, reload } = useAsync(() => api.podcasts(), []);
+  return (
+    <Page title="Podcasts" breadcrumb="Library">
+      {error && (
+        <Banner>
+          The podcast list could not be loaded. {error.message}{" "}
+          <Button variant="link" onClick={reload}>
+            Try again
+          </Button>
+        </Banner>
+      )}
+      <TableFrame>
+        <table className="w-full border-collapse">
+          <thead>
+            <tr>
+              <th className={th}>Podcast</th>
+              <th className={cn(th, "text-right")}>Episodes</th>
+              <th className={th}>Last episode</th>
+              <th className={th}>Language</th>
+              <th className={th}>Genre</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading && slow && !data && <LoadingRows cols={5} />}
+            {(data ?? []).map((p) => {
+              const href = `/podcasts/${encodeURIComponent(p.podcast_name)}`;
+              return (
+                <tr key={p.podcast_name} className="cursor-pointer hover:bg-accent" onClick={() => navigate(href)}>
+                  <td className={td}>
+                    <Link to={href} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
+                      {p.podcast_name}
+                    </Link>
+                  </td>
+                  <td className={cn(td, "text-right tabular")}>{formatCount(p.episode_count)}</td>
+                  <td className={cn(td, "tabular")}>{formatDate(p.last_published_at)}</td>
+                  <td className={td}>{p.language?.toUpperCase() ?? "–"}</td>
+                  <td className={td}>{p.genre ?? "–"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {!loading && !error && data?.length === 0 && (
+          <EmptyState icon={PodcastIcon} title="No podcasts yet">
+            Podcasts appear here once they are defined and their first episode is processed.
+          </EmptyState>
+        )}
+      </TableFrame>
+    </Page>
+  );
+}
+
+export function EpisodesPage() {
+  const { podcast = "" } = useParams();
+  const navigate = useNavigate();
+  const { data, error, loading, slow, reload } = useAsync(() => api.episodes(podcast), [podcast]);
+  return (
+    <Page
+      title={podcast}
+      breadcrumb={
+        <Link to="/podcasts" className="hover:underline">
+          Podcasts
+        </Link>
+      }
+      actions={
+        <Button variant="primary" asChild>
+          <Link to={`/ask?podcast=${encodeURIComponent(podcast)}`}>
+            <MessageSquareText aria-hidden /> Ask about this podcast
+          </Link>
+        </Button>
+      }
+    >
+      {error && (
+        <Banner>
+          The episodes of {podcast} could not be loaded. {error.message}{" "}
+          <Button variant="link" onClick={reload}>
+            Try again
+          </Button>
+        </Banner>
+      )}
+      <TableFrame>
+        <table className="w-full border-collapse">
+          <thead>
+            <tr>
+              <th className={th}>Episode</th>
+              <th className={th}>Published</th>
+              <th className={cn(th, "text-right")}>Length</th>
+              <th className={th}>Speakers</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading && slow && !data && <LoadingRows cols={4} />}
+            {(data ?? []).map((e) => {
+              const href = `/episodes/${encodeURIComponent(e.episode_id)}`;
+              return (
+                <tr key={e.episode_id} className="cursor-pointer align-top hover:bg-accent" onClick={() => navigate(href)}>
+                  <td className={cn(td, "py-2")}>
+                    <Link to={href} className="font-medium hover:underline" onClick={(ev) => ev.stopPropagation()}>
+                      {e.title}
+                    </Link>
+                    {e.summary_short && <p className="mt-0.5 line-clamp-2 type-caption text-muted-foreground">{e.summary_short}</p>}
+                  </td>
+                  <td className={cn(td, "tabular whitespace-nowrap")}>{formatDate(e.published_at)}</td>
+                  <td className={cn(td, "text-right tabular whitespace-nowrap")}>{formatDuration(e.duration_seconds)}</td>
+                  <td className={td}>
+                    <span>{e.speakers.join(", ") || "–"}</span>
+                    {e.guest_count > 0 && <Chip className="ml-2">{e.guest_count === 1 ? "1 guest" : `${e.guest_count} guests`}</Chip>}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {!loading && !error && data?.length === 0 && (
+          <EmptyState icon={PodcastIcon} title="No episodes yet">
+            Upload or scan episodes of {podcast} in Processing; they appear here once transcribed.
+          </EmptyState>
+        )}
+      </TableFrame>
+    </Page>
+  );
+}
+
+export function EpisodePage() {
+  const { episodeId = "" } = useParams();
+  const [params] = useSearchParams();
+  const t = Number(params.get("t") ?? NaN);
+  const { data, error, loading, slow, reload } = useAsync(() => api.episode(episodeId), [episodeId]);
+
+  const focusIndex = useMemo(() => {
+    if (!data || !Number.isFinite(t)) return -1;
+    return data.segments.findIndex((s) => s.start <= t && t < Math.max(s.end, s.start + 1));
+  }, [data, t]);
+
+  useEffect(() => {
+    if (focusIndex >= 0) document.getElementById(`seg-${focusIndex}`)?.scrollIntoView({ block: "center" });
+  }, [focusIndex]);
+
+  const guests = new Set(data?.speakers.filter((s) => s.role === "guest").map((s) => s.name));
+
+  return (
+    <Page
+      title={data?.title ?? (loading ? "Episode" : "Episode not found")}
+      breadcrumb={
+        <span>
+          <Link to="/podcasts" className="hover:underline">
+            Podcasts
+          </Link>
+          {data && (
+            <>
+              {" › "}
+              <Link to={`/podcasts/${encodeURIComponent(data.podcast_name)}`} className="hover:underline">
+                {data.podcast_name}
+              </Link>
+            </>
+          )}
+        </span>
+      }
+      actions={
+        data && (
+          <Button variant="primary" asChild>
+            <Link
+              to={`/ask?podcast=${encodeURIComponent(data.podcast_name)}&episode=${encodeURIComponent(data.episode_id)}&title=${encodeURIComponent(data.title)}`}
+            >
+              <MessageSquareText aria-hidden /> Ask about this episode
+            </Link>
+          </Button>
+        )
+      }
+    >
+      {error && (
+        <Banner>
+          {error.message}{" "}
+          <Button variant="link" onClick={reload}>
+            <RotateCw aria-hidden /> Try again
+          </Button>
+        </Banner>
+      )}
+      {loading && slow && !data && (
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-4 w-1/3" />
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-4 w-1/2" />
+        </div>
+      )}
+      {data && (
+        <>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 type-caption text-muted-foreground">
+            <span className="tabular">{formatDate(data.published_at)}</span>
+            <span className="tabular">{formatDuration(data.duration_seconds)}</span>
+            <span>{formatCount(data.segments.length)} segments</span>
+          </div>
+          {(data.summary || data.speakers.length > 0) && (
+            <section className="grid gap-4 rounded-lg border border-border bg-card p-4 shadow-sm md:grid-cols-[2fr_1fr]">
+              <div className="min-w-0">
+                <h2 className="type-section-title">Summary</h2>
+                <p className="mt-1 max-w-[70ch] whitespace-pre-wrap text-muted-foreground">{data.summary || "No summary yet."}</p>
+                {data.topics.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {data.topics.map((topic) => (
+                      <Chip key={topic}>{topic}</Chip>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div>
+                <h2 className="type-section-title">Speakers</h2>
+                <ul className="mt-1 flex flex-col gap-1">
+                  {data.speakers.map((s) => (
+                    <li key={s.name} className="flex items-center gap-2">
+                      <span>{s.name}</span>
+                      {s.role === "guest" && <Chip>Guest</Chip>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          )}
+          <section aria-label="Transcript" className="rounded-lg border border-border bg-card shadow-sm">
+            <h2 className="border-b border-border bg-muted px-4 py-2 type-section-title">Transcript</h2>
+            {data.segments.length === 0 && <EmptyState title="No transcript yet">This episode has no transcribed segments.</EmptyState>}
+            <ol>
+              {data.segments.map((s, i) => (
+                <li
+                  key={s.segment_id}
+                  id={`seg-${i}`}
+                  className={cn(
+                    "grid grid-cols-[4.5rem_10rem_1fr] gap-3 border-b border-border px-4 py-2 last:border-b-0 max-md:grid-cols-[4rem_1fr]",
+                    i === focusIndex && "bg-selected",
+                  )}
+                >
+                  <span className="type-data text-subtle-foreground tabular">{formatTimestamp(s.start)}</span>
+                  <span className="truncate type-label max-md:col-start-2">
+                    {s.speaker || "Unknown speaker"}
+                    {guests.has(s.speaker) && <span className="ml-1 type-caption text-muted-foreground">(guest)</span>}
+                  </span>
+                  <p className="min-w-0 max-md:col-span-2">
+                    {s.text}
+                    {s.updated && <span className="ml-2 type-caption text-subtle-foreground">edited</span>}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </>
+      )}
+    </Page>
+  );
+}

@@ -1,0 +1,37 @@
+{
+  "name": "yakhack-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "YakHack web app: the dateo interface for podcasts, transcripts and questions",
+  "scripts": {
+    "tokens": "node scripts/gen-tokens.mjs design/dateo-tokens.json src/styles/tokens.css",
+    "dev": "npm run tokens && vite",
+    "build": "npm run tokens && tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@fontsource-variable/ibm-plex-sans": "5.2.6",
+    "@fontsource/ibm-plex-mono": "5.2.6",
+    "@radix-ui/react-slot": "1.2.3",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "lucide-react": "0.511.0",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-router-dom": "7.6.0",
+    "tailwind-merge": "3.3.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.1.7",
+    "@types/react": "19.1.4",
+    "@types/react-dom": "19.1.5",
+    "@vitejs/plugin-react": "4.4.1",
+    "tailwindcss": "4.1.7",
+    "typescript": "5.8.3",
+    "vite": "6.3.5",
+    "vitest": "3.1.4"
+  }
+}
