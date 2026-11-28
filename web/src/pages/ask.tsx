@@ -1,28 +1,29 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { ArrowUp, MessageSquareText, Quote, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useSearchParams } from "react-router-dom";
+import { ArrowUp, MessageSquareText, Square, X } from "lucide-react";
 import { Page } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Banner, EmptyState, Spinner } from "@/components/ui/status";
-import { api, type ChatSource, type Scope } from "@/lib/api";
-import { formatTimestamp, splitCitations } from "@/lib/format";
+import { AnswerSurface, createAnswerProcessor } from "@/a2ui/answer-surface";
+import { postEventStream } from "@/a2ui/stream";
+import { api, type Scope } from "@/lib/api";
 import { useAsync } from "@/lib/use-async";
-import { cn } from "@/lib/utils";
 
 /*
  * Questions over the transcripts, after the dateo ConversationThread:
  * the person's question in a brand bubble on the right, the answer as a
  * full-width document with its cited passages, the composer at the bottom.
- * The scope (all podcasts, one podcast, one episode) is in the URL.
+ * Each answer is an A2UI surface streamed from POST /chat/stream and rendered
+ * with YakHack's answer catalog. The scope is in the URL.
  */
 
 interface Turn {
   id: number;
   question: string;
   scopeLabel: string;
-  answer?: string;
-  sources?: ChatSource[];
+  surfaceId?: string;
   error?: string;
+  stopped?: boolean;
 }
 
 const EXAMPLES = [
@@ -45,6 +46,9 @@ export function AskPage() {
   const [busy, setBusy] = useState(false);
   const [slow, setSlow] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const processor = useMemo(() => createAnswerProcessor(), []);
+  const abortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
@@ -58,19 +62,27 @@ export function AskPage() {
     setDraft("");
     setBusy(true);
     const timer = setTimeout(() => setSlow(true), 300);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const patch = (p: Partial<Turn>) => setTurns((t) => t.map((turn) => (turn.id === id ? { ...turn, ...p } : turn)));
     try {
-      const res = await api.chat({
-        question: q,
-        scope,
-        podcast_name: podcast || undefined,
-        episode_id: episodeId || undefined,
-      });
-      setTurns((t) => t.map((turn) => (turn.id === id ? { ...turn, answer: res.answer, sources: res.context } : turn)));
+      await postEventStream(
+        "/api/chat/stream",
+        { question: q, scope, podcast_name: podcast || undefined, episode_id: episodeId || undefined },
+        (message) => {
+          const errors = processor.processMessagesWithErrors([message]);
+          if (errors.length) console.warn("A2UI message rejected", errors);
+          const created = (message as { createSurface?: { surfaceId?: string } }).createSurface?.surfaceId;
+          if (created) patch({ surfaceId: created });
+        },
+        controller.signal,
+      );
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      setTurns((t) => t.map((turn) => (turn.id === id ? { ...turn, error: message } : turn)));
+      if ((err as Error).name === "AbortError") patch({ stopped: true });
+      else patch({ error: err instanceof Error ? err.message : String(err) });
     } finally {
       clearTimeout(timer);
+      abortRef.current = null;
       setBusy(false);
       setSlow(false);
     }
@@ -116,13 +128,14 @@ export function AskPage() {
                 {turn.question}
               </div>
               <div className="type-caption text-subtle-foreground">About {turn.scopeLabel}</div>
-              {turn.answer !== undefined && <Answer answer={turn.answer} sources={turn.sources ?? []} />}
+              {turn.surfaceId && <AnswerSurface processor={processor} surfaceId={turn.surfaceId} />}
+              {turn.stopped && <p className="type-caption text-muted-foreground">Stopped{turn.surfaceId ? "" : " before an answer"}.</p>}
               {turn.error && (
                 <Banner>
                   {turn.error} Ask again, or narrow the question to one podcast.
                 </Banner>
               )}
-              {turn.answer === undefined && !turn.error && slow && <Spinner label="Searching the transcripts…" />}
+              {!turn.surfaceId && !turn.error && !turn.stopped && slow && <Spinner label="Searching the transcripts…" />}
             </article>
           ))}
           <div ref={endRef} />
@@ -170,62 +183,19 @@ export function AskPage() {
                 placeholder="Ask a question"
                 className="max-h-48 min-h-10 flex-1 resize-y bg-transparent px-1 py-1 outline-none placeholder:text-subtle-foreground"
               />
-              <Button variant="primary" size="icon" aria-label="Send" title="Send" disabled={busy || !draft.trim()} onClick={() => void ask(draft)}>
-                <ArrowUp aria-hidden />
-              </Button>
+              {busy ? (
+                <Button variant="danger-outline" size="icon" aria-label="Stop" title="Stop" onClick={() => abortRef.current?.abort()}>
+                  <Square aria-hidden />
+                </Button>
+              ) : (
+                <Button variant="primary" size="icon" aria-label="Send" title="Send" disabled={!draft.trim()} onClick={() => void ask(draft)}>
+                  <ArrowUp aria-hidden />
+                </Button>
+              )}
             </div>
           </div>
         </div>
       </div>
     </Page>
-  );
-}
-
-function Answer({ answer, sources }: { answer: string; sources: ChatSource[] }) {
-  const [active, setActive] = useState<number | null>(null);
-  const parts = splitCitations(answer, sources.length);
-  return (
-    <div className="flex flex-col gap-3">
-      <p className="max-w-[70ch] whitespace-pre-wrap leading-6">
-        {parts.map((part, i) =>
-          typeof part === "string" ? (
-            <span key={i}>{part}</span>
-          ) : (
-            <button
-              key={i}
-              type="button"
-              onClick={() => setActive(part.cite)}
-              aria-label={`Passage ${part.cite}`}
-              className="mx-0.5 rounded-sm bg-primary-soft px-1 type-caption font-medium text-primary align-baseline hover:bg-selected"
-            >
-              {part.cite}
-            </button>
-          ),
-        )}
-      </p>
-      {sources.length > 0 && (
-        <ol className="flex flex-col gap-1.5 border-l border-border pl-3" aria-label="Passages">
-          {sources.map((s) => (
-            <li
-              key={s.number}
-              className={cn(
-                "rounded-md px-2 py-1.5 transition-colors duration-[var(--duration-change)]",
-                active === s.number && "bg-selected",
-              )}
-            >
-              <div className="flex flex-wrap items-center gap-x-2 type-caption text-muted-foreground">
-                <Quote className="size-3.5" aria-hidden />
-                <span className="font-medium text-foreground">[{s.number}] {s.speaker || "Unknown speaker"}</span>
-                <Link to={`/episodes/${encodeURIComponent(s.episode_id)}?t=${Math.floor(s.start)}`} className="text-primary hover:underline">
-                  {s.episode_title || s.episode_id} · <span className="tabular">{formatTimestamp(s.start)}</span>
-                </Link>
-                {s.podcast_name && <span>{s.podcast_name}</span>}
-              </div>
-              <p className="mt-0.5 type-table text-muted-foreground">{s.text}</p>
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
   );
 }

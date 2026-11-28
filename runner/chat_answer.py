@@ -14,10 +14,13 @@ can link each citation to the speaker and moment.
 from __future__ import annotations
 
 import asyncio
+import time
+import uuid
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, AsyncIterator, Callable, Dict, List, Optional, Sequence
 
 from runner.chat_context import DEFAULT_MAX_CONTEXT_CHARS, build_context, build_messages
+from runner import a2ui
 from runner.llm import LLMClient, LLMError, get_llm_client
 
 NO_PASSAGES_ANSWER = (
@@ -135,6 +138,76 @@ class ChatService:
         )
         result = await asyncio.to_thread(self.answerer.answer, question, segments)
         return result.to_response()
+
+
+    async def ask_stream(
+        self,
+        question: str,
+        scope: str,
+        *,
+        podcast_name: Optional[str] = None,
+        episode_id: Optional[str] = None,
+        top_n: int = 8,
+        surface_id: Optional[str] = None,
+        clock: Callable[[], float] = time.monotonic,
+        flush_seconds: float = 0.12,
+    ) -> AsyncIterator[Dict[str, Any]]:
+        """
+        The same flow as ask(), as A2UI 1.0 messages for one answer surface.
+
+        Validate the scope (resolve_scope) and the question before calling, so
+        those errors can still be plain 400 responses. Everything after the
+        first message is reported inside the surface: a failed search or model
+        leaves the step line in state "failed" with the reason in words, and
+        keeps any answer text that already arrived.
+        """
+        sid = surface_id or f"answer-{uuid.uuid4().hex[:12]}"
+        started = clock()
+        for message in a2ui.opening_messages(sid, "Searching the transcripts…"):
+            yield message
+
+        try:
+            segments = await self.retriever.retrieve(
+                question, scope, podcast_name=podcast_name, episode_id=episode_id, top_n=top_n
+            )
+        except Exception as exc:  # noqa: BLE001 - reported to the reader, not raised mid-stream
+            yield a2ui.update_data(sid, a2ui.step(f"The transcripts could not be searched. {exc}", a2ui.STEP_FAILED), "/step")
+            return
+
+        context = build_context(segments, max_chars=self.answerer.max_context_chars)
+        if context.empty:
+            yield a2ui.update_data(sid, NO_PASSAGES_ANSWER, "/answer")
+            yield a2ui.update_data(sid, a2ui.step("Searched the transcripts · no matching passage", a2ui.STEP_DONE), "/step")
+            return
+
+        count = len(context.sources)
+        noun = "passage" if count == 1 else "passages"
+        yield a2ui.update_data(sid, a2ui.passages_value(context.sources), "/passages")
+        yield a2ui.update_data(sid, count, "/passageCount")
+        yield a2ui.update_data(sid, a2ui.step(f"Found {count} {noun} · writing the answer…", a2ui.STEP_RUNNING), "/step")
+
+        text, last_flush = "", clock()
+        try:
+            async for piece in self.answerer.llm.chat_stream(
+                build_messages(question, context), temperature=self.answerer.temperature
+            ):
+                text += piece
+                if clock() - last_flush >= flush_seconds:
+                    yield a2ui.update_data(sid, text, "/answer")
+                    last_flush = clock()
+        except LLMError as exc:
+            if text:
+                yield a2ui.update_data(sid, text, "/answer")
+            yield a2ui.update_data(sid, a2ui.step(f"The language model could not answer. {exc}", a2ui.STEP_FAILED), "/step")
+            return
+
+        if not text.strip():
+            yield a2ui.update_data(sid, a2ui.step("The language model returned an empty answer. Ask again.", a2ui.STEP_FAILED), "/step")
+            return
+        yield a2ui.update_data(sid, text.strip(), "/answer")
+        yield a2ui.update_data(
+            sid, a2ui.step(f"Read {count} {noun} · {clock() - started:.1f} s", a2ui.STEP_DONE), "/step"
+        )
 
 
 __all__ = ["ChatAnswer", "ChatAnswerError", "ChatAnswerer", "ChatService", "NO_PASSAGES_ANSWER"]

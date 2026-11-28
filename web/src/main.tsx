@@ -1,9 +1,10 @@
-import { StrictMode } from "react";
+import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 import "@/styles/index.css";
 import { AppShell } from "@/components/app-shell";
-import { AskPage } from "@/pages/ask";
+// The Ask page carries the A2UI renderer; load it only when it is opened.
+const AskPage = lazy(() => import("@/pages/ask").then((m) => ({ default: m.AskPage })));
 import { EpisodePage, EpisodesPage, PodcastsPage } from "@/pages/library";
 import { ProcessingPage } from "@/pages/processing";
 
@@ -20,7 +21,7 @@ const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { index: true, element: <Navigate to="/ask" replace /> },
-      { path: "ask", element: <AskPage /> },
+      { path: "ask", element: <Suspense fallback={null}><AskPage /></Suspense> },
       { path: "podcasts", element: <PodcastsPage /> },
       { path: "podcasts/:podcast", element: <EpisodesPage /> },
       { path: "episodes/:episodeId", element: <EpisodePage /> },
