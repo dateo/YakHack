@@ -3,6 +3,7 @@ from mutagen.mp3 import MP3
 from typing import Optional, Dict, List, Any
 import os
 from typesavtey import Metadata, PodcastEntry, Speaker, VoiceSampleSegment
+from runner.models import podcast_entry_from_dict
 from opensearch import init_open_search 
 import time
 from urllib.parse import unquote
@@ -75,13 +76,12 @@ def load_podcasts(
                 
                 if actual_hits:
                     logger.info(f" [DEBUG] First hit keys: {list(actual_hits[0].keys())}")
-                    logger.info(f" [DEBUG] First hit sample: {actual_hits[0]}")
                 
                 podcasts = []
                 for hit in actual_hits:
                     try:
                         source = hit.get('_source', {})
-                        logger.info(f" [DEBUG] Hit source: {source}")
+                        podcasts.append(podcast_entry_from_dict(source))
                     except Exception as convert_error:
                         logger.error(f" [CONVERSION] Error converting hit to PodcastEntry: {convert_error}")
                         logger.error(f" [DEBUG] Problematic hit: {hit}")

@@ -13,7 +13,25 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      "/api": { target: api, changeOrigin: true, rewrite: (p) => p.replace(/^\/api/, "") },
+      "/api": {
+        target: api,
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/api/, ""),
+        // When the API is not running, say so instead of an empty 500.
+        configure: (proxy) => {
+          proxy.on("error", (err, _req, res) => {
+            const code = (err as NodeJS.ErrnoException).code ?? err.message;
+            const out = res as import("node:http").ServerResponse;
+            if (out.headersSent || typeof out.writeHead !== "function") return;
+            out.writeHead(502, { "Content-Type": "application/json" });
+            out.end(
+              JSON.stringify({
+                detail: `The YakHack API at ${api} did not answer (${code}). Start it with "python api_server.py", or point YAKHACK_API at it.`,
+              }),
+            );
+          });
+        },
+      },
     },
   },
   test: { environment: "node" },

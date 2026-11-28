@@ -57,6 +57,49 @@ class PodcastEntry:
     default_speakers: List[Speaker] = field(default_factory=list)
 
 
+def podcast_entry_from_dict(source: Dict[str, Any]) -> "PodcastEntry":
+    """
+    Build a PodcastEntry from a yakhack-podcasts document.
+
+    Unknown keys (such as the document's own id) are ignored; a speaker without
+    a name is skipped, and a malformed voice sample is dropped rather than failing
+    the whole podcast.
+    """
+    name = str(source.get("podcast_name") or "").strip()
+    if not name:
+        raise ValueError("podcast document has no podcast_name")
+    speakers: List[Speaker] = []
+    for raw in source.get("default_speakers") or []:
+        if not isinstance(raw, dict) or not str(raw.get("name") or "").strip():
+            continue
+        sample = raw.get("voice_sample_segment")
+        segment = None
+        if isinstance(sample, dict) and sample.get("file"):
+            try:
+                segment = VoiceSampleSegment(
+                    file=str(sample.get("file")),
+                    start=int(float(sample.get("start") or 0)),
+                    end=int(float(sample.get("end") or 0)),
+                )
+            except (TypeError, ValueError):
+                segment = None
+        speakers.append(
+            Speaker(
+                name=str(raw["name"]).strip(),
+                description=str(raw.get("description") or ""),
+                avatar=str(raw.get("avatar") or ""),
+                voice_sample_segment=segment,
+            )
+        )
+    return PodcastEntry(
+        podcast_name=name,
+        description=str(source.get("description") or ""),
+        language=str(source.get("language") or "de"),
+        banner=str(source.get("banner") or ""),
+        default_speakers=speakers,
+    )
+
+
 @dataclass(slots=True)
 class Metadata:
     title: str = ""

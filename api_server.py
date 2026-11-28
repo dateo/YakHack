@@ -39,6 +39,7 @@ import argparse
 import tempfile
 import hashlib
 from main import extract_metadata_with_original_path, apply_post_processing_cleanup
+from runner.segment_index import index_result_segments_logged
 from opensearch import insert_segment
 from transcription import get_transcription_progress, reset_transcription_progress, runTranscribe
 from audio_utils import assign_speakers_by_voice_sample
@@ -464,6 +465,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name)
         try:
             logger.info(f"DEBUG {mp3_file_path}", result_dict)
             response = insert_segment(result_dict, episode_id)
+            index_result_segments_logged(result_dict, episode_id)
             logger.info(f" [FORCE] Successfully indexed/overwritten: {response.get('_id', 'unknown')}")
             logger.info(f" [FORCE] Podcast in OpenSearch: '{podcast.podcast_name}' (from path: '{podcast_name_from_path}')")
         except Exception as e:
@@ -660,6 +662,7 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
         try:
             logger.info(f"DEBUG {mp3_file_path}", result_dict)
             response = insert_segment(result_dict, episode_id)
+            index_result_segments_logged(result_dict, episode_id)
             logger.info(f" [PATH-PRIORITY] Successfully indexed: {response.get('_id', 'unknown')}")
             logger.info(f" [PATH-PRIORITY] Podcast in OpenSearch: '{podcast.podcast_name}' (from path: '{podcast_name_from_path}')")
         except Exception as e:
@@ -2289,6 +2292,7 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
         
         try:
             response = insert_segment(result_dict, episode_id)
+            index_result_segments_logged(result_dict, episode_id)
             logger.info(f"DEBUG {mp3_file_path}", result_dict)
             logger.info(f" [FORCED-PATH] Successfully indexed: {response.get('_id', 'unknown')}")
             logger.info(f" [FORCED-PATH] Podcast in OpenSearch: '{podcast.podcast_name}' (FORCED from path: '{podcast_name_from_path}')")
