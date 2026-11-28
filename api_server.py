@@ -20,6 +20,11 @@ Endpoints:
 - GET /podcasts - Podcasts with episode counts
 - GET /podcasts/{podcast_name}/episodes - A podcast's episodes, newest first
 - GET /episodes/{episode_id} - One episode with its full transcript
+- POST /podcasts - Define a new podcast
+- POST /podcasts/{podcast_name}/episodes - Upload an audio file and queue it for processing
+- GET /jobs - Upload and reprocess jobs with the processing status
+- POST /episodes/{episode_id}/reprocess - Queue an episode to be transcribed again
+- DELETE /episodes/{episode_id} - Delete an episode (and optionally its audio file)
 
 Usage:
     python api_server.py [--host 0.0.0.0] [--port 8000] [--debug]
@@ -50,7 +55,7 @@ from dataclasses import asdict
 from config import OLLAMA_ENDPOINT
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, BackgroundTasks, Query
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Query, UploadFile, File, Form
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -150,6 +155,7 @@ async def lifespan(app: FastAPI):
             else:
                 logger.warning(f" {message} - summaries and questions will not work")
         
+        job_queue.start()
         logger.info(" YakHack API Server ready!")
         
     except Exception as e:
@@ -159,6 +165,7 @@ async def lifespan(app: FastAPI):
     yield
     
     logger.info(" YakHack API Server shutting down...")
+    await job_queue.stop()
     
     if processing_status["is_processing"]:
         logger.warning(" Server shutting down while processing is active")
@@ -1028,6 +1035,313 @@ async def get_episode(episode_id: str):
     return await _read_library(get_library_service().get_episode, episode_id)
 
 
+# --- podcast administration and the processing queue -------------------------
+#
+# Uploads and reprocessing from the web app run through runner.jobs.JobQueue:
+# one worker, one job at a time. The legacy /process/* and /scan* endpoints
+# stay outside the queue but share its busy state (see _processing_busy).
+
+
+class SpeakerInput(BaseModel):
+    name: str
+    description: str = ""
+
+
+class CreatePodcastRequest(BaseModel):
+    podcast_name: str
+    language: str = "de"
+    description: str = ""
+    default_speakers: List[SpeakerInput] = Field(default_factory=list)
+
+
+_podcast_admin = None
+
+
+def get_podcast_admin():
+    global _podcast_admin
+    if _podcast_admin is None:
+        from runner.podcast_admin import PodcastAdmin
+
+        _podcast_admin = PodcastAdmin(storage_factory=lambda: storage)
+    return _podcast_admin
+
+
+async def _admin_call(method, *args, unavailable: str = "The transcripts could not be loaded.", **kwargs):
+    """Run a blocking PodcastAdmin call, mapping its errors to HTTP status codes."""
+    from runner.podcast_admin import (
+        AdminUnavailableError,
+        PodcastConflictError,
+        PodcastNotFoundError,
+        PodcastValidationError,
+    )
+
+    try:
+        return await asyncio.to_thread(method, *args, **kwargs)
+    except PodcastValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except PodcastNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except PodcastConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except AdminUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=f"{unavailable} {exc}")
+
+
+def _processing_busy() -> bool:
+    """True while legacy processing runs or the queue has a queued or running job."""
+    return bool(processing_status["is_processing"]) or job_queue.has_pending()
+
+
+def _claim_processing() -> None:
+    """
+    Mark legacy processing as running as soon as its background task is
+    registered, so the queue worker cannot start a job before the task does.
+    """
+    processing_status["is_processing"] = True
+
+
+def _set_job_status(job) -> None:
+    processing_status.update({
+        "is_processing": True,
+        "current_file": job.file_path,
+        "progress": {
+            "total_files": 1,
+            "processed_files": 0,
+            "failed_files": 0,
+            "current_stage": "force_processing" if job.kind == "reprocess" else "processing",
+            "job_id": job.job_id,
+            "podcast_name": job.podcast_name,
+        },
+        "start_time": datetime.now().isoformat(),
+        "estimated_completion": None,
+        "last_error": None,
+    })
+
+
+async def _run_job(job, run_processing, *, since: Optional[str]) -> str:
+    """
+    Run one job's processing in a worker thread, keep processing_status up to
+    date for /status, and confirm the episode was stored.
+
+    The processing functions log and return on some failures (download failed,
+    episode already stored) instead of raising, so success is decided by
+    looking the episode up by its source file afterwards.
+    """
+    from runner.jobs import JobFailed
+
+    _set_job_status(job)
+    try:
+        await asyncio.to_thread(run_processing)
+        try:
+            episode_id = await asyncio.to_thread(
+                get_podcast_admin().find_processed_episode, job.file_path, since
+            )
+        except Exception as exc:
+            raise JobFailed(f"Processing finished, but the stored episode could not be checked: {exc}")
+        if not episode_id:
+            raise JobFailed("Processing finished without storing the episode; see the log.")
+        processing_status["progress"]["processed_files"] = 1
+        processing_status["progress"]["current_stage"] = "completed"
+        return episode_id
+    except Exception as exc:
+        processing_status["progress"]["failed_files"] = 1
+        processing_status["progress"]["current_stage"] = "failed"
+        processing_status["last_error"] = str(exc)
+        raise
+    finally:
+        processing_status["is_processing"] = False
+        processing_status["current_file"] = None
+
+
+async def _process_upload_job(job) -> str:
+    """Normal processing (main.process) with the podcast fixed to the job's podcast."""
+    options = job.options
+    return await _run_job(
+        job,
+        lambda: process(
+            job.file_path,
+            options.get("with_speaker_assignment", True),
+            hardware_config,
+            options.get("with_ai_summary", True),
+            job.display_name or options.get("original_name", ""),
+            podcast_name=job.podcast_name,
+        ),
+        since=None,
+    )
+
+
+async def _process_reprocess_job(job) -> str:
+    """Force processing (process_file_force): transcribes again and overwrites the episode."""
+    return await _run_job(
+        job,
+        lambda: process_file_force(
+            job.file_path,
+            job.options.get("with_speaker_assignment", True),
+            hardware_config,
+            job.display_name or "",
+        ),
+        since=job.started_at,
+    )
+
+
+def _create_job_queue():
+    from runner.jobs import JobQueue, KIND_REPROCESS, KIND_UPLOAD
+
+    return JobQueue(
+        {KIND_UPLOAD: _process_upload_job, KIND_REPROCESS: _process_reprocess_job},
+        is_busy=lambda: bool(processing_status["is_processing"]),
+    )
+
+
+job_queue = _create_job_queue()
+
+
+def _status_body() -> Dict[str, Any]:
+    """The GET /status body."""
+    snapshot = {
+        **processing_status,
+        "progress": {
+            **processing_status["progress"],
+            "transcription": get_transcription_progress(),
+        },
+    }
+    return ProcessingStatusResponse(**snapshot).model_dump()
+
+
+@app.post("/podcasts", status_code=201)
+async def create_podcast(request: CreatePodcastRequest):
+    """
+    Define a new podcast in yakhack-podcasts.
+
+    400 for an invalid name or speakers, 409 if a podcast with this name
+    exists (ignoring case).
+    """
+    return await _admin_call(
+        get_podcast_admin().create_podcast,
+        request.podcast_name,
+        request.language,
+        request.description,
+        [speaker.model_dump() for speaker in request.default_speakers],
+        unavailable="The podcast could not be saved.",
+    )
+
+
+@app.post("/podcasts/{podcast_name:path}/episodes", status_code=202)
+async def upload_episode(
+    podcast_name: str,
+    file: UploadFile = File(...),
+    display_name: Optional[str] = Form(None),
+    with_speaker_assignment: bool = Form(True),
+    with_ai_summary: bool = Form(True),
+):
+    """
+    Upload an audio file to a podcast and queue it for processing.
+
+    The file is stored at "<podcast>/<file name>" in SeaweedFS (with a short
+    suffix if that name is taken) and processed by the queue worker.
+    """
+    from runner.jobs import KIND_UPLOAD
+    from runner.podcast_admin import AUDIO_CONTENT_TYPES, PodcastValidationError, audio_extension, upload_path
+
+    try:
+        extension = audio_extension(file.filename)
+    except PodcastValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    # Starlette spools uploads above 1 MB to a temporary file on disk, so
+    # file.file is passed to storage as a stream rather than read into memory.
+    upload = file.file
+    upload.seek(0, os.SEEK_END)
+    size = upload.tell()
+    upload.seek(0)
+    if size == 0:
+        raise HTTPException(status_code=400, detail="The uploaded file is empty.")
+
+    podcast = await _admin_call(get_podcast_admin().find_podcast, podcast_name)
+    canonical_name = str(podcast.get("podcast_name") or podcast_name).strip()
+
+    if storage is None:
+        raise HTTPException(status_code=503, detail="Audio storage is unavailable. The file could not be saved.")
+    try:
+        path = await _admin_call(upload_path, canonical_name, file.filename, storage.file_exists)
+        content_type = AUDIO_CONTENT_TYPES.get(extension, "application/octet-stream")
+        saved = await asyncio.to_thread(storage.save_file, path, upload, content_type)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.error(f" [UPLOAD] Storing {file.filename} failed: {exc}")
+        saved = False
+    if not saved:
+        raise HTTPException(
+            status_code=503,
+            detail="Audio storage is unavailable. The file could not be saved; try again later.",
+        )
+    logger.info(f" [UPLOAD] Stored {file.filename} ({size} bytes) at {path}")
+
+    display = (display_name or "").strip() or None
+    job = job_queue.enqueue(
+        KIND_UPLOAD,
+        canonical_name,
+        path,
+        display,
+        options={
+            "with_speaker_assignment": with_speaker_assignment,
+            "with_ai_summary": with_ai_summary,
+            "original_name": os.path.splitext(os.path.basename(file.filename or ""))[0],
+        },
+    )
+    job_queue.start()
+    return {"job": job_queue.job_dict(job)}
+
+
+@app.get("/jobs")
+async def list_jobs():
+    """Upload and reprocess jobs, newest first (the last 50), with the processing status."""
+    return {"jobs": job_queue.snapshot(), "status": _status_body()}
+
+
+@app.post("/episodes/{episode_id}/reprocess", status_code=202)
+async def reprocess_episode(episode_id: str):
+    """Queue an episode to be transcribed again from its stored audio file (force processing)."""
+    from runner.jobs import KIND_REPROCESS
+
+    source = await _admin_call(get_podcast_admin().find_episode_source, episode_id)
+    if job_queue.pending_for(file_path=source["source_file"], episode_id=episode_id):
+        raise HTTPException(status_code=409, detail="This episode is already queued for processing.")
+    podcast_name = source["podcast_name"] or extract_podcast_name_from_path(source["source_file"])
+    job = job_queue.enqueue(
+        KIND_REPROCESS,
+        podcast_name,
+        source["source_file"],
+        source["display_name"],
+        options={"episode_id": episode_id, "with_speaker_assignment": True},
+    )
+    job_queue.start()
+    return {"job": job_queue.job_dict(job)}
+
+
+@app.delete("/episodes/{episode_id}")
+async def delete_episode(episode_id: str, delete_audio: bool = Query(False, description="Also delete the audio file")):
+    """
+    Delete an episode and all its segment documents, and optionally its audio file.
+
+    409 while a queued or running job processes this episode's file.
+    """
+    admin = get_podcast_admin()
+    source_file = None
+    try:
+        source_file = (await _admin_call(admin.find_episode_source, episode_id))["source_file"]
+    except HTTPException as exc:
+        if exc.status_code != 404:
+            raise
+    if job_queue.pending_for(file_path=source_file, episode_id=episode_id):
+        raise HTTPException(
+            status_code=409,
+            detail="This episode is being processed or waiting to be processed. Delete it once the job has finished.",
+        )
+    return await _admin_call(admin.delete_episode, episode_id, delete_audio)
+
+
 @app.get("/health/seaweedfs", response_model=HealthResponse)
 async def health_seaweedfs():
     """SeaweedFS connection health check."""
@@ -1110,7 +1424,7 @@ async def force_process_file(request: ProcessFileRequest, background_tasks: Back
     - Overwrite existing OpenSearch documents
     - Useful for reprocessing episodes with updated algorithms
     """
-    if processing_status["is_processing"]:
+    if _processing_busy():
         raise HTTPException(status_code=409, detail="Processing already in progress")
     
     try:
@@ -1120,8 +1434,10 @@ async def force_process_file(request: ProcessFileRequest, background_tasks: Back
         background_tasks.add_task(
             run_force_file_processing,
             request.file_path,
-            request.with_speaker_assignment
+            request.with_speaker_assignment,
+            request.display_name
         )
+        _claim_processing()
         
         logger.info(f" Started FORCE processing file: {request.file_path}")
         
@@ -1150,7 +1466,7 @@ async def force_scan_for_episodes(background_tasks: BackgroundTasks,
     - Overwrite existing OpenSearch documents
     - Useful for bulk reprocessing or algorithm updates
     """
-    if processing_status["is_processing"]:
+    if _processing_busy():
         raise HTTPException(status_code=409, detail="Processing already in progress")
     
     try:
@@ -1179,6 +1495,7 @@ async def force_scan_for_episodes(background_tasks: BackgroundTasks,
             input_prefix,
             with_speaker_assignment
         )
+        _claim_processing()
         
         return {
             "message": f"Force scan started - processing ALL {len(mp3_files)} episodes (will overwrite existing)",
@@ -1208,7 +1525,7 @@ async def force_scan_podcast(podcast_name: str,
         bucket: SeaweedFS bucket name
         with_speaker_assignment: Enable speaker diarization
     """
-    if processing_status["is_processing"]:
+    if _processing_busy():
         raise HTTPException(status_code=409, detail="Processing already in progress")
     
     try:
@@ -1240,6 +1557,7 @@ async def force_scan_podcast(podcast_name: str,
             bucket,
             with_speaker_assignment
         )
+        _claim_processing()
         
         return {
             "message": f"Force podcast scan started - processing ALL {len(mp3_files)} episodes for '{decoded_podcast_name}' (will overwrite existing)",
@@ -1258,7 +1576,7 @@ async def force_scan_podcast(podcast_name: str,
 @app.post("/process/all")
 async def process_all_files(request: ProcessAllRequest, background_tasks: BackgroundTasks):
     """Process all MP3 files from SeaweedFS."""
-    if processing_status["is_processing"]:
+    if _processing_busy():
         raise HTTPException(status_code=409, detail="Processing already in progress")
     
     try:
@@ -1278,6 +1596,7 @@ async def process_all_files(request: ProcessAllRequest, background_tasks: Backgr
             request.with_ai_summary,
             request.display_name
         )
+        _claim_processing()
         
         logger.info(f" Started batch processing: {len(mp3_files)} files")
         
@@ -1311,7 +1630,7 @@ async def scan_for_new_episodes(background_tasks: BackgroundTasks,
     - Processes only new episodes
     - Provides detailed progress tracking
     """
-    if processing_status["is_processing"]:
+    if _processing_busy():
         raise HTTPException(status_code=409, detail="Processing already in progress")
     
     try:
@@ -1357,6 +1676,7 @@ async def scan_for_new_episodes(background_tasks: BackgroundTasks,
             with_ai_summary,
             display_name
         )
+        _claim_processing()
         
         return {
             "message": f"Scan started - processing {len(new_files)} new episodes",
@@ -1394,7 +1714,7 @@ async def scan_podcast_for_new_episodes(podcast_name: str,
         bucket: SeaweedFS bucket name
         with_speaker_assignment: Enable speaker diarization
     """
-    if processing_status["is_processing"]:
+    if _processing_busy():
         raise HTTPException(status_code=409, detail="Processing already in progress")
     
     try:
@@ -1443,6 +1763,7 @@ async def scan_podcast_for_new_episodes(podcast_name: str,
             bucket,
             with_speaker_assignment
         )
+        _claim_processing()
         
         return {
             "message": f"Podcast scan started - processing {len(new_files)} new episodes for '{decoded_podcast_name}'",
@@ -2072,7 +2393,7 @@ async def get_config():
 @app.post("/process/file")
 async def process_file(request: ProcessFileRequest, background_tasks: BackgroundTasks):
     """Process a single MP3 file (only if not already processed)."""
-    if processing_status["is_processing"]:
+    if _processing_busy():
         raise HTTPException(status_code=409, detail="Processing already in progress")
     try:
         logger.info(f"DEBUG: Checking file exists for: {request.file_path}")
@@ -2092,6 +2413,7 @@ async def process_file(request: ProcessFileRequest, background_tasks: Background
             request.with_ai_summary,
             request.display_name
         )
+        _claim_processing()
         
         logger.info(f" Started processing file: {request.file_path}")
         
@@ -2333,7 +2655,7 @@ def process_file_force_fixed(mp3_file_path, with_speaker_assignment, hw):
 @app.post("/debug/process/{path:path}")
 async def debug_process_file(path: str, background_tasks: BackgroundTasks):
     """Debug endpoint to process a file with detailed logging."""
-    if processing_status["is_processing"]:
+    if _processing_busy():
         raise HTTPException(status_code=409, detail="Processing already in progress")
     
     try:
@@ -2345,6 +2667,7 @@ async def debug_process_file(path: str, background_tasks: BackgroundTasks):
             path,
             True 
         )
+        _claim_processing()
         
         logger.info(f" Started DEBUG processing file: {path}")
         

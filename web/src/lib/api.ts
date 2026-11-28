@@ -108,7 +108,77 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export interface NewPodcast {
+  podcast_name: string;
+  language: string;
+  description: string;
+  default_speakers: { name: string; description: string }[];
+}
+
+export type JobStatus = "queued" | "processing" | "done" | "failed";
+
+export interface Job {
+  job_id: string;
+  kind: "upload" | "reprocess";
+  podcast_name: string;
+  file_path: string;
+  display_name: string | null;
+  status: JobStatus;
+  error: string | null;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  episode_id: string | null;
+  position: number | null;
+}
+
+export interface UploadOptions {
+  display_name?: string;
+  with_speaker_assignment: boolean;
+  with_ai_summary: boolean;
+}
+
+/**
+ * Upload one audio file to a podcast; reports progress 0–1 while sending.
+ * Uses XMLHttpRequest because fetch cannot report upload progress.
+ */
+function uploadEpisode(podcast: string, file: File, opts: UploadOptions, onProgress: (fraction: number) => void): Promise<Job> {
+  return new Promise((resolve, reject) => {
+    const form = new FormData();
+    form.append("file", file);
+    if (opts.display_name) form.append("display_name", opts.display_name);
+    form.append("with_speaker_assignment", String(opts.with_speaker_assignment));
+    form.append("with_ai_summary", String(opts.with_ai_summary));
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `/api/podcasts/${encodeURIComponent(podcast)}/episodes`);
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    xhr.onerror = () => reject(new ApiError(0, "The YakHack server could not be reached. Check that it is running."));
+    xhr.onload = () => {
+      let body: { job?: Job; detail?: unknown } = {};
+      try {
+        body = JSON.parse(xhr.responseText);
+      } catch {
+        /* not JSON */
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && body.job) resolve(body.job);
+      else reject(new ApiError(xhr.status, typeof body.detail === "string" ? body.detail : `The server answered ${xhr.status}.`));
+    };
+    xhr.send(form);
+  });
+}
+
 export const api = {
+  createPodcast: (body: NewPodcast) => request<NewPodcast>("/podcasts", { method: "POST", body: JSON.stringify(body) }),
+  uploadEpisode,
+  jobs: () => request<{ jobs: Job[]; status: ProcessingStatus }>("/jobs"),
+  reprocess: (episodeId: string) =>
+    request<{ job: Job }>(`/episodes/${encodeURIComponent(episodeId)}/reprocess`, { method: "POST" }).then((r) => r.job),
+  deleteEpisode: (episodeId: string, deleteAudio: boolean) =>
+    request<{ episode_id: string; deleted_documents: number; audio_deleted: boolean }>(
+      `/episodes/${encodeURIComponent(episodeId)}?delete_audio=${deleteAudio}`,
+      { method: "DELETE" },
+    ),
   podcasts: () => request<{ podcasts: Podcast[] }>("/podcasts").then((r) => r.podcasts),
   episodes: (podcast: string) =>
     request<{ podcast_name: string; episodes: EpisodeSummary[] }>(

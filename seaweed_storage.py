@@ -1,6 +1,6 @@
 import os
 import requests
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, BinaryIO, Union
 from urllib.parse import urlparse, urlunparse
 import boto3
 from botocore.config import Config
@@ -351,14 +351,19 @@ class SeaweedStorage:
             logger.error(f" [FILER] Error reading file {path}: {e}")
             return None
 
-    def save_file(self, path: str, content: bytes, content_type: str = "application/octet-stream") -> bool:
-        """Save file using the preferred API method."""
+    def save_file(self, path: str, content: Union[bytes, BinaryIO], content_type: str = "application/octet-stream") -> bool:
+        """
+        Save file using the preferred API method.
+
+        content may be bytes or a binary file object; a file object is streamed
+        instead of being read into memory (used for audio uploads).
+        """
         if self.s3_available and self.prefer_s3:
             return self._save_file_s3(path, content, content_type)
         else:
             return self._save_file_filer(path, content, content_type)
 
-    def _save_file_s3(self, path: str, content: bytes, content_type: str) -> bool:
+    def _save_file_s3(self, path: str, content: Union[bytes, BinaryIO], content_type: str) -> bool:
         """Save file using S3 API."""
         try:
             logger.info(f"📤 [S3] Saving file: {path}")
@@ -376,9 +381,12 @@ class SeaweedStorage:
             logger.info(f" [S3] Falling back to Filer API...")
             return self._save_file_filer(path, content, content_type)
 
-    def _save_file_filer(self, path: str, content: bytes, content_type: str) -> bool:
+    def _save_file_filer(self, path: str, content: Union[bytes, BinaryIO], content_type: str) -> bool:
         """Save file using Filer API."""
         try:
+            if hasattr(content, "seek"):
+                # A file object may be part-read by a failed S3 attempt.
+                content.seek(0)
             url = self._build_filer_url(path)
             logger.info(f"📤 [FILER] Saving file: {url}")
             
@@ -422,6 +430,43 @@ class SeaweedStorage:
             return response.status_code == 200
         except Exception as e:
             logger.error(f" [FILER] Error checking file existence: {e}")
+            return False
+
+    def delete_file(self, path: str) -> bool:
+        """
+        Delete a file using the preferred API method.
+
+        Returns True if the file is gone afterwards (deleting a missing file
+        counts as success), False if the storage could not be reached.
+        """
+        if self.s3_available and self.prefer_s3:
+            return self._delete_file_s3(path)
+        else:
+            return self._delete_file_filer(path)
+
+    def _delete_file_s3(self, path: str) -> bool:
+        """Delete file using S3 API."""
+        try:
+            logger.info(f" [S3] Deleting file: {path}")
+            self.s3_client.delete_object(Bucket=self.bucket, Key=path)
+            return True
+        except Exception as e:
+            logger.error(f" [S3] Error deleting file {path}: {e}")
+            logger.info(f" [S3] Falling back to Filer API...")
+            return self._delete_file_filer(path)
+
+    def _delete_file_filer(self, path: str) -> bool:
+        """Delete file using Filer API."""
+        try:
+            url = self._build_filer_url(path)
+            logger.info(f" [FILER] Deleting file: {url}")
+            response = requests.delete(url, timeout=30)
+            if response.ok or response.status_code == 404:
+                return True
+            logger.error(f" [FILER] Failed to delete file: {response.status_code}")
+            return False
+        except Exception as e:
+            logger.error(f" [FILER] Error deleting file {path}: {e}")
             return False
 
 

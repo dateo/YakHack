@@ -28,9 +28,9 @@ npm test            # unit tests (vitest)
 | Route | Page | API |
 | --- | --- | --- |
 | `/ask` | Questions over the transcripts; scope in the URL (`?podcast=`, `&episode=`) | `POST /chat`, `GET /podcasts` |
-| `/podcasts` | Podcast list | `GET /podcasts` |
-| `/podcasts/:podcast` | A podcast's episodes | `GET /podcasts/{name}/episodes` |
-| `/episodes/:id` | Summary, speakers and transcript; `?t=` jumps to a second | `GET /episodes/{id}` |
-| `/processing` | Service health and current work | `GET /health/{opensearch,llm,seaweedfs}`, `GET /status` |
+| `/podcasts` | Podcast list; Create podcast | `GET /podcasts`, `POST /podcasts` |
+| `/podcasts/:podcast` | A podcast's episodes; Upload episodes | `GET /podcasts/{name}/episodes`, `POST /podcasts/{name}/episodes` |
+| `/episodes/:id` | Summary, speakers and transcript; `?t=` jumps to a second; Process again, Delete | `GET /episodes/{id}`, `POST /episodes/{id}/reprocess`, `DELETE /episodes/{id}` |
+| `/processing` | Service health, current work, queue and live log | `GET /health/{opensearch,llm,seaweedfs}`, `GET /jobs`, `GET /logs/stream` |
 
-Not built yet: sign-in (Keycloak), upload, transcript editing, speakers, and answers rendered as A2UI surfaces.
+Not built yet: sign-in (Keycloak), voice samples for speakers, transcript editing, and answers rendered as A2UI surfaces.
