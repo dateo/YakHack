@@ -3,10 +3,11 @@ from opensearch import insert_segment, test_opensearch_connection, check_episode
 from transcription import runTranscribe
 from metadata import extract_metadata_with_original_path, find_podcast_entry, extract_podcast_name_from_path
 from audio_utils import assign_speakers_with_confidence
-from summarization import categorize_podcast_enhanced, summarize_with_ollama, summarize_speaker_opinion_from_transcript
+from summarization import categorize_podcast_enhanced, summarize_episode, summarize_speaker_opinion_from_transcript
 from speakerMerger import apply_final_transcript_cleanup
 from hardware import HardwareDetector
-from config import OLLAMA_ENDPOINT
+from config import LLM_BASE_URL, LLM_USES_OLLAMA, OLLAMA_ENDPOINT
+from runner.llm import check_llm_connection
 from typesavtey import Result, EpisodeSummary, SpeakerSummary
 from dataclasses import asdict
 from seaweed_storage import SeaweedStorage 
@@ -287,7 +288,6 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
             categorize_start = time.time()
             categorize = categorize_podcast_enhanced(
                 transcript,
-                model='mistral',
                 use_opensearch_context=True,  
                 apply_speaker_merging=False
             )
@@ -311,7 +311,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
 
             logger.info(" [SUMMARIZATION] Generating episode summary...")
             summary_start = time.time()
-            episodeSummary = summarize_with_ollama(
+            episodeSummary = summarize_episode(
                 transcript, podcast, metadata, withSpeakerAssignment, 
                 language=podcast.language if podcast else "de"
             )
@@ -549,16 +549,22 @@ if __name__ == "__main__":
         logger.info("   3. Network connectivity")
         exit(1)
     
-    logger.info(f"\n Testing Ollama connection at {OLLAMA_ENDPOINT}...")
-    
-    
-    if not ensure_ollama_ready(max_retries=10, retry_delay=3):
-        logger.info(" Cannot connect to Ollama. Please check:")
-        logger.info(f"   1. Ollama is running at {OLLAMA_ENDPOINT}")
-        logger.info("   2. Network connectivity to Ollama service")
-        logger.info("   3. OLLAMA_ENDPOINT environment variable is correct")
-        logger.info("   4. Required models can be pulled from Ollama")
-        exit(1)
+    if LLM_USES_OLLAMA:
+        logger.info(f"\n Testing Ollama connection at {OLLAMA_ENDPOINT}...")
+        if not ensure_ollama_ready(max_retries=10, retry_delay=3):
+            logger.info(" Cannot connect to Ollama. Please check:")
+            logger.info(f"   1. Ollama is running at {OLLAMA_ENDPOINT}")
+            logger.info("   2. Network connectivity to Ollama service")
+            logger.info("   3. OLLAMA_ENDPOINT environment variable is correct")
+            logger.info("   4. Required models can be pulled from Ollama")
+            exit(1)
+    else:
+        logger.info(f"\n Testing language model server at {LLM_BASE_URL}...")
+        reachable, message = check_llm_connection()
+        if not reachable:
+            logger.info(f" {message}")
+            logger.info("   Check LLM_BASE_URL, LLM_API_KEY and LLM_MODEL.")
+            exit(1)
     
     logger.info("\n Detecting hardware...")
     hw_start = time.time()

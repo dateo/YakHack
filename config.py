@@ -23,8 +23,17 @@ SEAWEED_S3_SECRET_KEY = os.getenv("SEAWEED_S3_SECRET_KEY")
 SEAWEED_S3_USER_ACCESS_KEY = os.getenv("SEAWEED_S3_USER_ACCESS_KEY")
 SEAWEED_S3_USER_SECRET_KEY = os.getenv("SEAWEED_S3_USER_SECRET_KEY")
 
-# Ollama Configuration
+# Ollama Configuration (model management in setup_ollama.py only)
 OLLAMA_ENDPOINT = os.getenv("OLLAMA_ENDPOINT", "http://ollama:11434")
+
+# Language model: any OpenAI-compatible server (Ollama, vLLM, llama.cpp, hosted)
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", f"{OLLAMA_ENDPOINT.rstrip('/')}/v1")
+LLM_MODEL = os.getenv("LLM_MODEL", "mistral")
+LLM_API_KEY = os.getenv("LLM_API_KEY") or None
+LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "120"))
+# True when the language model is served by the configured Ollama, so model
+# pulling at startup applies; any other server is only checked for reachability.
+LLM_USES_OLLAMA = LLM_BASE_URL.rstrip("/").startswith(OLLAMA_ENDPOINT.rstrip("/"))
 
 # Hardware Override Configuration
 YAKHACK_DEVICE = os.getenv("YAKHACK_DEVICE")
@@ -64,6 +73,7 @@ def show_config():
     logger.info("\n AI/ML:")
     logger.info(f"   Hugging Face Token: {'***' if HUGGING_FACE_TOKEN else 'Not set'}")
     logger.info(f"   Ollama Endpoint: {OLLAMA_ENDPOINT}")
+    logger.info(f"   Language model: {LLM_MODEL} at {LLM_BASE_URL} (API key {'set' if LLM_API_KEY else 'not set'})")
     logger.info("   Hardware override:")
     logger.info(f"     Device: {YAKHACK_DEVICE or 'auto'}")
     logger.info(f"     Accelerator kind: {YAKHACK_ACCELERATOR_KIND or 'auto'}")

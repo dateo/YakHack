@@ -4,8 +4,8 @@ import json
 import time
 from opensearch import init_open_search
 from speakerMerger import apply_final_transcript_cleanup
-from config import OLLAMA_ENDPOINT
-from hardware import get_ollama_client
+from config import LLM_BASE_URL
+from runner.llm import get_llm_client
 from logger import logger
 
 def analyze_speaker_patterns_from_merged_segments(transcript_data: Dict[str, Any]) -> Dict[str, Any]:
@@ -312,7 +312,7 @@ def build_enhanced_categorization_prompt(
 
 def categorize_podcast_enhanced(
     diarized_segments: Dict[str, Any],
-    model: str = 'mistral',
+    model: Optional[str] = None,
     use_opensearch_context: bool = True,
     apply_speaker_merging: bool = True,
     max_retries: int = 2
@@ -322,7 +322,7 @@ def categorize_podcast_enhanced(
     
     Args:
         diarized_segments: Transcript segments (will be merged if apply_speaker_merging=True)
-        model: Ollama model to use
+        model: model id on the language model server; None uses LLM_MODEL
         use_opensearch_context: Whether to use existing OpenSearch data for context
         apply_speaker_merging: Whether to apply speaker merging before analysis
         max_retries: Number of retry attempts for failed JSON parsing
@@ -331,7 +331,7 @@ def categorize_podcast_enhanced(
         Categorization result with genre, topics, and public persons
     """
     logger.info(" [CATEGORIZATION] Starting enhanced podcast categorization...")
-    logger.info(f" [CATEGORIZATION] Using Ollama endpoint: {OLLAMA_ENDPOINT}")
+    logger.info(f" [CATEGORIZATION] Using language model at: {LLM_BASE_URL}")
     categorization_start = time.time()
     
     transcript_data = diarized_segments
@@ -398,24 +398,21 @@ def categorize_podcast_enhanced(
     
     prompt_time = time.time() - prompt_start
     
-    client = get_ollama_client()
+    client = get_llm_client()
     
     for attempt in range(max_retries + 1):
-        logger.info(f" [CATEGORIZATION] Attempt {attempt + 1}/{max_retries + 1} - Querying {model} at {OLLAMA_ENDPOINT}...")
+        logger.info(f" [CATEGORIZATION] Attempt {attempt + 1}/{max_retries + 1} - Querying {model} at {LLM_BASE_URL}...")
         llm_start = time.time()
         
         try:
-            response = client.chat(model=model, messages=[
-                {"role": "user", "content": prompt}
-            ])
-            content = response['message']['content']
+            content = client.chat([{"role": "user", "content": prompt}], model=model)
             llm_time = time.time() - llm_start
             
             logger.info(f" [CATEGORIZATION] LLM response received in {llm_time:.2f}s")
             logger.info(f" [CATEGORIZATION] Response length: {len(content)} characters")
             
             parse_start = time.time()
-            result = parse_ollama_response(content)
+            result = parse_llm_json(content)
             parse_time = time.time() - parse_start
             
             if result:
@@ -530,16 +527,16 @@ def build_podcast_summary_prompt(
     )
     return prompt
 
-def summarize_with_ollama(
+def summarize_episode(
     diarized_segments: Dict[str, Any],
     podcast: PodcastEntry,
     metadata: Optional[Metadata],
     withSpeakerAssignment: bool,
-    model: str = "mistral",
+    model: Optional[str] = None,
     language: str = "deutsch"
 ) -> str:
-    logger.info(" Generating summary via Ollama...")
-    logger.info(f" Using Ollama endpoint: {OLLAMA_ENDPOINT}")
+    logger.info(" Generating summary...")
+    logger.info(f" Using language model at: {LLM_BASE_URL}")
 
     segments = diarized_segments.get("segments", [])
     transcript = " ".join(seg.get("text", "") for seg in segments)
@@ -564,22 +561,20 @@ def summarize_with_ollama(
     prompt = build_podcast_summary_prompt(podcast_info, episode_info, transcript, language, withSpeakerAssignment)
 
     try:
-        client = get_ollama_client()
-        response = client.generate(model=model, prompt=prompt)
-        return response["response"]
+        return get_llm_client().complete(prompt, model=model)
     except Exception as e:
-        logger.error(f" Ollama summarization failed: {e}")
+        logger.error(f" Summarization failed: {e}")
         return ""
 
 def summarize_speaker_opinion(
     speaker_name: str,
     speaker_transcript: str,
     episode_summary: str,
-    model: str = "mistral",
+    model: Optional[str] = None,
     language: str = "deutsch"
 ) -> str:
-    logger.info(f" Generating summary for {speaker_name} via Ollama...")
-    logger.info(f" Using Ollama endpoint: {OLLAMA_ENDPOINT}")
+    logger.info(f" Generating summary for {speaker_name}...")
+    logger.info(f" Using language model at: {LLM_BASE_URL}")
     
     prompt = (
         f"Hier ist eine Zusammenfassung der gesamten Episode:\n{episode_summary}\n\n"
@@ -588,18 +583,16 @@ def summarize_speaker_opinion(
         f"Konzentriere dich auf die Kernaussagen und die Haltung des Sprechers."
     )
     try:
-        client = get_ollama_client()
-        response = client.generate(model=model, prompt=prompt)
-        return response.get("response") or response.get("message", {}).get("content", "")
+        return get_llm_client().complete(prompt, model=model)
     except Exception as e:
-        logger.error(f" Ollama summarization failed for {speaker_name}: {e}")
+        logger.error(f" Summarization failed for {speaker_name}: {e}")
         return ""
 
 def summarize_speaker_opinion_from_transcript(
     diarized_segments: Dict[str, Any],
     speaker_mapping: Dict[Any, str],
     episode_summary: str,
-    model: str = "mistral",
+    model: Optional[str] = None,
     language: str = "deutsch"
 ) -> Dict[str, str]:
     speaker_texts: Dict[Any, List[str]] = {}
@@ -623,18 +616,18 @@ def summarize_speaker_opinion_from_transcript(
 
     return speaker_summaries
 
-def parse_ollama_response(content: str) -> Optional[Dict[str, Union[str, List[str]]]]:
+def parse_llm_json(content: str) -> Optional[Dict[str, Union[str, List[str]]]]:
     """
-    Parse Ollama response with multiple fallback strategies.
+    Parse a JSON reply from the language model with multiple fallback strategies.
     
     Args:
-        content: Raw response from Ollama
+        content: Raw reply text from the language model
         
     Returns:
         Parsed categorization dict or None if parsing fails
     """
     if not content or not content.strip():
-        logger.error("    Empty response from Ollama")
+        logger.error("    Empty reply from the language model")
         return None
     
     content = content.strip()

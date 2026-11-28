@@ -39,7 +39,7 @@ from main import extract_metadata_with_original_path, apply_post_processing_clea
 from opensearch import insert_segment
 from transcription import get_transcription_progress, reset_transcription_progress, runTranscribe
 from audio_utils import assign_speakers_by_voice_sample
-from summarization import categorize_podcast_enhanced, summarize_with_ollama, summarize_speaker_opinion_from_transcript
+from summarization import categorize_podcast_enhanced, summarize_episode, summarize_speaker_opinion_from_transcript
 from metadata import find_podcast_entry
 from typesavtey import Result, EpisodeSummary, PodcastEntry
 from dataclasses import asdict
@@ -49,7 +49,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, BackgroundTasks, Query
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import uvicorn
 
 from logger import logger, log_manager, load_logs_from_file
@@ -119,16 +119,25 @@ async def lifespan(app: FastAPI):
         else:
             logger.warning(" Configuration has warnings")
         
-        logger.info(f" Waiting for Ollama service at {OLLAMA_ENDPOINT}...")
-        try:
-            from setup_ollama import ensure_ollama_ready
-            
-            if ensure_ollama_ready(max_retries=20, retry_delay=3):
-                logger.info(" Ollama service is ready and required models are installed")
+        from config import LLM_BASE_URL, LLM_USES_OLLAMA
+        if LLM_USES_OLLAMA:
+            logger.info(f" Waiting for Ollama service at {OLLAMA_ENDPOINT}...")
+            try:
+                from setup_ollama import ensure_ollama_ready
+
+                if ensure_ollama_ready(max_retries=20, retry_delay=3):
+                    logger.info(" Ollama service is ready and required models are installed")
+                else:
+                    logger.warning(" Ollama service or required models unavailable - some features may not work")
+            except ImportError:
+                logger.warning(" Ollama setup module not available")
+        else:
+            from runner.llm import check_llm_connection
+            reachable, message = check_llm_connection()
+            if reachable:
+                logger.info(f" {message} at {LLM_BASE_URL}")
             else:
-                logger.warning(" Ollama service or required models unavailable - some features may not work")
-        except ImportError:
-            logger.warning(" Ollama setup module not available")
+                logger.warning(f" {message} - summaries and questions will not work")
         
         logger.info(" YakHack API Server ready!")
         
@@ -422,12 +431,12 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name)
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
         
         logger.info(" [FORCE] Analyzing content...")
-        categorize = categorize_podcast_enhanced(transcript, model='mistral', use_opensearch_context=True, apply_speaker_merging=False)
+        categorize = categorize_podcast_enhanced(transcript, use_opensearch_context=True, apply_speaker_merging=False)
         if not categorize:
             categorize = {"genre": "unknown", "topics": [], "public_persons": []}
         
         logger.info(" [FORCE] Generating summary...")
-        episodeSummary = summarize_with_ollama(transcript, podcast, metadata, with_speaker_assignment, language=podcast.language if podcast else "de")
+        episodeSummary = summarize_episode(transcript, podcast, metadata, with_speaker_assignment, language=podcast.language if podcast else "de")
         
         speakers_section = []
         if with_speaker_assignment and speaker_mapping:
@@ -618,12 +627,12 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
         
         logger.info(" [PATH-PRIORITY] Analyzing content...")
-        categorize = categorize_podcast_enhanced(transcript, model='mistral', use_opensearch_context=True, apply_speaker_merging=False)
+        categorize = categorize_podcast_enhanced(transcript, use_opensearch_context=True, apply_speaker_merging=False)
         if not categorize:
             categorize = {"genre": "unknown", "topics": [], "public_persons": []}
         
         logger.info(" [PATH-PRIORITY] Generating summary...")
-        episodeSummary = summarize_with_ollama(transcript, podcast, metadata, with_speaker_assignment, language=podcast.language if podcast else "de")
+        episodeSummary = summarize_episode(transcript, podcast, metadata, with_speaker_assignment, language=podcast.language if podcast else "de")
         
         speakers_section = []
         if with_speaker_assignment and speaker_mapping:
@@ -881,6 +890,84 @@ async def health_ollama():
             details={"endpoint": OLLAMA_ENDPOINT}
         )
     
+@app.get("/health/llm", response_model=HealthResponse)
+async def health_llm():
+    """Language model server health: any OpenAI-compatible server (Ollama by default)."""
+    from config import LLM_BASE_URL, LLM_MODEL, LLM_USES_OLLAMA
+    from runner.llm import LLMError, get_llm_client
+
+    details = {"base_url": LLM_BASE_URL, "model": LLM_MODEL, "served_by_ollama": LLM_USES_OLLAMA}
+    try:
+        models = await asyncio.to_thread(get_llm_client().list_models)
+    except LLMError as exc:
+        return HealthResponse(status="error", message=str(exc), timestamp=datetime.now().isoformat(), details=details)
+
+    available = LLM_MODEL in models or any(m.split(":")[0] == LLM_MODEL for m in models)
+    details.update({"available_models": models, "model_available": available})
+    return HealthResponse(
+        status="healthy" if available else "warning",
+        message=(
+            f"Language model server reachable; model {LLM_MODEL} is available"
+            if available
+            else f"Language model server reachable, but model {LLM_MODEL} is not offered. Pull it or set LLM_MODEL."
+        ),
+        timestamp=datetime.now().isoformat(),
+        details=details,
+    )
+
+
+class ChatRequest(BaseModel):
+    question: str
+    scope: str
+    podcast_name: Optional[str] = None
+    episode_id: Optional[str] = None
+    top_n: int = Field(8, ge=1, le=20)
+
+
+_chat_service = None
+
+
+def get_chat_service():
+    global _chat_service
+    if _chat_service is None:
+        from runner.chat_answer import ChatService
+
+        _chat_service = ChatService()
+    return _chat_service
+
+
+@app.post("/chat")
+async def chat(request: ChatRequest):
+    """
+    Answer a question from the transcripts (YakHack#9).
+
+    scope "episode" needs episode_id, "podcast" needs podcast_name, "global"
+    searches every podcast. The answer cites passages as [n]; context[n-1] is
+    passage n with speaker, timestamp (start, in seconds) and text.
+    """
+    from runner.chat_answer import ChatAnswerError
+    from runner.chat_retrieval import ChatScopeError
+
+    try:
+        return await get_chat_service().ask(
+            request.question,
+            request.scope,
+            podcast_name=request.podcast_name,
+            episode_id=request.episode_id,
+            top_n=request.top_n,
+        )
+    except (ChatScopeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except ChatAnswerError as exc:
+        raise HTTPException(status_code=502, detail=f"The language model could not answer. {exc}")
+    except Exception as exc:
+        logger.error(f" /chat failed: {exc}")
+        raise HTTPException(
+            status_code=503,
+            detail=f"The transcripts could not be searched. {exc}",
+        )
+
+
 @app.get("/health/seaweedfs", response_model=HealthResponse)
 async def health_seaweedfs():
     """SeaweedFS connection health check."""
@@ -2120,12 +2207,12 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
         
         logger.info(" [FORCED-PATH] Analyzing content...")
-        categorize = categorize_podcast_enhanced(transcript, model='mistral', use_opensearch_context=True, apply_speaker_merging=False)
+        categorize = categorize_podcast_enhanced(transcript, use_opensearch_context=True, apply_speaker_merging=False)
         if not categorize:
             categorize = {"genre": "unknown", "topics": [], "public_persons": []}
         
         logger.info(" [FORCED-PATH] Generating summary...")
-        episodeSummary = summarize_with_ollama(transcript, podcast, metadata, with_speaker_assignment, language=podcast.language if podcast else "de")
+        episodeSummary = summarize_episode(transcript, podcast, metadata, with_speaker_assignment, language=podcast.language if podcast else "de")
         
         speakers_section = []
         if with_speaker_assignment and speaker_mapping:
