@@ -13,3 +13,6 @@ logs/app.json
 AGENT.md
 PROJECT.md
 skills.md
+
+# downloaded test recordings (scripts/fetch_test_audio.py)
+data/test-audio/

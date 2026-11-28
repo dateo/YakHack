@@ -1,0 +1,101 @@
+"""Unit tests for the test-audio scripts: Common Voice selection and AMI annotation parsing."""
+import importlib.util
+import io
+import zipfile
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+build = _load("build_test_conversations")
+fetch = _load("fetch_test_audio")
+
+
+def _cv_dir(tmp_path, rows):
+    (tmp_path / "clips").mkdir()
+    header = "client_id\tpath\tsentence\tup_votes\tdown_votes\n"
+    lines = []
+    for client, path, sentence, up, down in rows:
+        (tmp_path / "clips" / path).write_bytes(b"x")
+        lines.append(f"{client}\t{path}\t{sentence}\t{up}\t{down}\n")
+    (tmp_path / "validated.tsv").write_text(header + "".join(lines), encoding="utf-8")
+    return tmp_path
+
+
+SENT = "Das ist ein ganz normaler Satz für den Test"
+
+
+def test_candidates_keep_only_well_rated_clips_of_suitable_length(tmp_path):
+    cv = _cv_dir(tmp_path, [
+        ("a", "a1.mp3", SENT, 2, 0),
+        ("a", "a2.mp3", "Zu kurz", 2, 0),
+        ("a", "a3.mp3", SENT, 1, 0),
+        ("b", "b1.mp3", SENT, 3, 1),
+        ("b", "b2.mp3", SENT, 3, 0),
+    ])
+    found = build.load_candidates(cv, min_words=6, max_words=20)
+    assert {k: [r["path"] for r in v] for k, v in found.items()} == {"a": ["a1.mp3"], "b": ["b2.mp3"]}
+
+
+def test_pick_is_deterministic_and_balanced(tmp_path):
+    rows = [(c, f"{c}{i}.mp3", SENT, 2, 0) for c in "abcde" for i in range(4)]
+    cands = build.load_candidates(_cv_dir(tmp_path, rows), 6, 20)
+    first = build.pick(cands, speakers=3, turns=9, seed=7)
+    again = build.pick(cands, speakers=3, turns=9, seed=7)
+    assert first == again
+    assert [len(c) for c in first] == [3, 3, 3]
+    assert len({c[0]["client_id"] for c in first}) == 3
+
+
+def test_pick_explains_when_too_few_speakers(tmp_path):
+    cands = build.load_candidates(_cv_dir(tmp_path, [("a", "a1.mp3", SENT, 2, 0)]), 6, 20)
+    with pytest.raises(SystemExit, match="only 0 speakers"):
+        build.pick(cands, speakers=2, turns=4, seed=1)
+
+
+AMI_WORDS = b"""<?xml version="1.0"?>
+<nite:root xmlns:nite="http://nite.sourceforge.net/">
+  <w nite:id="w1" starttime="1.0" endtime="1.4">Okay</w>
+  <w nite:id="w2" starttime="1.4" endtime="1.5" punc="true">.</w>
+  <w nite:id="w3" starttime="1.6" endtime="2.0">let's</w>
+  <w nite:id="w4" starttime="2.0" endtime="2.3">start</w>
+  <w nite:id="w5" starttime="9.0" endtime="9.5">Later</w>
+</nite:root>"""
+AMI_SEGMENTS = b"""<?xml version="1.0"?>
+<nite:root xmlns:nite="http://nite.sourceforge.net/">
+  <segment nite:id="s1" transcriber_start="0.9" transcriber_end="2.4"/>
+  <segment nite:id="s2" transcriber_start="8.8" transcriber_end="9.6"/>
+</nite:root>"""
+
+
+def test_ami_reference_joins_words_into_speaker_turns():
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("words/ES2002a.A.words.xml", AMI_WORDS)
+        z.writestr("segments/ES2002a.A.segments.xml", AMI_SEGMENTS)
+        z.writestr("words/ES2002a.B.words.xml", AMI_WORDS.replace(b"Later", b"Yes"))
+        z.writestr("segments/ES2002a.B.segments.xml", AMI_SEGMENTS.replace(b'0.9"', b'5.0"').replace(b'2.4"', b'5.5"'))
+    with zipfile.ZipFile(buf) as z:
+        ref = fetch.ami_reference(z, "ES2002a")
+    assert ref == [
+        {"speaker": "Speaker A", "start": 0.9, "end": 2.4, "text": "Okay let's start"},
+        {"speaker": "Speaker A", "start": 8.8, "end": 9.6, "text": "Later"},
+        {"speaker": "Speaker B", "start": 8.8, "end": 9.6, "text": "Yes"},
+    ]
+
+
+def test_librivox_section_lookup_by_title_or_number():
+    book = {"sections": [{"section_number": "1", "title": "Zueignung"}, {"section_number": "5", "title": "Studierzimmer (I)"}]}
+    assert fetch.pick_section(book, "studierzimmer")["section_number"] == "5"
+    assert fetch.pick_section(book, "1")["title"] == "Zueignung"
+    with pytest.raises(SystemExit, match="Sections: 1: Zueignung"):
+        fetch.pick_section(book, "Walpurgisnacht")

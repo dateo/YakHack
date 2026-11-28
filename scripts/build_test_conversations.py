@@ -1,0 +1,165 @@
+"""
+Build short test conversations from Mozilla Common Voice clips (CC0).
+
+Common Voice clips each hold one sentence from one volunteer. This script picks
+a few speakers, alternates their clips with short pauses into one file, and
+writes the exact reference next to it: who says what, from when to when. The
+result is a realistic multi-speaker recording whose correct transcript and
+speaker turns are known, small enough to commit.
+
+Get the input from the Mozilla Data Collective, https://mozilladatacollective.com (free account): download a
+Common Voice release for a language and extract it, so that a folder with
+`validated.tsv` and `clips/` exists, e.g. cv-corpus-21.0-2025-03-14/de.
+
+Usage (repo root; needs ffmpeg on PATH):
+    venv/bin/python scripts/build_test_conversations.py \
+        --cv-dir ~/Downloads/cv-corpus-21.0-2025-03-14/de --lang de \
+        --corpus "Common Voice 21.0"
+
+    # English, same defaults
+    venv/bin/python scripts/build_test_conversations.py \
+        --cv-dir ~/Downloads/cv-corpus-21.0-2025-03-14/en --lang en \
+        --corpus "Common Voice 21.0"
+
+Output (tests/fixtures/audio/ by default):
+    conversation-<lang>.mp3     16 kHz mono, about 45-60 s
+    conversation-<lang>.json    reference: speakers, segments with start, end, text, source clip
+    LICENSES.md                 one entry per file, with every clip it uses
+
+Selection is deterministic for a given --seed and input release.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import random
+import sys
+from collections import defaultdict
+from datetime import date
+from pathlib import Path
+from typing import Dict, List
+
+DEFAULT_OUT = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "audio"
+LABELS = ["Speaker A", "Speaker B", "Speaker C", "Speaker D"]
+
+
+def load_candidates(cv_dir: Path, min_words: int, max_words: int) -> Dict[str, List[dict]]:
+    """Well-rated clips grouped by speaker (client_id)."""
+    by_speaker: Dict[str, List[dict]] = defaultdict(list)
+    with open(cv_dir / "validated.tsv", newline="", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE):
+            words = len((row.get("sentence") or "").split())
+            if not (min_words <= words <= max_words):
+                continue
+            if int(row.get("up_votes") or 0) < 2 or int(row.get("down_votes") or 0) > 0:
+                continue
+            if not (cv_dir / "clips" / row["path"]).exists():
+                continue
+            by_speaker[row["client_id"]].append(row)
+    return by_speaker
+
+
+def pick(by_speaker: Dict[str, List[dict]], speakers: int, turns: int, seed: int) -> List[List[dict]]:
+    """Choose speakers with enough clips and the clips for each, deterministically."""
+    per_speaker = -(-turns // speakers)  # ceil
+    eligible = sorted(k for k, v in by_speaker.items() if len(v) >= per_speaker)
+    if len(eligible) < speakers:
+        raise SystemExit(
+            f"only {len(eligible)} speakers have {per_speaker}+ suitable clips; "
+            "lower --turns or --speakers, or widen --min-words/--max-words"
+        )
+    rng = random.Random(seed)
+    chosen = rng.sample(eligible, speakers)
+    return [rng.sample(sorted(by_speaker[c], key=lambda r: r["path"]), per_speaker) for c in chosen]
+
+
+def build(cv_dir: Path, lang: str, corpus: str, out: Path, speakers: int, turns: int, pause_ms: int, seed: int,
+          min_words: int, max_words: int) -> Path:
+    from pydub import AudioSegment  # needs ffmpeg
+
+    clips = pick(load_candidates(cv_dir, min_words, max_words), speakers, turns, seed)
+    order = [(t % speakers, t // speakers) for t in range(turns)]
+
+    audio = AudioSegment.silent(duration=500, frame_rate=16000)
+    segments = []
+    for speaker_index, clip_index in order:
+        row = clips[speaker_index][clip_index]
+        clip = AudioSegment.from_file(cv_dir / "clips" / row["path"]).set_channels(1).set_frame_rate(16000)
+        clip = clip.strip_silence(silence_len=200, silence_thresh=clip.dBFS - 20, padding=80) if len(clip) > 600 else clip
+        clip = clip.apply_gain(-20.0 - clip.dBFS)  # even loudness
+        start = len(audio) / 1000
+        audio += clip
+        segments.append({
+            "speaker": LABELS[speaker_index],
+            "start": round(start, 3),
+            "end": round(len(audio) / 1000, 3),
+            "text": row["sentence"].strip(),
+            "source_clip": row["path"],
+        })
+        audio += AudioSegment.silent(duration=pause_ms, frame_rate=16000)
+
+    out.mkdir(parents=True, exist_ok=True)
+    name = f"conversation-{lang}"
+    audio_path = out / f"{name}.mp3"
+    audio.export(audio_path, format="mp3", bitrate="48k")
+    digest = hashlib.sha256(audio_path.read_bytes()).hexdigest()
+
+    reference = {
+        "name": name,
+        "language": lang,
+        "audio": audio_path.name,
+        "sha256": digest,
+        "duration_seconds": round(len(audio) / 1000, 3),
+        "speakers": LABELS[:speakers],
+        "source": f"Mozilla {corpus} ({lang}), https://commonvoice.mozilla.org",
+        "license": "CC0-1.0",
+        "built": date.today().isoformat(),
+        "build": {"seed": seed, "speakers": speakers, "turns": turns, "pause_ms": pause_ms,
+                  "min_words": min_words, "max_words": max_words},
+        "segments": segments,
+    }
+    (out / f"{name}.json").write_text(json.dumps(reference, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    write_licenses(out)
+    return audio_path
+
+
+def write_licenses(out: Path) -> None:
+    """Regenerate LICENSES.md from every reference file in the folder."""
+    lines = ["# Test audio licences", "", "Generated by scripts/build_test_conversations.py from the reference files; do not edit.", ""]
+    for ref_path in sorted(out.glob("conversation-*.json")):
+        ref = json.loads(ref_path.read_text(encoding="utf-8"))
+        lines += [f"## {ref['audio']}", "", f"{ref['source']}, {ref['license']}. Built {ref['built']} with seed {ref['build']['seed']}. Clips:", ""]
+        lines += [f"- `{seg['source_clip']}` ({seg['speaker']})" for seg in ref["segments"]]
+        lines.append("")
+    (out / "LICENSES.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--cv-dir", type=Path, required=True, help="extracted Common Voice language folder (validated.tsv, clips/)")
+    parser.add_argument("--lang", required=True, help="language code used in the file name, e.g. de or en")
+    parser.add_argument("--corpus", default="Common Voice", help='release name for the licence note, e.g. "Common Voice 21.0"')
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--speakers", type=int, default=3, choices=[2, 3, 4])
+    parser.add_argument("--turns", type=int, default=9)
+    parser.add_argument("--pause-ms", type=int, default=700)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--min-words", type=int, default=6)
+    parser.add_argument("--max-words", type=int, default=20)
+    args = parser.parse_args()
+
+    if not (args.cv_dir / "validated.tsv").exists():
+        print(f"{args.cv_dir} has no validated.tsv; point --cv-dir at the extracted language folder")
+        return 1
+    path = build(args.cv_dir, args.lang, args.corpus, args.out, args.speakers, args.turns, args.pause_ms, args.seed,
+                 args.min_words, args.max_words)
+    print(f"wrote {path} and {path.with_suffix('.json').name}; licence note in {args.out / 'LICENSES.md'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,110 @@
+"""
+End-to-end: upload a test conversation and check what YakHack makes of it.
+
+Runs against a real API with its services (the local Docker stack is enough):
+
+    set -a; . docker/local.env; set +a
+    venv/bin/python api_server.py &
+    YAKHACK_E2E_API=http://localhost:8000 venv/bin/python -m pytest -q tests/e2e -s
+
+Skipped unless YAKHACK_E2E_API is set and a reference conversation exists in
+tests/fixtures/audio/ (build them with scripts/build_test_conversations.py).
+
+For each conversation it creates a podcast named "e2e-<lang>-<random>", uploads
+the audio, waits for the job, then checks:
+  - transcript word error rate <= YAKHACK_E2E_MAX_WER (default 0.30)
+  - number of speakers within YAKHACK_E2E_SPEAKER_TOLERANCE (default 1) of the reference
+  - a question taken from one reference sentence returns that passage among its sources
+    (only when YAKHACK_E2E_CHAT=1, since it needs the language model)
+The episode and its audio are deleted afterwards. The podcast entry stays (the
+API has no podcast deletion yet); its "e2e-" prefix marks it.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+import uuid
+from pathlib import Path
+
+import httpx
+import pytest
+
+from runner.evaluation import distinct_speakers, overlap_seconds, word_error_rate
+
+API = os.getenv("YAKHACK_E2E_API")
+FIXTURES = Path(__file__).resolve().parent.parent / "fixtures" / "audio"
+REFERENCES = sorted(FIXTURES.glob("conversation-*.json"))
+MAX_WER = float(os.getenv("YAKHACK_E2E_MAX_WER", "0.30"))
+SPEAKER_TOLERANCE = int(os.getenv("YAKHACK_E2E_SPEAKER_TOLERANCE", "1"))
+JOB_TIMEOUT = int(os.getenv("YAKHACK_E2E_JOB_TIMEOUT", "1800"))
+ASK = os.getenv("YAKHACK_E2E_CHAT") == "1"
+
+pytestmark = [
+    pytest.mark.e2e,
+    pytest.mark.skipif(not API, reason="set YAKHACK_E2E_API to a running YakHack API to run end-to-end tests"),
+    pytest.mark.skipif(not REFERENCES, reason="no test conversations; build them with scripts/build_test_conversations.py"),
+]
+
+
+@pytest.fixture(scope="module")
+def client():
+    with httpx.Client(base_url=API, timeout=120) as c:
+        yield c
+
+
+def wait_for_job(client: httpx.Client, job_id: str) -> dict:
+    deadline = time.monotonic() + JOB_TIMEOUT
+    while time.monotonic() < deadline:
+        jobs = client.get("/jobs").raise_for_status().json()["jobs"]
+        job = next((j for j in jobs if j["job_id"] == job_id), None)
+        assert job is not None, f"job {job_id} disappeared from the queue"
+        if job["status"] in ("done", "failed"):
+            return job
+        time.sleep(5)
+    pytest.fail(f"job {job_id} did not finish within {JOB_TIMEOUT} s")
+
+
+@pytest.mark.parametrize("ref_path", REFERENCES, ids=[p.stem for p in REFERENCES])
+def test_upload_transcribe_and_ask(client, ref_path):
+    ref = json.loads(ref_path.read_text(encoding="utf-8"))
+    audio = FIXTURES / ref["audio"]
+    assert audio.exists(), f"{audio.name} is missing next to {ref_path.name}"
+
+    podcast = f"e2e-{ref['language']}-{uuid.uuid4().hex[:6]}"
+    client.post("/podcasts", json={"podcast_name": podcast, "language": ref["language"],
+                                   "description": "End-to-end test; safe to delete.", "default_speakers": []}).raise_for_status()
+
+    with open(audio, "rb") as fh:
+        resp = client.post(f"/podcasts/{podcast}/episodes",
+                           files={"file": (audio.name, fh, "audio/mpeg")},
+                           data={"with_speaker_assignment": "true", "with_ai_summary": "false"})
+    assert resp.status_code == 202, resp.text
+    job = wait_for_job(client, resp.json()["job"]["job_id"])
+    assert job["status"] == "done", f"processing failed: {job['error']}"
+    episode_id = job["episode_id"]
+    assert episode_id, "job finished without an episode id"
+
+    try:
+        episode = client.get(f"/episodes/{episode_id}").raise_for_status().json()
+        segments = episode["segments"]
+
+        reference_text = " ".join(s["text"] for s in ref["segments"])
+        hypothesis = " ".join(s["text"] for s in segments)
+        wer = word_error_rate(reference_text, hypothesis)
+        print(f"\n{ref['name']}: {wer}")
+        assert wer.wer <= MAX_WER, f"{ref['name']}: {wer}"
+
+        found, expected = distinct_speakers(segments), len(ref["speakers"])
+        print(f"{ref['name']}: {found} speakers found, {expected} in the reference")
+        assert abs(found - expected) <= SPEAKER_TOLERANCE
+
+        if ASK:
+            target = max(ref["segments"], key=lambda s: len(s["text"]))
+            answer = client.post("/chat", json={"question": target["text"], "scope": "episode",
+                                                "podcast_name": podcast, "episode_id": episode_id}).raise_for_status().json()
+            hits = [c for c in answer["context"] if overlap_seconds(c["start"], c["end"], target["start"] - 2, target["end"] + 2) > 0]
+            assert hits, f"no cited passage near {target['start']}–{target['end']} s for: {target['text']}"
+    finally:
+        client.delete(f"/episodes/{episode_id}", params={"delete_audio": "true"})
