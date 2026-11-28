@@ -27,10 +27,21 @@ npm test            # unit tests (vitest)
 
 | Route | Page | API |
 | --- | --- | --- |
-| `/ask` | Questions over the transcripts; scope in the URL (`?podcast=`, `&episode=`) | `POST /chat`, `GET /podcasts` |
+| `/ask` | Questions over the transcripts; each answer is an A2UI surface; scope in the URL (`?podcast=`, `&episode=`) | `POST /chat/stream`, `GET /podcasts` |
 | `/podcasts` | Podcast list; Create podcast | `GET /podcasts`, `POST /podcasts` |
 | `/podcasts/:podcast` | A podcast's episodes; Upload episodes | `GET /podcasts/{name}/episodes`, `POST /podcasts/{name}/episodes` |
 | `/episodes/:id` | Summary, speakers and transcript; `?t=` jumps to a second; Process again, Delete | `GET /episodes/{id}`, `POST /episodes/{id}/reprocess`, `DELETE /episodes/{id}` |
 | `/processing` | Service health, current work, queue and live log | `GET /health/{opensearch,llm,seaweedfs}`, `GET /jobs`, `GET /logs/stream` |
 
-Not built yet: sign-in (Keycloak), voice samples for speakers, transcript editing, and answers rendered as A2UI surfaces.
+## A2UI answers
+
+Answers arrive as [A2UI 1.0](https://a2ui.org/specification/v1.0-a2ui/) messages over server-sent events from `POST /chat/stream`. The server (`runner/a2ui.py`) lays out each answer from YakHack's answer catalog and binds every value to the data model; the language model only writes the answer text, which streams into `/answer`.
+
+- `src/a2ui/catalog.tsx`: the catalog (`AnswerCard`, `StepLine`, `AnswerText` with citation buttons, `PassageList`, `Passage`), styled with dateo tokens. Its id must match `CATALOG_ID` in `runner/a2ui.py`. Only this catalog is registered, so an answer can contain nothing else; messages are validated (`processMessagesWithErrors`) and text is rendered as text.
+- `src/a2ui/stream.ts`: reads server-sent events from a POST (EventSource cannot POST).
+- `src/a2ui/answer-surface.tsx`: one `MessageProcessor` per page, one surface per answer.
+- Renderer: `@a2ui/react` and `@a2ui/web_core` 0.15.0, pinned; the Ask page and the renderer load as their own chunk.
+
+To add a component: define its schema and view in the catalog, use it in `answer_layout` in `runner/a2ui.py`, and add it to the test in `src/a2ui/answer.test.tsx`.
+
+Not built yet: sign-in (Keycloak), voice samples for speakers, transcript editing.

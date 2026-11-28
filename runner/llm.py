@@ -18,7 +18,8 @@ pulling Ollama models, stays in setup_ollama.py.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Sequence
+import json
+from typing import Any, AsyncIterator, Dict, List, Optional, Sequence
 
 import httpx
 
@@ -44,8 +45,10 @@ class LLMClient:
         self,
         settings: Optional[LLMSettings] = None,
         transport: Optional[httpx.BaseTransport] = None,
+        async_transport: Optional[httpx.AsyncBaseTransport] = None,
     ) -> None:
         self.settings = settings or LLMSettings()
+        self._async_transport = async_transport
         headers = {"Content-Type": "application/json"}
         if self.settings.api_key:
             headers["Authorization"] = f"Bearer {self.settings.api_key}"
@@ -93,6 +96,55 @@ class LLMClient:
                 f"The language model at {self.settings.base_url} returned an empty reply."
             )
         return content
+
+    async def chat_stream(
+        self,
+        messages: Sequence[Message],
+        *,
+        model: Optional[str] = None,
+        temperature: Optional[float] = None,
+    ) -> AsyncIterator[str]:
+        """
+        Stream the assistant's reply as text pieces (OpenAI "stream": true, SSE).
+
+        Raises:
+            LLMError: unreachable server, an error status, or a broken stream.
+        """
+        payload: Dict[str, Any] = {"model": model or self.settings.model, "messages": list(messages), "stream": True}
+        if temperature is not None:
+            payload["temperature"] = temperature
+        url = f"{self.settings.base_url.rstrip('/')}/chat/completions"
+        headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
+        if self.settings.api_key:
+            headers["Authorization"] = f"Bearer {self.settings.api_key}"
+        try:
+            async with httpx.AsyncClient(timeout=self.settings.timeout, transport=self._async_transport) as http:
+                async with http.stream("POST", url, json=payload, headers=headers) as response:
+                    if response.status_code >= 400:
+                        body = await response.aread()
+                        detail = _error_detail(httpx.Response(response.status_code, content=body))
+                        raise LLMError(f"The language model at {url} returned {response.status_code}" + (f": {detail}" if detail else "."))
+                    async for line in response.aiter_lines():
+                        line = line.strip()
+                        if not line.startswith("data:"):
+                            continue
+                        data = line[5:].strip()
+                        if data == "[DONE]":
+                            break
+                        try:
+                            chunk = json.loads(data)
+                        except ValueError as exc:
+                            raise LLMError(f"The language model at {url} sent a stream that is not JSON.") from exc
+                        if isinstance(chunk, dict) and chunk.get("error"):
+                            raise LLMError(f"The language model at {url} reported: {_error_detail(httpx.Response(500, json=chunk)) or chunk['error']}")
+                        for choice in chunk.get("choices") or []:
+                            piece = (choice.get("delta") or {}).get("content")
+                            if piece:
+                                yield piece
+        except httpx.TimeoutException as exc:
+            raise LLMError(f"The language model at {url} did not answer within {self.settings.timeout:g} s.") from exc
+        except httpx.HTTPError as exc:
+            raise LLMError(f"The language model at {url} could not be reached: {exc}") from exc
 
     def complete(self, prompt: str, *, model: Optional[str] = None, **kwargs: Any) -> str:
         """Single-prompt convenience over chat()."""

@@ -1,0 +1,164 @@
+/*
+ * YakHack's A2UI answer catalog: the components an answer surface may use,
+ * implemented with dateo tokens. The server (runner/a2ui.py) lays them out and
+ * binds every value to the data model; only this catalog is registered, so an
+ * answer can contain nothing else. Agent messages are data: components render
+ * text as text, never as HTML.
+ */
+import { useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { z } from "zod";
+import { CircleCheckBig, Loader2, Quote, TriangleAlert } from "lucide-react";
+import { createComponentImplementation, useA2uiSurface } from "@a2ui/react";
+import { Catalog, ChildListSchema, DynamicNumberSchema, DynamicStringSchema } from "@a2ui/web_core/v1_0";
+import { formatTimestamp, splitCitations } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+/** Must match runner/a2ui.py CATALOG_ID. */
+export const CATALOG_ID = "https://yakhack.dateo.dev/a2ui/catalogs/answers/v1";
+
+type ChildRef = string | { id: string; basePath?: string };
+type BuildChild = (id: string, basePath?: string) => ReactNode;
+
+function renderChildren(children: unknown, buildChild: BuildChild): ReactNode[] {
+  if (!Array.isArray(children)) return [];
+  return (children as ChildRef[]).map((child, i) =>
+    typeof child === "string" ? (
+      <span key={child} className="contents">
+        {buildChild(child)}
+      </span>
+    ) : (
+      <span key={`${child.id}-${child.basePath ?? i}`} className="contents">
+        {buildChild(child.id, child.basePath)}
+      </span>
+    ),
+  );
+}
+
+function passageDomId(surfaceId: string | undefined, n: number) {
+  return `${surfaceId ?? "answer"}-passage-${n}`;
+}
+
+const AnswerCard = createComponentImplementation(
+  { name: "AnswerCard", schema: z.object({ children: ChildListSchema }) },
+  ({ props, buildChild }) => <div className="flex flex-col gap-3">{renderChildren(props.children, buildChild)}</div>,
+);
+
+const StepLine = createComponentImplementation(
+  { name: "StepLine", schema: z.object({ text: DynamicStringSchema, state: DynamicStringSchema }) },
+  ({ props }) => {
+    const state = String(props.state ?? "running");
+    const Icon = state === "done" ? CircleCheckBig : state === "failed" ? TriangleAlert : Loader2;
+    return (
+      <p
+        className={cn(
+          "flex items-start gap-1.5 type-caption",
+          state === "failed" ? "text-danger" : "text-muted-foreground",
+        )}
+        role={state === "failed" ? "alert" : undefined}
+      >
+        <Icon
+          className={cn("mt-px size-3.5 shrink-0", state === "running" && "animate-spin", state === "done" && "text-success")}
+          aria-hidden
+        />
+        <span className={cn(state === "running" && "animate-pulse")}>{String(props.text ?? "")}</span>
+      </p>
+    );
+  },
+);
+
+const AnswerText = createComponentImplementation(
+  { name: "AnswerText", schema: z.object({ text: DynamicStringSchema, passageCount: DynamicNumberSchema.optional() }) },
+  ({ props }) => {
+    const surface = useA2uiSurface();
+    const text = String(props.text ?? "");
+    if (!text) return null;
+    const parts = splitCitations(text, Number(props.passageCount ?? 0));
+    const jump = (n: number) => {
+      const el = document.getElementById(passageDomId(surface?.id, n));
+      el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      el?.classList.add("bg-selected");
+      setTimeout(() => el?.classList.remove("bg-selected"), 1200);
+    };
+    return (
+      <p className="max-w-[70ch] whitespace-pre-wrap leading-6">
+        {parts.map((part, i) =>
+          typeof part === "string" ? (
+            <span key={i}>{part}</span>
+          ) : (
+            <button
+              key={i}
+              type="button"
+              onClick={() => jump(part.cite)}
+              aria-label={`Passage ${part.cite}`}
+              className="mx-0.5 rounded-sm bg-primary-soft px-1 align-baseline type-caption font-medium text-primary hover:bg-selected"
+            >
+              {part.cite}
+            </button>
+          ),
+        )}
+      </p>
+    );
+  },
+);
+
+const PassageList = createComponentImplementation(
+  { name: "PassageList", schema: z.object({ children: ChildListSchema }) },
+  ({ props, buildChild }) => {
+    const items = renderChildren(props.children, buildChild);
+    if (items.length === 0) return null;
+    return (
+      <ol className="flex flex-col gap-1.5 border-l border-border pl-3" aria-label="Passages">
+        {items}
+      </ol>
+    );
+  },
+);
+
+const Passage = createComponentImplementation(
+  {
+    name: "Passage",
+    schema: z.object({
+      number: DynamicNumberSchema,
+      speaker: DynamicStringSchema,
+      start: DynamicNumberSchema,
+      end: DynamicNumberSchema.optional(),
+      text: DynamicStringSchema,
+      episodeTitle: DynamicStringSchema.optional(),
+      episodeId: DynamicStringSchema,
+      podcastName: DynamicStringSchema.optional(),
+    }),
+  },
+  ({ props }) => {
+    const surface = useA2uiSurface();
+    const [open, setOpen] = useState(false);
+    const n = Number(props.number ?? 0);
+    const start = Number(props.start ?? 0);
+    const text = String(props.text ?? "");
+    const long = text.length > 280;
+    return (
+      <li id={passageDomId(surface?.id, n)} className="list-none rounded-md px-2 py-1.5 transition-colors duration-[var(--duration-change)]">
+        <div className="flex flex-wrap items-center gap-x-2 type-caption text-muted-foreground">
+          <Quote className="size-3.5" aria-hidden />
+          <span className="font-medium text-foreground">
+            [{n}] {String(props.speaker || "Unknown speaker")}
+          </span>
+          <Link to={`/episodes/${encodeURIComponent(String(props.episodeId ?? ""))}?t=${Math.floor(start)}`} className="text-primary hover:underline">
+            {String(props.episodeTitle || props.episodeId || "")} · <span className="tabular">{formatTimestamp(start)}</span>
+          </Link>
+          {props.podcastName ? <span>{String(props.podcastName)}</span> : null}
+        </div>
+        <p className="mt-0.5 type-table text-muted-foreground">
+          {long && !open ? `${text.slice(0, 280).trimEnd()}…` : text}
+          {long && (
+            <button type="button" className="ml-1 text-primary hover:underline" onClick={() => setOpen((o) => !o)}>
+              {open ? "Show less" : "Show more"}
+            </button>
+          )}
+        </p>
+      </li>
+    );
+  },
+);
+
+export const answerCatalog = new Catalog(CATALOG_ID, "1.0", [AnswerCard, StepLine, AnswerText, PassageList, Passage]);

@@ -1362,6 +1362,43 @@ async def delete_episode(episode_id: str, delete_audio: bool = Query(False, desc
     return await _admin_call(admin.delete_episode, episode_id, delete_audio)
 
 
+@app.post("/chat/stream")
+async def chat_stream(request: ChatRequest):
+    """
+    The answer to a question as A2UI 1.0 messages over server-sent events.
+
+    One surface per answer (catalog runner.a2ui.CATALOG_ID): step line, answer
+    text streaming into /answer, cited passages in /passages. Scope and
+    question errors are 400 before the stream starts; later failures are
+    reported inside the surface.
+    """
+    from runner import a2ui
+    from runner.chat_retrieval import ChatScopeError, resolve_scope
+
+    if not (request.question or "").strip():
+        raise HTTPException(status_code=400, detail="Ask a question first.")
+    try:
+        resolve_scope(request.scope, podcast_name=request.podcast_name, episode_id=request.episode_id)
+    except ChatScopeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    async def events():
+        async for message in get_chat_service().ask_stream(
+            request.question,
+            request.scope,
+            podcast_name=request.podcast_name,
+            episode_id=request.episode_id,
+            top_n=request.top_n,
+        ):
+            yield a2ui.sse(message)
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 @app.get("/health/seaweedfs", response_model=HealthResponse)
 async def health_seaweedfs():
     """SeaweedFS connection health check."""

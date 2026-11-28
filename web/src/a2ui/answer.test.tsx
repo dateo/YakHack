@@ -1,0 +1,92 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it } from "vitest";
+import { AnswerSurface, createAnswerProcessor } from "@/a2ui/answer-surface";
+import { CATALOG_ID } from "@/a2ui/catalog";
+import { takeEvents } from "@/a2ui/stream";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+// The same messages runner/a2ui.py sends (opening_messages + updates).
+const S = "answer-test";
+const opening = [
+  { version: "1.0", createSurface: { surfaceId: S, catalogId: CATALOG_ID } },
+  {
+    version: "1.0",
+    updateComponents: {
+      surfaceId: S,
+      components: [
+        { id: "root", component: "AnswerCard", children: ["step", "answer", "passages"] },
+        { id: "step", component: "StepLine", text: { "@path": "/step/text" }, state: { "@path": "/step/state" } },
+        { id: "answer", component: "AnswerText", text: { "@path": "/answer" }, passageCount: { "@path": "/passageCount" } },
+        { id: "passages", component: "PassageList", children: { path: "/passages", componentId: "passage" } },
+        {
+          id: "passage", component: "Passage", number: { "@path": "number" }, speaker: { "@path": "speaker" },
+          start: { "@path": "start" }, end: { "@path": "end" }, text: { "@path": "text" },
+          episodeTitle: { "@path": "episodeTitle" }, episodeId: { "@path": "episodeId" }, podcastName: { "@path": "podcastName" },
+        },
+      ],
+    },
+  },
+  { version: "1.0", updateDataModel: { surfaceId: S, path: "/", value: { step: { text: "Searching the transcripts…", state: "running" }, answer: "", passages: [], passageCount: 0 } } },
+];
+const passages = [
+  { number: 1, speaker: "Precht", start: 754.4, end: 782, text: "Ich halte das für überschätzt.", episodeTitle: "Folge 42", episodeId: "ep-42", podcastName: "Lanz & Precht" },
+  { number: 2, speaker: "Lanz", start: 790, end: 801.5, text: "Warum?", episodeTitle: "Folge 42", episodeId: "ep-42", podcastName: "Lanz & Precht" },
+];
+const update = (path: string, value: unknown) => ({ version: "1.0", updateDataModel: { surfaceId: S, path, value } });
+
+function feed(processor: ReturnType<typeof createAnswerProcessor>, messages: unknown[]) {
+  let errors: unknown[] = [];
+  act(() => {
+    errors = processor.processMessagesWithErrors(messages);
+  });
+  expect(errors).toEqual([]);
+}
+
+function mount() {
+  const processor = createAnswerProcessor();
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  act(() => createRoot(host).render(<MemoryRouter><AnswerSurface processor={processor} surfaceId={S} /></MemoryRouter>));
+  return { processor, host };
+}
+
+describe("A2UI answer surface", () => {
+  it("renders nothing until the surface exists, then the running step", () => {
+    const { processor, host } = mount();
+    expect(host.textContent).toBe("");
+    feed(processor, opening);
+    expect(host.textContent).toContain("Searching the transcripts…");
+  });
+
+  it("shows passages, a growing answer with citation buttons, and the finished step", () => {
+    const { processor, host } = mount();
+    feed(processor, [...opening, update("/passages", passages), update("/passageCount", 2), update("/answer", "Precht hält")]);
+    expect(host.querySelectorAll("li")).toHaveLength(2);
+    expect(host.textContent).toContain("[1] Precht");
+    expect(host.querySelector('a[href="/episodes/ep-42?t=754"]')?.textContent).toContain("12:34");
+
+    feed(processor, [update("/answer", "Precht hält das für überschätzt [1]. Lanz fragt nach [2]. [7]"), update("/step", { text: "Read 2 passages · 1.4 s", state: "done" })]);
+    const cites = [...host.querySelectorAll('button[aria-label^="Passage"]')].map((b) => b.textContent);
+    expect(cites).toEqual(["1", "2"]);
+    expect(host.textContent).toContain("[7]");
+    expect(host.textContent).toContain("Read 2 passages · 1.4 s");
+  });
+
+  it("reports a failed step as an alert", () => {
+    const { processor, host } = mount();
+    feed(processor, [...opening, update("/step", { text: "The language model could not answer. Timeout.", state: "failed" })]);
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("could not answer");
+  });
+});
+
+describe("takeEvents", () => {
+  it("returns complete events and keeps the unfinished rest", () => {
+    const { events, rest } = takeEvents('data: {"a":1}\n\ndata: {"b":\r\n\r\ndata: {"c":3}');
+    expect(events).toEqual([{ a: 1 }]);
+    expect(rest).toBe('data: {"c":3}');
+  });
+});
