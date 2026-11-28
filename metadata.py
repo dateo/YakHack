@@ -11,6 +11,7 @@ from logger import logger
 from mutagen.mp4 import MP4
 from mutagen.wave import WAVE
 from mutagen.flac import FLAC
+import mutagen
 import magic
 
 def extract_podcast_name_from_path(mp3_path: str) -> str:
@@ -274,10 +275,15 @@ def extract_metadata_with_original_path(
     logger.info(f" [STEP] Detected content type: {content_type}")
 
     mutagen_class = AUDIO_TYPE_MAP.get(content_type)
-    if not mutagen_class:
-        raise ValueError(f"Unsupported audio type: {content_type}")
-
-    audio = mutagen_class(local_audio_path)
+    if mutagen_class:
+        audio = mutagen_class(local_audio_path)
+    else:
+        # Ogg, Opus, AAC and other formats the map does not name: let mutagen
+        # detect the format. Their tags are not ID3 frames, so the tag lookups
+        # below fall back to the file name and defaults.
+        audio = mutagen.File(local_audio_path)
+        if audio is None:
+            raise ValueError(f"Unsupported audio type: {content_type}")
     
     logger.info(f" [STEP] Audio file loaded: {type(audio).__name__}")
     tags: Dict[str, Any] = audio.tags if audio.tags else {}

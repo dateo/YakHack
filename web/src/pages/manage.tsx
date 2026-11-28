@@ -1,0 +1,383 @@
+import { useRef, useState, type DragEvent, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { FileAudio, Plus, RotateCw, Trash2, Upload, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
+import { ConfirmDialog, SideSheet } from "@/components/ui/sheet";
+import { Banner, StatusBadge } from "@/components/ui/status";
+import { api, type Job } from "@/lib/api";
+import { cn } from "@/lib/utils";
+
+/* Managing the library: create a podcast, upload episodes, process again, delete. */
+
+const LANGUAGES = [
+  { value: "de", label: "German" },
+  { value: "en", label: "English" },
+  { value: "fr", label: "French" },
+  { value: "es", label: "Spanish" },
+  { value: "it", label: "Italian" },
+  { value: "nl", label: "Dutch" },
+];
+
+const AUDIO_TYPES = ".mp3,.m4a,.mp4,.wav,.flac,.ogg,.opus,.aac";
+
+// --- Create podcast -------------------------------------------------------
+
+export function CreatePodcastSheet({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (name: string) => void }) {
+  const [name, setName] = useState("");
+  const [language, setLanguage] = useState("de");
+  const [description, setDescription] = useState("");
+  const [speakers, setSpeakers] = useState<string[]>([""]);
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+
+  const trimmed = name.trim();
+  const nameError = trimmed.includes("/") ? "A podcast name cannot contain “/”." : undefined;
+  const speakerNames = speakers.map((s) => s.trim()).filter(Boolean);
+  const duplicate = speakerNames.find((s, i) => speakerNames.findIndex((t) => t.toLowerCase() === s.toLowerCase()) !== i);
+
+  function reset() {
+    setName("");
+    setLanguage("de");
+    setDescription("");
+    setSpeakers([""]);
+    setError(undefined);
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!trimmed || nameError || duplicate) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api.createPodcast({
+        podcast_name: trimmed,
+        language,
+        description: description.trim(),
+        default_speakers: speakerNames.map((s) => ({ name: s, description: "" })),
+      });
+      reset();
+      onCreated(trimmed);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <SideSheet
+      open={open}
+      onClose={onClose}
+      title="Create podcast"
+      description="Episodes are uploaded into a podcast. The regular speakers help YakHack name voices."
+      footer={
+        <>
+          <Button onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" form="create-podcast" disabled={busy || !trimmed || !!nameError || !!duplicate}>
+            Create podcast
+          </Button>
+        </>
+      }
+    >
+      <form id="create-podcast" onSubmit={submit} className="flex flex-col gap-4">
+        {error && <Banner>{error}</Banner>}
+        <Field id="podcast-name" label="Name" error={nameError}>
+          <Input id="podcast-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required autoFocus aria-invalid={!!nameError} />
+        </Field>
+        <Field id="podcast-language" label="Language" help="The language most episodes are spoken in; transcription uses it.">
+          <Select id="podcast-language" value={language} onChange={(e) => setLanguage(e.target.value)}>
+            {LANGUAGES.map((l) => (
+              <option key={l.value} value={l.value}>
+                {l.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field id="podcast-description" label="Description">
+          <Textarea id="podcast-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
+        </Field>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="type-label">Regular speakers</legend>
+          <p className="type-caption text-muted-foreground">
+            Hosts who appear in most episodes. Anyone else is marked as a guest. Voice samples can be added later.
+          </p>
+          {speakers.map((s, i) => (
+            <div key={i} className="flex gap-2">
+              <label htmlFor={`speaker-${i}`} className="sr-only">
+                Speaker {i + 1}
+              </label>
+              <Input
+                id={`speaker-${i}`}
+                value={s}
+                placeholder="Name"
+                onChange={(e) => setSpeakers((list) => list.map((v, j) => (j === i ? e.target.value : v)))}
+              />
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Remove speaker ${i + 1}`}
+                title="Remove"
+                disabled={speakers.length === 1}
+                onClick={() => setSpeakers((list) => list.filter((_, j) => j !== i))}
+              >
+                <X aria-hidden />
+              </Button>
+            </div>
+          ))}
+          {duplicate && <p className="type-caption text-danger">“{duplicate}” is listed twice.</p>}
+          <div>
+            <Button size="sm" onClick={() => setSpeakers((list) => [...list, ""])}>
+              <Plus aria-hidden /> Add speaker
+            </Button>
+          </div>
+        </fieldset>
+      </form>
+    </SideSheet>
+  );
+}
+
+// --- Upload episodes --------------------------------------------------------
+
+interface UploadItem {
+  file: File;
+  progress: number;
+  state: "waiting" | "uploading" | "queued" | "failed";
+  job?: Job;
+  error?: string;
+}
+
+function formatSize(bytes: number) {
+  return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;
+}
+
+export function UploadSheet({ podcast, open, onClose }: { podcast: string; open: boolean; onClose: () => void }) {
+  const [items, setItems] = useState<UploadItem[]>([]);
+  const [speakerAssignment, setSpeakerAssignment] = useState(true);
+  const [aiSummary, setAiSummary] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  function add(files: FileList | null) {
+    if (!files) return;
+    const next = Array.from(files).map((file) => ({ file, progress: 0, state: "waiting" as const }));
+    setItems((list) => [...list.filter((i) => i.state !== "queued"), ...next]);
+  }
+
+  function onDrop(e: DragEvent) {
+    e.preventDefault();
+    setDragging(false);
+    add(e.dataTransfer.files);
+  }
+
+  function update(index: number, patch: Partial<UploadItem>) {
+    setItems((list) => list.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+  }
+
+  async function uploadAll() {
+    setBusy(true);
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].state === "queued") continue;
+      update(i, { state: "uploading", progress: 0, error: undefined });
+      try {
+        const job = await api.uploadEpisode(
+          podcast,
+          items[i].file,
+          { with_speaker_assignment: speakerAssignment, with_ai_summary: aiSummary },
+          (p) => update(i, { progress: p }),
+        );
+        update(i, { state: "queued", progress: 1, job });
+      } catch (err) {
+        update(i, { state: "failed", error: err instanceof Error ? err.message : String(err) });
+      }
+    }
+    setBusy(false);
+  }
+
+  const pending = items.filter((i) => i.state === "waiting" || i.state === "failed").length;
+  const queued = items.filter((i) => i.state === "queued").length;
+
+  return (
+    <SideSheet
+      open={open}
+      onClose={onClose}
+      title="Upload episodes"
+      description={`Into ${podcast}. Each file is stored, then transcribed in turn; Processing shows the progress.`}
+      footer={
+        <>
+          {queued > 0 && (
+            <Button asChild>
+              <Link to="/processing">Show processing</Link>
+            </Button>
+          )}
+          <Button onClick={onClose} disabled={busy}>
+            {queued > 0 && pending === 0 ? "Done" : "Cancel"}
+          </Button>
+          <Button variant="primary" onClick={() => void uploadAll()} disabled={busy || pending === 0}>
+            <Upload aria-hidden /> {pending > 1 ? `Upload ${pending} files` : "Upload"}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
+          className={cn(
+            "flex flex-col items-center gap-2 rounded-lg border border-dashed border-input px-4 py-8 text-center transition-colors",
+            dragging && "border-primary bg-primary-soft",
+          )}
+        >
+          <FileAudio className="size-6 text-subtle-foreground" aria-hidden />
+          <p>Drop audio files here</p>
+          <p className="type-caption text-muted-foreground">MP3, M4A, WAV, FLAC, OGG, Opus or AAC</p>
+          <Button size="sm" onClick={() => input.current?.click()} disabled={busy}>
+            Choose files
+          </Button>
+          <input
+            ref={input}
+            type="file"
+            accept={AUDIO_TYPES}
+            multiple
+            className="sr-only"
+            aria-label="Choose audio files"
+            onChange={(e) => {
+              add(e.target.files);
+              e.target.value = "";
+            }}
+          />
+        </div>
+
+        {items.length > 0 && (
+          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+            {items.map((item, i) => (
+              <li key={`${item.file.name}-${i}`} className="flex flex-col gap-1 px-3 py-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate type-label" title={item.file.name}>
+                    {item.file.name}
+                  </span>
+                  <span className="flex shrink-0 items-center gap-2 type-caption text-muted-foreground">
+                    <span className="tabular">{formatSize(item.file.size)}</span>
+                    {item.state === "queued" && (
+                      <StatusBadge tone="info">{item.job?.position ? `Queued, position ${item.job.position}` : "Queued"}</StatusBadge>
+                    )}
+                    {item.state === "failed" && <StatusBadge tone="danger">Not uploaded</StatusBadge>}
+                    {item.state === "waiting" && !busy && (
+                      <button type="button" aria-label={`Remove ${item.file.name}`} onClick={() => setItems((l) => l.filter((_, j) => j !== i))}>
+                        <X className="size-4" aria-hidden />
+                      </button>
+                    )}
+                  </span>
+                </div>
+                {item.state === "uploading" && (
+                  <div className="h-1.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label={`Uploading ${item.file.name}`} aria-valuenow={Math.round(item.progress * 100)}>
+                    <div className="h-full bg-primary transition-[width]" style={{ width: `${Math.round(item.progress * 100)}%` }} />
+                  </div>
+                )}
+                {item.error && <p className="type-caption text-danger">{item.error}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <fieldset className="flex flex-col gap-3">
+          <legend className="sr-only">Processing options</legend>
+          <Checkbox
+            id="opt-speakers"
+            label="Name the speakers"
+            help="Matches voices to the regular speakers and marks everyone else as a guest."
+            checked={speakerAssignment}
+            onChange={(e) => setSpeakerAssignment(e.target.checked)}
+          />
+          <Checkbox
+            id="opt-summary"
+            label="Write a summary"
+            help="Summary, topics and genre from the language model. Takes longer."
+            checked={aiSummary}
+            onChange={(e) => setAiSummary(e.target.checked)}
+          />
+        </fieldset>
+      </div>
+    </SideSheet>
+  );
+}
+
+// --- Episode actions --------------------------------------------------------
+
+export function EpisodeActions({ episodeId, podcast, title }: { episodeId: string; podcast: string; title: string }) {
+  const navigate = useNavigate();
+  const [confirm, setConfirm] = useState<"reprocess" | "delete" | null>(null);
+  const [deleteAudio, setDeleteAudio] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: "danger" | "info"; text: string }>();
+
+  async function run() {
+    setBusy(true);
+    setMessage(undefined);
+    try {
+      if (confirm === "reprocess") {
+        const job = await api.reprocess(episodeId);
+        setConfirm(null);
+        setMessage({ tone: "info", text: job.position ? `Queued for processing, position ${job.position}.` : "Processing started." });
+      } else if (confirm === "delete") {
+        await api.deleteEpisode(episodeId, deleteAudio);
+        setConfirm(null);
+        navigate(`/podcasts/${encodeURIComponent(podcast)}`, { replace: true });
+      }
+    } catch (err) {
+      setConfirm(null);
+      setMessage({ tone: "danger", text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <Button onClick={() => setConfirm("reprocess")}>
+        <RotateCw aria-hidden /> Process again
+      </Button>
+      <Button variant="danger-outline" onClick={() => setConfirm("delete")}>
+        <Trash2 aria-hidden /> Delete
+      </Button>
+      {message && (
+        <div className="basis-full">
+          <Banner tone={message.tone}>
+            {message.text} {message.tone === "info" && <Link to="/processing" className="text-primary hover:underline">Show processing</Link>}
+          </Banner>
+        </div>
+      )}
+      <ConfirmDialog
+        open={confirm === "reprocess"}
+        title="Process this episode again?"
+        confirmLabel="Process again"
+        busy={busy}
+        onConfirm={() => void run()}
+        onCancel={() => setConfirm(null)}
+      >
+        “{title}” is transcribed again from its audio file. Edits made to its transcript are replaced.
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={confirm === "delete"}
+        title="Delete this episode?"
+        confirmLabel="Delete episode"
+        danger
+        busy={busy}
+        onConfirm={() => void run()}
+        onCancel={() => setConfirm(null)}
+      >
+        <p>“{title}”, its transcript and summary are removed from YakHack. This cannot be undone.</p>
+        <div className="mt-3">
+          <Checkbox id="delete-audio" label="Also delete the audio file" checked={deleteAudio} onChange={(e) => setDeleteAudio(e.target.checked)} />
+        </div>
+      </ConfirmDialog>
+    </>
+  );
+}

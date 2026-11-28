@@ -1,6 +1,7 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { MessageSquareText, Podcast as PodcastIcon, RotateCw } from "lucide-react";
+import { MessageSquareText, Plus, Podcast as PodcastIcon, RotateCw, Upload } from "lucide-react";
+import { CreatePodcastSheet, EpisodeActions, UploadSheet } from "@/pages/manage";
 import { Page } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Banner, Chip, EmptyState, Skeleton } from "@/components/ui/status";
@@ -37,8 +38,25 @@ function LoadingRows({ cols }: { cols: number }) {
 export function PodcastsPage() {
   const navigate = useNavigate();
   const { data, error, loading, slow, reload } = useAsync(() => api.podcasts(), []);
+  const [creating, setCreating] = useState(false);
   return (
-    <Page title="Podcasts" breadcrumb="Library">
+    <Page
+      title="Podcasts"
+      breadcrumb="Library"
+      actions={
+        <Button variant="primary" onClick={() => setCreating(true)}>
+          <Plus aria-hidden /> Create podcast
+        </Button>
+      }
+    >
+      <CreatePodcastSheet
+        open={creating}
+        onClose={() => setCreating(false)}
+        onCreated={(name) => {
+          setCreating(false);
+          navigate(`/podcasts/${encodeURIComponent(name)}`);
+        }}
+      />
       {error && (
         <Banner>
           The podcast list could not be loaded. {error.message}{" "}
@@ -79,8 +97,16 @@ export function PodcastsPage() {
           </tbody>
         </table>
         {!loading && !error && data?.length === 0 && (
-          <EmptyState icon={PodcastIcon} title="No podcasts yet">
-            Podcasts appear here once they are defined and their first episode is processed.
+          <EmptyState
+            icon={PodcastIcon}
+            title="No podcasts yet"
+            action={
+              <Button variant="primary" onClick={() => setCreating(true)}>
+                <Plus aria-hidden /> Create podcast
+              </Button>
+            }
+          >
+            Create a podcast, then upload its episodes.
           </EmptyState>
         )}
       </TableFrame>
@@ -92,6 +118,7 @@ export function EpisodesPage() {
   const { podcast = "" } = useParams();
   const navigate = useNavigate();
   const { data, error, loading, slow, reload } = useAsync(() => api.episodes(podcast), [podcast]);
+  const [uploading, setUploading] = useState(false);
   return (
     <Page
       title={podcast}
@@ -101,13 +128,26 @@ export function EpisodesPage() {
         </Link>
       }
       actions={
-        <Button variant="primary" asChild>
-          <Link to={`/ask?podcast=${encodeURIComponent(podcast)}`}>
-            <MessageSquareText aria-hidden /> Ask about this podcast
-          </Link>
-        </Button>
+        <>
+          <Button asChild>
+            <Link to={`/ask?podcast=${encodeURIComponent(podcast)}`}>
+              <MessageSquareText aria-hidden /> Ask about this podcast
+            </Link>
+          </Button>
+          <Button variant="primary" onClick={() => setUploading(true)}>
+            <Upload aria-hidden /> Upload episodes
+          </Button>
+        </>
       }
     >
+      <UploadSheet
+        podcast={podcast}
+        open={uploading}
+        onClose={() => {
+          setUploading(false);
+          reload();
+        }}
+      />
       {error && (
         <Banner>
           The episodes of {podcast} could not be loaded. {error.message}{" "}
@@ -150,8 +190,16 @@ export function EpisodesPage() {
           </tbody>
         </table>
         {!loading && !error && data?.length === 0 && (
-          <EmptyState icon={PodcastIcon} title="No episodes yet">
-            Upload or scan episodes of {podcast} in Processing; they appear here once transcribed.
+          <EmptyState
+            icon={PodcastIcon}
+            title="No episodes yet"
+            action={
+              <Button variant="primary" onClick={() => setUploading(true)}>
+                <Upload aria-hidden /> Upload episodes
+              </Button>
+            }
+          >
+            Upload audio files of {podcast}. They appear here once transcribed.
           </EmptyState>
         )}
       </TableFrame>
@@ -196,13 +244,16 @@ export function EpisodePage() {
       }
       actions={
         data && (
-          <Button variant="primary" asChild>
+          <div className="flex flex-wrap justify-end gap-2">
+            <EpisodeActions episodeId={data.episode_id} podcast={data.podcast_name} title={data.title} />
+            <Button variant="primary" asChild>
             <Link
               to={`/ask?podcast=${encodeURIComponent(data.podcast_name)}&episode=${encodeURIComponent(data.episode_id)}&title=${encodeURIComponent(data.title)}`}
             >
-              <MessageSquareText aria-hidden /> Ask about this episode
-            </Link>
-          </Button>
+                <MessageSquareText aria-hidden /> Ask about this episode
+              </Link>
+            </Button>
+          </div>
         )
       }
     >
