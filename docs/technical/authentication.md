@@ -62,6 +62,18 @@ Every API route declares its role with `dependencies=[require("…")]`. `tests/t
 
 The web app hides actions the person's role does not allow. The API enforces them regardless.
 
+### Sign-in page
+
+The sign-in page follows the dateo LoginPage card, as Testudo and molekai use it (`web/src/components/login-page.tsx`):
+- **Brand pane** (`nav-bg`): the stacked "by dateo" lockup. At the bottom, the instance identity (CR-9): installation, version and sign-in provider, then the login notice when one is set.
+- **Form pane:** "Sign in / to <installation>" and one "Continue with <provider>" button. Two-factor is the identity provider's step, so there is no local form or code step.
+- **Errors:** a danger banner above the button for an ended session, a failed sign-in or an unreachable provider.
+- **Other states:** "No access yet" and "YakHack is not available" use the same layout.
+
+Settings, all optional and public: `YAKHACK_INSTANCE_NAME`, `AUTH_PROVIDER_NAME`, `YAKHACK_LOGIN_NOTICE_TITLE`, `YAKHACK_LOGIN_NOTICE` (at most three lines) and `YAKHACK_DOCS_URL`.
+
+With `AUTH_MODE=off`, every page shows a warning bar: "Sign-in is off. Everyone who can reach YakHack acts as an admin…".
+
 ### Services: service token
 
 Scans, processing and health/status endpoints also accept `X-YakHack-Service-Token: <YAKHACK_SERVICE_TOKEN>`; they declare `require(…, service=True)`. Only those endpoints accept it. Without the setting, the service path is off.

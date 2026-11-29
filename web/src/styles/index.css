@@ -82,12 +82,3 @@
 @utility type-kpi { font: var(--type-kpi); font-variant-numeric: tabular-nums; }
 @utility type-data { font: var(--type-data); }
 @utility tabular { font-variant-numeric: tabular-nums; }
-
-/* Logo variants: .brand-light on light surfaces, .brand-dark on dark ones (follows the theme). */
-.brand-dark { display: none; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .brand-light { display: none; }
-  :root:not([data-theme="light"]) .brand-dark { display: block; }
-}
-:root[data-theme="dark"] .brand-light { display: none; }
-:root[data-theme="dark"] .brand-dark { display: block; }

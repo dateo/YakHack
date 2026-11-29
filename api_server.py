@@ -212,17 +212,40 @@ if _cors_origins:
     )
 
 
+def _login_page_settings() -> Dict[str, Any]:
+    """
+    What the sign-in page shows (dateo LoginPage): the instance identity and
+    the optional login notice. Public by design, so it holds nothing secret.
+
+        YAKHACK_INSTANCE_NAME        e.g. "YakHack · Newsroom" (default "YakHack")
+        AUTH_PROVIDER_NAME           e.g. "Microsoft Entra ID" (default "Keycloak")
+        YAKHACK_LOGIN_NOTICE_TITLE   bold first line of the notice, e.g. "Authorized use only"
+        YAKHACK_LOGIN_NOTICE         its text, at most three lines (shown only when set)
+        YAKHACK_DOCS_URL             link in the footer (shown only when set)
+    """
+    notice_text = "\n".join(os.getenv("YAKHACK_LOGIN_NOTICE", "").strip().splitlines()[:3])[:400]
+    notice_title = os.getenv("YAKHACK_LOGIN_NOTICE_TITLE", "").strip()[:80]
+    return {
+        "instance": {"name": os.getenv("YAKHACK_INSTANCE_NAME", "").strip()[:80] or "YakHack", "version": app.version},
+        "provider": os.getenv("AUTH_PROVIDER_NAME", "").strip()[:60] or "Keycloak",
+        "notice": {"title": notice_title, "text": notice_text} if (notice_title or notice_text) else None,
+        "docs_url": os.getenv("YAKHACK_DOCS_URL", "").strip() or None,
+    }
+
+
 @app.get("/auth/config")
 async def auth_config():
-    """What the web app needs to start a sign-in (public: it holds no secrets)."""
+    """What the web app needs to start a sign-in and draw the sign-in page (public: no secrets)."""
     settings = get_authenticator().settings
+    page = _login_page_settings()
     if not settings.enabled:
-        return {"mode": "off"}
+        return {"mode": "off", **page}
     return {
         "mode": "oidc",
         "issuer": settings.issuer,
         "client_id": settings.web_client_id,
         "scope": "openid profile email",
+        **page,
     }
 
 
