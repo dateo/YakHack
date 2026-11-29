@@ -15,6 +15,11 @@ export interface AuthConfig {
   issuer?: string;
   client_id?: string;
   scope?: string;
+  /** what the sign-in page shows (dateo LoginPage instance identity) */
+  instance?: { name: string; version: string };
+  provider?: string;
+  notice?: { title: string; text: string } | null;
+  docs_url?: string | null;
 }
 
 export interface Me {

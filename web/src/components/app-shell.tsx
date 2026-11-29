@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { Activity, LogOut, MessageSquareText, Monitor, Moon, Podcast, Sun } from "lucide-react";
+import { Activity, LogOut, MessageSquareText, Monitor, Moon, Podcast, Sun, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/components/auth";
 import type { Role } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -87,7 +87,7 @@ function useTheme(): [Theme, () => void] {
 export function AppShell() {
   const [theme, cycleTheme] = useTheme();
   const ThemeIcon = themeIcons[theme];
-  const { can } = useAuth();
+  const { can, signInOff } = useAuth();
   return (
     <div className="flex h-full">
       <aside className="flex w-[var(--sidebar-w)] shrink-0 flex-col bg-nav text-nav-foreground max-md:w-14">
@@ -130,6 +130,15 @@ export function AppShell() {
         </div>
       </aside>
       <main className="min-w-0 flex-1 overflow-y-auto">
+        {signInOff && (
+          <div role="status" className="flex items-start gap-2 border-b border-warning bg-warning-soft px-4 py-2 type-caption text-foreground">
+            <TriangleAlert className="mt-px size-4 shrink-0 text-warning" aria-hidden />
+            <span>
+              <b className="font-semibold">Sign-in is off.</b> Everyone who can reach YakHack acts as an admin and sees every team's podcasts. Start
+              the API with <code className="type-data">AUTH_MODE=oidc</code> to require sign-in.
+            </span>
+          </div>
+        )}
         <Outlet />
       </main>
     </div>

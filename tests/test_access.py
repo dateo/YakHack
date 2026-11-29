@@ -244,3 +244,17 @@ def test_only_admins_change_teams(api):
 
 def test_me_lists_teams(api):
     assert api.get("/auth/me", headers=as_("news-editor")).json()["teams"] == ["newsroom"]
+
+
+def test_auth_config_carries_the_login_page_identity_and_notice(api, monkeypatch):
+    monkeypatch.setenv("YAKHACK_INSTANCE_NAME", "YakHack · Newsroom")
+    monkeypatch.setenv("YAKHACK_LOGIN_NOTICE_TITLE", "Authorized use only")
+    monkeypatch.setenv("YAKHACK_LOGIN_NOTICE", "one\ntwo\nthree\nfour")
+    body = api.get("/auth/config").json()
+    assert body["mode"] == "oidc" and body["client_id"] == "yakhack-web"
+    assert body["instance"]["name"] == "YakHack · Newsroom" and body["instance"]["version"]
+    assert body["provider"] == "Keycloak"
+    assert body["notice"] == {"title": "Authorized use only", "text": "one\ntwo\nthree"}
+    monkeypatch.delenv("YAKHACK_LOGIN_NOTICE_TITLE")
+    monkeypatch.delenv("YAKHACK_LOGIN_NOTICE")
+    assert api.get("/auth/config").json()["notice"] is None

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { UserManager } from "oidc-client-ts";
-import { LogIn, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
+import { LoginHeading, LoginLayout, SsoButton } from "@/components/login-page";
 import { Button } from "@/components/ui/button";
 import { Banner, Spinner } from "@/components/ui/status";
 import { api, ApiError } from "@/lib/api";
@@ -12,6 +13,7 @@ import {
   onUnauthorized,
   safeReturnPath,
   setAccessToken,
+  type AuthConfig,
   type Me,
   type Role,
 } from "@/lib/auth";
@@ -32,6 +34,7 @@ type State =
 interface AuthContextValue {
   me: Me;
   signInOff: boolean;
+  config?: AuthConfig;
   can: (role: Role) => boolean;
   signOut: () => void;
 }
@@ -52,6 +55,8 @@ export function RequireRole({ role, children, fallback = null }: { role: Role; c
 
 export function AuthProvider({ children, onReturn }: { children: ReactNode; onReturn: (path: string) => void }) {
   const [state, setState] = useState<State>({ kind: "loading" });
+  const [config, setConfig] = useState<AuthConfig>();
+  const [redirecting, setRedirecting] = useState(false);
   const manager = useRef<UserManager | null>(null);
   const onReturnRef = useRef(onReturn);
   onReturnRef.current = onReturn;
@@ -67,9 +72,10 @@ export function AuthProvider({ children, onReturn }: { children: ReactNode; onRe
       .then(async (result) => {
         if (cancelled) return;
         manager.current = result.manager;
+        setConfig(result.config);
         if (result.returnTo) onReturnRef.current(result.returnTo);
         if (result.manager) {
-          result.manager.events.addSilentRenewError(() => setState({ kind: "signed-out", notice: "Your session ended. Sign in again." }));
+          result.manager.events.addSilentRenewError(() => setState({ kind: "signed-out", notice: SESSION_ENDED }));
         }
         if (!result.signedIn) {
           setState({ kind: "signed-out", notice: result.notice });
@@ -80,7 +86,7 @@ export function AuthProvider({ children, onReturn }: { children: ReactNode; onRe
       .catch((err: Error) => {
         if (cancelled) return;
         if (err instanceof ApiError && err.status === 401) {
-          setState({ kind: "signed-out", notice: "YakHack did not accept your sign-in. Sign in again." });
+          setState({ kind: "signed-out", notice: "YakHack did not accept your sign-in. Sign in again to continue." });
         } else {
           setState({ kind: "error", message: err.message });
         }
@@ -96,14 +102,19 @@ export function AuthProvider({ children, onReturn }: { children: ReactNode; onRe
       onUnauthorized(() => {
         if (!manager.current) return;
         void manager.current.removeUser();
-        setState({ kind: "signed-out", notice: "Your session ended. Sign in again." });
+        setState({ kind: "signed-out", notice: SESSION_ENDED });
       }),
     [],
   );
 
   const signIn = useCallback(() => {
     const here = window.location.pathname + window.location.search;
-    void manager.current?.signinRedirect({ state: safeReturnPath(here) });
+    if (!manager.current) return;
+    setRedirecting(true);
+    manager.current.signinRedirect({ state: safeReturnPath(here) }).catch((err: Error) => {
+      setRedirecting(false);
+      setState({ kind: "signed-out", notice: `The sign-in service could not be reached. ${err.message}` });
+    });
   }, []);
 
   const signOut = useCallback(() => {
@@ -117,47 +128,59 @@ export function AuthProvider({ children, onReturn }: { children: ReactNode; onRe
 
   if (state.kind === "loading") {
     return (
-      <AuthFrame>
+      <LoginLayout config={config}>
         <Spinner label="Checking your sign-in…" />
-      </AuthFrame>
+      </LoginLayout>
     );
   }
   if (state.kind === "error") {
     return (
-      <AuthFrame>
-        <h1 className="type-page-title">YakHack is not available</h1>
+      <LoginLayout config={config}>
+        <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">YakHack is not available</h1>
         <Banner>{state.message}</Banner>
-        <Button onClick={() => window.location.reload()}>Try again</Button>
-      </AuthFrame>
+        <Button className="h-10 w-full" onClick={() => window.location.reload()}>
+          Try again
+        </Button>
+      </LoginLayout>
     );
   }
   if (state.kind === "signed-out") {
-    return <SignInScreen notice={state.notice} onSignIn={signIn} />;
+    return (
+      <LoginLayout config={config}>
+        <LoginHeading title="Sign in" config={config} />
+        {state.notice && <Banner>{state.notice}</Banner>}
+        <SsoButton provider={config?.provider ?? "Keycloak"} busy={redirecting} onClick={signIn} />
+      </LoginLayout>
+    );
   }
   if (!state.me.role) {
     return (
-      <AuthFrame>
-        <h1 className="type-page-title">You don't have access yet</h1>
-        <p className="text-muted-foreground">
-          You're signed in as <span className="font-medium text-foreground">{state.me.name || state.me.username}</span>, but your account has no
-          YakHack role. Ask a YakHack admin to add you to a YakHack group, then sign in again.
+      <LoginLayout config={config}>
+        <LoginHeading title="No access yet" config={config} />
+        <p className="text-sm text-muted-foreground">
+          You are signed in as <span className="font-medium text-foreground">{state.me.name || state.me.username}</span>, but your account has
+          no YakHack role. Ask a YakHack admin to add you to a YakHack group, then sign in again.
         </p>
-        <Button onClick={signOut}>
+        <Button className="h-10 w-full" onClick={signOut}>
           <LogOut aria-hidden /> Sign out
         </Button>
-      </AuthFrame>
+      </LoginLayout>
     );
   }
   const value: AuthContextValue = {
     me: state.me,
     signInOff: state.signInOff,
+    config,
     can: (role) => hasRole(state.me, role),
     signOut,
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+const SESSION_ENDED = "Your session has ended. Sign in again to continue.";
+
 interface StartResult {
+  config: AuthConfig;
   manager: UserManager | null; // null when sign-in is off
   signedIn: boolean;
   returnTo?: string;
@@ -174,50 +197,23 @@ let started: Promise<StartResult> | null = null;
 function startAuth(): Promise<StartResult> {
   started ??= (async () => {
     const config = await fetchAuthConfig();
-    if (config.mode === "off") return { manager: null, signedIn: true };
+    if (config.mode === "off") return { config, manager: null, signedIn: true };
     const manager = createUserManager(config);
     if (window.location.pathname === CALLBACK_PATH) {
       try {
         const user = await manager.signinRedirectCallback();
         setAccessToken(user.access_token);
-        return { manager, signedIn: true, returnTo: safeReturnPath(user.state) };
+        return { config, manager, signedIn: true, returnTo: safeReturnPath(user.state) };
       } catch (err) {
         window.history.replaceState(null, "", "/");
-        return { manager, signedIn: false, notice: `Signing in did not finish: ${(err as Error).message}` };
+        return { config, manager, signedIn: false, notice: `Signing in with ${config.provider ?? "the identity provider"} did not finish: ${(err as Error).message}` };
       }
     }
     let user = await manager.getUser();
     if (user?.expired) user = await manager.signinSilent().catch(() => null);
-    if (!user) return { manager, signedIn: false };
+    if (!user) return { config, manager, signedIn: false };
     setAccessToken(user.access_token);
-    return { manager, signedIn: true };
+    return { config, manager, signedIn: true };
   })();
   return started;
-}
-
-function AuthFrame({ children }: { children: ReactNode }) {
-  return (
-    <main className="grid min-h-full place-items-center bg-background p-4">
-      <div className="flex w-full max-w-sm flex-col items-start gap-4 rounded-lg border border-border bg-card p-6 shadow-sm">
-        <img src="/brand/yakhack-stacked-by-dateo-light.svg" alt="YakHack by dateo" className="brand-light h-16" />
-        <img src="/brand/yakhack-stacked-by-dateo-dark.svg" alt="YakHack by dateo" className="brand-dark h-16" />
-        {children}
-      </div>
-    </main>
-  );
-}
-
-export function SignInScreen({ notice, onSignIn }: { notice?: string; onSignIn: () => void }) {
-  return (
-    <AuthFrame>
-      <div className="flex flex-col gap-1">
-        <h1 className="type-page-title">Sign in to YakHack</h1>
-        <p className="text-muted-foreground">Use your organization account. Your role decides what you can see and change.</p>
-      </div>
-      {notice && <Banner tone="info">{notice}</Banner>}
-      <Button variant="primary" className="w-full" onClick={onSignIn} autoFocus>
-        <LogIn aria-hidden /> Sign in
-      </Button>
-    </AuthFrame>
-  );
 }
