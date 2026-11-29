@@ -43,6 +43,21 @@ SEAWEED_S3_SECRET_KEY = os.getenv("SEAWEED_S3_SECRET_KEY")
 SEAWEED_S3_USER_ACCESS_KEY = os.getenv("SEAWEED_S3_USER_ACCESS_KEY")
 SEAWEED_S3_USER_SECRET_KEY = os.getenv("SEAWEED_S3_USER_SECRET_KEY")
 
+# Audio storage. STORAGE_BACKEND:
+#   seaweedfs (default)  SeaweedFS: S3 API, with its filer API as fallback
+#   s3                   any S3-compatible server (MinIO, Garage, SeaweedFS or
+#                        the S3 service on a NAS); no filer
+# S3_* settings take precedence over the SEAWEED_* ones they replace.
+STORAGE_BACKEND = (os.getenv("STORAGE_BACKEND") or "seaweedfs").strip().lower()
+S3_ENDPOINT = os.getenv("S3_ENDPOINT") or SEAWEED_S3_ENDPOINT
+S3_ACCESS_KEY = os.getenv("S3_ACCESS_KEY") or SEAWEED_S3_ACCESS_KEY
+S3_SECRET_KEY = os.getenv("S3_SECRET_KEY") or SEAWEED_S3_SECRET_KEY
+S3_BUCKET = os.getenv("S3_BUCKET") or SEAWEED_BUCKET
+S3_REGION = os.getenv("S3_REGION") or "us-east-1"
+S3_ADDRESSING_STYLE = (os.getenv("S3_ADDRESSING_STYLE") or "path").strip().lower()  # path | virtual
+S3_VERIFY_TLS = (os.getenv("S3_VERIFY_TLS") or "true").strip().lower() not in ("0", "false", "no", "off")
+S3_CA_BUNDLE = os.getenv("S3_CA_BUNDLE") or None  # CA certificate file, e.g. for a NAS's own certificate
+
 # Ollama Configuration (model management in setup_ollama.py only)
 OLLAMA_ENDPOINT = os.getenv("OLLAMA_ENDPOINT", "http://ollama:11434")
 
@@ -112,8 +127,14 @@ def validate_config():
     errors = []
     warnings = []
     
-    if not SEAWEED_FILER_URL:
-        errors.append("SEAWEED_FILER_URL is required")
+    if STORAGE_BACKEND not in ("seaweedfs", "s3"):
+        errors.append(f'STORAGE_BACKEND must be "seaweedfs" or "s3", not "{STORAGE_BACKEND}"')
+    if STORAGE_BACKEND == "seaweedfs" and not SEAWEED_FILER_URL:
+        errors.append("SEAWEED_FILER_URL is required with STORAGE_BACKEND=seaweedfs")
+    if STORAGE_BACKEND == "s3" and not (S3_ENDPOINT and S3_ACCESS_KEY and S3_SECRET_KEY):
+        errors.append("STORAGE_BACKEND=s3 needs S3_ENDPOINT, S3_ACCESS_KEY and S3_SECRET_KEY")
+    if not S3_VERIFY_TLS:
+        warnings.append("S3_VERIFY_TLS is off - the storage's certificate is not checked; prefer S3_CA_BUNDLE")
     
     if not OLLAMA_ENDPOINT:
         warnings.append("OLLAMA_ENDPOINT not set, using default 'http://localhost:11434'")
@@ -124,10 +145,10 @@ def validate_config():
     if not OPENSEARCH_INITIAL_ADMIN_PASSWORD:
         warnings.append("OPENSEARCH_INITIAL_ADMIN_PASSWORD not set")
     
-    if not SEAWEED_JWT_SECRET_KEY:
+    if STORAGE_BACKEND == "seaweedfs" and not SEAWEED_JWT_SECRET_KEY:
         warnings.append("SEAWEED_JWT_SECRET_KEY not set - JWT authentication disabled")
     
-    if not SEAWEED_S3_ACCESS_KEY or not SEAWEED_S3_SECRET_KEY:
+    if not S3_ACCESS_KEY or not S3_SECRET_KEY:
         warnings.append("S3 credentials not set - S3 API access disabled")
     
     if errors:

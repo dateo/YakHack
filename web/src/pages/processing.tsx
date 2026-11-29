@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 const services = [
   { key: "opensearch", label: "Search index", icon: Database, what: "OpenSearch stores transcripts and answers searches." },
   { key: "llm", label: "Language model", icon: Sparkles, what: "Writes summaries and answers questions." },
-  { key: "seaweedfs", label: "Audio storage", icon: HardDrive, what: "SeaweedFS keeps the episode audio." },
+  { key: "seaweedfs", label: "Audio storage", icon: HardDrive, what: "Keeps the episode audio (SeaweedFS or any S3 storage)." },
 ] as const;
 
 function tone(h?: Health) {

@@ -1604,35 +1604,38 @@ async def chat_stream(request: ChatRequest, principal: Principal = require("view
 
 @app.get("/health/seaweedfs", response_model=HealthResponse, dependencies=[require("editor", service=True)])
 async def health_seaweedfs():
-    """SeaweedFS connection health check."""
+    """Audio storage health (SeaweedFS, or any S3 server with STORAGE_BACKEND=s3)."""
+    name = "S3 storage" if getattr(storage, "s3_only", False) else "SeaweedFS"
     try:
-        seaweed_status = storage.validate_setup()
+        seaweed_status = await asyncio.to_thread(storage.validate_setup)
         if not seaweed_status["bucket_ok"]:
             raise RuntimeError("; ".join(seaweed_status["errors"]))
 
-        files = storage.list_files_s3("") if storage.s3_available else storage.find_files_recursive()
-        mp3_files = storage.find_files_recursive(file_extensions=['.mp3'])
+        # one listing: a bucket on a NAS can hold many files
+        files = await asyncio.to_thread(storage.find_files_recursive)
+        audio = [f for f in files if os.path.splitext(f.get("name", ""))[1].lower() in (".mp3", ".m4a", ".wav", ".flac", ".ogg", ".opus", ".aac", ".mp4")]
         
         details = {
+            "backend": seaweed_status.get("backend"),
             "total_files": len(files),
-            "mp3_files": len(mp3_files),
-            "connection_method": "S3 API" if storage.s3_available else "Filer API",
+            "audio_files": len(audio),
+            "connection_method": "S3 API" if storage._use_s3() else "Filer API",
             "bucket": storage.bucket,
-            "filer_url": storage.filer_url,
+            "filer_url": storage.filer_url or None,
             "s3_endpoint": storage.s3_endpoint,
             "setup": seaweed_status,
         }
         
         return HealthResponse(
             status="healthy",
-            message=f"SeaweedFS connected ({len(files)} files, {len(mp3_files)} MP3s)",
+            message=f"{name} connected: bucket {storage.bucket}, {len(audio)} audio files",
             timestamp=datetime.now().isoformat(),
             details=details
         )
     except Exception as e:
         return HealthResponse(
             status="error",
-            message=f"SeaweedFS connection failed: {str(e)}",
+            message=f"{name} could not be reached: {str(e)}",
             timestamp=datetime.now().isoformat()
         )
 
