@@ -25,7 +25,12 @@ export interface Me {
   email: string;
   role: Role | null;
   roles: Role[];
+  /** teams (Keycloak groups below /teams/); podcasts are shared with teams */
+  teams: string[];
 }
+
+/** Team names the API accepts (runner/access.py TEAM_NAME). */
+export const TEAM_NAME = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,62}$/;
 
 /** True when the person holds `role` or a higher one. */
 export function hasRole(me: Pick<Me, "role"> | null | undefined, role: Role): boolean {

@@ -46,6 +46,15 @@ import hashlib
 from main import extract_metadata_with_original_path, apply_post_processing_cleanup
 from runner.segment_index import index_result_segments_logged
 from runner.auth import Principal, get_authenticator, require, signed_in
+from runner.access import (
+    Access,
+    TeamPermissionError,
+    TeamValidationError,
+    is_visible,
+    teams_for_new_podcast,
+    validate_teams,
+    visible_podcasts,
+)
 from opensearch import insert_segment
 from transcription import get_transcription_progress, reset_transcription_progress, runTranscribe
 from audio_utils import assign_speakers_by_voice_sample
@@ -989,8 +998,8 @@ def get_chat_service():
     return _chat_service
 
 
-@app.post("/chat", dependencies=[require("viewer")])
-async def chat(request: ChatRequest):
+@app.post("/chat")
+async def chat(request: ChatRequest, principal: Principal = require("viewer")):
     """
     Answer a question from the transcripts (YakHack#9).
 
@@ -1001,6 +1010,7 @@ async def chat(request: ChatRequest):
     from runner.chat_answer import ChatAnswerError
     from runner.chat_retrieval import ChatScopeError
 
+    visible = await _visible_podcasts(principal)
     try:
         return await get_chat_service().ask(
             request.question,
@@ -1008,6 +1018,7 @@ async def chat(request: ChatRequest):
             podcast_name=request.podcast_name,
             episode_id=request.episode_id,
             top_n=request.top_n,
+            podcast_names=visible,
         )
     except (ChatScopeError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -1045,27 +1056,68 @@ async def _read_library(method, *args):
         raise HTTPException(status_code=503, detail=f"The transcripts could not be loaded. {exc}")
 
 
-@app.get("/podcasts", dependencies=[require("viewer")])
-async def list_podcasts():
+# --- team access (runner/access.py) --------------------------------------------
+
+
+async def _visible_podcasts(principal: Principal) -> Optional[set]:
+    """Names of the podcasts this person may see; None for admins and services (everything)."""
+    access = Access.for_principal(principal)
+    if access.everything:
+        return None
+    docs = await _admin_call(get_podcast_admin().podcast_definitions, unavailable="The podcasts could not be loaded.")
+    return visible_podcasts(access, docs)
+
+
+def _podcast_or_404(podcast_name: Optional[str], visible: Optional[set]) -> None:
+    """Other teams' podcasts answer exactly like unknown ones."""
+    if not is_visible(podcast_name, visible):
+        raise HTTPException(status_code=404, detail=f"No podcast named {podcast_name}.")
+
+
+async def _episode_or_404(episode_id: str, visible: Optional[set]) -> None:
+    if visible is None:
+        return
+    try:
+        podcast_name = await _admin_call(get_podcast_admin().episode_podcast, episode_id)
+    except HTTPException as exc:
+        if exc.status_code == 404:
+            raise HTTPException(status_code=404, detail=f"No episode with id {episode_id}.")
+        raise
+    if not is_visible(podcast_name, visible):
+        raise HTTPException(status_code=404, detail=f"No episode with id {episode_id}.")
+
+
+@app.get("/podcasts")
+async def list_podcasts(principal: Principal = require("viewer")):
     """
-    All podcasts, sorted by name, with episode count and latest publish date.
+    The podcasts this person may see, sorted by name, with episode count,
+    latest publish date and teams.
 
     Podcasts defined in yakhack-podcasts without any transcribed episode are
     listed with episode_count 0.
     """
-    return await _read_library(get_library_service().list_podcasts)
+    visible = await _visible_podcasts(principal)
+    result = await _read_library(get_library_service().list_podcasts)
+    if visible is not None:
+        result = {**result, "podcasts": [p for p in result["podcasts"] if is_visible(p.get("podcast_name"), visible)]}
+    return result
 
 
-@app.get("/podcasts/{podcast_name:path}/episodes", dependencies=[require("viewer")])
-async def list_podcast_episodes(podcast_name: str):
-    """A podcast's episodes, newest first. 404 if the podcast is unknown."""
+@app.get("/podcasts/{podcast_name:path}/episodes")
+async def list_podcast_episodes(podcast_name: str, principal: Principal = require("viewer")):
+    """A podcast's episodes, newest first. 404 if the podcast is unknown or not visible."""
+    _podcast_or_404(podcast_name, await _visible_podcasts(principal))
     return await _read_library(get_library_service().list_episodes, podcast_name)
 
 
-@app.get("/episodes/{episode_id}", dependencies=[require("viewer")])
-async def get_episode(episode_id: str):
+@app.get("/episodes/{episode_id}")
+async def get_episode(episode_id: str, principal: Principal = require("viewer")):
     """One episode with its full transcript, segments ordered by start time."""
-    return await _read_library(get_library_service().get_episode, episode_id)
+    visible = await _visible_podcasts(principal)
+    episode = await _read_library(get_library_service().get_episode, episode_id)
+    if not is_visible(episode.get("podcast_name"), visible):
+        raise HTTPException(status_code=404, detail=f"No episode with id {episode_id}.")
+    return episode
 
 
 # --- podcast administration and the processing queue -------------------------
@@ -1085,6 +1137,11 @@ class CreatePodcastRequest(BaseModel):
     language: str = "de"
     description: str = ""
     default_speakers: List[SpeakerInput] = Field(default_factory=list)
+    teams: List[str] = Field(default_factory=list)
+
+
+class PodcastTeamsRequest(BaseModel):
+    teams: List[str] = Field(default_factory=list)
 
 
 _podcast_admin = None
@@ -1229,8 +1286,8 @@ def _create_job_queue():
 job_queue = _create_job_queue()
 
 
-def _status_body() -> Dict[str, Any]:
-    """The GET /status body."""
+def _status_body(visible: Optional[set] = None) -> Dict[str, Any]:
+    """The GET /status body; the current file is named only to people who may see its podcast."""
     snapshot = {
         **processing_status,
         "progress": {
@@ -1238,30 +1295,53 @@ def _status_body() -> Dict[str, Any]:
             "transcription": get_transcription_progress(),
         },
     }
+    current = snapshot.get("current_file")
+    if visible is not None and current and not is_visible(extract_podcast_name_from_path(str(current)), visible):
+        snapshot["current_file"] = "An episode of another team"
+        snapshot["last_error"] = None
     return ProcessingStatusResponse(**snapshot).model_dump()
 
 
-@app.post("/podcasts", status_code=201, dependencies=[require("editor")])
-async def create_podcast(request: CreatePodcastRequest):
+@app.post("/podcasts", status_code=201)
+async def create_podcast(request: CreatePodcastRequest, principal: Principal = require("editor")):
     """
-    Define a new podcast in yakhack-podcasts.
+    Define a new podcast in yakhack-podcasts, visible to the chosen teams.
 
-    400 for an invalid name or speakers, 409 if a podcast with this name
-    exists (ignoring case).
+    400 for an invalid name, speakers or teams, 403 for teams the person is
+    not in, 409 if a podcast with this name exists (ignoring case).
     """
+    try:
+        teams = teams_for_new_podcast(Access.for_principal(principal), request.teams)
+    except TeamValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except TeamPermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
     return await _admin_call(
         get_podcast_admin().create_podcast,
         request.podcast_name,
         request.language,
         request.description,
         [speaker.model_dump() for speaker in request.default_speakers],
+        teams,
         unavailable="The podcast could not be saved.",
     )
 
 
-@app.post("/podcasts/{podcast_name:path}/episodes", status_code=202, dependencies=[require("editor")])
+@app.put("/podcasts/{podcast_name:path}/teams", dependencies=[require("admin")])
+async def set_podcast_teams(podcast_name: str, request: PodcastTeamsRequest):
+    """Replace the teams that may see a podcast (admins only). No teams: only admins see it."""
+    try:
+        teams = validate_teams(request.teams)
+    except TeamValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return await _admin_call(get_podcast_admin().set_podcast_teams, podcast_name, teams,
+                             unavailable="The teams could not be saved.")
+
+
+@app.post("/podcasts/{podcast_name:path}/episodes", status_code=202)
 async def upload_episode(
     podcast_name: str,
+    principal: Principal = require("editor"),
     file: UploadFile = File(...),
     display_name: Optional[str] = Form(None),
     with_speaker_assignment: bool = Form(True),
@@ -1276,6 +1356,7 @@ async def upload_episode(
     from runner.jobs import KIND_UPLOAD
     from runner.podcast_admin import AUDIO_CONTENT_TYPES, PodcastValidationError, audio_extension, upload_path
 
+    _podcast_or_404(podcast_name, await _visible_podcasts(principal))
     try:
         extension = audio_extension(file.filename)
     except PodcastValidationError as exc:
@@ -1327,17 +1408,20 @@ async def upload_episode(
     return {"job": job_queue.job_dict(job)}
 
 
-@app.get("/jobs", dependencies=[require("editor")])
-async def list_jobs():
-    """Upload and reprocess jobs, newest first (the last 50), with the processing status."""
-    return {"jobs": job_queue.snapshot(), "status": _status_body()}
+@app.get("/jobs")
+async def list_jobs(principal: Principal = require("editor")):
+    """Upload and reprocess jobs of visible podcasts, newest first (the last 50), with the processing status."""
+    visible = await _visible_podcasts(principal)
+    jobs = [job for job in job_queue.snapshot() if is_visible(job.get("podcast_name"), visible)]
+    return {"jobs": jobs, "status": _status_body(visible)}
 
 
-@app.post("/episodes/{episode_id}/reprocess", status_code=202, dependencies=[require("editor")])
-async def reprocess_episode(episode_id: str):
+@app.post("/episodes/{episode_id}/reprocess", status_code=202)
+async def reprocess_episode(episode_id: str, principal: Principal = require("editor")):
     """Queue an episode to be transcribed again from its stored audio file (force processing)."""
     from runner.jobs import KIND_REPROCESS
 
+    await _episode_or_404(episode_id, await _visible_podcasts(principal))
     source = await _admin_call(get_podcast_admin().find_episode_source, episode_id)
     if job_queue.pending_for(file_path=source["source_file"], episode_id=episode_id):
         raise HTTPException(status_code=409, detail="This episode is already queued for processing.")
@@ -1373,13 +1457,18 @@ async def delete_podcast(podcast_name: str, delete_audio: bool = Query(False, de
     return await _admin_call(get_podcast_admin().delete_podcast, podcast_name, delete_audio)
 
 
-@app.delete("/episodes/{episode_id}", dependencies=[require("editor")])
-async def delete_episode(episode_id: str, delete_audio: bool = Query(False, description="Also delete the audio file")):
+@app.delete("/episodes/{episode_id}")
+async def delete_episode(
+    episode_id: str,
+    delete_audio: bool = Query(False, description="Also delete the audio file"),
+    principal: Principal = require("editor"),
+):
     """
     Delete an episode and all its segment documents, and optionally its audio file.
 
     409 while a queued or running job processes this episode's file.
     """
+    await _episode_or_404(episode_id, await _visible_podcasts(principal))
     admin = get_podcast_admin()
     source_file = None
     try:
@@ -1395,8 +1484,8 @@ async def delete_episode(episode_id: str, delete_audio: bool = Query(False, desc
     return await _admin_call(admin.delete_episode, episode_id, delete_audio)
 
 
-@app.post("/chat/stream", dependencies=[require("viewer")])
-async def chat_stream(request: ChatRequest):
+@app.post("/chat/stream")
+async def chat_stream(request: ChatRequest, principal: Principal = require("viewer")):
     """
     The answer to a question as A2UI 1.0 messages over server-sent events.
 
@@ -1415,6 +1504,8 @@ async def chat_stream(request: ChatRequest):
     except ChatScopeError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
+    visible = await _visible_podcasts(principal)
+
     async def events():
         async for message in get_chat_service().ask_stream(
             request.question,
@@ -1422,6 +1513,7 @@ async def chat_stream(request: ChatRequest):
             podcast_name=request.podcast_name,
             episode_id=request.episode_id,
             top_n=request.top_n,
+            podcast_names=visible,
         ):
             yield a2ui.sse(message)
 
@@ -2026,20 +2118,13 @@ async def preview_podcast_scan(podcast_name: str,
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.get("/status", response_model=ProcessingStatusResponse, dependencies=[require("editor", service=True)])
-async def get_processing_status():
-    """Get current processing status."""
-    status_snapshot = {
-        **processing_status,
-        "progress": {
-            **processing_status["progress"],
-            "transcription": get_transcription_progress(),
-        },
-    }
-    return ProcessingStatusResponse(**status_snapshot)
+@app.get("/status", response_model=ProcessingStatusResponse)
+async def get_processing_status(principal: Principal = require("editor", service=True)):
+    """Get current processing status (the file is named only to people who may see its podcast)."""
+    return _status_body(await _visible_podcasts(principal))
 
 
-@app.get("/speakers", dependencies=[require("viewer")])
+@app.get("/speakers", dependencies=[require("admin")])
 async def get_speaker_profiles():
     manager = get_speaker_profile_manager()
     return {
@@ -2049,7 +2134,7 @@ async def get_speaker_profiles():
     }
 
 
-@app.patch("/speakers/{speaker_id}", dependencies=[require("editor")])
+@app.patch("/speakers/{speaker_id}", dependencies=[require("admin")])
 async def update_speaker_profile_name(speaker_id: str, request: SpeakerNameUpdateRequest):
     manager = get_speaker_profile_manager()
     try:
@@ -2064,7 +2149,7 @@ async def update_speaker_profile_name(speaker_id: str, request: SpeakerNameUpdat
         raise HTTPException(status_code=404, detail=str(exc))
 
 
-@app.post("/speakers/merge", dependencies=[require("editor")])
+@app.post("/speakers/merge", dependencies=[require("admin")])
 async def merge_speaker_profiles(request: SpeakerMergeRequest):
     manager = get_speaker_profile_manager()
     try:
@@ -2079,7 +2164,7 @@ async def merge_speaker_profiles(request: SpeakerMergeRequest):
         raise HTTPException(status_code=404, detail=str(exc))
 
 
-@app.patch("/speakers/episodes/{episode_id}/assignments/{assignment_index}", dependencies=[require("editor")])
+@app.patch("/speakers/episodes/{episode_id}/assignments/{assignment_index}", dependencies=[require("admin")])
 async def review_speaker_assignment(episode_id: str, assignment_index: int, request: AssignmentReviewRequest):
     manager = get_speaker_profile_manager()
     try:
@@ -2097,7 +2182,7 @@ async def review_speaker_assignment(episode_id: str, assignment_index: int, requ
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-@app.post("/speakers/{speaker_id}/reprocess", dependencies=[require("editor")])
+@app.post("/speakers/{speaker_id}/reprocess", dependencies=[require("admin")])
 async def reprocess_speaker(speaker_id: str, request: ReprocessRequest):
     manager = get_speaker_profile_manager()
     try:
@@ -2111,7 +2196,7 @@ async def reprocess_speaker(speaker_id: str, request: ReprocessRequest):
         raise HTTPException(status_code=404, detail=str(exc))
 
 
-@app.post("/speakers/episodes/{episode_id}/reprocess", dependencies=[require("editor")])
+@app.post("/speakers/episodes/{episode_id}/reprocess", dependencies=[require("admin")])
 async def reprocess_episode_speakers(episode_id: str, request: ReprocessRequest):
     manager = get_speaker_profile_manager()
     entry = manager.mark_episode_for_reprocess(
@@ -2122,7 +2207,7 @@ async def reprocess_episode_speakers(episode_id: str, request: ReprocessRequest)
     )
     return {"status": "ok", "audit": entry}
 
-@app.get("/logs", dependencies=[require("editor")])
+@app.get("/logs", dependencies=[require("admin")])
 async def get_logs(
     limit: int = Query(100, description="Number of logs to return", ge=1, le=1000),
     offset: int = Query(0, description="Number of logs to skip", ge=0),
@@ -2178,7 +2263,7 @@ async def get_logs(
     return response_data
 
 
-@app.get("/logs/stream", dependencies=[require("editor")])
+@app.get("/logs/stream", dependencies=[require("admin")])
 async def stream_logs(level: Optional[str] = None, search: Optional[str] = None):
     async def log_generator():
         last_count = 0
@@ -2209,7 +2294,7 @@ async def stream_logs(level: Optional[str] = None, search: Optional[str] = None)
     return StreamingResponse(log_generator(), media_type="text/event-stream")
 
 
-@app.get("/logs/download", dependencies=[require("editor")])
+@app.get("/logs/download", dependencies=[require("admin")])
 async def download_logs(
     level: Optional[str] = Query(None, description="Filter by log level"),
     start_time: Optional[str] = Query(None, description="Start time filter"),

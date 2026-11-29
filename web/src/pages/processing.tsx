@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Database, HardDrive, ListOrdered, Pause, Play, RotateCw, Sparkles } from "lucide-react";
 import { Page } from "@/components/app-shell";
+import { RequireRole } from "@/components/auth";
 import { Button } from "@/components/ui/button";
 import { Banner, EmptyState, Skeleton, StatusBadge } from "@/components/ui/status";
 import { getEventStream } from "@/a2ui/stream";
@@ -295,7 +296,9 @@ export function ProcessingPage() {
         )}
       </section>
 
-      <LiveLog />
+      <RequireRole role="admin">
+        <LiveLog />
+      </RequireRole>
     </Page>
   );
 }

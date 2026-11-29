@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { MessageSquareText, Plus, Podcast as PodcastIcon, RotateCw, Upload } from "lucide-react";
-import { CreatePodcastSheet, DeletePodcastAction, EpisodeActions, UploadSheet } from "@/pages/manage";
+import { CreatePodcastSheet, DeletePodcastAction, EpisodeActions, PodcastTeamsAction, UploadSheet } from "@/pages/manage";
 import { Page } from "@/components/app-shell";
 import { RequireRole, useAuth } from "@/components/auth";
 import { Button } from "@/components/ui/button";
@@ -56,6 +56,7 @@ export function PodcastsPage() {
       <CreatePodcastSheet
         open={creating}
         onClose={() => setCreating(false)}
+        knownTeams={[...new Set((data ?? []).flatMap((p) => p.teams ?? []))]}
         onCreated={(name) => {
           setCreating(false);
           navigate(`/podcasts/${encodeURIComponent(name)}`);
@@ -78,10 +79,11 @@ export function PodcastsPage() {
               <th className={th}>Last episode</th>
               <th className={th}>Language</th>
               <th className={th}>Genre</th>
+              <th className={th}>Teams</th>
             </tr>
           </thead>
           <tbody>
-            {loading && slow && !data && <LoadingRows cols={5} />}
+            {loading && slow && !data && <LoadingRows cols={6} />}
             {(data ?? []).map((p) => {
               const href = `/podcasts/${encodeURIComponent(p.podcast_name)}`;
               return (
@@ -95,6 +97,17 @@ export function PodcastsPage() {
                   <td className={cn(td, "tabular")}>{formatDate(p.last_published_at)}</td>
                   <td className={td}>{p.language?.toUpperCase() ?? "–"}</td>
                   <td className={td}>{p.genre ?? "–"}</td>
+                  <td className={td}>
+                    {p.teams?.length ? (
+                      <span className="flex flex-wrap gap-1">
+                        {p.teams.map((t) => (
+                          <Chip key={t}>{t}</Chip>
+                        ))}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">Admins only</span>
+                    )}
+                  </td>
                 </tr>
               );
             })}
@@ -138,6 +151,7 @@ export function EpisodesPage() {
         <div className="flex flex-wrap justify-end gap-2">
           <RequireRole role="admin">
             <DeletePodcastAction podcast={podcast} episodeCount={data?.length} />
+            <PodcastTeamsAction podcast={podcast} />
           </RequireRole>
           <Button asChild>
             <Link to={`/ask?podcast=${encodeURIComponent(podcast)}`}>

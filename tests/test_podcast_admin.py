@@ -176,6 +176,7 @@ def test_build_podcast_document_matches_podcast_entry():
             {"name": "Anna", "description": "Host", "avatar": "", "voice_sample_segment": None},
             {"name": "Ben", "description": "", "avatar": "", "voice_sample_segment": None},
         ],
+        "groups": [],
     }
     entry = podcast_entry_from_dict(doc)
     assert entry.podcast_name == "Mein Podcast"
@@ -264,6 +265,7 @@ def test_create_podcast_creates_missing_index_and_stores_document():
         "language": "de",
         "description": "",
         "default_speakers": [{"name": "Anna", "description": "Host"}],
+        "teams": [],
     }
     assert client.indices.created == [PODCASTS_INDEX]
     assert client.indexed == [(PODCASTS_INDEX, "Neu", True)]

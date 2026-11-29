@@ -1,11 +1,13 @@
 import { useRef, useState, type DragEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FileAudio, Plus, RotateCw, Trash2, Upload, X } from "lucide-react";
+import { FileAudio, Plus, RotateCw, Trash2, Upload, Users, X } from "lucide-react";
+import { useAuth } from "@/components/auth";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import { ConfirmDialog, SideSheet } from "@/components/ui/sheet";
 import { Banner, StatusBadge } from "@/components/ui/status";
 import { api, type Job } from "@/lib/api";
+import { TEAM_NAME } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 /* Managing the library: create a podcast, upload episodes, process again, delete. */
@@ -21,9 +23,160 @@ const LANGUAGES = [
 
 const AUDIO_TYPES = ".mp3,.m4a,.mp4,.wav,.flac,.ogg,.opus,.aac";
 
+// --- Teams ----------------------------------------------------------------
+
+/**
+ * Which teams may see a podcast: a checkbox per known team; admins can also
+ * name a team that no podcast uses yet.
+ */
+export function TeamPicker({
+  value,
+  onChange,
+  options,
+  allowOther,
+}: {
+  value: string[];
+  onChange: (teams: string[]) => void;
+  options: string[];
+  allowOther: boolean;
+}) {
+  const [other, setOther] = useState("");
+  const all = [...new Set([...options, ...value])].sort((a, b) => a.localeCompare(b));
+  const candidate = other.trim();
+  const otherError = candidate && !TEAM_NAME.test(candidate) ? "Use letters, digits, spaces, dots, dashes or underscores." : undefined;
+  function toggle(team: string, on: boolean) {
+    onChange(on ? [...new Set([...value, team])] : value.filter((t) => t !== team));
+  }
+  function add() {
+    if (!candidate || otherError) return;
+    onChange([...new Set([...value, candidate])]);
+    setOther("");
+  }
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="type-label">Teams</legend>
+      <p className="type-caption text-muted-foreground">Only members of these teams see the podcast, its transcripts and its passages in answers. Admins see everything.</p>
+      {all.length === 0 && !allowOther && <p className="type-caption text-muted-foreground">No teams yet.</p>}
+      {all.map((team) => (
+        <Checkbox key={team} id={`team-${team}`} label={team} checked={value.includes(team)} onChange={(e) => toggle(team, e.target.checked)} />
+      ))}
+      {allowOther && (
+        <div className="flex flex-col gap-1">
+          <div className="flex gap-2">
+            <label htmlFor="team-other" className="sr-only">
+              Another team
+            </label>
+            <Input
+              id="team-other"
+              value={other}
+              placeholder="Another team"
+              onChange={(e) => setOther(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  add();
+                }
+              }}
+              aria-invalid={!!otherError}
+              maxLength={63}
+            />
+            <Button size="sm" className="h-[var(--control-h)]" onClick={add} disabled={!candidate || !!otherError}>
+              <Plus aria-hidden /> Add
+            </Button>
+          </div>
+          {otherError && <p className="type-caption text-danger">{otherError}</p>}
+          <p className="type-caption text-muted-foreground">Use the name of the Keycloak group below /teams/.</p>
+        </div>
+      )}
+      {allowOther && value.length === 0 && <p className="type-caption text-warning">No team chosen: only admins will see this podcast.</p>}
+    </fieldset>
+  );
+}
+
+/** Admins: change which teams see a podcast. */
+export function PodcastTeamsAction({ podcast }: { podcast: string }) {
+  const [open, setOpen] = useState(false);
+  const [teams, setTeams] = useState<string[]>([]);
+  const [known, setKnown] = useState<string[]>([]);
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  async function start() {
+    setOpen(true);
+    setError(undefined);
+    setLoaded(false);
+    try {
+      const podcasts = await api.podcasts();
+      setTeams(podcasts.find((p) => p.podcast_name === podcast)?.teams ?? []);
+      setKnown([...new Set(podcasts.flatMap((p) => p.teams))]);
+      setLoaded(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function save() {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api.setPodcastTeams(podcast, teams);
+      setOpen(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <Button onClick={() => void start()}>
+        <Users aria-hidden /> Teams
+      </Button>
+      <SideSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={`Teams of ${podcast}`}
+        description="Changes apply at once: people outside these teams no longer see the podcast."
+        footer={
+          <>
+            <Button onClick={() => setOpen(false)} disabled={busy}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={() => void save()} disabled={busy || !loaded}>
+              Save teams
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          {error && <Banner>{error}</Banner>}
+          {loaded && <TeamPicker value={teams} onChange={setTeams} options={known} allowOther />}
+        </div>
+      </SideSheet>
+    </>
+  );
+}
+
 // --- Create podcast -------------------------------------------------------
 
-export function CreatePodcastSheet({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (name: string) => void }) {
+export function CreatePodcastSheet({
+  open,
+  onClose,
+  onCreated,
+  knownTeams = [],
+}: {
+  open: boolean;
+  onClose: () => void;
+  onCreated: (name: string) => void;
+  /** teams already used by podcasts (offered to admins) */
+  knownTeams?: string[];
+}) {
+  const { me, can } = useAuth();
+  const isAdmin = can("admin");
+  const defaultTeams = me.teams.length === 1 ? me.teams : [];
+  const [teams, setTeams] = useState<string[]>(defaultTeams);
   const [name, setName] = useState("");
   const [language, setLanguage] = useState("de");
   const [description, setDescription] = useState("");
@@ -35,18 +188,21 @@ export function CreatePodcastSheet({ open, onClose, onCreated }: { open: boolean
   const nameError = trimmed.includes("/") ? "A podcast name cannot contain “/”." : undefined;
   const speakerNames = speakers.map((s) => s.trim()).filter(Boolean);
   const duplicate = speakerNames.find((s, i) => speakerNames.findIndex((t) => t.toLowerCase() === s.toLowerCase()) !== i);
+  const noTeamYet = !isAdmin && me.teams.length === 0;
+  const teamMissing = !isAdmin && teams.length === 0;
 
   function reset() {
     setName("");
     setLanguage("de");
     setDescription("");
     setSpeakers([""]);
+    setTeams(defaultTeams);
     setError(undefined);
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!trimmed || nameError || duplicate) return;
+    if (!trimmed || nameError || duplicate || teamMissing) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -55,6 +211,7 @@ export function CreatePodcastSheet({ open, onClose, onCreated }: { open: boolean
         language,
         description: description.trim(),
         default_speakers: speakerNames.map((s) => ({ name: s, description: "" })),
+        teams,
       });
       reset();
       onCreated(trimmed);
@@ -76,7 +233,7 @@ export function CreatePodcastSheet({ open, onClose, onCreated }: { open: boolean
           <Button onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="primary" type="submit" form="create-podcast" disabled={busy || !trimmed || !!nameError || !!duplicate}>
+          <Button variant="primary" type="submit" form="create-podcast" disabled={busy || !trimmed || !!nameError || !!duplicate || teamMissing}>
             Create podcast
           </Button>
         </>
@@ -84,6 +241,9 @@ export function CreatePodcastSheet({ open, onClose, onCreated }: { open: boolean
     >
       <form id="create-podcast" onSubmit={submit} className="flex flex-col gap-4">
         {error && <Banner>{error}</Banner>}
+        {noTeamYet && (
+          <Banner tone="warning">You are not in a team yet, so nobody could see a podcast you create. Ask a YakHack admin to add you to a team.</Banner>
+        )}
         <Field id="podcast-name" label="Name" error={nameError}>
           <Input id="podcast-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required autoFocus aria-invalid={!!nameError} />
         </Field>
@@ -99,6 +259,7 @@ export function CreatePodcastSheet({ open, onClose, onCreated }: { open: boolean
         <Field id="podcast-description" label="Description">
           <Textarea id="podcast-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
         </Field>
+        {!noTeamYet && <TeamPicker value={teams} onChange={setTeams} options={isAdmin ? [...me.teams, ...knownTeams] : me.teams} allowOther={isAdmin} />}
         <fieldset className="flex flex-col gap-2">
           <legend className="type-label">Regular speakers</legend>
           <p className="type-caption text-muted-foreground">

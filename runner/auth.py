@@ -29,6 +29,8 @@ Settings (environment):
     AUTH_ISSUER          the realm URL, e.g. http://localhost:8180/realms/yakhack
     AUTH_AUDIENCE        the API client id the token must be issued for (yakhack-api)
     AUTH_WEB_CLIENT_ID   the public client the web app signs in with (yakhack-web)
+    AUTH_TEAM_GROUP_PREFIX  Keycloak groups below this path are teams (/teams/);
+                         see runner/access.py
     YAKHACK_SERVICE_TOKEN  shared secret for service calls; unset disables them
 """
 
@@ -62,6 +64,7 @@ class AuthSettings:
     issuer: str = ""
     audience: str = "yakhack-api"
     web_client_id: str = "yakhack-web"
+    team_group_prefix: str = "/teams/"
     service_token: str = ""
     leeway_seconds: int = 30
 
@@ -80,6 +83,7 @@ class AuthSettings:
             issuer=(env.get("AUTH_ISSUER") or "").strip().rstrip("/"),
             audience=(env.get("AUTH_AUDIENCE") or "yakhack-api").strip(),
             web_client_id=(env.get("AUTH_WEB_CLIENT_ID") or "yakhack-web").strip(),
+            team_group_prefix=(env.get("AUTH_TEAM_GROUP_PREFIX") or "/teams/").strip(),
             service_token=(env.get("YAKHACK_SERVICE_TOKEN") or "").strip(),
         )
 
@@ -105,6 +109,7 @@ class Principal:
     username: str = ""
     email: str = ""
     roles: FrozenSet[str] = field(default_factory=frozenset)
+    groups: FrozenSet[str] = field(default_factory=frozenset)  # team names, see runner/access.py
 
     @property
     def role(self) -> Optional[str]:
@@ -127,6 +132,7 @@ class Principal:
             "email": self.email,
             "role": self.role,
             "roles": [r for r in ROLES if r in self.roles],
+            "teams": sorted(self.groups),
         }
 
 
@@ -144,7 +150,9 @@ def roles_from_claims(claims: Dict[str, Any], audience: str) -> FrozenSet[str]:
     return frozenset(r for r in raw if r in ROLES)
 
 
-def principal_from_claims(claims: Dict[str, Any], audience: str) -> Principal:
+def principal_from_claims(claims: Dict[str, Any], audience: str, team_group_prefix: str = "/teams/") -> Principal:
+    from runner.access import teams_from_groups
+
     username = str(claims.get("preferred_username") or "")
     name = str(claims.get("name") or username or claims.get("email") or claims.get("sub") or "")
     return Principal(
@@ -154,6 +162,7 @@ def principal_from_claims(claims: Dict[str, Any], audience: str) -> Principal:
         username=username,
         email=str(claims.get("email") or ""),
         roles=roles_from_claims(claims, audience),
+        groups=teams_from_groups(claims.get("groups"), team_group_prefix),
     )
 
 
@@ -255,7 +264,7 @@ class Authenticator:
         except jwt.InvalidTokenError as exc:
             logger.info(f"Rejected a token: {exc}")
             raise _unauthorized("Your sign-in is not valid for YakHack. Sign in again.", "invalid_token")
-        return principal_from_claims(claims, self.settings.audience)
+        return principal_from_claims(claims, self.settings.audience, self.settings.team_group_prefix)
 
 
 def _unauthorized(detail: str, error: Optional[str] = None) -> HTTPException:

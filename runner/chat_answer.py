@@ -17,7 +17,7 @@ import asyncio
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, AsyncIterator, Callable, Dict, List, Optional, Sequence
+from typing import Any, AsyncIterator, Callable, Collection, Dict, List, Optional, Sequence
 
 from runner.chat_context import DEFAULT_MAX_CONTEXT_CHARS, build_context, build_messages
 from runner import a2ui
@@ -97,6 +97,11 @@ class ChatAnswerer:
         return ChatAnswer(answer=reply.strip(), sources=context.sources)
 
 
+def _visibility(podcast_names: Optional[Collection[str]]) -> Dict[str, Any]:
+    """Retrieval kwargs limiting passages to the podcasts the person may see (None: all)."""
+    return {} if podcast_names is None else {"podcast_names": sorted(podcast_names)}
+
+
 class ChatService:
     """Retrieval plus answer: the whole /chat request."""
 
@@ -120,6 +125,7 @@ class ChatService:
         podcast_name: Optional[str] = None,
         episode_id: Optional[str] = None,
         top_n: int = 8,
+        podcast_names: Optional[Collection[str]] = None,
     ) -> Dict[str, Any]:
         """
         Raises:
@@ -135,6 +141,7 @@ class ChatService:
             podcast_name=podcast_name,
             episode_id=episode_id,
             top_n=top_n,
+            **_visibility(podcast_names),
         )
         result = await asyncio.to_thread(self.answerer.answer, question, segments)
         return result.to_response()
@@ -148,6 +155,7 @@ class ChatService:
         podcast_name: Optional[str] = None,
         episode_id: Optional[str] = None,
         top_n: int = 8,
+        podcast_names: Optional[Collection[str]] = None,
         surface_id: Optional[str] = None,
         clock: Callable[[], float] = time.monotonic,
         flush_seconds: float = 0.12,
@@ -168,7 +176,8 @@ class ChatService:
 
         try:
             segments = await self.retriever.retrieve(
-                question, scope, podcast_name=podcast_name, episode_id=episode_id, top_n=top_n
+                question, scope, podcast_name=podcast_name, episode_id=episode_id, top_n=top_n,
+                **_visibility(podcast_names),
             )
         except Exception as exc:  # noqa: BLE001 - reported to the reader, not raised mid-stream
             yield a2ui.update_data(sid, a2ui.step(f"The transcripts could not be searched. {exc}", a2ui.STEP_FAILED), "/step")

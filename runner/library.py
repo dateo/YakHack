@@ -341,6 +341,7 @@ def merge_podcasts(
                 "genre": _genre(doc, sources),
                 "episode_count": len(sources),
                 "last_published_at": max(dates) if dates else None,
+                "teams": sorted({str(t) for t in doc.get("groups") or [] if str(t).strip()}),
             }
         )
     return podcasts

@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from runner.embedding import EmbeddingService
 from runner.opensearch_service import OpenSearchService, open_search_service
@@ -116,6 +116,7 @@ class ChatRetriever:
         podcast_name: Optional[str] = None,
         episode_id: Optional[str] = None,
         top_n: int = DEFAULT_TOP_N,
+        podcast_names: Optional[Sequence[str]] = None,
     ) -> List[Dict[str, Any]]:
         """
         Retrieve the segments most relevant to a question within a scope.
@@ -129,6 +130,13 @@ class ChatRetriever:
             ValueError: the question is empty.
         """
         filters = resolve_scope(scope, podcast_name=podcast_name, episode_id=episode_id)
+        # podcast_names: the podcasts this person may see (None: all). Nothing
+        # visible means nothing to search, whatever the scope asks for.
+        visibility: Dict[str, Any] = {}
+        if podcast_names is not None:
+            if not podcast_names:
+                return []
+            visibility = {"podcast_names": list(podcast_names)}
         embedding = await self.embedding_service.embed_question(question)
 
         return await asyncio.to_thread(
@@ -136,5 +144,6 @@ class ChatRetriever:
                 embedding,
                 top_n=top_n,
                 **filters.as_kwargs(),
+                **visibility,
             )
         )
