@@ -8,9 +8,9 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { z } from "zod";
-import { CircleCheckBig, Loader2, Quote, TriangleAlert } from "lucide-react";
+import { CircleCheckBig, CornerDownRight, Loader2, Quote, TriangleAlert } from "lucide-react";
 import { createComponentImplementation, useA2uiSurface } from "@a2ui/react";
-import { Catalog, ChildListSchema, DynamicNumberSchema, DynamicStringSchema } from "@a2ui/web_core/v1_0";
+import { ActionSchema, Catalog, ChildListSchema, DynamicNumberSchema, DynamicStringSchema } from "@a2ui/web_core/v1_0";
 import { formatTimestamp, splitCitations } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -161,4 +161,41 @@ const Passage = createComponentImplementation(
   },
 );
 
-export const answerCatalog = new Catalog(CATALOG_ID, "1.0", [AnswerCard, StepLine, AnswerText, PassageList, Passage]);
+const FollowUpList = createComponentImplementation(
+  { name: "FollowUpList", schema: z.object({ children: ChildListSchema }) },
+  ({ props, buildChild }) => {
+    const items = renderChildren(props.children, buildChild);
+    if (items.length === 0) return null;
+    return (
+      <div className="flex flex-col gap-1.5">
+        <p className="type-caption text-muted-foreground">Ask next</p>
+        <ul className="flex flex-wrap gap-2" aria-label="Suggested follow-up questions">
+          {items}
+        </ul>
+      </div>
+    );
+  },
+);
+
+/** A suggested question; choosing it sends the server-declared action (name "ask", context.question). */
+const FollowUp = createComponentImplementation(
+  { name: "FollowUp", schema: z.object({ text: DynamicStringSchema, action: ActionSchema }) },
+  ({ props }) => {
+    const text = String(props.text ?? "");
+    if (!text) return null;
+    return (
+      <li className="list-none">
+        <button
+          type="button"
+          onClick={() => void props.action?.()}
+          className="inline-flex max-w-full items-start gap-1.5 rounded-md border border-input bg-card px-2.5 py-1 text-left type-table hover:bg-accent"
+        >
+          <CornerDownRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          <span>{text}</span>
+        </button>
+      </li>
+    );
+  },
+);
+
+export const answerCatalog = new Catalog(CATALOG_ID, "1.0", [AnswerCard, StepLine, AnswerText, PassageList, Passage, FollowUpList, FollowUp]);

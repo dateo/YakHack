@@ -37,10 +37,14 @@ npm test            # unit tests (vitest)
 
 Answers arrive as [A2UI 1.0](https://a2ui.org/specification/v1.0-a2ui/) messages over server-sent events from `POST /chat/stream`. The server (`runner/a2ui.py`) lays out each answer from YakHack's answer catalog and binds every value to the data model; the language model only writes the answer text, which streams into `/answer`.
 
-- `src/a2ui/catalog.tsx`: the catalog (`AnswerCard`, `StepLine`, `AnswerText` with citation buttons, `PassageList`, `Passage`), styled with dateo tokens. Its id must match `CATALOG_ID` in `runner/a2ui.py`. Only this catalog is registered, so an answer can contain nothing else; messages are validated (`processMessagesWithErrors`) and text is rendered as text.
+- `src/a2ui/catalog.tsx`: the catalog (`AnswerCard`, `StepLine`, `AnswerText` with citation buttons, `PassageList`, `Passage`, `FollowUpList`, `FollowUp`), styled with dateo tokens. Its id must match `CATALOG_ID` in `runner/a2ui.py`. Only this catalog is registered, so an answer can contain nothing else; messages are validated (`processMessagesWithErrors`) and text is rendered as text.
 - `src/a2ui/stream.ts`: reads server-sent events from a POST (EventSource cannot POST).
 - `src/a2ui/answer-surface.tsx`: one `MessageProcessor` per page, one surface per answer.
 - Renderer: `@a2ui/react` and `@a2ui/web_core` 0.15.0, pinned; the Ask page and the renderer load as their own chunk.
+
+Follow-ups:
+- **Suggested questions:** after the answer, the server asks the model for up to three follow-up questions and sends them to `/followUps`. Each `FollowUp` declares the A2UI action `{"event": {"name": "ask", "context": {"question": {"@path": "text"}}}}`. The processor's action handler (`createAnswerProcessor(onAction)`) receives it, and the Ask page asks that question like a typed one. Unknown actions are ignored. If the model gives no usable suggestions, nothing is shown.
+- **Conversation history:** each question sends the last three finished answers of the same scope as `history`. The server puts them before the passages in the prompt, without their old citations, and searches for the previous question together with the new one, so "and what did he say next?" finds the right passages. "New conversation" clears it.
 
 To add a component: define its schema and view in the catalog, use it in `answer_layout` in `runner/a2ui.py`, and add it to the test in `src/a2ui/answer.test.tsx`.
 

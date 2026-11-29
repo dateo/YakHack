@@ -19,9 +19,21 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, AsyncIterator, Callable, Collection, Dict, List, Optional, Sequence
 
-from runner.chat_context import DEFAULT_MAX_CONTEXT_CHARS, build_context, build_messages
+import logging
+
+from runner.chat_context import (
+    DEFAULT_MAX_CONTEXT_CHARS,
+    build_context,
+    build_follow_up_messages,
+    build_messages,
+    clean_history,
+    parse_follow_ups,
+    retrieval_query,
+)
 from runner import a2ui
 from runner.llm import LLMClient, LLMError, get_llm_client
+
+logger = logging.getLogger(__name__)
 
 NO_PASSAGES_ANSWER = (
     "No passage in the selected episodes matches this question. "
@@ -77,7 +89,9 @@ class ChatAnswerer:
     def llm(self) -> LLMClient:
         return self._llm or get_llm_client()
 
-    def answer(self, question: str, segments: Sequence[Dict[str, Any]]) -> ChatAnswer:
+    def answer(
+        self, question: str, segments: Sequence[Dict[str, Any]], history: Optional[Sequence[Dict[str, str]]] = None
+    ) -> ChatAnswer:
         """
         Raises:
             ValueError: the question is empty.
@@ -91,10 +105,19 @@ class ChatAnswerer:
             return ChatAnswer(answer=NO_PASSAGES_ANSWER, sources=[])
 
         try:
-            reply = self.llm.chat(build_messages(question, context), temperature=self.temperature)
+            reply = self.llm.chat(build_messages(question, context, history), temperature=self.temperature)
         except LLMError as exc:
             raise ChatAnswerError(str(exc)) from exc
         return ChatAnswer(answer=reply.strip(), sources=context.sources)
+
+    def follow_ups(self, question: str, answer: str, context: Any) -> List[str]:
+        """Suggested next questions; empty when the model cannot give any (they are optional)."""
+        try:
+            reply = self.llm.chat(build_follow_up_messages(question, answer, context), temperature=0.4, max_tokens=200)
+        except Exception as exc:  # noqa: BLE001 - suggestions never fail an answer
+            logger.info(f"No follow-up suggestions: {exc}")
+            return []
+        return parse_follow_ups(reply, question)
 
 
 def _visibility(podcast_names: Optional[Collection[str]]) -> Dict[str, Any]:
@@ -126,6 +149,7 @@ class ChatService:
         episode_id: Optional[str] = None,
         top_n: int = 8,
         podcast_names: Optional[Collection[str]] = None,
+        history: Any = None,
     ) -> Dict[str, Any]:
         """
         Raises:
@@ -135,15 +159,16 @@ class ChatService:
         """
         if not (question or "").strip():
             raise ValueError("question must not be empty")
+        turns = clean_history(history)
         segments = await self.retriever.retrieve(
-            question,
+            retrieval_query(question, turns),
             scope,
             podcast_name=podcast_name,
             episode_id=episode_id,
             top_n=top_n,
             **_visibility(podcast_names),
         )
-        result = await asyncio.to_thread(self.answerer.answer, question, segments)
+        result = await asyncio.to_thread(self.answerer.answer, question, segments, turns)
         return result.to_response()
 
 
@@ -156,6 +181,8 @@ class ChatService:
         episode_id: Optional[str] = None,
         top_n: int = 8,
         podcast_names: Optional[Collection[str]] = None,
+        history: Any = None,
+        follow_ups: bool = True,
         surface_id: Optional[str] = None,
         clock: Callable[[], float] = time.monotonic,
         flush_seconds: float = 0.12,
@@ -174,9 +201,10 @@ class ChatService:
         for message in a2ui.opening_messages(sid, "Searching the transcripts…"):
             yield message
 
+        turns = clean_history(history)
         try:
             segments = await self.retriever.retrieve(
-                question, scope, podcast_name=podcast_name, episode_id=episode_id, top_n=top_n,
+                retrieval_query(question, turns), scope, podcast_name=podcast_name, episode_id=episode_id, top_n=top_n,
                 **_visibility(podcast_names),
             )
         except Exception as exc:  # noqa: BLE001 - reported to the reader, not raised mid-stream
@@ -198,7 +226,7 @@ class ChatService:
         text, last_flush = "", clock()
         try:
             async for piece in self.answerer.llm.chat_stream(
-                build_messages(question, context), temperature=self.answerer.temperature
+                build_messages(question, context, turns), temperature=self.answerer.temperature
             ):
                 text += piece
                 if clock() - last_flush >= flush_seconds:
@@ -217,6 +245,10 @@ class ChatService:
         yield a2ui.update_data(
             sid, a2ui.step(f"Read {count} {noun} · {clock() - started:.1f} s", a2ui.STEP_DONE), "/step"
         )
+        if follow_ups:
+            questions = await asyncio.to_thread(self.answerer.follow_ups, question, text, context)
+            if questions:
+                yield a2ui.update_data(sid, a2ui.follow_ups_value(questions), "/followUps")
 
 
 __all__ = ["ChatAnswer", "ChatAnswerError", "ChatAnswerer", "ChatService", "NO_PASSAGES_ANSWER"]

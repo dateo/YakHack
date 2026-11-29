@@ -10,10 +10,14 @@ window; Ollama's default window is small unless OLLAMA_CONTEXT_LENGTH is raised.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 DEFAULT_MAX_CONTEXT_CHARS = 6000
+MAX_HISTORY_TURNS = 3
+MAX_HISTORY_CHARS = 1200  # per question or answer
+MAX_FOLLOW_UPS = 3
 
 SYSTEM_PROMPT = (
     "You answer questions about podcast episodes. Use only the numbered transcript "
@@ -93,15 +97,88 @@ def build_context(
     return ChatContext(text="\n\n".join(blocks), sources=sources)
 
 
-def build_messages(question: str, context: ChatContext) -> List[Dict[str, str]]:
-    """The conversation sent to the model: rules, passages, then the question."""
-    return [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": f"Transcript passages:\n\n{context.text}\n\nQuestion: {question.strip()}"},
-    ]
+_CITATION = re.compile(r"\s*(\[\d+\])+")
+
+
+def clean_history(raw: Any) -> List[Dict[str, str]]:
+    """
+    The last few question/answer pairs of the conversation, trimmed. Answers
+    lose their [n] citations: those numbers referred to earlier passages.
+    """
+    turns: List[Dict[str, str]] = []
+    for item in raw if isinstance(raw, list) else []:
+        item = item if isinstance(item, dict) else {}
+        question = str(item.get("question") or "").strip()[:MAX_HISTORY_CHARS]
+        answer = _CITATION.sub("", str(item.get("answer") or "")).strip()[:MAX_HISTORY_CHARS]
+        if question and answer:
+            turns.append({"question": question, "answer": answer})
+    return turns[-MAX_HISTORY_TURNS:]
+
+
+def retrieval_query(question: str, history: Optional[Sequence[Dict[str, str]]] = None) -> str:
+    """
+    What to search the transcripts for. A follow-up such as "and what did he
+    say next?" carries little meaning alone, so the previous question joins it.
+    """
+    question = question.strip()
+    if history:
+        return f"{history[-1]['question']} {question}"
+    return question
+
+
+def build_messages(
+    question: str, context: ChatContext, history: Optional[Sequence[Dict[str, str]]] = None
+) -> List[Dict[str, str]]:
+    """The conversation sent to the model: rules, earlier turns, passages, then the question."""
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    for turn in history or []:
+        messages.append({"role": "user", "content": f"Question: {turn['question']}"})
+        messages.append({"role": "assistant", "content": turn["answer"]})
+    messages.append({"role": "user", "content": f"Transcript passages:\n\n{context.text}\n\nQuestion: {question.strip()}"})
+    return messages
+
+
+FOLLOW_UP_PROMPT = (
+    "Suggest up to {n} short follow-up questions a listener might ask next about these "
+    "podcast passages. Each must be answerable from the passages, must not repeat the "
+    "question, and must be in the language of the question. Write one question per line, "
+    "without numbers, bullets or anything else.\n\n"
+    "Passages:\n{passages}\n\nQuestion: {question}\n\nAnswer: {answer}"
+)
+
+
+def build_follow_up_messages(question: str, answer: str, context: ChatContext) -> List[Dict[str, str]]:
+    prompt = FOLLOW_UP_PROMPT.format(
+        n=MAX_FOLLOW_UPS, passages=context.text, question=question.strip(), answer=_CITATION.sub("", answer).strip()
+    )
+    return [{"role": "user", "content": prompt}]
+
+
+_LIST_MARK = re.compile(r"^\s*(?:[-*•]+|\d+[.)]|\(\d+\))\s*")
+
+
+def parse_follow_ups(text: str, question: str = "") -> List[str]:
+    """Up to MAX_FOLLOW_UPS clean, distinct questions from the model's lines."""
+    seen = {question.strip().lower()}
+    result: List[str] = []
+    for line in (text or "").splitlines():
+        line = _LIST_MARK.sub("", line).strip().strip('"\'“”„').strip()
+        if not line.endswith("?") or not (8 <= len(line) <= 160):
+            continue
+        if line.lower() in seen:
+            continue
+        seen.add(line.lower())
+        result.append(line)
+        if len(result) == MAX_FOLLOW_UPS:
+            break
+    return result
 
 
 __all__ = [
+    "build_follow_up_messages",
+    "clean_history",
+    "parse_follow_ups",
+    "retrieval_query",
     "ChatContext",
     "DEFAULT_MAX_CONTEXT_CHARS",
     "SYSTEM_PROMPT",

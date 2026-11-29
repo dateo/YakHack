@@ -7,6 +7,7 @@ import pytest
 
 from runner import a2ui
 from runner.chat_answer import NO_PASSAGES_ANSWER, ChatAnswerer, ChatService
+from runner.chat_context import build_messages, build_context, clean_history, parse_follow_ups, retrieval_query
 from runner.llm import LLMClient, LLMError, LLMSettings
 
 SEGMENTS = [
@@ -19,9 +20,10 @@ SEGMENTS = [
 
 class FakeRetriever:
     def __init__(self, segments=SEGMENTS, error=None):
-        self.segments, self.error = segments, error
+        self.segments, self.error, self.queries = segments, error, []
 
     async def retrieve(self, question, scope, **kwargs):
+        self.queries.append(question)
         if self.error:
             raise self.error
         return self.segments
@@ -66,7 +68,7 @@ def test_opening_messages_are_valid_a2ui_1_0():
         if isinstance(children, list):
             assert set(children) <= ids
         elif isinstance(children, dict):
-            assert children["componentId"] in ids and children["path"] == "/passages"
+            assert children["componentId"] in ids and children["path"] in ("/passages", "/followUps")
     assert msgs[2]["updateDataModel"]["value"]["step"] == {"text": "Searching…", "state": "running"}
 
 
@@ -158,3 +160,66 @@ def test_chat_stream_error_status_raises_llm_error():
 
     with pytest.raises(LLMError, match="returned 404: model 'mistral' not found"):
         _pieces(_streaming_client(handler))
+
+
+# --- follow-ups and conversation history --------------------------------------
+
+
+class FollowUpLLM(FakeStreamLLM):
+    def __init__(self, suggestions="1. Warum hält Precht das für überschätzt?\n- Was sagt Lanz dazu?\nKeine Frage hier.", **kw):
+        super().__init__(**kw)
+        self.suggestions, self.follow_up_calls = suggestions, []
+
+    def chat(self, messages, **kwargs):
+        self.follow_up_calls.append(messages)
+        if isinstance(self.suggestions, Exception):
+            raise self.suggestions
+        return self.suggestions
+
+
+def test_follow_ups_arrive_after_the_done_step():
+    llm = FollowUpLLM()
+    msgs = collect(ChatService(retriever=FakeRetriever(), answerer=ChatAnswerer(llm)))
+    paths = [m["updateDataModel"]["path"] for m in msgs if "updateDataModel" in m]
+    assert paths[-1] == "/followUps" and data_at(msgs, "/step")[-1]["state"] == "done"
+    assert data_at(msgs, "/followUps")[0] == [{"text": "Warum hält Precht das für überschätzt?"}, {"text": "Was sagt Lanz dazu?"}]
+    assert "für überschätzt." in llm.follow_up_calls[0][0]["content"]  # the answer, without its [1]
+    assert "[1]." not in llm.follow_up_calls[0][0]["content"].split("Answer:")[1]
+
+
+def test_follow_up_failure_leaves_the_answer_alone():
+    msgs = collect(ChatService(retriever=FakeRetriever(), answerer=ChatAnswerer(FollowUpLLM(suggestions=LLMError("down")))))
+    assert data_at(msgs, "/followUps") == [] and data_at(msgs, "/step")[-1]["state"] == "done"
+
+
+def test_follow_ups_can_be_switched_off():
+    llm = FollowUpLLM()
+    msgs = collect(ChatService(retriever=FakeRetriever(), answerer=ChatAnswerer(llm)), follow_ups=False)
+    assert data_at(msgs, "/followUps") == [] and llm.follow_up_calls == []
+
+
+def test_history_reaches_retrieval_and_prompt():
+    llm, retriever = FollowUpLLM(), FakeRetriever()
+    history = [{"question": "Was hält Precht von KI?", "answer": "Er hält sie für überschätzt [1]."}]
+    collect(ChatService(retriever=retriever, answerer=ChatAnswerer(llm)), history=history, follow_ups=False)
+    assert retriever.queries == ["Was hält Precht von KI? Was hält Precht von KI?"]
+    roles = [m["role"] for m in llm.calls[0]]
+    assert roles == ["system", "user", "assistant", "user"]
+    assert llm.calls[0][2]["content"] == "Er hält sie für überschätzt."
+
+
+def test_clean_history_keeps_the_last_three_complete_turns():
+    raw = [{"question": f"q{i}", "answer": f"a{i} [2][3]"} for i in range(5)] + [{"question": "open", "answer": ""}, "junk"]
+    assert clean_history(raw) == [{"question": "q2", "answer": "a2"}, {"question": "q3", "answer": "a3"}, {"question": "q4", "answer": "a4"}]
+    assert clean_history(None) == [] and clean_history("x") == []
+
+
+def test_retrieval_query_and_messages_without_history():
+    assert retrieval_query("  Und dann? ") == "Und dann?"
+    ctx = build_context(SEGMENTS)
+    assert [m["role"] for m in build_messages("Q?", ctx)] == ["system", "user"]
+
+
+def test_parse_follow_ups():
+    text = '1) "Wer widerspricht?"\n2. Wer widerspricht?\n* Kurz?\nWas folgt daraus für die Schule?\nNoch eine Frage dazu?\nUnd eine vierte Frage?'
+    assert parse_follow_ups(text, "Original?") == ["Wer widerspricht?", "Was folgt daraus für die Schule?", "Noch eine Frage dazu?"]
