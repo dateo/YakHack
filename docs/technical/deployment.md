@@ -63,3 +63,36 @@ Sign in at http://localhost:5173 with one of the realm's test users:
 Keycloak's console is at http://localhost:8180/admin (`admin` / `keycloak-local`). Keycloak runs in dev mode with an in-memory database: the realm is imported again on every start, so changes made in the console are lost. To work without Keycloak, set `AUTH_MODE=off` before starting the API; every request then acts as an admin. See `authentication.md`.
 
 If SeaweedFS is not reachable, the API still starts: browsing transcripts and asking questions work, and uploads and audio playback fail until storage is back (Processing shows "Audio storage: Unavailable").
+
+## Audio storage on an external S3 server (e.g. a Synology NAS)
+
+YakHack can keep episode audio on any S3-compatible server instead of SeaweedFS. Set `STORAGE_BACKEND=s3`; then only the S3 API is used and no filer is needed.
+
+1. **Run an S3 server on the NAS.** On a Synology, that's usually a container in Container Manager, for example SeaweedFS (`weed server -s3`), Garage or MinIO. Before you choose, check each project's current licence and how it distributes images.
+2. **Create a bucket for YakHack** (`yakhack`) and an access key that can only use that bucket.
+3. **Use HTTPS.** If the NAS has its own certificate, point `S3_CA_BUNDLE` at its CA file instead of turning the check off.
+4. **Configure YakHack.** Copy `docker/storage.env.example` to `docker/storage.env` (git-ignored), fill it in, and load it after `local.env`:
+
+```
+set -a; . docker/local.env; . docker/storage.env; set +a
+docker compose -f docker/docker-compose.local.yml up -d opensearch keycloak   # local SeaweedFS not needed
+venv/bin/python api_server.py
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `STORAGE_BACKEND` | `seaweedfs` | `s3` for any S3-compatible server |
+| `S3_ENDPOINT` | `SEAWEED_S3_ENDPOINT` | URL of the S3 API |
+| `S3_BUCKET` | `SEAWEED_BUCKET` (`yakhack`) | bucket for the audio |
+| `S3_ACCESS_KEY`, `S3_SECRET_KEY` | the `SEAWEED_S3_*` keys | credentials |
+| `S3_REGION` | `us-east-1` | some servers expect their own (Garage: `garage`) |
+| `S3_ADDRESSING_STYLE` | `path` | `path` for most self-hosted servers, `virtual` otherwise |
+| `S3_CA_BUNDLE` | – | CA file for the server's certificate |
+| `S3_VERIFY_TLS` | `true` | `false` skips the certificate check (last resort) |
+
+- **Uploads:** large uploads go to the server in parts (multipart), streamed from disk.
+- **When the NAS is unreachable:** browsing and questions keep working, while uploads and re-processing fail. Processing shows "S3 storage could not be reached" with the reason. Storage recovers on its own when the NAS is back; no restart needed.
+- **Moving existing audio:** audio already in a local SeaweedFS is not moved. Copy the bucket with any S3 tool (for example `rclone sync` or `aws s3 sync`), keeping the object keys (`<podcast>/<file>`), because episodes refer to them.
+
+**Large downloads (Common Voice test data)** don't go through YakHack's storage. Mount a share of the NAS (SMB or NFS), download the archives there, and point the build script at the mounted file: `--archive /mnt/nas/…/cv-corpus-…-en.tar.gz`. Use `--work /mnt/nas/…` too if the clips should stay on the NAS.
+
