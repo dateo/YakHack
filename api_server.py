@@ -978,12 +978,21 @@ async def health_llm():
     )
 
 
+class ChatTurn(BaseModel):
+    question: str = Field("", max_length=4000)
+    answer: str = Field("", max_length=20000)
+
+
 class ChatRequest(BaseModel):
     question: str
     scope: str
     podcast_name: Optional[str] = None
     episode_id: Optional[str] = None
     top_n: int = Field(8, ge=1, le=20)
+    # earlier questions and answers of this conversation, oldest first (the last 3 are used)
+    history: List[ChatTurn] = Field(default_factory=list, max_length=20)
+    # /chat/stream only: suggest follow-up questions after the answer
+    follow_ups: bool = True
 
 
 _chat_service = None
@@ -1019,6 +1028,7 @@ async def chat(request: ChatRequest, principal: Principal = require("viewer")):
             episode_id=request.episode_id,
             top_n=request.top_n,
             podcast_names=visible,
+            history=[turn.model_dump() for turn in request.history],
         )
     except (ChatScopeError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -1514,6 +1524,8 @@ async def chat_stream(request: ChatRequest, principal: Principal = require("view
             episode_id=request.episode_id,
             top_n=request.top_n,
             podcast_names=visible,
+            history=[turn.model_dump() for turn in request.history],
+            follow_ups=request.follow_ups,
         ):
             yield a2ui.sse(message)
 

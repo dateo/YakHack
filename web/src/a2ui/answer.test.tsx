@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AnswerSurface, createAnswerProcessor } from "@/a2ui/answer-surface";
 import { CATALOG_ID } from "@/a2ui/catalog";
 import { takeEvents } from "@/a2ui/stream";
@@ -18,7 +18,7 @@ const opening = [
     updateComponents: {
       surfaceId: S,
       components: [
-        { id: "root", component: "AnswerCard", children: ["step", "answer", "passages"] },
+        { id: "root", component: "AnswerCard", children: ["step", "answer", "passages", "followUps"] },
         { id: "step", component: "StepLine", text: { "@path": "/step/text" }, state: { "@path": "/step/state" } },
         { id: "answer", component: "AnswerText", text: { "@path": "/answer" }, passageCount: { "@path": "/passageCount" } },
         { id: "passages", component: "PassageList", children: { path: "/passages", componentId: "passage" } },
@@ -27,10 +27,15 @@ const opening = [
           start: { "@path": "start" }, end: { "@path": "end" }, text: { "@path": "text" },
           episodeTitle: { "@path": "episodeTitle" }, episodeId: { "@path": "episodeId" }, podcastName: { "@path": "podcastName" },
         },
+        { id: "followUps", component: "FollowUpList", children: { path: "/followUps", componentId: "followUp" } },
+        {
+          id: "followUp", component: "FollowUp", text: { "@path": "text" },
+          action: { event: { name: "ask", context: { question: { "@path": "text" } } } },
+        },
       ],
     },
   },
-  { version: "1.0", updateDataModel: { surfaceId: S, path: "/", value: { step: { text: "Searching the transcripts…", state: "running" }, answer: "", passages: [], passageCount: 0 } } },
+  { version: "1.0", updateDataModel: { surfaceId: S, path: "/", value: { step: { text: "Searching the transcripts…", state: "running" }, answer: "", passages: [], passageCount: 0, followUps: [] } } },
 ];
 const passages = [
   { number: 1, speaker: "Precht", start: 754.4, end: 782, text: "Ich halte das für überschätzt.", episodeTitle: "Folge 42", episodeId: "ep-42", podcastName: "Lanz & Precht" },
@@ -41,13 +46,14 @@ const update = (path: string, value: unknown) => ({ version: "1.0", updateDataMo
 function feed(processor: ReturnType<typeof createAnswerProcessor>, messages: unknown[]) {
   let errors: unknown[] = [];
   act(() => {
-    errors = processor.processMessagesWithErrors(messages);
+    // copies: the processor keeps (and later mutates) the data objects it is given
+    errors = processor.processMessagesWithErrors(structuredClone(messages));
   });
   expect(errors).toEqual([]);
 }
 
-function mount() {
-  const processor = createAnswerProcessor();
+function mount(onAction?: Parameters<typeof createAnswerProcessor>[0]) {
+  const processor = createAnswerProcessor(onAction);
   const host = document.createElement("div");
   document.body.appendChild(host);
   act(() => createRoot(host).render(<MemoryRouter><AnswerSurface processor={processor} surfaceId={S} /></MemoryRouter>));
@@ -88,5 +94,26 @@ describe("takeEvents", () => {
     const { events, rest } = takeEvents('data: {"a":1}\n\ndata: {"b":\r\n\r\ndata: {"c":3}');
     expect(events).toEqual([{ a: 1 }]);
     expect(rest).toBe('data: {"c":3}');
+  });
+});
+
+describe("follow-up questions", () => {
+  it("suggested follow-ups send the ask action with the resolved question", async () => {
+    const onAction = vi.fn();
+    const { processor, host } = mount(onAction);
+    feed(processor, [...opening, update("/answer", "Precht hält das für überschätzt [1]."),
+      update("/followUps", [{ text: "Was sagt Lanz dazu?" }, { text: "Warum überschätzt?" }])]);
+    const buttons = [...host.querySelectorAll('ul[aria-label="Suggested follow-up questions"] button')];
+    expect(buttons.map((b) => b.textContent)).toEqual(["Was sagt Lanz dazu?", "Warum überschätzt?"]);
+    await act(async () => {
+      (buttons[1] as HTMLButtonElement).click();
+    });
+    expect(onAction).toHaveBeenCalledWith({ name: "ask", question: "Warum überschätzt?" });
+  });
+
+  it("shows no follow-up block while there are none", () => {
+    const { processor, host } = mount();
+    feed(processor, opening);
+    expect(host.textContent).not.toContain("Ask next");
   });
 });

@@ -6,10 +6,12 @@ registers the same components, styled with dateo tokens). The server owns the
 layout: a step line, the answer text with [n] citations, and the cited
 passages as a list bound to the data model. The language model only writes
 the answer text, which streams into /answer through updateDataModel.
+Suggested follow-up questions arrive last in /followUps; choosing one sends
+the client action "ask" with the question in its context.
 
     createSurface  -> catalog, surface id
     updateComponents -> the fixed layout below
-    updateDataModel  -> /step, /passages, /answer (repeated while streaming)
+    updateDataModel  -> /step, /passages, /answer (repeated while streaming), /followUps
 
 Spec: https://a2ui.org/specification/v1.0-a2ui/ (version "1.0").
 """
@@ -22,6 +24,7 @@ VERSION = "1.0"
 CATALOG_ID = "https://yakhack.dateo.dev/a2ui/catalogs/answers/v1"
 
 STEP_RUNNING, STEP_DONE, STEP_FAILED = "running", "done", "failed"
+ASK_ACTION = "ask"  # client -> app: ask the question in context.question
 
 Message = Dict[str, Any]
 
@@ -37,7 +40,7 @@ def answer_layout(surface_id: str) -> Message:
         "updateComponents": {
             "surfaceId": surface_id,
             "components": [
-                {"id": "root", "component": "AnswerCard", "children": ["step", "answer", "passages"]},
+                {"id": "root", "component": "AnswerCard", "children": ["step", "answer", "passages", "followUps"]},
                 {"id": "step", "component": "StepLine", "text": {"@path": "/step/text"}, "state": {"@path": "/step/state"}},
                 {
                     "id": "answer",
@@ -58,6 +61,13 @@ def answer_layout(surface_id: str) -> Message:
                     "episodeId": {"@path": "episodeId"},
                     "podcastName": {"@path": "podcastName"},
                 },
+                {"id": "followUps", "component": "FollowUpList", "children": {"path": "/followUps", "componentId": "followUp"}},
+                {
+                    "id": "followUp",
+                    "component": "FollowUp",
+                    "text": {"@path": "text"},
+                    "action": {"event": {"name": ASK_ACTION, "context": {"question": {"@path": "text"}}}},
+                },
             ],
         },
     }
@@ -68,7 +78,11 @@ def update_data(surface_id: str, value: Any, path: str = "/") -> Message:
 
 
 def initial_data(step_text: str) -> Dict[str, Any]:
-    return {"step": {"text": step_text, "state": STEP_RUNNING}, "answer": "", "passages": [], "passageCount": 0}
+    return {"step": {"text": step_text, "state": STEP_RUNNING}, "answer": "", "passages": [], "passageCount": 0, "followUps": []}
+
+
+def follow_ups_value(questions: Sequence[str]) -> List[Dict[str, str]]:
+    return [{"text": q} for q in questions]
 
 
 def step(text: str, state: str) -> Dict[str, str]:
@@ -117,7 +131,9 @@ __all__ = [
     "STEP_FAILED",
     "STEP_RUNNING",
     "VERSION",
+    "ASK_ACTION",
     "answer_layout",
+    "follow_ups_value",
     "create_surface",
     "initial_data",
     "is_valid_message",

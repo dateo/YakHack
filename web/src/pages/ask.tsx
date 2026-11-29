@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowUp, MessageSquareText, Square, X } from "lucide-react";
+import { ArrowUp, MessageSquareText, MessageSquarePlus, Square, X } from "lucide-react";
 import { Page } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Banner, EmptyState, Spinner } from "@/components/ui/status";
@@ -21,6 +21,10 @@ interface Turn {
   id: number;
   question: string;
   scopeLabel: string;
+  /** the scope it was asked in; earlier turns count as context only within the same scope */
+  scopeKey: string;
+  /** the finished answer text, sent back as conversation history */
+  answer?: string;
   surfaceId?: string;
   error?: string;
   stopped?: boolean;
@@ -46,7 +50,10 @@ export function AskPage() {
   const [busy, setBusy] = useState(false);
   const [slow, setSlow] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
-  const processor = useMemo(() => createAnswerProcessor(), []);
+  // A suggested follow-up question (A2UI action "ask") is asked like a typed one.
+  const askRef = useRef<(q: string) => void>(() => undefined);
+  const processor = useMemo(() => createAnswerProcessor((action) => askRef.current(action.question)), []);
+  const scopeKey = `${scope}|${podcast}|${episodeId}`;
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -58,7 +65,12 @@ export function AskPage() {
     const q = question.trim();
     if (!q || busy) return;
     const id = Date.now();
-    setTurns((t) => [...t, { id, question: q, scopeLabel }]);
+    // the last few finished answers in this scope give the model the conversation so far
+    const history = turns
+      .filter((t) => t.scopeKey === scopeKey && t.answer && !t.error)
+      .slice(-3)
+      .map((t) => ({ question: t.question, answer: t.answer! }));
+    setTurns((t) => [...t, { id, question: q, scopeLabel, scopeKey }]);
     setDraft("");
     setBusy(true);
     const timer = setTimeout(() => setSlow(true), 300);
@@ -68,12 +80,15 @@ export function AskPage() {
     try {
       await postEventStream(
         "/api/chat/stream",
-        { question: q, scope, podcast_name: podcast || undefined, episode_id: episodeId || undefined },
+        { question: q, scope, podcast_name: podcast || undefined, episode_id: episodeId || undefined, history },
         (message) => {
           const errors = processor.processMessagesWithErrors([message]);
           if (errors.length) console.warn("A2UI message rejected", errors);
-          const created = (message as { createSurface?: { surfaceId?: string } }).createSurface?.surfaceId;
-          if (created) patch({ surfaceId: created });
+          const m = message as { createSurface?: { surfaceId?: string }; updateDataModel?: { path?: string; value?: unknown } };
+          if (m.createSurface?.surfaceId) patch({ surfaceId: m.createSurface.surfaceId });
+          const data = m.updateDataModel;
+          if (data?.path === "/answer" && typeof data.value === "string") patch({ answer: data.value });
+          if (data?.path === "/step" && (data.value as { state?: string })?.state === "failed") patch({ answer: undefined });
         },
         controller.signal,
       );
@@ -86,6 +101,14 @@ export function AskPage() {
       setBusy(false);
       setSlow(false);
     }
+  }
+
+  askRef.current = (q: string) => void ask(q);
+
+  function newConversation() {
+    abortRef.current?.abort();
+    setTurns([]);
+    setDraft("");
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -102,7 +125,17 @@ export function AskPage() {
   }
 
   return (
-    <Page title="Ask" breadcrumb="Questions over the transcripts">
+    <Page
+      title="Ask"
+      breadcrumb="Questions over the transcripts"
+      actions={
+        turns.length > 0 && (
+          <Button onClick={newConversation}>
+            <MessageSquarePlus aria-hidden /> New conversation
+          </Button>
+        )
+      }
+    >
       <div className="flex min-h-[calc(100vh-10rem)] flex-col gap-4">
         <div role="log" aria-live="polite" aria-busy={busy} aria-label="Questions and answers" className="flex flex-1 flex-col gap-6">
           {turns.length === 0 && (
