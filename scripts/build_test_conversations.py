@@ -8,12 +8,15 @@ result is a realistic multi-speaker recording whose correct transcript and
 speaker turns are known, small enough to commit.
 
 Get the input from the Mozilla Data Collective, https://mozilladatacollective.com (free account): download a
-Common Voice release for a language and extract it, so that a folder with
+Common Voice release for a language. Either pass the downloaded .tar.gz with
+--archive (nothing else is unpacked: the script reads validated.tsv, picks the
+clips and extracts only those), or extract it yourself so that a folder with
 `validated.tsv` and `clips/` exists, e.g. cv-corpus-21.0-2025-03-14/de.
 
 Usage (repo root; needs ffmpeg on PATH). Language and release are detected
 from the download (locale column or folder name, and the cv-corpus-<version>
 folder); pass --lang or --corpus to override:
+    venv/bin/python scripts/build_test_conversations.py --archive ~/Downloads/cv-corpus-21.0-2025-03-14-de.tar.gz
     venv/bin/python scripts/build_test_conversations.py --cv-dir ~/Downloads/cv-corpus-21.0-2025-03-14/de
     venv/bin/python scripts/build_test_conversations.py --cv-dir ~/Downloads/cv-corpus-21.0-2025-03-14/en
 
@@ -36,14 +39,15 @@ import sys
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional, Tuple
 
 DEFAULT_OUT = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "audio"
+DEFAULT_WORK = Path(__file__).resolve().parent.parent / "data" / "test-audio" / "common-voice"  # git-ignored
 LABELS = ["Speaker A", "Speaker B", "Speaker C", "Speaker D"]
 
 
-def load_candidates(cv_dir: Path, min_words: int, max_words: int) -> Dict[str, List[dict]]:
-    """Well-rated clips grouped by speaker (client_id)."""
+def load_candidates(cv_dir: Path, min_words: int, max_words: int, require_clips: bool = True) -> Dict[str, List[dict]]:
+    """Well-rated clips grouped by speaker (client_id); with require_clips, only clips present in clips/."""
     by_speaker: Dict[str, List[dict]] = defaultdict(list)
     with open(cv_dir / "validated.tsv", newline="", encoding="utf-8") as fh:
         for row in csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE):
@@ -52,7 +56,7 @@ def load_candidates(cv_dir: Path, min_words: int, max_words: int) -> Dict[str, L
                 continue
             if int(row.get("up_votes") or 0) < 2 or int(row.get("down_votes") or 0) > 0:
                 continue
-            if not (cv_dir / "clips" / row["path"]).exists():
+            if require_clips and not (cv_dir / "clips" / row["path"]).exists():
                 continue
             by_speaker[row["client_id"]].append(row)
     return by_speaker
@@ -72,11 +76,54 @@ def pick(by_speaker: Dict[str, List[dict]], speakers: int, turns: int, seed: int
     return [rng.sample(sorted(by_speaker[c], key=lambda r: r["path"]), per_speaker) for c in chosen]
 
 
+def extract_from_archive(archive: Path, work: Path, min_words: int, max_words: int, speakers: int, turns: int,
+                         seed: int, log=print) -> Tuple[Path, List[List[dict]]]:
+    """
+    Read a Common Voice .tar.gz without unpacking it: pass 1 extracts
+    validated.tsv, the clips are picked from it, pass 2 extracts only those.
+    The choice is the same as from a fully extracted release. Returns the
+    language folder under `work` and the picked clips.
+    """
+    import tarfile
+
+    def stream():
+        return tarfile.open(archive, mode="r|*")  # sequential: gzip archives cannot seek
+
+    log(f"reading {archive.name} for validated.tsv (pass 1 of 2; large releases take a few minutes)")
+    lang_dir: Optional[Path] = None
+    with stream() as tar:
+        for member in tar:
+            if member.isfile() and Path(member.name).name == "validated.tsv":
+                tar.extract(member, work, filter="data")
+                lang_dir = work / Path(member.name).parent
+                break
+    if lang_dir is None:
+        raise SystemExit(f"{archive} contains no validated.tsv; is it a Common Voice release?")
+    prefix = (Path(member.name).parent / "clips").as_posix() + "/"
+
+    clips = pick(load_candidates(lang_dir, min_words, max_words, require_clips=False), speakers, turns, seed)
+    wanted = {prefix + row["path"] for group in clips for row in group}
+    missing = {name for name in wanted if not (work / name).exists()}
+    if missing:
+        log(f"extracting the {len(missing)} picked clips (pass 2 of 2)")
+        with stream() as tar:
+            for member in tar:
+                if member.name in missing and member.isfile():
+                    tar.extract(member, work, filter="data")
+                    missing.discard(member.name)
+                    if not missing:
+                        break
+    if missing:
+        raise SystemExit(f"{len(missing)} picked clips are not in the archive, e.g. {sorted(missing)[0]}")
+    return lang_dir, clips
+
+
 def build(cv_dir: Path, lang: str, corpus: str, out: Path, speakers: int, turns: int, pause_ms: int, seed: int,
-          min_words: int, max_words: int) -> Path:
+          min_words: int, max_words: int, clips: Optional[List[List[dict]]] = None) -> Path:
     from pydub import AudioSegment  # needs ffmpeg
 
-    clips = pick(load_candidates(cv_dir, min_words, max_words), speakers, turns, seed)
+    if clips is None:
+        clips = pick(load_candidates(cv_dir, min_words, max_words), speakers, turns, seed)
     order = [(t % speakers, t // speakers) for t in range(turns)]
 
     audio = AudioSegment.silent(duration=500, frame_rate=16000)
@@ -155,7 +202,10 @@ def write_licenses(out: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--cv-dir", type=Path, required=True, help="extracted Common Voice language folder (validated.tsv, clips/)")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--archive", type=Path, help="downloaded Common Voice .tar.gz; only the picked clips are extracted")
+    source.add_argument("--cv-dir", type=Path, help="extracted Common Voice language folder (validated.tsv, clips/)")
+    parser.add_argument("--work", type=Path, default=DEFAULT_WORK, help="where --archive extracts to (default data/test-audio/common-voice)")
     parser.add_argument("--lang", help="language code for the file name; detected from the download if left out")
     parser.add_argument("--corpus", help='release name for the licence note; detected from the folder name if left out')
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
@@ -167,14 +217,23 @@ def main() -> int:
     parser.add_argument("--max-words", type=int, default=20)
     args = parser.parse_args()
 
-    if not (args.cv_dir / "validated.tsv").exists():
-        print(f"{args.cv_dir} has no validated.tsv; point --cv-dir at the extracted language folder")
-        return 1
-    lang = args.lang or detect_language(args.cv_dir)
-    corpus = args.corpus or detect_corpus(args.cv_dir)
+    clips = None
+    if args.archive:
+        if not args.archive.is_file():
+            print(f"{args.archive} does not exist")
+            return 1
+        cv_dir, clips = extract_from_archive(args.archive, args.work, args.min_words, args.max_words,
+                                             args.speakers, args.turns, args.seed)
+    else:
+        cv_dir = args.cv_dir
+        if not (cv_dir / "validated.tsv").exists():
+            print(f"{cv_dir} has no validated.tsv; point --cv-dir at the extracted language folder")
+            return 1
+    lang = args.lang or detect_language(cv_dir)
+    corpus = args.corpus or detect_corpus(cv_dir)
     print(f"language {lang}, release {corpus}")
-    path = build(args.cv_dir, lang, corpus, args.out, args.speakers, args.turns, args.pause_ms, args.seed,
-                 args.min_words, args.max_words)
+    path = build(cv_dir, lang, corpus, args.out, args.speakers, args.turns, args.pause_ms, args.seed,
+                 args.min_words, args.max_words, clips=clips)
     print(f"wrote {path} and {path.with_suffix('.json').name}; licence note in {args.out / 'LICENSES.md'}")
     return 0
 

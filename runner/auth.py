@@ -86,8 +86,10 @@ class AuthSettings:
     def validate(self) -> None:
         if self.enabled and not self.issuer:
             raise AuthConfigError(
-                "AUTH_ISSUER is not set. Point it at the Keycloak realm (for the local stack: "
-                "http://localhost:8180/realms/yakhack), or set AUTH_MODE=off on a laptop without Keycloak."
+                "AUTH_ISSUER is not set. For the local stack, load the settings again "
+                "(set -a; . docker/local.env; set +a) and start Keycloak (docker compose -f "
+                "docker/docker-compose.local.yml up -d). Elsewhere, point it at the Keycloak realm, "
+                "or set AUTH_MODE=off on a laptop without Keycloak."
             )
         if self.service_token and len(self.service_token) < 32:
             raise AuthConfigError("YAKHACK_SERVICE_TOKEN must be at least 32 characters long.")

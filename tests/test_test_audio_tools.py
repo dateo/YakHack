@@ -111,3 +111,25 @@ def test_language_and_release_are_detected_from_the_download(tmp_path):
     (cv / "validated.tsv").write_text("client_id\tpath\tsentence\tup_votes\tdown_votes\tlocale\nc\tp.mp3\tSatz\t2\t0\tde-AT\n", encoding="utf-8")
     assert build.detect_language(cv) == "de-AT"
     assert build.detect_corpus(tmp_path) == "Common Voice"
+
+
+def test_archive_extracts_only_the_picked_clips_and_picks_the_same(tmp_path):
+    import tarfile
+
+    rows = [(c, f"{c}{i}.mp3", SENT, 2, 0) for c in "abcde" for i in range(4)]
+    lang = tmp_path / "cv-corpus-27.0-2026-09-11" / "de"
+    lang.mkdir(parents=True)
+    full = _cv_dir(lang, rows)
+    archive = tmp_path / "1789-cv-corpus-27.0-2026-09-11-de.tar.gz"
+    with tarfile.open(archive, "w:gz") as tar:
+        tar.add(full / "clips", arcname="cv-corpus-27.0-2026-09-11/de/clips")  # clips first, as in real releases
+        tar.add(full / "validated.tsv", arcname="cv-corpus-27.0-2026-09-11/de/validated.tsv")
+
+    work = tmp_path / "work"
+    lang_dir, clips = build.extract_from_archive(archive, work, 6, 20, speakers=3, turns=9, seed=42, log=lambda *_: None)
+
+    assert lang_dir == work / "cv-corpus-27.0-2026-09-11" / "de"
+    assert clips == build.pick(build.load_candidates(full, 6, 20), 3, 9, 42)
+    extracted = sorted(p.name for p in (lang_dir / "clips").iterdir())
+    assert extracted == sorted(r["path"] for g in clips for r in g) and len(extracted) == 9
+    assert build.detect_corpus(lang_dir) == "Common Voice 27.0"
