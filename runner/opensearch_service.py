@@ -195,6 +195,7 @@ class OpenSearchService:
         podcast_name: Optional[str] = None,
         episode_id: Optional[str] = None,
         episode_title: Optional[str] = None,
+        podcast_names: Optional[Sequence[str]] = None,
     ) -> Dict[str, Any]:
         """
         Build the k-NN request body for transcript segment retrieval.
@@ -211,6 +212,8 @@ class OpenSearchService:
             filters.append({"term": {"episode_id": episode_id}})
         if episode_title:
             filters.append({"term": {"episode_title": episode_title}})
+        if podcast_names is not None:
+            filters.append({"terms": {"podcast_name": sorted(podcast_names)}})
 
         knn: Dict[str, Any] = {"vector": list(embedding), "k": top_n}
         knn["filter"] = {"bool": {"filter": filters}}
@@ -239,6 +242,7 @@ class OpenSearchService:
         podcast_name: Optional[str] = None,
         episode_id: Optional[str] = None,
         episode_title: Optional[str] = None,
+        podcast_names: Optional[Sequence[str]] = None,
     ) -> List[Dict[str, Any]]:
         """
         Find transcript segments semantically closest to an embedded question.
@@ -249,6 +253,7 @@ class OpenSearchService:
             podcast_name: restrict to one podcast
             episode_id: restrict to one episode by stable id
             episode_title: restrict to one episode by title
+            podcast_names: restrict to these podcasts (the ones the person may see)
 
         Returns:
             Segments ordered most relevant first, each with speaker, start,
@@ -261,6 +266,7 @@ class OpenSearchService:
             podcast_name=podcast_name,
             episode_id=episode_id,
             episode_title=episode_title,
+            podcast_names=podcast_names,
         )
         response = client.search(index=index_name, body=body)
         return [self._segment_hit_to_result(hit) for hit in response.get("hits", {}).get("hits", [])]

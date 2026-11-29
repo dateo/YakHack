@@ -52,12 +52,13 @@ The local stack starts empty. Add podcasts and process episodes into it; data st
 
 Sign in at http://localhost:5173 with one of the realm's test users:
 
-| User | Password | Role |
-|---|---|---|
-| `admin` | `admin-local` | admin |
-| `editor` | `editor-local` | editor |
-| `viewer` | `viewer-local` | viewer |
-| `newcomer` | `newcomer-local` | none (shows "no access yet") |
+| User | Password | Role | Team |
+|---|---|---|---|
+| `admin` | `admin-local` | admin | – (sees everything) |
+| `editor` | `editor-local` | editor | newsroom |
+| `researcher` | `researcher-local` | editor | research |
+| `viewer` | `viewer-local` | viewer | newsroom |
+| `newcomer` | `newcomer-local` | none (shows "no access yet") | – |
 
 Keycloak's console is at http://localhost:8180/admin (`admin` / `keycloak-local`). Keycloak runs in dev mode with an in-memory database: the realm is imported again on every start, so changes made in the console are lost. To work without Keycloak, set `AUTH_MODE=off` before starting the API; every request then acts as an admin. See `authentication.md`.
 

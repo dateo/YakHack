@@ -53,8 +53,8 @@ The role comes from the client roles of `yakhack-api` (`resource_access.yakhack-
 |---|---|
 | viewer | read podcasts, episodes and transcripts; ask questions |
 | reviewer | viewer for now; comments and exports arrive with documents (v1.1) |
-| editor | create podcasts, upload, re-run and delete episodes, edit speakers, see Processing and logs |
-| admin | delete podcasts, scans, `/config`, debug endpoints |
+| editor | create podcasts, upload, re-run and delete episodes, see Processing |
+| admin | everything in every team: delete podcasts, change teams, speakers, logs, scans, `/config`, debug endpoints |
 
 A higher role includes every lower one. Assign roles to Keycloak groups (`yakhack-admins`, `yakhack-editors`, `yakhack-reviewers`, `yakhack-viewers`) and add people to groups. A signed-in person without a role sees a "You don't have access yet" screen.
 
@@ -74,6 +74,7 @@ Scans, processing and health/status endpoints also accept `X-YakHack-Service-Tok
 | `AUTH_ISSUER` | – | realm URL; must equal the token's `iss` exactly |
 | `AUTH_AUDIENCE` | `yakhack-api` | client holding the YakHack roles |
 | `AUTH_WEB_CLIENT_ID` | `yakhack-web` | public client of the web app |
+| `AUTH_TEAM_GROUP_PREFIX` | `/teams/` | Keycloak groups below this path are teams |
 | `YAKHACK_SERVICE_TOKEN` | – | 32+ characters; enables the service path |
 | `CORS_ALLOW_ORIGINS` | – | extra browser origins; the web app normally uses its own `/api` proxy |
 
@@ -84,6 +85,20 @@ Scans, processing and health/status endpoints also accept `X-YakHack-Service-Tok
 
 `docker/local/keycloak/yakhack-realm.json` is a complete example.
 
+### Teams: who sees which podcast
+
+Roles say what someone may do; teams say on which podcasts (`runner/access.py`).
+
+- A team is a Keycloak group below `/teams/` (`AUTH_TEAM_GROUP_PREFIX`): members of `/teams/newsroom` are in team `newsroom`. Only direct subgroups count. Role groups such as `yakhack-editors` are not teams.
+- The `yakhack-web` client needs a *Group Membership* mapper: claim `groups`, full group path on, added to the access token.
+- Each podcast lists its teams (`groups` in `yakhack-podcasts`). People see a podcast only if they share a team with it. That covers its episodes, transcripts, jobs and the passages answers are built from.
+- Admins, services and `AUTH_MODE=off` see every podcast.
+- Podcasts without a team are visible to admins only. That includes podcasts created before teams existed and podcasts found only in transcripts. An admin gives them a team (podcast page → Teams, or `PUT /podcasts/{name}/teams`).
+- Creating a podcast: editors pick one or more of their own teams. Admins may pick any team, or none.
+- Another team's podcast or episode answers 404, exactly like one that does not exist, so names don't leak.
+- Chat filters by team inside the OpenSearch query: passages of other teams' podcasts are never retrieved.
+- Processing: the queue lists only visible jobs, and the current file of another team's job is not named. The live log, logs and speaker profiles span all teams, so they are admin-only.
+
 ### OpenSearch
 
-The API talks to OpenSearch with its own service credentials and enforces roles itself. People do not sign in to OpenSearch or OpenSearch Dashboards: the standalone web app replaced the Dashboards plugin. Group-based access to episodes (see Authorization Model) is not built yet.
+The API talks to OpenSearch with its own service credentials and enforces roles and teams itself. People do not sign in to OpenSearch or OpenSearch Dashboards: the standalone web app replaced the Dashboards plugin.

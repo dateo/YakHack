@@ -65,6 +65,7 @@ PODCASTS_INDEX_BODY = {
             "description": {"type": "text"},
             "banner": {"type": "keyword"},
             "default_speakers": {"type": "object", "enabled": True},
+            "groups": {"type": "keyword"},
         }
     }
 }
@@ -112,9 +113,11 @@ def build_podcast_document(
     language: Any = "de",
     description: Any = "",
     default_speakers: Optional[List[Dict[str, Any]]] = None,
+    groups: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """
     Validate a new podcast and build its yakhack-podcasts document.
+    groups: the teams that may see it, already checked (runner.access).
 
     The document has the fields of PodcastEntry, so podcast_entry_from_dict
     reads it back.
@@ -144,6 +147,7 @@ def build_podcast_document(
         "language": str(language or "").strip() or "de",
         "banner": "",
         "default_speakers": speakers,
+        "groups": list(groups or []),
     }
 
 
@@ -157,6 +161,7 @@ def podcast_response(document: Dict[str, Any]) -> Dict[str, Any]:
             {"name": speaker["name"], "description": speaker["description"]}
             for speaker in document["default_speakers"]
         ],
+        "teams": list(document.get("groups") or []),
     }
 
 
@@ -304,6 +309,36 @@ class PodcastAdmin:
         )
         return [hit.get("_source", {}) for hit in hits]
 
+    def podcast_definitions(self) -> List[Dict[str, Any]]:
+        """Every podcast document (for access checks)."""
+        return self._podcast_docs(self._client())
+
+    def set_podcast_teams(self, podcast_name: str, groups: List[str]) -> Dict[str, Any]:
+        """
+        Replace the teams of a defined podcast (groups already validated).
+
+        Raises:
+            PodcastNotFoundError: no such podcast is defined.
+        """
+        doc = self.find_podcast(podcast_name)
+        name = str(doc.get("podcast_name") or "").strip()
+        client = self._client()
+        try:
+            client.indices.put_mapping(index=self.podcasts_index, body={"properties": {"groups": {"type": "keyword"}}})
+        except Exception as exc:  # an index created before teams existed; dynamic mapping still works
+            logger.debug(f" [ADMIN] groups mapping not updated: {exc}")
+        try:
+            client.update(index=self.podcasts_index, id=name, body={"doc": {"groups": list(groups)}}, refresh=True)
+        except Exception as exc:
+            if _is_missing(exc):
+                # documents written by hand may use another id: rewrite under the name
+                client.index(index=self.podcasts_index, id=name, body={**doc, "groups": list(groups)}, refresh=True)
+            else:
+                logger.error(f" [ADMIN] Could not change the teams of {name}: {exc}")
+                raise AdminUnavailableError(str(exc)) from exc
+        logger.info(f" [ADMIN] Teams of {name}: {', '.join(groups) or 'none (admins only)'}")
+        return {"podcast_name": name, "teams": list(groups)}
+
     def find_podcast(self, podcast_name: str) -> Dict[str, Any]:
         """
         The podcast definition named podcast_name; an exact match wins over a
@@ -327,6 +362,7 @@ class PodcastAdmin:
         language: Any = "de",
         description: Any = "",
         default_speakers: Optional[List[Dict[str, Any]]] = None,
+        groups: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         """
         Store a new podcast definition (document id = podcast name).
@@ -335,7 +371,7 @@ class PodcastAdmin:
             PodcastValidationError: invalid name or speakers.
             PodcastConflictError: a podcast with this name exists, ignoring case.
         """
-        document = build_podcast_document(podcast_name, language, description, default_speakers)
+        document = build_podcast_document(podcast_name, language, description, default_speakers, groups)
         name = document["podcast_name"]
         client = self._client()
         try:
@@ -386,6 +422,22 @@ class PodcastAdmin:
             },
         )
         return hits[0].get("_source", {}) if hits else None
+
+    def episode_podcast(self, episode_id: str) -> str:
+        """
+        The podcast an episode belongs to (for access checks).
+
+        Raises:
+            PodcastNotFoundError: the episode is unknown.
+        """
+        client = self._client()
+        document = self._episode_document(client, episode_id)
+        source = document if document is not None else self._segment_sample(client, episode_id)
+        if source is None:
+            raise PodcastNotFoundError(f"No episode with id {episode_id}.")
+        block = source.get("episode") or {}
+        podcast = source.get("podcast") or block.get("podcast") or {}
+        return str(source.get("podcast_name") or podcast.get("podcast_name") or "").strip()
 
     def find_episode_source(self, episode_id: str) -> Dict[str, Any]:
         """

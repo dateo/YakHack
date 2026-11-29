@@ -13,6 +13,8 @@ export interface Podcast {
   genre: string | null;
   episode_count: number;
   last_published_at: string | null;
+  /** teams that may see the podcast; empty: admins only */
+  teams: string[];
 }
 
 export interface EpisodeSummary {
@@ -116,6 +118,7 @@ export interface NewPodcast {
   language: string;
   description: string;
   default_speakers: { name: string; description: string }[];
+  teams: string[];
 }
 
 export type JobStatus = "queued" | "processing" | "done" | "failed";
@@ -176,6 +179,11 @@ function uploadEpisode(podcast: string, file: File, opts: UploadOptions, onProgr
 export const api = {
   me: () => request<Me>("/auth/me"),
   createPodcast: (body: NewPodcast) => request<NewPodcast>("/podcasts", { method: "POST", body: JSON.stringify(body) }),
+  setPodcastTeams: (podcast: string, teams: string[]) =>
+    request<{ podcast_name: string; teams: string[] }>(`/podcasts/${encodeURIComponent(podcast)}/teams`, {
+      method: "PUT",
+      body: JSON.stringify({ teams }),
+    }),
   uploadEpisode,
   jobs: () => request<{ jobs: Job[]; status: ProcessingStatus }>("/jobs"),
   reprocess: (episodeId: string) =>

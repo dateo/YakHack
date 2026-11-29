@@ -8,7 +8,8 @@
 #   set -a; . docker/local.env; set +a; venv/bin/python api_server.py
 #
 # Sign in at http://localhost:5173 with admin / admin-local, editor /
-# editor-local, viewer / viewer-local or newcomer / newcomer-local (no role).
+# editor-local (team newsroom), researcher / researcher-local (team research),
+# viewer / viewer-local (newsroom) or newcomer / newcomer-local (no role).
 # Keycloak's own console: http://localhost:8180/admin, admin / keycloak-local.
 #
 # Security is off and the S3 and Keycloak passwords are fixed dev values: for a laptop, never
