@@ -19,3 +19,4 @@ data/test-audio/
 
 # local S3 credentials (docker/storage.env.example)
 docker/storage.env
+docker/synology/s3.json

@@ -68,7 +68,7 @@ If SeaweedFS is not reachable, the API still starts: browsing transcripts and as
 
 YakHack can keep episode audio on any S3-compatible server instead of SeaweedFS. Set `STORAGE_BACKEND=s3`; then only the S3 API is used and no filer is needed.
 
-1. **Run an S3 server on the NAS.** On a Synology, that's usually a container in Container Manager, for example SeaweedFS (`weed server -s3`), Garage or MinIO. Before you choose, check each project's current licence and how it distributes images.
+1. **Run an S3 server on the NAS.** For a Synology, `docker/synology/` has a ready project: SeaweedFS with only its S3 API, the same version as the local stack, plus a step-by-step guide (key, Container Manager, HTTPS reverse proxy, backups).
 2. **Create a bucket for YakHack** (`yakhack`) and an access key that can only use that bucket.
 3. **Use HTTPS.** If the NAS has its own certificate, point `S3_CA_BUNDLE` at its CA file instead of turning the check off.
 4. **Configure YakHack.** Copy `docker/storage.env.example` to `docker/storage.env` (git-ignored), fill it in, and load it after `local.env`:

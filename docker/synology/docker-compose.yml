@@ -1,0 +1,26 @@
+# YakHack audio storage on a Synology NAS: SeaweedFS with only its S3 API.
+# Container Manager → Project → Create, path e.g. /volume1/docker/yakhack-s3,
+# with this file and s3.json (from s3.json.example) in that folder.
+# Guide: docker/synology/README.md
+
+services:
+  seaweedfs:
+    image: chrislusf/seaweedfs:3.84          # same version as the local stack
+    container_name: yakhack-s3
+    restart: unless-stopped
+    command: >
+      server -dir=/data -ip=127.0.0.1 -ip.bind=0.0.0.0
+      -volume.max=0
+      -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    volumes:
+      - ./data:/data
+      - ./s3.json:/etc/seaweedfs/s3.json:ro
+    ports:
+      # reached through DSM's reverse proxy (HTTPS); keep it on the NAS's own network
+      - "8333:8333"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8333/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
