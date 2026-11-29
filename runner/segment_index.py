@@ -109,12 +109,17 @@ def index_result_segments(
     *,
     embed: Optional[Embedder] = None,
     index: Optional[Callable[[Sequence[Dict[str, Any]]], int]] = None,
+    prune: Optional[Callable[[str, Sequence[str]], int]] = None,
 ) -> int:
     """
     Embed and index the segments of a processed episode. Returns the count indexed.
 
-    embed and index default to the shared EmbeddingService and OpenSearchService;
-    tests pass fakes.
+    Segment ids are "<episode_id>:<n>", so processing an episode again
+    overwrites its segments in place; prune then removes the ones the new
+    transcript no longer has, so a shorter transcript leaves no stale passages.
+
+    embed, index and prune default to the shared EmbeddingService and
+    OpenSearchService; tests pass fakes.
     """
     if embed is None:
         from runner.embedding import EmbeddingService
@@ -124,13 +129,20 @@ def index_result_segments(
         from runner.opensearch_service import open_search_service
 
         index = open_search_service.batch_index_documents
+        if prune is None:
+            prune = open_search_service.delete_stale_segments
 
     unembedded = segment_documents_from_result(result, episode_id)
     if not unembedded:
         return 0
     vectors = embed([doc["text_current"] for doc in unembedded])
     docs = segment_documents_from_result(result, episode_id, vectors)
-    return index(docs)
+    count = index(docs)
+    if prune is not None:
+        removed = prune(episode_id, [doc["segment_id"] for doc in docs])
+        if removed:
+            logger.info(f" [OPENSEARCH] Removed {removed} segments the new transcript of {episode_id} no longer has")
+    return count
 
 
 def index_result_segments_logged(result: Dict[str, Any], episode_id: str) -> int:

@@ -324,7 +324,15 @@ def test_find_episode_source_from_episode_document():
         "source_file": "Pod/a.mp3",
         "podcast_name": "Pod",
         "display_name": "Folge A",
+        "published_date": None,
     }
+
+
+def test_find_episode_source_returns_the_stored_date():
+    docs = episode_docs()
+    docs["ep1"]["episodeMetadata"]["date"] = "2025-03-02"
+    admin = PodcastAdmin(lambda: FakeOpenSearch(transcripts=docs))
+    assert admin.find_episode_source("ep1")["published_date"] == "2025-03-02"
 
 
 def test_find_episode_source_without_source_file():

@@ -157,6 +157,29 @@ class OpenSearchService:
             return client.index(index=index_name, id=document_id, body=cleaned)
         return client.index(index=index_name, body=cleaned)
 
+    @staticmethod
+    def build_stale_segments_query(episode_id: str, keep_segment_ids: Sequence[str]) -> Dict[str, Any]:
+        """Segments of an episode that are not among keep_segment_ids (left over from an earlier, longer transcript)."""
+        return {
+            "query": {
+                "bool": {
+                    "filter": [{"term": {"document_type": "segment"}}, {"term": {"episode_id": episode_id}}],
+                    "must_not": [{"terms": {"segment_id": list(keep_segment_ids)}}],
+                }
+            }
+        }
+
+    def delete_stale_segments(self, episode_id: str, keep_segment_ids: Sequence[str]) -> int:
+        """Delete the episode's segments that the new transcript no longer has. Returns how many."""
+        client, _, index_name, _ = self.init()
+        response = client.delete_by_query(
+            index=index_name,
+            body=self.build_stale_segments_query(episode_id, keep_segment_ids),
+            refresh=True,
+            conflicts="proceed",
+        )
+        return int(response.get("deleted", 0))
+
     def build_segment_documents(self, episode: Episode) -> List[Dict[str, Any]]:
         docs: List[Dict[str, Any]] = []
         episode_block = episode.to_ui_document()["episode"]
