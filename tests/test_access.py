@@ -173,7 +173,11 @@ def api(monkeypatch):
 
     settings = AuthSettings(mode="oidc", issuer="http://kc.test/realms/yakhack")
     auth.set_authenticator(Authenticator(settings, FakeVerifier(TOKENS)))
-    fakes = types.SimpleNamespace(admin=FakeAdmin(), library=FakeLibrary(), chat=FakeChat())
+    from runner import audit
+
+    audit_records = []
+    monkeypatch.setattr(audit, "_audit_log", types.SimpleNamespace(write=audit_records.append))
+    fakes = types.SimpleNamespace(audit=audit_records, admin=FakeAdmin(), library=FakeLibrary(), chat=FakeChat())
     monkeypatch.setattr(api_server, "get_podcast_admin", lambda: fakes.admin)
     monkeypatch.setattr(api_server, "get_library_service", lambda: fakes.library)
     monkeypatch.setattr(api_server, "get_chat_service", lambda: fakes.chat)
@@ -285,3 +289,22 @@ def test_reprocess_keeps_the_episode_id_and_its_date(api, monkeypatch):
     monkeypatch.setattr(api_server, "job_queue", FakeQueue())
     assert api.post("/episodes/ep-news/reprocess", headers=as_("news-editor")).status_code == 202
     assert queued == [{"episode_id": "ep-news", "published_date": "2025-03-02", "with_speaker_assignment": True}]
+
+
+def test_the_api_records_changes_and_refusals(api):
+    api.delete("/episodes/ep-news", headers=as_("news-editor"))
+    api.delete("/episodes/ep-news", headers=as_("news-viewer"))
+    api.get("/podcasts", headers=as_("news-viewer"))
+    import time
+
+    for _ in range(50):  # records are written in a worker thread
+        if len(api.fakes.audit) >= 2:
+            break
+        time.sleep(0.02)
+    assert [(r["action"], r["outcome"], r["actor"]["username"]) for r in api.fakes.audit] == [
+        ("episode.delete", "allowed", "editor"), ("episode.delete", "denied", "viewer"),
+    ]
+
+
+def test_only_admins_read_the_access_log(api):
+    assert api.get("/audit", headers=as_("news-editor")).status_code == 403

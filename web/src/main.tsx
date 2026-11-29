@@ -8,6 +8,7 @@ import { AuthProvider, RequireRole } from "@/components/auth";
 const AskPage = lazy(() => import("@/pages/ask").then((m) => ({ default: m.AskPage })));
 import { EpisodePage, EpisodesPage, PodcastsPage } from "@/pages/library";
 import { ProcessingPage } from "@/pages/processing";
+import { AccessLogPage } from "@/pages/access-log";
 
 // The theme is applied before React renders so the first frame is right.
 try {
@@ -31,6 +32,14 @@ const router = createBrowserRouter([
         element: (
           <RequireRole role="editor" fallback={<Navigate to="/ask" replace />}>
             <ProcessingPage />
+          </RequireRole>
+        ),
+      },
+      {
+        path: "access-log",
+        element: (
+          <RequireRole role="admin" fallback={<Navigate to="/ask" replace />}>
+            <AccessLogPage />
           </RequireRole>
         ),
       },

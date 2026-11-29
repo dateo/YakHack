@@ -74,6 +74,23 @@ Settings, all optional and public: `YAKHACK_INSTANCE_NAME`, `AUTH_PROVIDER_NAME`
 
 With `AUTH_MODE=off`, every page shows a warning bar: "Sign-in is off. Everyone who can reach YakHack acts as an admin…".
 
+### Access log and sessions (#12)
+
+**Access log** (`runner/audit.py`):
+- **What is recorded:** one middleware records every change (POST, PUT, PATCH, DELETE), every refusal (401, 403) and every question. Each record holds the person and role, the action in words, its target (podcast or episode), the outcome (allowed, denied, failed), the status and the client address.
+- **What is not recorded:** successful reads, and the text of questions.
+- **Where:** records go to the OpenSearch index `yakhack-audit` in the background. A failed write is logged and never affects the request.
+- **Reading it:** admins use the Access log page (`GET /audit`, filters: person, outcome, action; cursor paging).
+
+**Sign-ins:** these happen at Keycloak. The realm records login, logout, token and refresh events, and their errors, for 30 days, plus admin events. Keycloak console → Events.
+
+**Sessions:**
+- **Tokens:** access tokens live 5 minutes. The web app renews them with the refresh token before they expire; refresh tokens are rotated and can be used once.
+- **Timeouts:** a session ends after 30 minutes without activity, or after 10 hours at most (`ssoSessionIdleTimeout`, `ssoSessionMaxLifespan`).
+- **When a session ends:** if renewal fails or the API answers 401, the app shows the sign-in page with "Your session has ended. Sign in again to continue."
+
+**OpenSearch security audit logs:** these are only needed when people access OpenSearch directly. With the standalone app they don't, so the API's access log replaces them (see #10).
+
 ### Services: service token
 
 Scans, processing and health/status endpoints also accept `X-YakHack-Service-Token: <YAKHACK_SERVICE_TOKEN>`; they declare `require(…, service=True)`. Only those endpoints accept it. Without the setting, the service path is off.
