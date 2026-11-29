@@ -88,3 +88,22 @@ def test_episode_without_segments_indexes_nothing():
     result["content"] = {"segments": []}
 
     assert index_result_segments(result, "ep-42", embed=lambda t: [], index=lambda d: len(d)) == 0
+
+
+def test_processing_again_removes_segments_the_new_transcript_no_longer_has():
+    pruned, indexed = [], []
+    index_result_segments(
+        _result(), "ep-42",
+        embed=lambda texts: [[0.0] for _ in texts],
+        index=lambda docs: indexed.extend(d["segment_id"] for d in docs) or len(docs),
+        prune=lambda episode_id, keep: pruned.append((episode_id, list(keep))) or 3,
+    )
+    assert pruned == [("ep-42", indexed)] and indexed
+
+
+def test_stale_segment_query_keeps_only_the_new_ids_of_that_episode():
+    from runner.opensearch_service import OpenSearchService
+
+    body = OpenSearchService.build_stale_segments_query("ep-42", ["ep-42:0", "ep-42:1"])
+    assert body["query"]["bool"]["filter"] == [{"term": {"document_type": "segment"}}, {"term": {"episode_id": "ep-42"}}]
+    assert body["query"]["bool"]["must_not"] == [{"terms": {"segment_id": ["ep-42:0", "ep-42:1"]}}]

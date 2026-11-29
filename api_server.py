@@ -442,10 +442,16 @@ async def run_force_file_processing(file_path: str, with_speaker_assignment: boo
        processing_status["is_processing"] = False
        processing_status["current_file"] = None
 
-def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name):
+def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name, episode_id=None, published_date=None):
     """
     Process a file in FORCE mode - skips duplicate checking and overwrites existing entries.
     This is a wrapper around the main process function that bypasses the existence check.
+
+    episode_id: re-processing an existing episode keeps its id, so it is
+    overwritten instead of stored a second time. (A new id is derived from the
+    path, title, artist and date; without a date tag the date is the day of
+    processing, so a fresh id would differ on another day.)
+    published_date: the existing episode's date, kept when the file has no date tag.
     """
     logger.info(f" [FORCE] Processing: {mp3_file_path}")
     logger.warning(f" [FORCE] Skipping duplicate check - will overwrite existing entries")
@@ -471,6 +477,10 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name)
         
         logger.info(" [FORCE] Loading podcast metadata...")
         metadata = extract_metadata_with_original_path(local_mp3_path, mp3_file_path, display_name)
+        if published_date and metadata.date == datetime.now().strftime("%Y-%m-%d"):
+            # no date tag: keep the date the episode already had, not today's
+            logger.info(f" [FORCE] Keeping the episode's date {published_date}")
+            metadata.date = published_date
         
         logger.info(" [FORCE] Determining podcast from file path...")
         podcast_name_from_path = extract_podcast_name_from_path(mp3_file_path)
@@ -497,8 +507,11 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name)
         else:
             logger.info(f" [FORCE] Found existing podcast: '{podcast.podcast_name}'")
         
-        episode_id = hashlib.sha256(f"{mp3_file_path}_{metadata.title}_{metadata.artist}_{metadata.date}".encode()).hexdigest()[:16]
-        logger.info(f" [FORCE] Generated episode ID: {episode_id}")
+        if episode_id:
+            logger.info(f" [FORCE] Re-processing episode {episode_id} in place")
+        else:
+            episode_id = hashlib.sha256(f"{mp3_file_path}_{metadata.title}_{metadata.artist}_{metadata.date}".encode()).hexdigest()[:16]
+            logger.info(f" [FORCE] Generated episode ID: {episode_id}")
         
         logger.warning(f" [FORCE] Skipping existence check - processing regardless")
         
@@ -1302,6 +1315,8 @@ async def _process_reprocess_job(job) -> str:
             job.options.get("with_speaker_assignment", True),
             hardware_config,
             job.display_name or "",
+            episode_id=job.options.get("episode_id"),
+            published_date=job.options.get("published_date"),
         ),
         since=job.started_at,
     )
@@ -1464,7 +1479,11 @@ async def reprocess_episode(episode_id: str, principal: Principal = require("edi
         podcast_name,
         source["source_file"],
         source["display_name"],
-        options={"episode_id": episode_id, "with_speaker_assignment": True},
+        options={
+            "episode_id": episode_id,
+            "published_date": source.get("published_date"),
+            "with_speaker_assignment": True,
+        },
     )
     job_queue.start()
     return {"job": job_queue.job_dict(job)}

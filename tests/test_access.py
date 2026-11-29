@@ -258,3 +258,30 @@ def test_auth_config_carries_the_login_page_identity_and_notice(api, monkeypatch
     monkeypatch.delenv("YAKHACK_LOGIN_NOTICE_TITLE")
     monkeypatch.delenv("YAKHACK_LOGIN_NOTICE")
     assert api.get("/auth/config").json()["notice"] is None
+
+
+def test_reprocess_keeps_the_episode_id_and_its_date(api, monkeypatch):
+    import api_server
+
+    queued = []
+
+    class FakeQueue:
+        def pending_for(self, **kwargs):
+            return False
+
+        def enqueue(self, kind, podcast, path, display, options):
+            queued.append(options)
+            return types.SimpleNamespace(kind=kind)
+
+        def start(self):
+            pass
+
+        def job_dict(self, job):
+            return {"kind": job.kind}
+
+    source = {"episode_id": "ep-news", "source_file": "Newsroom Daily/a.mp3", "podcast_name": "Newsroom Daily",
+              "display_name": None, "published_date": "2025-03-02"}
+    monkeypatch.setattr(api.fakes.admin, "find_episode_source", lambda episode_id: source, raising=False)
+    monkeypatch.setattr(api_server, "job_queue", FakeQueue())
+    assert api.post("/episodes/ep-news/reprocess", headers=as_("news-editor")).status_code == 202
+    assert queued == [{"episode_id": "ep-news", "published_date": "2025-03-02", "with_speaker_assignment": True}]

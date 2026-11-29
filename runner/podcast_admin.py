@@ -472,6 +472,7 @@ class PodcastAdmin:
             "source_file": source_file,
             "podcast_name": str(podcast.get("podcast_name") or ""),
             "display_name": str(metadata.get("display_name") or "") or None,
+            "published_date": str(metadata.get("date") or "") or None,
         }
 
     def _refresh(self, client: Any) -> None:
