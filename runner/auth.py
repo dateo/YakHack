@@ -305,8 +305,10 @@ def require(role: str, *, service: bool = False):
     def dependency(request: Request) -> Principal:
         auth = get_authenticator()
         if service and auth.service_allowed(request):
+            request.state.principal = SERVICE
             return SERVICE
         principal = auth.principal(request)
+        request.state.principal = principal  # for the access log (runner/audit.py)
         if not principal.has(role):
             have = f"you have {principal.role}" if principal.role else "your account has no YakHack role yet"
             raise HTTPException(
@@ -324,7 +326,9 @@ def signed_in():
     """Any signed-in person, with or without a YakHack role (for /auth/me)."""
 
     def dependency(request: Request) -> Principal:
-        return get_authenticator().principal(request)
+        principal = get_authenticator().principal(request)
+        request.state.principal = principal
+        return principal
 
     dependency.yakhack_role = "signed-in"
     dependency.yakhack_service = False

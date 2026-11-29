@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { Activity, LogOut, MessageSquareText, Monitor, Moon, Podcast, Sun, TriangleAlert } from "lucide-react";
+import { Activity, LogOut, MessageSquareText, Monitor, Moon, Podcast, ScrollText, Sun, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/components/auth";
 import type { Role } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ const nav: { to: string; label: string; icon: typeof Activity; role: Role }[] = 
   { to: "/ask", label: "Ask", icon: MessageSquareText, role: "viewer" },
   { to: "/podcasts", label: "Podcasts", icon: Podcast, role: "viewer" },
   { to: "/processing", label: "Processing", icon: Activity, role: "editor" },
+  { to: "/access-log", label: "Access log", icon: ScrollText, role: "admin" },
 ];
 
 const roleLabel: Record<Role, string> = { viewer: "Viewer", reviewer: "Reviewer", editor: "Editor", admin: "Admin" };

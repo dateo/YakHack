@@ -176,7 +176,33 @@ function uploadEpisode(podcast: string, file: File, opts: UploadOptions, onProgr
   });
 }
 
+export interface AuditEvent {
+  timestamp: string;
+  actor: { kind: string; subject: string; username: string; name: string; role: string | null };
+  action: string;
+  summary: string;
+  outcome: "allowed" | "denied" | "failed";
+  status: number;
+  method: string;
+  route: string;
+  target: { podcast?: string; episode_id?: string };
+  ip: string;
+}
+
+export interface AuditFilter {
+  person?: string;
+  outcome?: "" | "allowed" | "denied" | "failed";
+  before?: string;
+}
+
 export const api = {
+  audit: (f: AuditFilter) => {
+    const q = new URLSearchParams();
+    if (f.person) q.set("person", f.person);
+    if (f.outcome) q.set("outcome", f.outcome);
+    if (f.before) q.set("before", f.before);
+    return request<{ events: AuditEvent[]; next_before: string | null }>(`/audit?${q.toString()}`);
+  },
   me: () => request<Me>("/auth/me"),
   createPodcast: (body: NewPodcast) => request<NewPodcast>("/podcasts", { method: "POST", body: JSON.stringify(body) }),
   setPodcastTeams: (podcast: string, teams: string[]) =>

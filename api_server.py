@@ -233,6 +233,30 @@ def _login_page_settings() -> Dict[str, Any]:
     }
 
 
+# Access log (runner/audit.py): changes, refusals and questions, written in the background.
+from runner.audit import AuditMiddleware, get_audit_log
+
+app.add_middleware(AuditMiddleware)
+
+
+@app.get("/audit", dependencies=[require("admin")])
+async def list_audit_events(
+    person: Optional[str] = Query(None, description="username, name or subject"),
+    outcome: Optional[str] = Query(None, pattern="^(allowed|denied|failed)$"),
+    action: Optional[str] = Query(None, max_length=80),
+    before: Optional[str] = Query(None, description="continue after this timestamp (next_before of the last page)"),
+    size: int = Query(50, ge=1, le=200),
+):
+    """The access log, newest first (admins only)."""
+    try:
+        return await asyncio.to_thread(
+            get_audit_log().search, person=person, outcome=outcome, action=action, before=before, size=size
+        )
+    except Exception as exc:
+        logger.error(f" /audit failed: {exc}")
+        raise HTTPException(status_code=503, detail=f"The access log could not be loaded. {exc}")
+
+
 @app.get("/auth/config")
 async def auth_config():
     """What the web app needs to start a sign-in and draw the sign-in page (public: no secrets)."""
