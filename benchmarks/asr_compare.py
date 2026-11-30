@@ -172,7 +172,9 @@ def run_parakeet(audio, language: str, args: argparse.Namespace) -> Tuple[str, L
     def load():
         model = onnx_asr.load_model("nemo-parakeet-tdt-0.6b-v3", quantization=args.parakeet_quantization,
                                     providers=providers or None)
-        vad = onnx_asr.load_vad("silero")
+        # The small VAD stays on the CPU: ONNX Runtime would otherwise hand it to every available
+        # provider, and MIGraphX cannot parse Silero's branches ("unordered nodes").
+        vad = onnx_asr.load_vad("silero", providers=["CPUExecutionProvider"])
         return model.with_vad(vad).with_timestamps()
 
     engine = _cached("parakeet", load)
