@@ -1,13 +1,15 @@
+# YakHack API image. Build from the repository root:
+#   docker build -f docker/Dockerfile.gpu -t yakhack-api:gpu .
 # Ubuntu 24.04 ships Python 3.12, the version requirements.txt is resolved for.
 # torch 2.8 wheels bring their own CUDA 12.8 libraries; the GPU image needs a
-# driver that supports CUDA 12.8.
+# host driver that supports CUDA 12.8.
 FROM nvidia/cuda:12.8.1-runtime-ubuntu24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 python3-venv python3-dev build-essential pkg-config \
-    ffmpeg libmagic1 \
+    ffmpeg libmagic1 ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
 # Ubuntu 24.04 refuses system-wide pip installs (PEP 668): use a virtual environment
@@ -16,13 +18,26 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 WORKDIR /app
 
-COPY ../requirements.txt ./
+COPY requirements.txt ./
 RUN pip install --no-cache-dir --upgrade pip && pip install --no-cache-dir -r requirements.txt
 
-COPY .. .
+COPY . .
+
+# Run as an ordinary user. Downloaded models (speech, alignment, diarization,
+# embeddings) go to /models: mount a volume there so they survive new containers.
+RUN useradd --create-home --uid 10001 app \
+ && mkdir -p /models /app/logs /app/output /app/input \
+ && chown -R app:app /models /app
+USER app
+ENV HF_HOME=/models/huggingface \
+    TORCH_HOME=/models/torch \
+    XDG_CACHE_HOME=/models/cache \
+    PYTHONUNBUFFERED=1
+
+VOLUME ["/models"]
 
 EXPOSE 8000
-
-ENV PYTHONUNBUFFERED=1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=5 \
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"
 
 CMD ["python", "api_server.py"]

@@ -192,7 +192,7 @@ services:
 #    container_name: yakhack-runner-cpu
 #    build:
 #      context: ..
-#      dockerfile: Dockerfile.cpu
+#      dockerfile: docker/Dockerfile.cpu
 #    ports:
 #      - "8000:8000"
 #    env_file:

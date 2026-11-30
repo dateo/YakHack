@@ -117,3 +117,26 @@ uv pip compile requirements-dev.in -o requirements-dev.txt --python-version 3.12
 ```
 
 - **Web:** `npm install --before <date two weeks ago>` in `web/`.
+
+## API images
+
+`docker/Dockerfile.cpu` and `docker/Dockerfile.gpu` build the API (Ubuntu 24.04, Python 3.12). The build context is the repository root, and `.dockerignore` is an allowlist: only the Python sources, `runner/`, `migrations/`, `scripts/`, `shared/` and `requirements.txt` go in.
+
+```
+docker build -f docker/Dockerfile.cpu -t yakhack-api:cpu .
+docker build -f docker/Dockerfile.gpu -t yakhack-api:gpu .      # host driver must support CUDA 12.8
+```
+
+- **User:** the API runs as an ordinary user (`app`, uid 10001).
+- **Model cache:** downloaded models go to `/models`. Mount a volume there, or every new container downloads several GB again.
+- **Health check:** `HEALTHCHECK` asks `/health`.
+
+To check the CPU image against the local stack (sign-in off):
+
+```
+docker compose -f docker/docker-compose.local.yml --profile llm --profile api up -d --build
+docker compose -f docker/docker-compose.local.yml ps api          # wait for "healthy"
+YAKHACK_E2E_API=http://localhost:8000 YAKHACK_E2E_CHAT=1 venv/bin/python -m pytest -q tests/e2e -s
+```
+
+Stop a locally started API first: the container publishes port 8000.

@@ -103,7 +103,49 @@ services:
     ports:
       - "127.0.0.1:11434:11434"
 
+  # The API as a container image, for checking docker/Dockerfile.cpu against this stack:
+  #   docker compose -f docker/docker-compose.local.yml --profile llm --profile api up -d --build
+  # Sign-in is off: the realm's issuer is http://localhost:8180, which inside the
+  # container is not Keycloak. Models are cached in the yakhack-models volume.
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.cpu
+    image: yakhack-api:cpu
+    container_name: yakhack-api
+    profiles: ["api"]
+    env_file:
+      - path: ../.env           # HUGGING_FACE_TOKEN and other secrets; the lines below win
+        required: false
+    environment:
+      OPENSEARCH_ENDPOINT: http://opensearch:9200
+      OPENSEARCH_INITIAL_ADMIN_PASSWORD: unused-security-is-off
+      STORAGE_BACKEND: seaweedfs
+      SEAWEED_MASTER_URL: http://seaweedfs:9333
+      SEAWEED_FILER_URL: http://seaweedfs:8888
+      SEAWEED_S3_ENDPOINT: http://seaweedfs:8333
+      SEAWEED_BUCKET: yakhack
+      SEAWEED_S3_ACCESS_KEY: yakhack-local
+      SEAWEED_S3_SECRET_KEY: yakhack-local-dev-only
+      S3_ENDPOINT: ""
+      S3_ACCESS_KEY: ""
+      S3_SECRET_KEY: ""
+      OLLAMA_ENDPOINT: http://ollama:11434
+      LLM_BASE_URL: http://ollama:11434/v1
+      LLM_MODEL: mistral
+      AUTH_MODE: "off"
+    volumes:
+      - yakhack-models:/models
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      opensearch:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_healthy
+
 volumes:
+  yakhack-models:
   opensearch-data:
   seaweedfs-data:
   ollama-data:
