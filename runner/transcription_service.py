@@ -101,12 +101,30 @@ def _load_whisperx():  # type: ignore[no-untyped-def]
     return whisperx
 
 
+# faster-whisper (CTranslate2) runs on NVIDIA CUDA or the CPU, nothing else.
+WHISPERX_DEVICES = ("cuda", "cpu")
+
+
 def _model_candidates(hw: HardwareConfig) -> list[HardwareConfig]:
-    fallbacks = [
-        hw,
-        HardwareConfig(device=hw.device, batch_size=max(hw.batch_size // 2, 2), compute_type="float32"),
+    """
+    Configurations to try, best first. An NPU or another accelerator that
+    CTranslate2 cannot use transcribes on the CPU; on the CPU int8 is much
+    faster than float32 at nearly the same accuracy, so it comes first.
+    """
+    cpu = [
+        HardwareConfig(device="cpu", batch_size=4, compute_type="int8"),
         HardwareConfig(device="cpu", batch_size=4, compute_type="float32"),
     ]
+    if hw.device == "cuda":
+        fallbacks = [
+            hw,
+            HardwareConfig(device="cuda", batch_size=max(hw.batch_size // 2, 2), compute_type="float32"),
+            *cpu,
+        ]
+    else:
+        if hw.device not in WHISPERX_DEVICES:
+            logger.info("WhisperX cannot use device=%s; transcribing on the CPU", hw.device)
+        fallbacks = cpu
     unique: list[HardwareConfig] = []
     seen: set[tuple[str, int, str]] = set()
     for config in fallbacks:

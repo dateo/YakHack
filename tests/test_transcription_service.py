@@ -29,7 +29,7 @@ def test_select_transcription_model_falls_back_directly_to_cpu_on_cuda_driver_mi
 
     assert attempted == [
         ("cuda", "float16", 8),
-        ("cpu", "float32", 4),
+        ("cpu", "int8", 4),
     ]
     assert selected.device == "cpu"
 
@@ -244,3 +244,16 @@ def test_alignment_failure_for_unsupported_language_keeps_transcript(monkeypatch
     )
 
     assert "segments" in result
+
+
+def test_model_candidates_never_offer_devices_ctranslate2_cannot_use():
+    from runner.models import HardwareConfig
+    from runner.transcription_service import _model_candidates
+
+    npu = _model_candidates(HardwareConfig(device="npu", batch_size=8, compute_type="float16"))
+    assert [(c.device, c.compute_type) for c in npu] == [("cpu", "int8"), ("cpu", "float32")]
+    cuda = _model_candidates(HardwareConfig(device="cuda", batch_size=16, compute_type="float16"))
+    assert [(c.device, c.compute_type, c.batch_size) for c in cuda] == [
+        ("cuda", "float16", 16), ("cuda", "float32", 8), ("cpu", "int8", 4), ("cpu", "float32", 4)]
+    cpu = _model_candidates(HardwareConfig(device="cpu", batch_size=4, compute_type="float32"))
+    assert [c.compute_type for c in cpu] == ["int8", "float32"]

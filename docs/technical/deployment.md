@@ -96,3 +96,8 @@ venv/bin/python api_server.py
 
 **Large downloads (Common Voice test data)** don't go through YakHack's storage. Mount a share of the NAS (SMB or NFS), download the archives there, and point the build script at the mounted file: `--archive /mnt/nas/…/cv-corpus-…-en.tar.gz`. Use `--work /mnt/nas/…` too if the clips should stay on the NAS.
 
+
+## Troubleshooting transcription
+
+- **"cannot enable executable stack as shared object requires: Invalid argument"** (`libctranslate2-….so.4.4.0`): glibc 2.41 and newer refuse to load libraries that ask for an executable stack. The CTranslate2 4.4.0 build pinned by whisperx 3.3.4 does; 4.6.0 and later don't. Fix the installed copy with `venv/bin/python scripts/fix_execstack.py`, and again after every reinstall of `ctranslate2`. The Docker images (Debian 12, glibc 2.36) are not affected. The lasting fix is upgrading whisperx, which allows CTranslate2 4.6+.
+- **NPU or other accelerators:** faster-whisper runs only on NVIDIA CUDA or the CPU. On other hardware, transcription, alignment and speaker diarization run on the CPU: `int8` first, then `float32`.
