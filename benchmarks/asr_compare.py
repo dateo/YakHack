@@ -113,6 +113,18 @@ def repeated(ref: Dict[str, Any], repeat: int) -> Tuple[str, List[Tuple[float, s
     return " ".join(text), turns
 
 
+# Hesitations and backchannels: a reference may transcribe them, an engine may smooth them over.
+# For search and quotes they carry no meaning, so a second WER leaves them out on both sides.
+FILLERS = {
+    "um", "uh", "erm", "er", "ah", "mm", "mhm", "hmm", "hm", "mmhmm", "uhhuh", "mmm",
+    "äh", "ähm", "öh", "öhm", "ehm", "hm", "mh",
+}
+
+
+def without_fillers(text: str) -> str:
+    return " ".join(w for w in text.split() if norm_word(w) not in FILLERS)
+
+
 def norm_word(word: str) -> str:
     word = unicodedata.normalize("NFKC", word).lower()
     return re.sub(r"[^\w]", "", word)
@@ -232,6 +244,7 @@ def worker(args: argparse.Namespace) -> int:
         seconds = time.time() - t
         audio_seconds = len(audio) / 16000
         wer = evaluation.word_error_rate(reference_text, text)
+        wer_content = evaluation.word_error_rate(without_fillers(reference_text), without_fillers(text))
         turn_error, turns_found = turn_start_error(turns, words)
         print(json.dumps({
             "recording": ref["name"], "language": ref["language"], "engine": args.worker,
@@ -240,12 +253,14 @@ def worker(args: argparse.Namespace) -> int:
             "load_seconds": _CACHE.get(f"{args.worker}:load_seconds"),
             "wer": round(wer.wer, 4), "substitutions": wer.substitutions, "deletions": wer.deletions,
             "insertions": wer.insertions, "reference_words": wer.reference_words,
+            "wer_without_fillers": round(wer_content.wer, 4),
             "turn_start_error_s": None if turn_error is None else round(turn_error, 2),
             "turns_found": None if turns_found is None else round(turns_found, 2),
             "punctuation_per_100_words": punctuation_per_100_words(text),
             "reference_punctuation_per_100_words": punctuation_per_100_words(reference_text),
             "peak_memory_mb": peak_memory_mb(),
             "sample": text[:160],
+            "text": text,
         }, ensure_ascii=False), flush=True)
     return 0
 
@@ -284,19 +299,19 @@ def report(rows: List[Dict[str, Any]], args: argparse.Namespace, hw: Dict[str, A
         f"# Speech-to-text comparison, {date.today().isoformat()}", "",
         f"Machine: {hw['cpu']}, {hw['cores']} threads, {hw['ram_gb']} GB RAM · Python {hw['python']} · clips repeated {args.repeat}x", "",
         "Engines:", *[f"- **{e}**: {engine_label(e, args)}" for e in args.engines], "",
-        "| Recording | Engine | WER | Speed | Turn start error | Turns found | Punct./100 words (ref) | Peak memory |",
-        "|---|---|---|---|---|---|---|---|",
+        "| Recording | Engine | WER | WER without fillers | Speed | Turn start error | Turns found | Punct./100 words (ref) | Peak memory |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for r in rows:
         if "error" in r:
-            lines.append(f"| {r['recording']} | {r['engine']} | failed: {r['error'][:80]} | | | | | |")
+            lines.append(f"| {r['recording']} | {r['engine']} | failed: {r['error'][:80]} | | | | | | |")
             continue
         turn_error = "" if r["turn_start_error_s"] is None else f"{r['turn_start_error_s']} s"
         turns_found = "" if r["turns_found"] is None else f"{r['turns_found']:.0%}"
         lines.append(
             f"| {r['recording']} ({r['audio_seconds']:.0f} s) | {r['engine']} | {r['wer']:.1%} "
             f"({r['substitutions']} sub, {r['deletions']} del, {r['insertions']} ins / {r['reference_words']}) | "
-            f"{r['x_real_time']}x | {turn_error} | {turns_found} | "
+            f"{r.get('wer_without_fillers', 0):.1%} | {r['x_real_time']}x | {turn_error} | {turns_found} | "
             f"{r['punctuation_per_100_words']} ({r['reference_punctuation_per_100_words']}) | {r['peak_memory_mb']:.0f} MB |"
         )
     lines += ["", "Language coverage for YakHack's podcast languages:", "",
@@ -345,7 +360,8 @@ def main() -> int:
             if "error" in row:
                 print(f"   {row['recording']}: failed: {row['error']}")
             else:
-                print(f"   {row['recording']}: WER {row['wer']:.1%}, {row['x_real_time']}x real time, "
+                print(f"   {row['recording']}: WER {row['wer']:.1%} ({row['wer_without_fillers']:.1%} without fillers), "
+                      f"{row['x_real_time']}x real time, "
                       f"turn start error {row['turn_start_error_s']} s, peak {row['peak_memory_mb']:.0f} MB")
         proc.wait()
 
