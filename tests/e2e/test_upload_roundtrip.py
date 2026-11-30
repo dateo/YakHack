@@ -78,6 +78,16 @@ def client():
                         "YAKHACK_E2E_TOKEN to an admin's access token.", pytrace=False)
         if auth.is_success and auth.json().get("role") != "admin":
             pytest.fail("YAKHACK_E2E_TOKEN must belong to an admin: the test deletes its podcast at the end.", pytrace=False)
+        # The test creates and deletes podcasts: never against a shared OpenSearch by accident
+        # (an API started without docker/local.env uses the endpoint from .env).
+        config = c.get("/config")
+        if config.is_success:
+            endpoint = str(config.json().get("opensearch", {}).get("endpoint") or "")
+            host = endpoint.split("://")[-1].split("/")[0].split(":")[0]
+            if host not in ("localhost", "127.0.0.1", "opensearch") and os.getenv("YAKHACK_E2E_ALLOW_REMOTE") != "1":
+                pytest.fail(f"The API writes to OpenSearch at {endpoint}, not the local stack. Restart it after "
+                            "'set -a; . docker/local.env; set +a', or set YAKHACK_E2E_ALLOW_REMOTE=1 if that "
+                            "OpenSearch is meant for tests.", pytrace=False)
         yield c
 
 
