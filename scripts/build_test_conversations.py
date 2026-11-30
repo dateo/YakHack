@@ -13,6 +13,11 @@ Common Voice release for a language. Either pass the downloaded .tar.gz with
 clips and extracts only those), or extract it yourself so that a folder with
 `validated.tsv` and `clips/` exists, e.g. cv-corpus-21.0-2025-03-14/de.
 
+Without downloading the archive: copy the download link from the Data
+Collective and stream it; reading stops as soon as enough clips are found,
+which also ends the download:
+    curl -sSfL "<download link>" | venv/bin/python scripts/build_test_conversations.py --stream
+
 Usage (repo root; needs ffmpeg on PATH). Language and release are detected
 from the download (locale column or folder name, and the cv-corpus-<version>
 folder); pass --lang or --corpus to override:
@@ -39,7 +44,7 @@ import sys
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 DEFAULT_OUT = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "audio"
 DEFAULT_WORK = Path(__file__).resolve().parent.parent / "data" / "test-audio" / "common-voice"  # git-ignored
@@ -116,6 +121,92 @@ def extract_from_archive(archive: Path, work: Path, min_words: int, max_words: i
     if missing:
         raise SystemExit(f"{len(missing)} picked clips are not in the archive, e.g. {sorted(missing)[0]}")
     return lang_dir, clips
+
+
+def stream_pick(stream: Any, work: Path, min_words: int, max_words: int, speakers: int, turns: int, seed: int,
+                cache_clips: int = 5000, log=print) -> Tuple[Path, List[List[dict]]]:
+    """
+    One pass over a Common Voice archive read as a stream (a pipe from curl):
+    nothing is downloaded in full and nothing large is written.
+
+    Clips are kept on disk until validated.tsv arrives (at most cache_clips of
+    them, for archives that store it after the clips); from then on only
+    clips that qualify are kept. Reading stops as soon as enough speakers have
+    enough clips, which also stops the download. The choice is deterministic
+    for one archive and seed, but can differ from --cv-dir on the same release,
+    because it is made from the clips that arrived first.
+    """
+    import tarfile
+
+    lang_dir: Optional[Path] = None
+    by_speaker: Optional[Dict[str, List[dict]]] = None  # qualifying clips per speaker, from validated.tsv
+    speaker_of: Dict[str, str] = {}
+    row_of: Dict[str, dict] = {}
+    cached: set = set()  # clip names on disk
+    have: Dict[str, List[dict]] = {}  # qualifying clips on disk, per speaker
+    per_speaker = -(-turns // speakers)
+    seen = 0
+
+    def note(name: str) -> None:
+        speaker = speaker_of.get(name)
+        if speaker is not None:
+            have.setdefault(speaker, []).append(row_of[name])
+
+    def ready() -> bool:
+        return sum(1 for rows in have.values() if len(rows) >= per_speaker) >= speakers
+
+    with tarfile.open(fileobj=stream, mode="r|*") as tar:
+        for member in tar:
+            if not member.isfile():
+                continue
+            path = Path(member.name)
+            seen += 1
+            if seen % 20000 == 0:
+                log(f"  read {seen} files, kept {len(cached)} clips{'' if lang_dir else ', validated.tsv not seen yet'}")
+            if path.name == "validated.tsv":
+                tar.extract(member, work, filter="data")
+                lang_dir = work / path.parent
+                by_speaker = load_candidates(lang_dir, min_words, max_words, require_clips=False)
+                speaker_of = {r["path"]: spk for spk, rows in by_speaker.items() for r in rows}
+                row_of = {r["path"]: r for rows in by_speaker.values() for r in rows}
+                for name in cached:
+                    note(name)
+                log(f"  validated.tsv found after {seen} files; {len(speaker_of)} clips qualify")
+                if ready():
+                    break
+                continue
+            if path.parent.name != "clips":
+                continue
+            if by_speaker is None:
+                if len(cached) >= cache_clips:
+                    continue
+            elif path.name not in speaker_of:
+                continue
+            tar.extract(member, work, filter="data")
+            cached.add(path.name)
+            if by_speaker is not None:
+                note(path.name)
+                if ready():
+                    break
+    if lang_dir is None:
+        raise SystemExit("The archive contains no validated.tsv; is it a Common Voice release?")
+    if not ready():
+        raise SystemExit(
+            f"The stream ended before {speakers} speakers had enough clips. validated.tsv came late in the "
+            f"archive; raise --cache-clips (now {cache_clips}) or lower --turns."
+        )
+    return lang_dir, pick(have, speakers, turns, seed)
+
+
+def prune_unpicked(lang_dir: Path, clips: List[List[dict]]) -> int:
+    """Remove the cached clips that were not picked; returns how many."""
+    keep = {row["path"] for group in clips for row in group}
+    removed = 0
+    for file in (lang_dir / "clips").glob("*"):
+        if file.name not in keep:
+            file.unlink()
+            removed += 1
+    return removed
 
 
 def build(cv_dir: Path, lang: str, corpus: str, out: Path, speakers: int, turns: int, pause_ms: int, seed: int,
@@ -204,8 +295,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--archive", type=Path, help="downloaded Common Voice .tar.gz; only the picked clips are extracted")
+    source.add_argument("--stream", action="store_true",
+                        help="read the archive from standard input in one pass (curl -sSfL URL | ...); stops reading "
+                             "as soon as enough clips are found, so the archive is never stored")
     source.add_argument("--cv-dir", type=Path, help="extracted Common Voice language folder (validated.tsv, clips/)")
     parser.add_argument("--work", type=Path, default=DEFAULT_WORK, help="where --archive extracts to (default data/test-audio/common-voice)")
+    parser.add_argument("--cache-clips", type=int, default=5000,
+                        help="--stream: clips kept before validated.tsv has arrived (default 5000, about 250 MB)")
     parser.add_argument("--lang", help="language code for the file name; detected from the download if left out")
     parser.add_argument("--corpus", help='release name for the licence note; detected from the folder name if left out')
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
@@ -218,7 +314,12 @@ def main() -> int:
     args = parser.parse_args()
 
     clips = None
-    if args.archive:
+    if args.stream:
+        print("reading the archive from standard input; reading stops once enough clips are found")
+        cv_dir, clips = stream_pick(sys.stdin.buffer, args.work, args.min_words, args.max_words,
+                                    args.speakers, args.turns, args.seed, cache_clips=args.cache_clips)
+        print(f"picked {sum(len(g) for g in clips)} clips; removed {prune_unpicked(cv_dir, clips)} unused cached clips")
+    elif args.archive:
         if not args.archive.is_file():
             print(f"{args.archive} does not exist")
             return 1

@@ -1,6 +1,7 @@
 """Unit tests for the test-audio scripts: Common Voice selection and AMI annotation parsing."""
 import importlib.util
 import io
+import os
 import zipfile
 from pathlib import Path
 
@@ -133,3 +134,64 @@ def test_archive_extracts_only_the_picked_clips_and_picks_the_same(tmp_path):
     extracted = sorted(p.name for p in (lang_dir / "clips").iterdir())
     assert extracted == sorted(r["path"] for g in clips for r in g) and len(extracted) == 9
     assert build.detect_corpus(lang_dir) == "Common Voice 27.0"
+
+
+class _OneWay:
+    """A pipe: read() only, no seek, counts what was read."""
+
+    def __init__(self, data):
+        import io
+
+        self._buf, self.read_bytes = io.BytesIO(data), 0
+
+    def read(self, n=-1):
+        chunk = self._buf.read(n)
+        self.read_bytes += len(chunk)
+        return chunk
+
+
+def _archive_bytes(tmp_path, rows, tsv_first, extra_clips=0):
+    import io
+    import tarfile
+
+    lang = tmp_path / "src" / "cv-corpus-27.0-2026-09-11" / "en"
+    lang.mkdir(parents=True)
+    full = _cv_dir(lang, rows)
+    for i in range(extra_clips):  # unrelated clips, like the rest of a big release
+        (full / "clips" / f"zz{i:05d}.mp3").write_bytes(os.urandom(2048))  # audio barely compresses
+    data = io.BytesIO()
+    with tarfile.open(fileobj=data, mode="w:gz") as tar:
+        root = "cv-corpus-27.0-2026-09-11/en"
+        if tsv_first:
+            tar.add(full / "validated.tsv", arcname=f"{root}/validated.tsv")
+        for clip in sorted((full / "clips").iterdir()):
+            tar.add(clip, arcname=f"{root}/clips/{clip.name}")
+        if not tsv_first:
+            tar.add(full / "validated.tsv", arcname=f"{root}/validated.tsv")
+    return data.getvalue(), full
+
+
+ROWS = [(c, f"{c}{i}.mp3", SENT, 2, 0) for c in "abcde" for i in range(4)]
+
+
+def test_stream_stops_early_when_validated_tsv_comes_first(tmp_path):
+    data, _ = _archive_bytes(tmp_path, ROWS, tsv_first=True, extra_clips=3000)
+    pipe = _OneWay(data)
+    lang_dir, clips = build.stream_pick(pipe, tmp_path / "work", 6, 20, 3, 9, 42, log=lambda *_: None)
+    assert sum(len(g) for g in clips) == 9 and lang_dir.name == "en"
+    assert pipe.read_bytes < len(data)  # the rest of the release was never read
+    assert build.detect_corpus(lang_dir) == "Common Voice 27.0"
+    build.prune_unpicked(lang_dir, clips)
+    assert sorted(p.name for p in (lang_dir / "clips").iterdir()) == sorted(r["path"] for g in clips for r in g)
+
+
+def test_stream_uses_cached_clips_when_validated_tsv_comes_last(tmp_path):
+    data, _ = _archive_bytes(tmp_path, ROWS, tsv_first=False)
+    lang_dir, clips = build.stream_pick(_OneWay(data), tmp_path / "work", 6, 20, 3, 9, 42, log=lambda *_: None)
+    assert sum(len(g) for g in clips) == 9
+
+
+def test_stream_explains_a_too_small_cache(tmp_path):
+    data, _ = _archive_bytes(tmp_path, ROWS, tsv_first=False)
+    with pytest.raises(SystemExit, match="raise --cache-clips"):
+        build.stream_pick(_OneWay(data), tmp_path / "work", 6, 20, 3, 9, 42, cache_clips=4, log=lambda *_: None)
