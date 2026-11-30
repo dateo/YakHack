@@ -1,0 +1,229 @@
+"""
+Turn an episode into a reference recording for benchmarks/asr_compare.py (#13).
+
+Step 1, draft: cut an excerpt (default 10 minutes), run it through YakHack's own
+pipeline (transcription and speakers), and write the transcript as a text file
+to correct by hand:
+
+    venv/bin/python benchmarks/make_reference.py draft ~/episodes/folge-42.mp3 \\
+        --name lanz-42 --lang de --start 12:00 --kind "two hosts, studio"
+
+    -> data/test-audio/lanz-42.mp3         the excerpt (16 kHz mono)
+       data/test-audio/lanz-42.draft.txt   one line per turn, to correct
+
+Step 2, correct data/test-audio/lanz-42.draft.txt in any editor:
+    [03:12.4 - 03:18.9] Speaker B | what was actually said, word for word
+Fix the words (including fillers that are clearly spoken), the speaker letter
+and, if a turn is clearly off, its times. Split or join lines where speakers
+change. Lines starting with # are ignored.
+
+Step 3, finalize: write the reference JSON the benchmark reads:
+
+    venv/bin/python benchmarks/make_reference.py finalize lanz-42 --source "Lanz & Precht, Folge 42"
+
+The API must be running against the local stack with sign-in off
+(scripts/dev-api.sh AUTH_MODE=off), or pass an admin's token in YAKHACK_TOKEN.
+The excerpt is processed in a temporary podcast that is deleted afterwards.
+data/test-audio/ is git-ignored: excerpts of third-party podcasts must not be
+committed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import uuid
+from datetime import date
+from pathlib import Path
+from typing import Dict, List
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "test-audio"
+LINE = re.compile(r"^\[(?P<start>[\d:.]+)\s*-\s*(?P<end>[\d:.]+)\]\s*(?P<speaker>[^|]+?)\s*\|\s*(?P<text>.*)$")
+
+
+def parse_time(value: str) -> float:
+    """'754.4', '12:34' or '1:02:05.5' -> seconds."""
+    seconds = 0.0
+    for part in value.strip().split(":"):
+        seconds = seconds * 60 + float(part)
+    return seconds
+
+
+def fmt_time(seconds: float) -> str:
+    minutes, secs = divmod(max(0.0, seconds), 60)
+    return f"{int(minutes):02d}:{secs:04.1f}"
+
+
+def cut_excerpt(source: Path, target: Path, start: float, duration: float) -> float:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        ["ffmpeg", "-loglevel", "error", "-y", "-ss", str(start), "-t", str(duration), "-i", str(source),
+         "-ac", "1", "-ar", "16000", "-b:a", "64k", str(target)],
+        check=True,
+    )
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(target)],
+        check=True, capture_output=True, text=True,
+    )
+    return round(float(probe.stdout.strip()), 3)
+
+
+def api_client(api: str):
+    import httpx
+
+    token = os.getenv("YAKHACK_TOKEN")
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    return httpx.Client(base_url=api, timeout=120, headers=headers)
+
+
+def transcribe_with_yakhack(audio: Path, lang: str, api: str, timeout: int) -> List[Dict]:
+    """Upload to a temporary podcast, wait for processing, return its segments, delete the podcast."""
+    podcast = f"reference-draft-{uuid.uuid4().hex[:6]}"
+    with api_client(api) as client:
+        client.post("/podcasts", json={"podcast_name": podcast, "language": lang,
+                                       "description": "Temporary: reference draft (benchmarks/make_reference.py).",
+                                       "default_speakers": []}).raise_for_status()
+        try:
+            with open(audio, "rb") as fh:
+                resp = client.post(f"/podcasts/{podcast}/episodes", files={"file": (audio.name, fh, "audio/mpeg")},
+                                   data={"with_speaker_assignment": "false", "with_ai_summary": "false"})
+            resp.raise_for_status()
+            job_id = resp.json()["job"]["job_id"]
+            deadline = time.monotonic() + timeout
+            while True:
+                jobs = client.get("/jobs").raise_for_status().json()["jobs"]
+                job = next((j for j in jobs if j["job_id"] == job_id), None)
+                if job and job["status"] in ("done", "failed"):
+                    break
+                if time.monotonic() > deadline:
+                    raise SystemExit(f"Processing took longer than {timeout} s; see the Processing page.")
+                print(f"  processing … ({job['status'] if job else 'queued'})", flush=True)
+                time.sleep(10)
+            if job["status"] != "done":
+                raise SystemExit(f"Processing failed: {job.get('error')}")
+            episode = client.get(f"/episodes/{job['episode_id']}").raise_for_status().json()
+            return episode.get("segments", [])
+        finally:
+            client.delete(f"/podcasts/{podcast}", params={"delete_audio": "true"})
+
+
+def letters(segments: List[Dict]) -> Dict[str, str]:
+    """Speaker labels in order of appearance -> Speaker A, B, …"""
+    names: Dict[str, str] = {}
+    for seg in segments:
+        label = seg.get("speaker") or "?"
+        if label not in names:
+            names[label] = f"Speaker {chr(ord('A') + len(names))}" if len(names) < 26 else label
+    return names
+
+
+def draft(args: argparse.Namespace) -> int:
+    source = Path(args.audio).expanduser()
+    if not source.is_file():
+        print(f"{source} does not exist")
+        return 1
+    audio = OUT / f"{args.name}.mp3"
+    duration = cut_excerpt(source, audio, parse_time(args.start), parse_time(args.duration))
+    print(f"excerpt: {audio.relative_to(ROOT)} ({duration:.0f} s from {args.start})")
+    segments = transcribe_with_yakhack(audio, args.lang, args.api, args.timeout)
+    names = letters(segments)
+    lines = [
+        f"# Reference draft for {args.name} ({args.lang}), from {source.name} at {args.start}, {duration:.0f} s",
+        f"# kind: {args.kind}",
+        "# Correct the words, speakers and times; then:",
+        f"#   venv/bin/python benchmarks/make_reference.py finalize {args.name} --source \"<podcast, episode>\"",
+        "# Format: [start - end] Speaker X | text      (times mm:ss.s, relative to the excerpt)",
+        "",
+    ]
+    lines += [f"[{fmt_time(s['start'])} - {fmt_time(s['end'])}] {names.get(s.get('speaker') or '?', '?')} | {s['text'].strip()}"
+              for s in segments if (s.get("text") or "").strip()]
+    target = OUT / f"{args.name}.draft.txt"
+    target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (OUT / f"{args.name}.meta.json").write_text(json.dumps(
+        {"name": args.name, "language": args.lang, "kind": args.kind, "from": source.name, "start": args.start,
+         "duration_seconds": duration}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"draft:   {target.relative_to(ROOT)} ({len(segments)} turns, {len(names)} speakers). Correct it, then run finalize.")
+    return 0
+
+
+def finalize(args: argparse.Namespace) -> int:
+    draft_path = OUT / f"{args.name}.draft.txt"
+    meta_path = OUT / f"{args.name}.meta.json"
+    audio = OUT / f"{args.name}.mp3"
+    if not draft_path.exists() or not audio.exists():
+        print(f"{draft_path.relative_to(ROOT)} or {audio.name} is missing; run draft first.")
+        return 1
+    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
+    segments, problems, previous_start = [], [], -1.0
+    for number, line in enumerate(draft_path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        m = LINE.match(line.strip())
+        if not m:
+            problems.append(f"line {number}: not in the form [start - end] Speaker X | text")
+            continue
+        start, end, text = parse_time(m["start"]), parse_time(m["end"]), m["text"].strip()
+        if end <= start:
+            problems.append(f"line {number}: ends before it starts")
+        if start < previous_start:
+            problems.append(f"line {number}: starts before the previous line")
+        if not text:
+            problems.append(f"line {number}: no text")
+        previous_start = start
+        segments.append({"speaker": m["speaker"].strip(), "start": round(start, 2), "end": round(end, 2), "text": text})
+    if problems:
+        print("Not written; fix these lines first:")
+        print("\n".join(f"  {p}" for p in problems))
+        return 1
+    reference = {
+        "name": args.name,
+        "language": meta.get("language") or args.lang,
+        "audio": audio.name,
+        "sha256": hashlib.sha256(audio.read_bytes()).hexdigest(),
+        "duration_seconds": meta.get("duration_seconds") or segments[-1]["end"],
+        "speakers": sorted({s["speaker"] for s in segments}),
+        "kind": meta.get("kind", ""),
+        "source": args.source or meta.get("from", ""),
+        "license": "excerpt for internal evaluation only; do not publish or commit",
+        "built": date.today().isoformat(),
+        "segments": segments,
+    }
+    target = OUT / f"{args.name}.json"
+    target.write_text(json.dumps(reference, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    words = sum(len(s["text"].split()) for s in segments)
+    print(f"reference: {target.relative_to(ROOT)} ({len(segments)} turns, {len(reference['speakers'])} speakers, {words} words)")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    d = sub.add_parser("draft", help="cut an excerpt and write a transcript draft")
+    d.add_argument("audio")
+    d.add_argument("--name", required=True, help="short name, e.g. lanz-42 (letters, digits, dashes)")
+    d.add_argument("--lang", required=True)
+    d.add_argument("--start", default="0", help="where the excerpt starts (mm:ss or seconds)")
+    d.add_argument("--duration", default="600", help="length (mm:ss or seconds, default 10 minutes)")
+    d.add_argument("--kind", default="", help='what kind of recording, e.g. "two hosts, studio"')
+    d.add_argument("--api", default=os.getenv("YAKHACK_API", "http://localhost:8000"))
+    d.add_argument("--timeout", type=int, default=3600)
+    f = sub.add_parser("finalize", help="turn the corrected draft into the reference JSON")
+    f.add_argument("name")
+    f.add_argument("--lang", default="")
+    f.add_argument("--source", default="", help="where the excerpt comes from (podcast, episode)")
+    args = parser.parse_args()
+    if getattr(args, "name", "") and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", args.name):
+        print("--name: letters, digits and dashes only")
+        return 1
+    return draft(args) if args.command == "draft" else finalize(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
