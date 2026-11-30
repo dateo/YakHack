@@ -58,6 +58,18 @@ pytestmark = [
 def client():
     headers = {"Authorization": f"Bearer {TOKEN}"} if TOKEN else {}
     with httpx.Client(base_url=API, timeout=120, headers=headers) as c:
+        # Say plainly what is wrong before the first upload, instead of a stack trace.
+        try:
+            c.get("/health", timeout=10)
+        except httpx.HTTPError as exc:
+            pytest.fail(f"The YakHack API at {API} is not reachable ({exc}). Start it first: "
+                        "set -a; . docker/local.env; set +a; AUTH_MODE=off venv/bin/python api_server.py", pytrace=False)
+        auth = c.get("/auth/me")
+        if auth.status_code in (401, 403):
+            pytest.fail(f"The API at {API} needs sign-in: start it with AUTH_MODE=off for this test, or set "
+                        "YAKHACK_E2E_TOKEN to an admin's access token.", pytrace=False)
+        if auth.is_success and auth.json().get("role") != "admin":
+            pytest.fail("YAKHACK_E2E_TOKEN must belong to an admin: the test deletes its podcast at the end.", pytrace=False)
         yield c
 
 
