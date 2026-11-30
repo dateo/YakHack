@@ -43,8 +43,8 @@ docker compose -f docker/docker-compose.local.yml up -d                  # OpenS
 docker compose -f docker/docker-compose.local.yml --profile llm up -d    # also Ollama
 docker exec yakhack-ollama ollama pull mistral                           # once, if you use the profile
 
-set -a; . docker/local.env; set +a       # point the API at the local stack (overrides .env)
-venv/bin/python api_server.py            # API on :8000
+scripts/dev-api.sh                       # API on :8000 with docker/local.env (+ docker/storage.env); overrides .env
+# the same by hand: set -a; . docker/local.env; set +a; venv/bin/python api_server.py
 cd web && npm run dev                    # web app on :5173
 ```
 

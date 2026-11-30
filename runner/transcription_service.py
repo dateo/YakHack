@@ -145,16 +145,18 @@ def _is_cuda_runtime_mismatch(exc: Exception) -> bool:
 
 
 def _load_transcription_model(config: HardwareConfig, language: str):
+    """
+    One large-v2 model per device and compute type, for every language: the
+    language is passed to each transcribe() call (whisperx 3.8 swaps only the
+    tokenizer). Caching one model per language kept a second ~3 GB copy in
+    memory as soon as a podcast in another language was processed.
+    """
+    del language  # chosen per call in transcribe()
     whisperx = _load_whisperx()
-    key = f"whisperx:model:large-v2:{language}:{config.device}:{config.compute_type}"
+    key = f"whisperx:model:large-v2:{config.device}:{config.compute_type}"
     return hardware_manager.get_or_load(
         key,
-        lambda: whisperx.load_model(
-            "large-v2",
-            config.device,
-            compute_type=config.compute_type,
-            language=language,
-        ),
+        lambda: whisperx.load_model("large-v2", config.device, compute_type=config.compute_type),
     )
 
 
@@ -179,11 +181,24 @@ def _load_diarization_pipeline(device: str):
     key = f"whisperx:diarization:{DIARIZATION_MODEL}:{device}"
 
     def load():
+        if not HUGGING_FACE_TOKEN:
+            raise RuntimeError(
+                f"HUGGING_FACE_TOKEN is not set, so the speaker diarization model {DIARIZATION_MODEL} cannot be "
+                "downloaded. Put it in .env (next to api_server.py) or export it before starting the API."
+            )
         try:
             # whisperx 3.8 / pyannote.audio 4: "token"; whisperx 3.3 called it "use_auth_token"
             return DiarizationPipeline(model_name=DIARIZATION_MODEL, token=HUGGING_FACE_TOKEN, device=device)
         except Exception as exc:
-            if "gated" in str(exc).lower() or "403" in str(exc) or "401" in str(exc):
+            text = str(exc)
+            if "401" in text:
+                raise RuntimeError(
+                    f"Hugging Face did not accept HUGGING_FACE_TOKEN (401), so the speaker diarization model "
+                    f"{DIARIZATION_MODEL} cannot be downloaded. The token is probably revoked, expired or mistyped: "
+                    "create a Read token at https://huggingface.co/settings/tokens and put it in .env. "
+                    f"({text.splitlines()[0]})"
+                ) from exc
+            if "gated" in text.lower() or "403" in text:
                 raise RuntimeError(
                     f"The speaker diarization model {DIARIZATION_MODEL} could not be downloaded. Accept its terms at "
                     f"https://huggingface.co/{DIARIZATION_MODEL} with the account of HUGGING_FACE_TOKEN. ({exc})"
@@ -254,7 +269,7 @@ def transcribe(
         45,
         f"Running WhisperX transcription on {selected_config.device}",
     )
-    result = model.transcribe(audio, batch_size=selected_config.batch_size)
+    result = model.transcribe(audio, batch_size=selected_config.batch_size, language=language)
 
     try:
         update_transcription_progress("aligning", 70, "Aligning transcript segments")

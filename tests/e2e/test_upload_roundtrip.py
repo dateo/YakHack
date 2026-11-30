@@ -15,7 +15,7 @@ tests/fixtures/audio/ (build them with scripts/build_test_conversations.py).
 
 For each conversation it creates a podcast named "e2e-<lang>-<random>", uploads
 the audio, waits for the job, then checks:
-  - transcript word error rate <= YAKHACK_E2E_MAX_WER (default 0.30)
+  - transcript word error rate <= YAKHACK_E2E_MAX_WER (default 0.10)
   - number of speakers within YAKHACK_E2E_SPEAKER_TOLERANCE (default 1) of the reference
   - a question taken from one reference sentence returns that passage among its sources
     (only when YAKHACK_E2E_CHAT=1, since it needs the language model)
@@ -39,7 +39,9 @@ from runner.evaluation import distinct_speakers, overlap_seconds, word_error_rat
 API = os.getenv("YAKHACK_E2E_API")
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures" / "audio"
 REFERENCES = sorted(FIXTURES.glob("conversation-*.json"))
-MAX_WER = float(os.getenv("YAKHACK_E2E_MAX_WER", "0.30"))
+# Baseline 2026-11-30 (large-v2, CPU int8, whisperx 3.8.6, pyannote community-1):
+# de 7.8 %, en 5.6 % word error rate; 2 of 3 speakers found in both (#19).
+MAX_WER = float(os.getenv("YAKHACK_E2E_MAX_WER", "0.10"))
 SPEAKER_TOLERANCE = int(os.getenv("YAKHACK_E2E_SPEAKER_TOLERANCE", "1"))
 JOB_TIMEOUT = int(os.getenv("YAKHACK_E2E_JOB_TIMEOUT", "1800"))
 ASK = os.getenv("YAKHACK_E2E_CHAT") == "1"
