@@ -26,6 +26,8 @@ Run from the repository root:
 
     --model tiny       quicker first try (default large-v2, as in YakHack)
     --compute float16  GPU compute type (default float16; int8_float16 also worth a try)
+    --batch 8          batched inference, as YakHack does through whisperx
+    --repeat 5         each clip strung together 5 times (about 3 minutes of audio)
 """
 
 from __future__ import annotations
@@ -89,8 +91,9 @@ def load_audio(path: Path):
     return np.concatenate(chunks).astype(np.float32)
 
 
-def run(model_name: str, device: str, compute_type: str) -> None:
-    from faster_whisper import WhisperModel
+def run(model_name: str, device: str, compute_type: str, batch: int = 0, repeat: int = 1) -> None:
+    import numpy as np
+    from faster_whisper import BatchedInferencePipeline, WhisperModel
 
     word_error_rate = _word_error_rate()
 
@@ -100,19 +103,28 @@ def run(model_name: str, device: str, compute_type: str) -> None:
     except Exception as exc:  # noqa: BLE001
         print(f"  {device}/{compute_type}: the model did not load: {exc}")
         return
-    print(f"  {device}/{compute_type}: model loaded in {time.time() - t:.1f} s")
+    mode = f"batched x{batch}" if batch else "sequential"
+    print(f"  {device}/{compute_type} ({mode}): model loaded in {time.time() - t:.1f} s")
+    engine = BatchedInferencePipeline(model=model) if batch else model
     for ref_path in sorted(FIXTURES.glob("conversation-*.json")):
         ref = json.loads(ref_path.read_text(encoding="utf-8"))
+        audio = np.tile(load_audio(FIXTURES / ref["audio"]), repeat)  # longer audio: start-up costs matter less
+        reference = " ".join([" ".join(s["text"] for s in ref["segments"])] * repeat)
+        options = {"language": ref["language"], "beam_size": 5}
+        if batch:
+            options["batch_size"] = batch
         t = time.time()
         try:
-            segments, _ = model.transcribe(load_audio(FIXTURES / ref["audio"]), language=ref["language"], beam_size=5)
+            segments, _ = engine.transcribe(audio, **options)
             text = " ".join(s.text for s in segments)
         except Exception as exc:  # noqa: BLE001
             print(f"    {ref['name']}: transcription failed: {exc}")
             continue
         seconds = time.time() - t
-        wer = word_error_rate(" ".join(s["text"] for s in ref["segments"]), text)
-        print(f"    {ref['name']}: WER {wer.wer:.1%} in {seconds:.1f} s ({ref['duration_seconds'] / seconds:.1f}x real time)")
+        audio_seconds = len(audio) / 16000
+        wer = word_error_rate(reference, text)
+        print(f"    {ref['name']} ({audio_seconds:.0f} s audio): WER {wer.wer:.1%} in {seconds:.1f} s "
+              f"({audio_seconds / seconds:.1f}x real time)")
 
 
 def main() -> int:
@@ -120,6 +132,8 @@ def main() -> int:
     parser.add_argument("--model", default="large-v2")
     parser.add_argument("--compute", default="float16", help="compute type on the GPU")
     parser.add_argument("--skip-cpu", action="store_true", help="only the GPU run")
+    parser.add_argument("--batch", type=int, default=0, help="batched inference with this batch size, as YakHack (whisperx) does")
+    parser.add_argument("--repeat", type=int, default=1, help="string each clip together this many times (longer audio)")
     args = parser.parse_args()
 
     host_info()
@@ -131,9 +145,9 @@ def main() -> int:
         return 1
     print(f"\nmodel {args.model}")
     if on_gpu:
-        run(args.model, "cuda", args.compute)
+        run(args.model, "cuda", args.compute, args.batch, args.repeat)
     if not args.skip_cpu:
-        run(args.model, "cpu", "int8")
+        run(args.model, "cpu", "int8", args.batch, args.repeat)
     if not on_gpu:
         print("\nNo GPU run: see the messages above.")
         return 1

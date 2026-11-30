@@ -4,6 +4,7 @@
 #
 #   scripts/rocm_check_docker.sh                 # large-v2, without and with HSA_OVERRIDE_GFX_VERSION=11.5.0
 #   scripts/rocm_check_docker.sh --model tiny    # extra arguments go to rocm_check.py
+#   ROCM_CHECK_NATIVE=0 scripts/rocm_check_docker.sh --batch 8 --repeat 5   # only the override run
 #
 # The container runs as root, so your Hugging Face cache (~/.cache/huggingface)
 # is mounted read-only and used offline: large-v2 is there after the end-to-end
@@ -34,7 +35,7 @@ fi
 render_gid="$(getent group render | cut -d: -f3 || true)"
 video_gid="$(getent group video | cut -d: -f3 || true)"
 
-docker run --rm -it \
+docker run --rm -it -e ROCM_CHECK_NATIVE="${ROCM_CHECK_NATIVE:-1}" \
   --device=/dev/kfd --device=/dev/dri \
   ${video_gid:+--group-add "$video_gid"} ${render_gid:+--group-add "$render_gid"} \
   --security-opt seccomp=unconfined \
@@ -53,8 +54,10 @@ docker run --rm -it \
     missing="$(ldd /tmp/v/lib/python3.12/site-packages/ctranslate2.libs/libctranslate2-*.so* | grep "not found" || true)"
     if [ -n "$missing" ]; then echo "Still missing for CTranslate2:"; echo "$missing"; exit 1; fi
     echo "All libraries for CTranslate2 found."
-    echo; echo "=== run 1: gfx1152 as it is ==="
-    /tmp/v/bin/python scripts/rocm_check.py "$@" || true
+    if [ "${ROCM_CHECK_NATIVE:-1}" = "1" ]; then
+      echo; echo "=== run 1: gfx1152 as it is ==="
+      /tmp/v/bin/python scripts/rocm_check.py "$@" || true
+    fi
     echo; echo "=== run 2: HSA_OVERRIDE_GFX_VERSION=11.5.0 (as gfx1150) ==="
     HSA_OVERRIDE_GFX_VERSION=11.5.0 /tmp/v/bin/python scripts/rocm_check.py "$@" || true
   ' rocm-check "$@"
