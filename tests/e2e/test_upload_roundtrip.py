@@ -58,12 +58,20 @@ pytestmark = [
 def client():
     headers = {"Authorization": f"Bearer {TOKEN}"} if TOKEN else {}
     with httpx.Client(base_url=API, timeout=120, headers=headers) as c:
-        # Say plainly what is wrong before the first upload, instead of a stack trace.
-        try:
-            c.get("/health", timeout=10)
-        except httpx.HTTPError as exc:
-            pytest.fail(f"The YakHack API at {API} is not reachable ({exc}). Start it first: "
-                        "set -a; . docker/local.env; set +a; AUTH_MODE=off venv/bin/python api_server.py", pytrace=False)
+        # The API may still be starting (it waits for Ollama): wait for it, then
+        # say plainly what is wrong instead of a stack trace.
+        deadline = time.monotonic() + int(os.getenv("YAKHACK_E2E_WAIT", "180"))
+        while True:
+            try:
+                c.get("/health", timeout=10)
+                break
+            except httpx.HTTPError as exc:
+                if time.monotonic() > deadline:
+                    pytest.fail(f"The YakHack API at {API} is not reachable ({exc}). Start it first: "
+                                "set -a; . docker/local.env; set +a; AUTH_MODE=off venv/bin/python api_server.py",
+                                pytrace=False)
+                print(f"waiting for the API at {API} …")
+                time.sleep(5)
         auth = c.get("/auth/me")
         if auth.status_code in (401, 403):
             pytest.fail(f"The API at {API} needs sign-in: start it with AUTH_MODE=off for this test, or set "
