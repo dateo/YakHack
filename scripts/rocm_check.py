@@ -16,6 +16,9 @@ wheels of CTranslate2 need ROCm 7 on the host (libamdhip64.so.7):
     unzip -o -j /tmp/ct2-rocm.zip 'temp-linux/ctranslate2-4.9.0-cp312-*' -d /tmp/ct2-rocm
     uv pip install --python venv-rocm/bin/python --reinstall --no-deps /tmp/ct2-rocm/ctranslate2-4.9.0-cp312-*.whl
 
+Without ROCm 7 on the host, run it in AMD's ROCm 7.2 container instead
+(only the kernel driver is needed on the host): scripts/rocm_check_docker.sh
+
 Run from the repository root:
 
     venv-rocm/bin/python scripts/rocm_check.py
@@ -110,6 +113,11 @@ def main() -> int:
 
     host_info()
     on_gpu = gpu_info() is not None
+    try:
+        import faster_whisper  # noqa: F401  (imports ctranslate2)
+    except Exception as exc:  # noqa: BLE001
+        print(f"\nfaster-whisper cannot be loaded, so neither run is possible: {exc}")
+        return 1
     print(f"\nmodel {args.model}")
     if on_gpu:
         run(args.model, "cuda", args.compute)
