@@ -111,7 +111,7 @@ def transcribe_with_yakhack(audio: Path, lang: str, api: str, timeout: int) -> L
                 print(f"  processing … ({job['status'] if job else 'queued'})", flush=True)
                 time.sleep(10)
             if job["status"] != "done":
-                raise SystemExit(f"Processing failed: {job.get('error')}")
+                raise SystemExit(f"Processing failed: {job.get('error')}\nThe excerpt is kept; fix the cause and run draft again.")
             episode = client.get(f"/episodes/{job['episode_id']}").raise_for_status().json()
             return episode.get("segments", [])
         finally:
@@ -128,10 +128,31 @@ def letters(segments: List[Dict]) -> Dict[str, str]:
     return names
 
 
+def check_api(api: str) -> str:
+    """Empty when the API can take the excerpt, else what to do."""
+    import httpx
+
+    try:
+        with api_client(api) as client:
+            client.get("/health", timeout=10)
+            me = client.get("/auth/me", timeout=10)
+    except httpx.HTTPError as exc:
+        return (f"The YakHack API at {api} is not reachable ({exc}). Start it in another terminal with "
+                "scripts/dev-api.sh AUTH_MODE=off, wait for 'YakHack API Server ready!', then run draft again.")
+    if me.status_code in (401, 403):
+        return ("The API needs sign-in: start it with scripts/dev-api.sh AUTH_MODE=off, "
+                "or set YAKHACK_TOKEN to an admin's access token.")
+    return ""
+
+
 def draft(args: argparse.Namespace) -> int:
     source = Path(args.audio).expanduser()
     if not source.is_file():
         print(f"{source} does not exist")
+        return 1
+    problem = check_api(args.api)
+    if problem:
+        print(problem)
         return 1
     audio = OUT / f"{args.name}.mp3"
     duration = cut_excerpt(source, audio, parse_time(args.start), parse_time(args.duration))
