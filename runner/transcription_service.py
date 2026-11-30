@@ -167,14 +167,30 @@ def _load_alignment_model(language: str, device: str):
     )
 
 
+# pyannote.audio 4 model used by whisperx 3.8. It is gated: the Hugging Face
+# account behind HUGGING_FACE_TOKEN must accept its terms once at
+# https://huggingface.co/pyannote/speaker-diarization-community-1
+DIARIZATION_MODEL = os.getenv("DIARIZATION_MODEL", "pyannote/speaker-diarization-community-1")
+
+
 def _load_diarization_pipeline(device: str):
     from whisperx.diarize import DiarizationPipeline
 
-    key = f"whisperx:diarization:{device}"
-    return hardware_manager.get_or_load(
-        key,
-        lambda: DiarizationPipeline(use_auth_token=HUGGING_FACE_TOKEN, device=device),
-    )
+    key = f"whisperx:diarization:{DIARIZATION_MODEL}:{device}"
+
+    def load():
+        try:
+            # whisperx 3.8 / pyannote.audio 4: "token"; whisperx 3.3 called it "use_auth_token"
+            return DiarizationPipeline(model_name=DIARIZATION_MODEL, token=HUGGING_FACE_TOKEN, device=device)
+        except Exception as exc:
+            if "gated" in str(exc).lower() or "403" in str(exc) or "401" in str(exc):
+                raise RuntimeError(
+                    f"The speaker diarization model {DIARIZATION_MODEL} could not be downloaded. Accept its terms at "
+                    f"https://huggingface.co/{DIARIZATION_MODEL} with the account of HUGGING_FACE_TOKEN. ({exc})"
+                ) from exc
+            raise
+
+    return hardware_manager.get_or_load(key, load)
 
 
 def _select_transcription_model(hw: HardwareConfig, language: str):
