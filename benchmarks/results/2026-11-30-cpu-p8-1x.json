@@ -1,0 +1,64 @@
+{
+  "hardware": {
+    "cpu": "AMD Ryzen AI 7 PRO 350 w/ Radeon 860M",
+    "cores": 16,
+    "ram_gb": 30,
+    "python": "3.11.2"
+  },
+  "args": {
+    "engines": [
+      "parakeet"
+    ],
+    "only": [],
+    "repeat": 1,
+    "batch": 8,
+    "whisper_model": "large-v2",
+    "whisper_device": "cpu",
+    "whisper_compute": "int8",
+    "parakeet_quantization": "int8",
+    "parakeet_providers": "",
+    "worker": null
+  },
+  "rows": [
+    {
+      "recording": "conversation-de",
+      "language": "de",
+      "engine": "parakeet",
+      "audio_seconds": 35.5,
+      "seconds": 2.7,
+      "x_real_time": 13.2,
+      "load_seconds": 1.9,
+      "wer": 0.0909,
+      "substitutions": 5,
+      "deletions": 2,
+      "insertions": 0,
+      "reference_words": 77,
+      "turn_start_error_s": 0.2,
+      "turns_found": 1.0,
+      "punctuation_per_100_words": 14.7,
+      "reference_punctuation_per_100_words": 14.5,
+      "peak_memory_mb": 1231.0,
+      "sample": "Ich habe aber keine Lust auf langwierige Updateorgien und Systemabstürze. Die ganze Szene ist einfach nur albern. Unsere Haut ist verschieden. Unser Blut ist ro"
+    },
+    {
+      "recording": "conversation-en",
+      "language": "en",
+      "engine": "parakeet",
+      "audio_seconds": 38.9,
+      "seconds": 2.7,
+      "x_real_time": 14.5,
+      "load_seconds": 1.9,
+      "wer": 0.0833,
+      "substitutions": 8,
+      "deletions": 1,
+      "insertions": 0,
+      "reference_words": 108,
+      "turn_start_error_s": 0.09,
+      "turns_found": 1.0,
+      "punctuation_per_100_words": 11.2,
+      "reference_punctuation_per_100_words": 12.0,
+      "peak_memory_mb": 1539.0,
+      "sample": "They lock themselves in their laboratories and try to evolve, as gold had. I just know that the tradition is always right. I feel so good I could spit. The alch"
+    }
+  ]
+}

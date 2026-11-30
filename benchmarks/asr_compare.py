@@ -208,6 +208,11 @@ def worker(args: argparse.Namespace) -> int:
     """One engine over all recordings; prints one JSON result per line."""
     evaluation = _evaluation()
     run = ENGINES[args.worker]
+    # Load (and on first use download) the model before any clock starts: a
+    # short silent clip goes through the engine once.
+    import numpy as np
+
+    run(np.zeros(16000 * 2, dtype=np.float32), "en", args)
     for ref_path in references(args.only):
         ref = json.loads(ref_path.read_text(encoding="utf-8"))
         import numpy as np
