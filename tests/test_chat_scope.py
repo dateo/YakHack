@@ -31,9 +31,9 @@ def test_global_scope_ignores_supplied_identifiers():
 
 
 def test_podcast_scope_filters_by_podcast_name():
-    filters = resolve_scope(SCOPE_PODCAST, podcast_name="LANZ & PRECHT")
+    filters = resolve_scope(SCOPE_PODCAST, podcast_name="BRANDT & WEBER")
 
-    assert filters == RetrievalFilters(podcast_name="LANZ & PRECHT")
+    assert filters == RetrievalFilters(podcast_name="BRANDT & WEBER")
 
 
 def test_podcast_scope_requires_podcast_name():

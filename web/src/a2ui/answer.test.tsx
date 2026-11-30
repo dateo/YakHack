@@ -38,8 +38,8 @@ const opening = [
   { version: "1.0", updateDataModel: { surfaceId: S, path: "/", value: { step: { text: "Searching the transcripts…", state: "running" }, answer: "", passages: [], passageCount: 0, followUps: [] } } },
 ];
 const passages = [
-  { number: 1, speaker: "Precht", start: 754.4, end: 782, text: "Ich halte das für überschätzt.", episodeTitle: "Folge 42", episodeId: "ep-42", podcastName: "Lanz & Precht" },
-  { number: 2, speaker: "Lanz", start: 790, end: 801.5, text: "Warum?", episodeTitle: "Folge 42", episodeId: "ep-42", podcastName: "Lanz & Precht" },
+  { number: 1, speaker: "Weber", start: 754.4, end: 782, text: "Ich halte das für überschätzt.", episodeTitle: "Folge 42", episodeId: "ep-42", podcastName: "Brandt & Weber" },
+  { number: 2, speaker: "Brandt", start: 790, end: 801.5, text: "Warum?", episodeTitle: "Folge 42", episodeId: "ep-42", podcastName: "Brandt & Weber" },
 ];
 const update = (path: string, value: unknown) => ({ version: "1.0", updateDataModel: { surfaceId: S, path, value } });
 
@@ -70,12 +70,12 @@ describe("A2UI answer surface", () => {
 
   it("shows passages, a growing answer with citation buttons, and the finished step", () => {
     const { processor, host } = mount();
-    feed(processor, [...opening, update("/passages", passages), update("/passageCount", 2), update("/answer", "Precht hält")]);
+    feed(processor, [...opening, update("/passages", passages), update("/passageCount", 2), update("/answer", "Weber hält")]);
     expect(host.querySelectorAll("li")).toHaveLength(2);
-    expect(host.textContent).toContain("[1] Precht");
+    expect(host.textContent).toContain("[1] Weber");
     expect(host.querySelector('a[href="/episodes/ep-42?t=754"]')?.textContent).toContain("12:34");
 
-    feed(processor, [update("/answer", "Precht hält das für überschätzt [1]. Lanz fragt nach [2]. [7]"), update("/step", { text: "Read 2 passages · 1.4 s", state: "done" })]);
+    feed(processor, [update("/answer", "Weber hält das für überschätzt [1]. Brandt fragt nach [2]. [7]"), update("/step", { text: "Read 2 passages · 1.4 s", state: "done" })]);
     const cites = [...host.querySelectorAll('button[aria-label^="Passage"]')].map((b) => b.textContent);
     expect(cites).toEqual(["1", "2"]);
     expect(host.textContent).toContain("[7]");
@@ -101,10 +101,10 @@ describe("follow-up questions", () => {
   it("suggested follow-ups send the ask action with the resolved question", async () => {
     const onAction = vi.fn();
     const { processor, host } = mount(onAction);
-    feed(processor, [...opening, update("/answer", "Precht hält das für überschätzt [1]."),
-      update("/followUps", [{ text: "Was sagt Lanz dazu?" }, { text: "Warum überschätzt?" }])]);
+    feed(processor, [...opening, update("/answer", "Weber hält das für überschätzt [1]."),
+      update("/followUps", [{ text: "Was sagt Brandt dazu?" }, { text: "Warum überschätzt?" }])]);
     const buttons = [...host.querySelectorAll('ul[aria-label="Suggested follow-up questions"] button')];
-    expect(buttons.map((b) => b.textContent)).toEqual(["Was sagt Lanz dazu?", "Warum überschätzt?"]);
+    expect(buttons.map((b) => b.textContent)).toEqual(["Was sagt Brandt dazu?", "Warum überschätzt?"]);
     await act(async () => {
       (buttons[1] as HTMLButtonElement).click();
     });

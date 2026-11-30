@@ -7,26 +7,26 @@ from runner.models import PodcastEntry, Speaker, VoiceSampleSegment, podcast_ent
 def test_builds_entry_with_speakers_and_voice_samples():
     entry = podcast_entry_from_dict({
         "id": "abc",
-        "podcast_name": " Lanz & Precht ",
+        "podcast_name": " Brandt & Weber ",
         "description": "Gespräche",
         "language": "de",
         "banner": "banner.png",
         "default_speakers": [
-            {"name": "Markus Lanz", "description": "Host", "avatar": "a.png",
-             "voice_sample_segment": {"file": "lanz.mp3", "start": "12", "end": 30.7}},
-            {"name": "Richard David Precht"},
+            {"name": "Lena Brandt", "description": "Host", "avatar": "a.png",
+             "voice_sample_segment": {"file": "brandt.mp3", "start": "12", "end": 30.7}},
+            {"name": "Tom Weber"},
         ],
     })
 
     assert entry == PodcastEntry(
-        podcast_name="Lanz & Precht",
+        podcast_name="Brandt & Weber",
         description="Gespräche",
         language="de",
         banner="banner.png",
         default_speakers=[
-            Speaker(name="Markus Lanz", description="Host", avatar="a.png",
-                    voice_sample_segment=VoiceSampleSegment(file="lanz.mp3", start=12, end=30)),
-            Speaker(name="Richard David Precht"),
+            Speaker(name="Lena Brandt", description="Host", avatar="a.png",
+                    voice_sample_segment=VoiceSampleSegment(file="brandt.mp3", start=12, end=30)),
+            Speaker(name="Tom Weber"),
         ],
     )
 

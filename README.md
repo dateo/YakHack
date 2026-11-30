@@ -681,7 +681,7 @@ Process a file even if it already exists (overwrites existing data).
 curl -X POST http://localhost:8000/process/force \
   -H "Content-Type: application/json" \
   -d '{
-    "file_path": "LANZ_PRECHT/episode-197.mp3",
+    "file_path": "BRANDT_WEBER/episode-197.mp3",
     "with_speaker_assignment": true
   }'
 ```
@@ -745,7 +745,7 @@ See what files would be processed without actually processing them.
 curl http://localhost:8000/scan/preview
 
 # Preview specific directory
-curl "http://localhost:8000/scan/preview?bucket=yakhack&input_prefix=LANZ_PRECHT"
+curl "http://localhost:8000/scan/preview?bucket=yakhack&input_prefix=BRANDT_WEBER"
 ```
 
 **Response:**
@@ -789,8 +789,8 @@ Scan only a specific podcast folder for new episodes.
 # Scan Emily_Interview podcast
 curl -X POST http://localhost:8000/scan/podcast/Emily_Interview
 
-# Scan LANZ & PRECHT podcast (URL encoded)
-curl -X POST "http://localhost:8000/scan/podcast/LANZ%20%26%20PRECHT"
+# Scan BRANDT & WEBER podcast (URL encoded)
+curl -X POST "http://localhost:8000/scan/podcast/BRANDT%20%26%20WEBER"
 
 # With parameters
 curl -X POST "http://localhost:8000/scan/podcast/Emily_Interview?bucket=yakhack&with_speaker_assignment=true"
@@ -806,8 +806,8 @@ Process ALL episodes for a specific podcast, ignoring existing entries.
 # Force process all Emily_Interview episodes
 curl -X POST http://localhost:8000/scan/podcast/Emily_Interview/force
 
-# Force process LANZ & PRECHT episodes
-curl -X POST "http://localhost:8000/scan/podcast/LANZ%20%26%20PRECHT/force"
+# Force process BRANDT & WEBER episodes
+curl -X POST "http://localhost:8000/scan/podcast/BRANDT%20%26%20WEBER/force"
 ```
 
 ### Preview Podcast Scan
@@ -1139,8 +1139,8 @@ done
 #### Reprocess Podcast with Updated Algorithms
 
 ```bash
-# Force reprocess all episodes for LANZ & PRECHT
-curl -X POST "http://localhost:8000/scan/podcast/LANZ%20%26%20PRECHT/force"
+# Force reprocess all episodes for BRANDT & WEBER
+curl -X POST "http://localhost:8000/scan/podcast/BRANDT%20%26%20WEBER/force"
 ```
 
 #### Check System Health Before Processing
@@ -1372,15 +1372,15 @@ The `podcast/podcast.json` file contains metadata about all podcasts you want to
 ```json
 [
   {
-    "podcast_name": "LANZ & PRECHT",
-    "description": "In dem ZDF-Podcast sprechen Markus Lanz Journalist, Talkshow-Moderator und Richard David Precht Philosoph, Schriftsteller über die gesellschaftlich und politisch relevanten Themen unserer Zeit.",
+    "podcast_name": "BRANDT & WEBER",
+    "description": "Fiktives Beispiel: Lena Brandt, Journalistin, und Tom Weber, Philosoph, sprechen über gesellschaftliche und politische Themen der Woche.",
     "language": "de",
     "banner": "https://example.com/banner.jpg",
     "default_speakers": [
       {
-        "name": "Markus Lanz",
-        "description": "Markus Lanz ist ein deutscher Journalist, Fernsehmoderator und Produzent.",
-        "avatar": "https://example.com/markus-lanz.jpg",
+        "name": "Lena Brandt",
+        "description": "Lena Brandt ist Journalistin und Moderatorin (fiktives Beispiel).",
+        "avatar": "https://example.com/lena-brandt.jpg",
         "voice_sample_segment": {
           "file": "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.wav",
           "start": 23,
@@ -1388,9 +1388,9 @@ The `podcast/podcast.json` file contains metadata about all podcasts you want to
         }
       },
       {
-        "name": "Richard David Precht",
-        "description": "Richard David Precht ist ein deutscher Philosoph, Publizist und Autor zahlreicher Bestseller.",
-        "avatar": "https://example.com/richard-precht.jpg",
+        "name": "Tom Weber",
+        "description": "Tom Weber ist Philosoph und Autor (fiktives Beispiel).",
+        "avatar": "https://example.com/tom-weber.jpg",
         "voice_sample_segment": {
           "file": "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.wav",
           "start": 44,

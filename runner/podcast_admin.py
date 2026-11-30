@@ -592,7 +592,7 @@ class PodcastAdmin:
         filed under it, and optionally the episodes' audio files.
 
         Episodes are matched by the exact stored name (keyword fields), never
-        by text search, so "Lanz" cannot match "Lanz & Precht".
+        by text search, so "Brandt" cannot match "Brandt & Weber".
 
         Raises:
             PodcastNotFoundError: neither a definition nor any episode exists.

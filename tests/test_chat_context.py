@@ -4,11 +4,11 @@ import pytest
 from runner.chat_context import SYSTEM_PROMPT, build_context, build_messages, format_timestamp
 
 
-def _segment(text, speaker="Precht", start=754.4, end=782.0, **extra):
+def _segment(text, speaker="Weber", start=754.4, end=782.0, **extra):
     base = {
         "segment_id": f"seg-{start}",
         "episode_id": "ep-1",
-        "podcast_name": "Lanz & Precht",
+        "podcast_name": "Brandt & Weber",
         "episode_title": "Folge 42",
         "speaker": speaker,
         "start": start,
@@ -28,16 +28,16 @@ def test_format_timestamp(seconds, expected):
 def test_passages_carry_speaker_and_timestamps_and_are_numbered_in_relevance_order():
     """AC: include speaker names and timestamps in the context."""
     context = build_context([
-        _segment("Erste Aussage.", speaker="Precht", start=754.4, end=782.0),
-        _segment("Zweite Aussage.", speaker="Lanz", start=12, end=30),
+        _segment("Erste Aussage.", speaker="Weber", start=754.4, end=782.0),
+        _segment("Zweite Aussage.", speaker="Brandt", start=12, end=30),
     ])
 
     assert context.text == (
-        "[1] Lanz & Precht · Folge 42 · Precht · 12:34–13:02\nErste Aussage.\n\n"
-        "[2] Lanz & Precht · Folge 42 · Lanz · 0:12–0:30\nZweite Aussage."
+        "[1] Brandt & Weber · Folge 42 · Weber · 12:34–13:02\nErste Aussage.\n\n"
+        "[2] Brandt & Weber · Folge 42 · Brandt · 0:12–0:30\nZweite Aussage."
     )
     assert [s["number"] for s in context.sources] == [1, 2]
-    assert [s["speaker"] for s in context.sources] == ["Precht", "Lanz"]
+    assert [s["speaker"] for s in context.sources] == ["Weber", "Brandt"]
 
 
 def test_context_stays_within_the_character_budget():
@@ -81,9 +81,9 @@ def test_build_messages_returns_single_prompt_ready_for_the_model():
     """AC: return a single prompt ready for the model (system rules + one user turn)."""
     context = build_context([_segment("Aussage.")])
 
-    messages = build_messages("  Was sagt Precht?  ", context)
+    messages = build_messages("  Was sagt Weber?  ", context)
 
     assert messages[0] == {"role": "system", "content": SYSTEM_PROMPT}
     assert messages[1]["role"] == "user"
     assert messages[1]["content"].startswith("Transcript passages:\n\n[1] ")
-    assert messages[1]["content"].endswith("\n\nQuestion: Was sagt Precht?")
+    assert messages[1]["content"].endswith("\n\nQuestion: Was sagt Weber?")

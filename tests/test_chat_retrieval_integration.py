@@ -26,9 +26,9 @@ def _unit(vector):
 # Two podcasts, two episodes each. Directions chosen so the expected winner is
 # unambiguous for the query below.
 SEGMENTS = [
-    ("lanz-a", "LANZ & PRECHT", "Ausgabe 196", "SPEAKER_00", 0.0, 5.0, "über Verlustangst", [1.0, 0.0, 0.0, 0.0]),
-    ("lanz-b", "LANZ & PRECHT", "Ausgabe 196", "SPEAKER_01", 5.0, 9.0, "über Populisten", [0.0, 1.0, 0.0, 0.0]),
-    ("lanz-c", "LANZ & PRECHT", "Ausgabe 197", "SPEAKER_00", 0.0, 4.0, "andere Ausgabe", [0.0, 0.0, 1.0, 0.0]),
+    ("bw-a", "BRANDT & WEBER", "Ausgabe 196", "SPEAKER_00", 0.0, 5.0, "über Verlustangst", [1.0, 0.0, 0.0, 0.0]),
+    ("bw-b", "BRANDT & WEBER", "Ausgabe 196", "SPEAKER_01", 5.0, 9.0, "über Populisten", [0.0, 1.0, 0.0, 0.0]),
+    ("bw-c", "BRANDT & WEBER", "Ausgabe 197", "SPEAKER_00", 0.0, 4.0, "andere Ausgabe", [0.0, 0.0, 1.0, 0.0]),
     ("emily-a", "Emily_Interview", "interview-1", "SPEAKER_00", 0.0, 6.0, "anderes Format", [1.0, 0.0, 0.0, 0.0]),
 ]
 QUERY = [1.0, 0.0, 0.0, 0.0]
@@ -71,7 +71,7 @@ def service():
     client.index(
         index=INDEX,
         id="episode-level-doc",
-        body={"episode_id": "ep-Ausgabe 196", "podcast": {"podcast_name": "LANZ & PRECHT"}},
+        body={"episode_id": "ep-Ausgabe 196", "podcast": {"podcast_name": "BRANDT & WEBER"}},
         refresh=True,
     )
 
@@ -88,7 +88,7 @@ def test_retrieves_semantically_closest_segment_first(service):
     results = service.search_segments(QUERY, top_n=4)
 
     assert results
-    assert results[0]["segment_id"] in {"lanz-a", "emily-a"}
+    assert results[0]["segment_id"] in {"bw-a", "emily-a"}
 
 
 def test_results_carry_speaker_timing_and_text(service):
@@ -111,10 +111,10 @@ def test_episode_level_documents_never_appear(service):
 
 
 def test_filters_by_podcast_name(service):
-    results = service.search_segments(QUERY, top_n=10, podcast_name="LANZ & PRECHT")
+    results = service.search_segments(QUERY, top_n=10, podcast_name="BRANDT & WEBER")
 
     assert results
-    assert {item["podcast_name"] for item in results} == {"LANZ & PRECHT"}
+    assert {item["podcast_name"] for item in results} == {"BRANDT & WEBER"}
 
 
 def test_filters_by_episode_title(service):
@@ -126,10 +126,10 @@ def test_filters_by_episode_title(service):
 
 def test_filters_combine(service):
     results = service.search_segments(
-        QUERY, top_n=10, podcast_name="LANZ & PRECHT", episode_title="Ausgabe 197"
+        QUERY, top_n=10, podcast_name="BRANDT & WEBER", episode_title="Ausgabe 197"
     )
 
-    assert [item["segment_id"] for item in results] == ["lanz-c"]
+    assert [item["segment_id"] for item in results] == ["bw-c"]
 
 
 def test_unmatched_filter_returns_nothing(service):
@@ -140,15 +140,15 @@ def test_filters_by_episode_id(service):
     """episode_id is the stable key the /chat contract uses for episode scope."""
     results = service.search_segments(QUERY, top_n=10, episode_id="ep-Ausgabe 197")
 
-    assert [item["segment_id"] for item in results] == ["lanz-c"]
+    assert [item["segment_id"] for item in results] == ["bw-c"]
 
 
 def test_episode_id_and_podcast_name_combine(service):
     results = service.search_segments(
-        QUERY, top_n=10, podcast_name="LANZ & PRECHT", episode_id="ep-Ausgabe 196"
+        QUERY, top_n=10, podcast_name="BRANDT & WEBER", episode_id="ep-Ausgabe 196"
     )
 
-    assert {item["segment_id"] for item in results} == {"lanz-a", "lanz-b"}
+    assert {item["segment_id"] for item in results} == {"bw-a", "bw-b"}
 
 
 def test_mismatched_episode_id_and_podcast_name_returns_nothing(service):

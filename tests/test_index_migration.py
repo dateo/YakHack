@@ -47,7 +47,7 @@ def test_index_mapping_keeps_knn_vector_configuration():
 def _episode():
     return Episode(
         episode_id="episode-1",
-        podcast=PodcastEntry(podcast_name="LANZ & PRECHT", language="de"),
+        podcast=PodcastEntry(podcast_name="BRANDT & WEBER", language="de"),
         metadata=Metadata(title="Ausgabe 196", display_name="fallback name"),
         content=Content(
             segments=[
@@ -61,7 +61,7 @@ def test_segment_documents_carry_filter_fields():
     docs = OpenSearchService().build_segment_documents(_episode())
 
     assert len(docs) == 1
-    assert docs[0]["podcast_name"] == "LANZ & PRECHT"
+    assert docs[0]["podcast_name"] == "BRANDT & WEBER"
     assert docs[0]["episode_title"] == "Ausgabe 196"
 
 
@@ -124,14 +124,14 @@ def test_migrate_document_normalizes_and_promotes_fields():
         "episode_id": "episode-1",
         "embedding": [3.0, 4.0],
         "episode": {
-            "podcast": {"podcast_name": "LANZ & PRECHT"},
+            "podcast": {"podcast_name": "BRANDT & WEBER"},
             "metadata": {"title": "Ausgabe 196"},
         },
     }
 
     migrated = migration.migrate_document(document)
 
-    assert migrated["podcast_name"] == "LANZ & PRECHT"
+    assert migrated["podcast_name"] == "BRANDT & WEBER"
     assert migrated["episode_title"] == "Ausgabe 196"
     assert math.isclose(_norm(migrated["embedding"]), 1.0, rel_tol=1e-9)
 

@@ -44,7 +44,7 @@ def test_embed_question_returns_numeric_vector_of_index_dimension():
     """AC: output vector dimension must match the OpenSearch index."""
     service, _ = _service(dim=384)
 
-    vector = asyncio.run(service.embed_question("Was hat Precht gesagt?"))
+    vector = asyncio.run(service.embed_question("Was hat Weber gesagt?"))
 
     assert isinstance(vector, list)
     assert len(vector) == service.dimension() == 384
@@ -117,9 +117,9 @@ def test_search_body_always_restricts_to_segment_documents():
 
 
 def test_search_body_filters_by_podcast_name():
-    filters = _body(podcast_name="LANZ & PRECHT")["query"]["knn"]["embedding"]["filter"]["bool"]["filter"]
+    filters = _body(podcast_name="BRANDT & WEBER")["query"]["knn"]["embedding"]["filter"]["bool"]["filter"]
 
-    assert {"term": {"podcast_name": "LANZ & PRECHT"}} in filters
+    assert {"term": {"podcast_name": "BRANDT & WEBER"}} in filters
 
 
 def test_search_body_filters_by_episode_title():
@@ -163,7 +163,7 @@ def _hit(segment_id, text, score=1.5, **overrides):
     source = {
         "segment_id": segment_id,
         "episode_id": "ep-1",
-        "podcast_name": "LANZ & PRECHT",
+        "podcast_name": "BRANDT & WEBER",
         "episode_title": "Ausgabe 196",
         "speaker": "SPEAKER_00",
         "start": 12.5,

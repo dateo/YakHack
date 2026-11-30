@@ -9,7 +9,7 @@ from runner.llm import LLMError
 
 
 class FakeLLM:
-    def __init__(self, reply="Precht hält das für überschätzt [1].", error=None):
+    def __init__(self, reply="Weber hält das für überschätzt [1].", error=None):
         self.reply, self.error, self.calls = reply, error, []
 
     def chat(self, messages, **kwargs):
@@ -31,10 +31,10 @@ class FakeRetriever:
 
 
 SEGMENTS = [
-    {"segment_id": "s1", "episode_id": "ep-1", "podcast_name": "Lanz & Precht", "episode_title": "Folge 42",
-     "speaker": "Precht", "start": 754.4, "end": 782.0, "text": "Ich halte das für überschätzt.", "score": 0.91},
-    {"segment_id": "s2", "episode_id": "ep-1", "podcast_name": "Lanz & Precht", "episode_title": "Folge 42",
-     "speaker": "Lanz", "start": 790.0, "end": 801.5, "text": "Warum?", "score": 0.72},
+    {"segment_id": "s1", "episode_id": "ep-1", "podcast_name": "Brandt & Weber", "episode_title": "Folge 42",
+     "speaker": "Weber", "start": 754.4, "end": 782.0, "text": "Ich halte das für überschätzt.", "score": 0.91},
+    {"segment_id": "s2", "episode_id": "ep-1", "podcast_name": "Brandt & Weber", "episode_title": "Folge 42",
+     "speaker": "Brandt", "start": 790.0, "end": 801.5, "text": "Warum?", "score": 0.72},
 ]
 
 
@@ -44,13 +44,13 @@ SEGMENTS = [
 def test_answer_sends_question_with_context_and_returns_reply():
     llm = FakeLLM()
 
-    result = ChatAnswerer(llm).answer("Was hält Precht von KI?", SEGMENTS)
+    result = ChatAnswerer(llm).answer("Was hält Weber von KI?", SEGMENTS)
 
-    assert result.answer == "Precht hält das für überschätzt [1]."
+    assert result.answer == "Weber hält das für überschätzt [1]."
     assert [s["segment_id"] for s in result.sources] == ["s1", "s2"]
     prompt = llm.calls[0]["messages"][1]["content"]
-    assert "[1] Lanz & Precht · Folge 42 · Precht · 12:34–13:02" in prompt
-    assert prompt.endswith("Question: Was hält Precht von KI?")
+    assert "[1] Brandt & Weber · Folge 42 · Weber · 12:34–13:02" in prompt
+    assert prompt.endswith("Question: Was hält Weber von KI?")
     assert llm.calls[0]["temperature"] == 0.2
 
 
@@ -85,16 +85,16 @@ def test_ask_returns_answer_and_numbered_context_with_speaker_timestamp_text():
     retriever = FakeRetriever(SEGMENTS)
     service = ChatService(retriever=retriever, answerer=ChatAnswerer(FakeLLM()))
 
-    response = asyncio.run(service.ask("Was hält Precht von KI?", "podcast", podcast_name="Lanz & Precht", top_n=4))
+    response = asyncio.run(service.ask("Was hält Weber von KI?", "podcast", podcast_name="Brandt & Weber", top_n=4))
 
-    assert response["answer"] == "Precht hält das für überschätzt [1]."
+    assert response["answer"] == "Weber hält das für überschätzt [1]."
     first = response["context"][0]
     assert {k: first[k] for k in ("number", "speaker", "timestamp", "text")} == {
-        "number": 1, "speaker": "Precht", "timestamp": 754.4, "text": "Ich halte das für überschätzt.",
+        "number": 1, "speaker": "Weber", "timestamp": 754.4, "text": "Ich halte das für überschätzt.",
     }
     assert first["episode_id"] == "ep-1" and first["end"] == 782.0
-    assert retriever.calls[0] == {"question": "Was hält Precht von KI?", "scope": "podcast",
-                                  "podcast_name": "Lanz & Precht", "episode_id": None, "top_n": 4}
+    assert retriever.calls[0] == {"question": "Was hält Weber von KI?", "scope": "podcast",
+                                  "podcast_name": "Brandt & Weber", "episode_id": None, "top_n": 4}
 
 
 def test_ask_propagates_scope_errors_before_calling_the_model():
@@ -102,7 +102,7 @@ def test_ask_propagates_scope_errors_before_calling_the_model():
     service = ChatService(retriever=FakeRetriever(SEGMENTS), answerer=ChatAnswerer(llm))
 
     with pytest.raises(ChatScopeError, match="episode scope requires episode_id"):
-        asyncio.run(service.ask("Frage?", "episode", podcast_name="Lanz & Precht"))
+        asyncio.run(service.ask("Frage?", "episode", podcast_name="Brandt & Weber"))
     assert llm.calls == []
 
 

@@ -1784,7 +1784,7 @@ async def force_scan_podcast(podcast_name: str,
     Force scan and process ALL episodes for a specific podcast, ignoring existing entries.
     
     Args:
-        podcast_name: Name of the podcast folder (e.g., "Emily_Interview", "LANZ_PRECHT")
+        podcast_name: Name of the podcast folder (e.g., "Emily_Interview", "BRANDT_WEBER")
         bucket: SeaweedFS bucket name
         with_speaker_assignment: Enable speaker diarization
     """
@@ -1973,7 +1973,7 @@ async def scan_podcast_for_new_episodes(podcast_name: str,
     - More efficient than scanning all podcasts
     
     Args:
-        podcast_name: Name of the podcast folder (e.g., "Emily_Interview", "LANZ_PRECHT")
+        podcast_name: Name of the podcast folder (e.g., "Emily_Interview", "BRANDT_WEBER")
         bucket: SeaweedFS bucket name
         with_speaker_assignment: Enable speaker diarization
     """
@@ -2127,7 +2127,7 @@ async def preview_podcast_scan(podcast_name: str,
     Preview what files would be processed for a specific podcast without actually processing them.
     
     Args:
-        podcast_name: Name of the podcast folder (e.g., "Emily_Interview", "LANZ_PRECHT")
+        podcast_name: Name of the podcast folder (e.g., "Emily_Interview", "BRANDT_WEBER")
         bucket: SeaweedFS bucket name
     """
     try:

@@ -64,8 +64,8 @@ def _old_mapping(dim):
 #   long-drifting  cosine 0.371 to the query, dot 2.0
 # Unnormalized innerproduct ranks long-drifting first, which is wrong.
 SEED = [
-    ("exact-match", [0.8, 0.0, 0.0, 0.0], "LANZ & PRECHT", "Ausgabe 196"),
-    ("long-drifting", [2.0, 5.0, 0.0, 0.0], "LANZ & PRECHT", "Ausgabe 197"),
+    ("exact-match", [0.8, 0.0, 0.0, 0.0], "BRANDT & WEBER", "Ausgabe 196"),
+    ("long-drifting", [2.0, 5.0, 0.0, 0.0], "BRANDT & WEBER", "Ausgabe 197"),
     ("other-show", [0.9, 0.0, 0.0, 0.0], "Emily_Interview", "interview-1"),
 ]
 QUERY = [1.0, 0.0, 0.0, 0.0]
@@ -130,7 +130,7 @@ def test_reindex_promotes_filter_fields(migrated):
 
     doc = client.get(index=TARGET, id="exact-match")["_source"]
 
-    assert doc["podcast_name"] == "LANZ & PRECHT"
+    assert doc["podcast_name"] == "BRANDT & WEBER"
     assert doc["episode_title"] == "Ausgabe 196"
     assert math.isclose(math.sqrt(sum(c * c for c in doc["embedding"])), 1.0, rel_tol=1e-6)
 
@@ -155,7 +155,7 @@ def test_knn_filter_by_podcast_name(migrated):
     """Issue #6's optional filtering, which the old mapping could not support."""
     client, _ = migrated
 
-    ranking = _knn(client, TARGET, QUERY, podcast_name="LANZ & PRECHT")
+    ranking = _knn(client, TARGET, QUERY, podcast_name="BRANDT & WEBER")
 
     assert "other-show" not in ranking
     assert len(ranking) == 2

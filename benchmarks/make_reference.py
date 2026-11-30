@@ -6,12 +6,12 @@ pipeline (transcription and speakers), and write the transcript as a text file
 to correct by hand:
 
     venv/bin/python benchmarks/make_reference.py draft ~/episodes/folge-42.mp3 \\
-        --name lanz-42 --lang de --start 12:00 --kind "two hosts, studio"
+        --name podcast-42 --lang de --start 12:00 --kind "two hosts, studio"
 
-    -> data/test-audio/lanz-42.mp3         the excerpt (16 kHz mono)
-       data/test-audio/lanz-42.draft.txt   one line per turn, to correct
+    -> data/test-audio/podcast-42.mp3         the excerpt (16 kHz mono)
+       data/test-audio/podcast-42.draft.txt   one line per turn, to correct
 
-Step 2, correct data/test-audio/lanz-42.draft.txt in any editor:
+Step 2, correct data/test-audio/podcast-42.draft.txt in any editor:
     [03:12.4 - 03:18.9] Speaker B | what was actually said, word for word
 Fix the words (including fillers that are clearly spoken), the speaker letter
 and, if a turn is clearly off, its times. Split or join lines where speakers
@@ -19,7 +19,7 @@ change. Lines starting with # are ignored.
 
 Step 3, finalize: write the reference JSON the benchmark reads:
 
-    venv/bin/python benchmarks/make_reference.py finalize lanz-42 --source "Lanz & Precht, Folge 42"
+    venv/bin/python benchmarks/make_reference.py finalize podcast-42 --source "Brandt & Weber, Folge 42"
 
 The API must be running against the local stack with sign-in off
 (scripts/dev-api.sh AUTH_MODE=off), or pass an admin's token in YAKHACK_TOKEN.
@@ -207,7 +207,7 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     d = sub.add_parser("draft", help="cut an excerpt and write a transcript draft")
     d.add_argument("audio")
-    d.add_argument("--name", required=True, help="short name, e.g. lanz-42 (letters, digits, dashes)")
+    d.add_argument("--name", required=True, help="short name, e.g. podcast-42 (letters, digits, dashes)")
     d.add_argument("--lang", required=True)
     d.add_argument("--start", default="0", help="where the excerpt starts (mm:ss or seconds)")
     d.add_argument("--duration", default="600", help="length (mm:ss or seconds, default 10 minutes)")

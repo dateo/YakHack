@@ -7,19 +7,19 @@ from runner.segment_index import index_result_segments, segment_documents_from_r
 def _result():
     return {
         "episode_id": "ep-42",
-        "podcast": {"podcast_name": "Lanz & Precht", "language": "de"},
+        "podcast": {"podcast_name": "Brandt & Weber", "language": "de"},
         "episodeMetadata": {"title": "Folge 42", "date": "2026-11-21", "duration_seconds": 3725.0},
         "content": {
             "segments": [
-                {"start": 0.0, "end": 14.0, "text": " Willkommen  zur Folge. ", "speaker": "SPEAKER_00", "speaker_name": "Markus Lanz"},
+                {"start": 0.0, "end": 14.0, "text": " Willkommen  zur Folge. ", "speaker": "SPEAKER_00", "speaker_name": "Lena Brandt"},
                 {"start": 14.0, "end": 15.0, "text": "   ", "speaker": "SPEAKER_01"},
                 {"start": 15.0, "end": 52.0, "text": "alt", "text_current": "Ich halte das für überschätzt.",
-                 "text_original": "alt", "updated": True, "updated_by": "editor", "speaker": "Richard David Precht"},
+                 "text_original": "alt", "updated": True, "updated_by": "editor", "speaker": "Tom Weber"},
             ]
         },
         "summary": {"episode": "Eine Folge über KI."},
         "categorize": {"genre": "Politik", "topics": ["KI"]},
-        "speakers": [{"id": "p1", "name": "Markus Lanz", "summary": "", "role": "regular"}],
+        "speakers": [{"id": "p1", "name": "Lena Brandt", "summary": "", "role": "regular"}],
     }
 
 
@@ -29,10 +29,10 @@ def test_builds_one_segment_document_per_segment_with_text():
     assert [d["segment_id"] for d in docs] == ["ep-42:0", "ep-42:2"]
     first, second = docs
     assert first["document_type"] == "segment"
-    assert first["podcast_name"] == "Lanz & Precht"
+    assert first["podcast_name"] == "Brandt & Weber"
     assert first["episode_title"] == "Folge 42"
     assert first["text_current"] == "Willkommen zur Folge."
-    assert first["speaker"] == "Markus Lanz"
+    assert first["speaker"] == "Lena Brandt"
     assert (first["start"], first["end"]) == (0.0, 14.0)
     assert "embedding" not in first
 
@@ -43,7 +43,7 @@ def test_edited_text_wins_and_the_original_is_kept():
     assert second["text_current"] == "Ich halte das für überschätzt."
     assert second["text_original"] == "alt"
     assert second["updated"] is True and second["updated_by"] == "editor"
-    assert second["speaker"] == "Richard David Precht"
+    assert second["speaker"] == "Tom Weber"
 
 
 def test_segments_carry_the_episode_block_the_library_reads():
@@ -51,7 +51,7 @@ def test_segments_carry_the_episode_block_the_library_reads():
 
     assert doc["episode"]["episode_id"] == "ep-42"
     assert doc["episode"]["metadata"]["date"] == "2026-11-21"
-    assert doc["episode"]["podcast"]["podcast_name"] == "Lanz & Precht"
+    assert doc["episode"]["podcast"]["podcast_name"] == "Brandt & Weber"
     assert doc["episode"]["speakers"][0]["role"] == "regular"
     assert doc["episode"]["categorize"]["genre"] == "Politik"
     assert doc["summary"] == {"episode": "Eine Folge über KI."}

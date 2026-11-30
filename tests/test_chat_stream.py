@@ -11,10 +11,10 @@ from runner.chat_context import build_messages, build_context, clean_history, pa
 from runner.llm import LLMClient, LLMError, LLMSettings
 
 SEGMENTS = [
-    {"segment_id": "s1", "episode_id": "ep-1", "podcast_name": "Lanz & Precht", "episode_title": "Folge 42",
-     "speaker": "Precht", "start": 754.4, "end": 782.0, "text": "Ich halte das für überschätzt.", "score": 0.9},
-    {"segment_id": "s2", "episode_id": "ep-1", "podcast_name": "Lanz & Precht", "episode_title": "Folge 42",
-     "speaker": "Lanz", "start": 790.0, "end": 801.5, "text": "Warum?", "score": 0.7},
+    {"segment_id": "s1", "episode_id": "ep-1", "podcast_name": "Brandt & Weber", "episode_title": "Folge 42",
+     "speaker": "Weber", "start": 754.4, "end": 782.0, "text": "Ich halte das für überschätzt.", "score": 0.9},
+    {"segment_id": "s2", "episode_id": "ep-1", "podcast_name": "Brandt & Weber", "episode_title": "Folge 42",
+     "speaker": "Brandt", "start": 790.0, "end": 801.5, "text": "Warum?", "score": 0.7},
 ]
 
 
@@ -30,7 +30,7 @@ class FakeRetriever:
 
 
 class FakeStreamLLM:
-    def __init__(self, pieces=("Precht ", "hält das ", "für überschätzt [1]."), fail_after=None):
+    def __init__(self, pieces=("Weber ", "hält das ", "für überschätzt [1]."), fail_after=None):
         self.pieces, self.fail_after, self.calls = pieces, fail_after, []
 
     async def chat_stream(self, messages, **kwargs):
@@ -43,8 +43,8 @@ class FakeStreamLLM:
 
 def collect(service, **kwargs):
     async def run():
-        return [m async for m in service.ask_stream("Was hält Precht von KI?", "podcast",
-                                                    podcast_name="Lanz & Precht", surface_id="s", clock=lambda: 0.0,
+        return [m async for m in service.ask_stream("Was hält Weber von KI?", "podcast",
+                                                    podcast_name="Brandt & Weber", surface_id="s", clock=lambda: 0.0,
                                                     flush_seconds=0.0, **kwargs)]
     return asyncio.run(run())
 
@@ -74,8 +74,8 @@ def test_opening_messages_are_valid_a2ui_1_0():
 
 def test_passages_value_uses_component_field_names():
     assert a2ui.passages_value([{**SEGMENTS[0], "number": 1}]) == [{
-        "number": 1, "speaker": "Precht", "start": 754.4, "end": 782.0, "text": "Ich halte das für überschätzt.",
-        "episodeTitle": "Folge 42", "episodeId": "ep-1", "podcastName": "Lanz & Precht",
+        "number": 1, "speaker": "Weber", "start": 754.4, "end": 782.0, "text": "Ich halte das für überschätzt.",
+        "episodeTitle": "Folge 42", "episodeId": "ep-1", "podcastName": "Brandt & Weber",
     }]
 
 
@@ -97,10 +97,10 @@ def test_stream_sends_layout_then_passages_then_growing_answer_then_done():
     assert [p["number"] for p in data_at(msgs, "/passages")[0]] == [1, 2]
     assert data_at(msgs, "/passageCount") == [2]
     answers = data_at(msgs, "/answer")
-    assert answers[0] == "Precht " and answers[-1] == "Precht hält das für überschätzt [1]."
+    assert answers[0] == "Weber " and answers[-1] == "Weber hält das für überschätzt [1]."
     steps = data_at(msgs, "/step")
     assert steps[0]["state"] == "running" and steps[-1] == {"text": "Read 2 passages · 0.0 s", "state": "done"}
-    assert "[1] Lanz & Precht · Folge 42 · Precht · 12:34–13:02" in llm.calls[0][1]["content"]
+    assert "[1] Brandt & Weber · Folge 42 · Weber · 12:34–13:02" in llm.calls[0][1]["content"]
 
 
 def test_no_passages_answers_without_the_model():
@@ -115,7 +115,7 @@ def test_no_passages_answers_without_the_model():
 def test_model_failure_keeps_text_so_far_and_marks_the_step_failed():
     msgs = collect(ChatService(retriever=FakeRetriever(), answerer=ChatAnswerer(FakeStreamLLM(fail_after=2))))
 
-    assert data_at(msgs, "/answer")[-1] == "Precht hält das "
+    assert data_at(msgs, "/answer")[-1] == "Weber hält das "
     last = data_at(msgs, "/step")[-1]
     assert last["state"] == "failed" and "did not answer within 120 s" in last["text"]
 
@@ -166,7 +166,7 @@ def test_chat_stream_error_status_raises_llm_error():
 
 
 class FollowUpLLM(FakeStreamLLM):
-    def __init__(self, suggestions="1. Warum hält Precht das für überschätzt?\n- Was sagt Lanz dazu?\nKeine Frage hier.", **kw):
+    def __init__(self, suggestions="1. Warum hält Weber das für überschätzt?\n- Was sagt Brandt dazu?\nKeine Frage hier.", **kw):
         super().__init__(**kw)
         self.suggestions, self.follow_up_calls = suggestions, []
 
@@ -182,7 +182,7 @@ def test_follow_ups_arrive_after_the_done_step():
     msgs = collect(ChatService(retriever=FakeRetriever(), answerer=ChatAnswerer(llm)))
     paths = [m["updateDataModel"]["path"] for m in msgs if "updateDataModel" in m]
     assert paths[-1] == "/followUps" and data_at(msgs, "/step")[-1]["state"] == "done"
-    assert data_at(msgs, "/followUps")[0] == [{"text": "Warum hält Precht das für überschätzt?"}, {"text": "Was sagt Lanz dazu?"}]
+    assert data_at(msgs, "/followUps")[0] == [{"text": "Warum hält Weber das für überschätzt?"}, {"text": "Was sagt Brandt dazu?"}]
     assert "für überschätzt." in llm.follow_up_calls[0][0]["content"]  # the answer, without its [1]
     assert "[1]." not in llm.follow_up_calls[0][0]["content"].split("Answer:")[1]
 
@@ -200,9 +200,9 @@ def test_follow_ups_can_be_switched_off():
 
 def test_history_reaches_retrieval_and_prompt():
     llm, retriever = FollowUpLLM(), FakeRetriever()
-    history = [{"question": "Was hält Precht von KI?", "answer": "Er hält sie für überschätzt [1]."}]
+    history = [{"question": "Was hält Weber von KI?", "answer": "Er hält sie für überschätzt [1]."}]
     collect(ChatService(retriever=retriever, answerer=ChatAnswerer(llm)), history=history, follow_ups=False)
-    assert retriever.queries == ["Was hält Precht von KI? Was hält Precht von KI?"]
+    assert retriever.queries == ["Was hält Weber von KI? Was hält Weber von KI?"]
     roles = [m["role"] for m in llm.calls[0]]
     assert roles == ["system", "user", "assistant", "user"]
     assert llm.calls[0][2]["content"] == "Er hält sie für überschätzt."

@@ -20,7 +20,7 @@ describe("roles", () => {
 
 describe("return path after sign-in", () => {
   it.each([
-    ["/podcasts/Lanz?x=1", "/podcasts/Lanz?x=1"],
+    ["/podcasts/Brandt?x=1", "/podcasts/Brandt?x=1"],
     ["https://evil.test/", "/"],
     ["//evil.test/", "/"],
     ["/auth/callback?code=1", "/"],
