@@ -67,6 +67,6 @@ docker run --rm -it \
     /tmp/v/bin/python benchmarks/asr_compare.py \
       --whisper-device cuda --whisper-compute float16 \
       --parakeet-providers MIGraphXExecutionProvider,CPUExecutionProvider \
-      --out benchmarks/results/$(date +%F)-rocm.md "$@"
+      --out benchmarks/results/$(date +%F-%H%M)-rocm.md "$@"
     chown -R '"$(id -u):$(id -g)"' benchmarks/results
   ' asr-compare-rocm "$@"
