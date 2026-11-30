@@ -99,5 +99,21 @@ venv/bin/python api_server.py
 
 ## Troubleshooting transcription
 
-- **"cannot enable executable stack as shared object requires: Invalid argument"** (`libctranslate2-….so.4.4.0`): glibc 2.41 and newer refuse to load libraries that ask for an executable stack. The CTranslate2 4.4.0 build pinned by whisperx 3.3.4 does; 4.6.0 and later don't. Fix the installed copy with `venv/bin/python scripts/fix_execstack.py`, and again after every reinstall of `ctranslate2`. The Docker images (Debian 12, glibc 2.36) are not affected. The lasting fix is upgrading whisperx, which allows CTranslate2 4.6+.
+- **"cannot enable executable stack as shared object requires: Invalid argument"** (`libctranslate2-….so.4.4.0`): an environment still on the old requirements (whisperx 3.3.4 with CTranslate2 4.4.0) on glibc 2.41 or newer. Reinstall from the current `requirements.txt`; CTranslate2 4.6 and later load normally.
+- **Speaker diarization fails with a 401, 403 or "gated" error:** pyannote's `speaker-diarization-community-1` model is gated. Accept its terms once at https://huggingface.co/pyannote/speaker-diarization-community-1, with the Hugging Face account whose token is in `HUGGING_FACE_TOKEN`. `DIARIZATION_MODEL` selects another pyannote pipeline.
 - **NPU or other accelerators:** faster-whisper runs only on NVIDIA CUDA or the CPU. On other hardware, transcription, alignment and speaker diarization run on the CPU: `int8` first, then `float32`.
+
+## Dependencies
+
+- **`requirements.in`** lists the direct dependencies. **`requirements.txt`** pins the whole set for Python 3.12: the local venv and the Docker images (Ubuntu 24.04).
+- **Test tools:** `requirements-dev.in` and `requirements-dev.txt`.
+- **Updating:** resolve again with uv, accepting only releases at least two weeks old:
+
+```
+uv pip compile requirements.in -o requirements.txt --python-version 3.12 \
+    --python-platform x86_64-manylinux_2_28 --exclude-newer <date two weeks ago> --no-header
+uv pip compile requirements-dev.in -o requirements-dev.txt --python-version 3.12 \
+    --python-platform x86_64-manylinux_2_28 --exclude-newer <same date> --no-header
+```
+
+- **Web:** `npm install --before <date two weeks ago>` in `web/`.

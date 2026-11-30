@@ -257,3 +257,40 @@ def test_model_candidates_never_offer_devices_ctranslate2_cannot_use():
         ("cuda", "float16", 16), ("cuda", "float32", 8), ("cpu", "int8", 4), ("cpu", "float32", 4)]
     cpu = _model_candidates(HardwareConfig(device="cpu", batch_size=4, compute_type="float32"))
     assert [c.compute_type for c in cpu] == ["int8", "float32"]
+
+
+def test_diarization_pipeline_gets_the_token_the_whisperx_3_8_way(monkeypatch):
+    import sys
+    import types
+
+    import runner.transcription_service as ts
+
+    seen = {}
+
+    class FakePipeline:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+    monkeypatch.setitem(sys.modules, "whisperx.diarize", types.SimpleNamespace(DiarizationPipeline=FakePipeline))
+    monkeypatch.setattr(ts.hardware_manager, "get_or_load", lambda key, loader: loader())
+    monkeypatch.setattr(ts, "HUGGING_FACE_TOKEN", "hf_x")
+    ts._load_diarization_pipeline("cpu")
+    assert seen == {"model_name": ts.DIARIZATION_MODEL, "token": "hf_x", "device": "cpu"}
+
+
+def test_a_gated_diarization_model_says_what_to_do(monkeypatch):
+    import sys
+    import types
+
+    import pytest
+
+    import runner.transcription_service as ts
+
+    class Gated:
+        def __init__(self, **kwargs):
+            raise OSError("401 Client Error: gated repo")
+
+    monkeypatch.setitem(sys.modules, "whisperx.diarize", types.SimpleNamespace(DiarizationPipeline=Gated))
+    monkeypatch.setattr(ts.hardware_manager, "get_or_load", lambda key, loader: loader())
+    with pytest.raises(RuntimeError, match="Accept its terms at https://huggingface.co/"):
+        ts._load_diarization_pipeline("cpu")
