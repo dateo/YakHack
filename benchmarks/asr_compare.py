@@ -93,7 +93,8 @@ def references(selected: Sequence[str]) -> List[Path]:
                 ref = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 continue
-            if isinstance(ref, dict) and "segments" in ref and "audio" in ref and (path.parent / ref["audio"]).exists():
+            has_text = isinstance(ref, dict) and any((seg.get("text") or "").strip() for seg in ref.get("segments") or [])
+            if has_text and "audio" in ref and (path.parent / ref["audio"]).exists():
                 if not selected or ref.get("name", path.stem) in selected:
                     found.append(path)
     return found
