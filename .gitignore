@@ -25,3 +25,4 @@ docker/synology/s3.json
 data/*.json
 data/*.jsonl
 logs/
+venv-rocm/
