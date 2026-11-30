@@ -67,6 +67,17 @@ def gpu_info():
     return ctranslate2 if count else None
 
 
+def _word_error_rate():
+    """runner/evaluation.py loaded on its own: importing the runner package needs the whole YakHack stack."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("yakhack_evaluation", ROOT / "runner" / "evaluation.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # dataclasses look the module up while it loads
+    spec.loader.exec_module(module)
+    return module.word_error_rate
+
+
 def load_audio(path: Path):
     """16 kHz mono float32 samples, decoded with PyAV (YakHack hands the model samples, not files)."""
     import av
@@ -81,7 +92,7 @@ def load_audio(path: Path):
 def run(model_name: str, device: str, compute_type: str) -> None:
     from faster_whisper import WhisperModel
 
-    from runner.evaluation import word_error_rate
+    word_error_rate = _word_error_rate()
 
     t = time.time()
     try:
