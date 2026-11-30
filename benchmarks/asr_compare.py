@@ -87,7 +87,8 @@ def load_audio(path: Path):
 def references(selected: Sequence[str]) -> List[Path]:
     found = []
     for folder in REFERENCE_DIRS:
-        for path in sorted(folder.glob("*.json")):
+        # also subfolders: scripts/fetch_test_audio.py writes data/test-audio/<source>/
+        for path in sorted(p for p in folder.rglob("*.json") if "common-voice" not in p.parts):
             try:
                 ref = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, ValueError):
