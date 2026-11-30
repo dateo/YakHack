@@ -5,21 +5,25 @@ Step 1, draft: cut an excerpt (default 10 minutes), run it through YakHack's own
 pipeline (transcription and speakers), and write the transcript as a text file
 to correct by hand:
 
-    venv/bin/python benchmarks/make_reference.py draft ~/episodes/folge-42.mp3 \\
-        --name podcast-42 --lang de --start 12:00 --kind "two hosts, studio"
+    venv/bin/python benchmarks/make_reference.py draft ~/Downloads/lnp-camp2019.mp4 \\
+        --name lnp-camp19 --lang de --start 12:00 --kind "two hosts, live stage"
 
-    -> data/test-audio/podcast-42.mp3         the excerpt (16 kHz mono)
-       data/test-audio/podcast-42.draft.txt   one line per turn, to correct
+    -> data/test-audio/lnp-camp19.mp3         the excerpt (16 kHz mono)
+       data/test-audio/lnp-camp19.draft.txt   one line per turn, to correct
 
-Step 2, correct data/test-audio/podcast-42.draft.txt in any editor:
+Step 2, correct data/test-audio/lnp-camp19.draft.txt in any editor:
     [03:12.4 - 03:18.9] Speaker B | what was actually said, word for word
 Fix the words (including fillers that are clearly spoken), the speaker letter
 and, if a turn is clearly off, its times. Split or join lines where speakers
 change. Lines starting with # are ignored.
 
-Step 3, finalize: write the reference JSON the benchmark reads:
+Step 3, finalize: write the reference JSON the benchmark reads. For openly
+licensed recordings (preferred: CC0, CC BY, CC BY-SA, checked on the source
+page, e.g. the TIB AV-Portal's licence field) record licence and attribution:
 
-    venv/bin/python benchmarks/make_reference.py finalize podcast-42 --source "Brandt & Weber, Folge 42"
+    venv/bin/python benchmarks/make_reference.py finalize lnp-camp19 \
+        --source "Logbuch:Netzpolitik, Chaos Communication Camp 2019, https://av.tib.eu/media/43193" \
+        --license "CC BY 4.0" --attribution "Tim Pritlove, Linus Neumann; TIB AV-Portal"
 
 The API must be running against the local stack with sign-in off
 (scripts/dev-api.sh AUTH_MODE=off), or pass an admin's token in YAKHACK_TOKEN.
@@ -191,7 +195,8 @@ def finalize(args: argparse.Namespace) -> int:
         "speakers": sorted({s["speaker"] for s in segments}),
         "kind": meta.get("kind", ""),
         "source": args.source or meta.get("from", ""),
-        "license": "excerpt for internal evaluation only; do not publish or commit",
+        "license": args.license or "excerpt for internal evaluation only; do not publish or commit",
+        "attribution": args.attribution,
         "built": date.today().isoformat(),
         "segments": segments,
     }
@@ -217,7 +222,9 @@ def main() -> int:
     f = sub.add_parser("finalize", help="turn the corrected draft into the reference JSON")
     f.add_argument("name")
     f.add_argument("--lang", default="")
-    f.add_argument("--source", default="", help="where the excerpt comes from (podcast, episode)")
+    f.add_argument("--source", default="", help="where the excerpt comes from (podcast, episode, URL)")
+    f.add_argument("--license", default="", help='e.g. "CC BY 4.0"; required attribution goes in --attribution')
+    f.add_argument("--attribution", default="", help='e.g. "Tim Pritlove, Linus Neumann; TIB AV-Portal"')
     args = parser.parse_args()
     if getattr(args, "name", "") and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", args.name):
         print("--name: letters, digits and dashes only")

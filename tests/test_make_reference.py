@@ -28,7 +28,7 @@ def _setup(tmp_path, monkeypatch, draft):
     (tmp_path / "ep-1.mp3").write_bytes(b"audio")
     (tmp_path / "ep-1.meta.json").write_text(json.dumps({"language": "de", "duration_seconds": 600.0, "kind": "two hosts"}))
     (tmp_path / "ep-1.draft.txt").write_text(draft, encoding="utf-8")
-    return types.SimpleNamespace(name="ep-1", lang="", source="Podcast, Folge 1")
+    return types.SimpleNamespace(name="ep-1", lang="", source="Podcast, Folge 1", license="", attribution="")
 
 
 def test_finalize_writes_a_reference_the_benchmark_reads(tmp_path, monkeypatch):
@@ -47,3 +47,11 @@ def test_finalize_refuses_broken_lines(tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "line 1: ends before it starts" in out and "line 2: not in the form" in out
     assert not (tmp_path / "ep-1.json").exists()
+
+
+def test_finalize_records_an_open_licence_and_attribution(tmp_path, monkeypatch):
+    args = _setup(tmp_path, monkeypatch, "[00:01.0 - 00:04.5] Speaker A | Guten Abend.\n")
+    args.license, args.attribution = "CC BY 4.0", "Tim Pritlove, Linus Neumann; TIB AV-Portal"
+    assert mr.finalize(args) == 0
+    ref = json.loads((tmp_path / "ep-1.json").read_text(encoding="utf-8"))
+    assert ref["license"] == "CC BY 4.0" and ref["attribution"].startswith("Tim Pritlove")
