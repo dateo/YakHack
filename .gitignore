@@ -26,3 +26,4 @@ data/*.json
 data/*.jsonl
 logs/
 venv-rocm/
+venv-bench/
