@@ -44,10 +44,15 @@ docker run --rm -it \
   "$IMAGE" bash -c '
     set -e
     echo "Installing hipblas, hiprand and Python packages in the container …"
-    apt-get update -qq && apt-get install -y -qq hipblas hiprand python3-venv >/dev/null
+    # hiprand needs rocrand at runtime, hipblas needs rocblas and hipblaslt; the packages do not pull them in
+    apt-get update -qq && apt-get install -y -qq hipblas hiprand rocrand rocblas hipblaslt python3-venv >/dev/null
+    ldconfig
     python3 -m venv /tmp/v
     /tmp/v/bin/pip install -q faster-whisper==1.2.1 av numpy
     /tmp/v/bin/pip install -q --force-reinstall --no-deps /ct2/ctranslate2-'"$CT2_VERSION"'-cp312-*.whl
+    missing="$(ldd /tmp/v/lib/python3.12/site-packages/ctranslate2.libs/libctranslate2-*.so* | grep "not found" || true)"
+    if [ -n "$missing" ]; then echo "Still missing for CTranslate2:"; echo "$missing"; exit 1; fi
+    echo "All libraries for CTranslate2 found."
     echo; echo "=== run 1: gfx1152 as it is ==="
     /tmp/v/bin/python scripts/rocm_check.py "$@" || true
     echo; echo "=== run 2: HSA_OVERRIDE_GFX_VERSION=11.5.0 (as gfx1150) ==="
