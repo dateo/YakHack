@@ -111,7 +111,8 @@ venv/bin/python api_server.py
 
 ```
 uv pip compile requirements.in -o requirements.txt --python-version 3.12 \
-    --python-platform x86_64-manylinux_2_28 --exclude-newer <date two weeks ago> --no-header
+    --python-platform x86_64-manylinux_2_28 --exclude-newer <date two weeks ago> --no-header \
+    --no-emit-package typing      # Resemblyzer lists the old typing backport; pip refuses it
 uv pip compile requirements-dev.in -o requirements-dev.txt --python-version 3.12 \
     --python-platform x86_64-manylinux_2_28 --exclude-newer <same date> --no-header
 ```

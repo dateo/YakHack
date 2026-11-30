@@ -529,8 +529,6 @@ triton==3.4.0
     # via
     #   torch
     #   whisperx
-typing==3.10.0.0
-    # via resemblyzer
 typing-extensions==4.16.0
     # via
     #   aiohttp
@@ -574,3 +572,6 @@ whisperx==3.8.6
     # via -r requirements.in
 yarl==1.25.1
     # via aiohttp
+
+# The following packages were excluded from the output:
+# typing

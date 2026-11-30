@@ -1,7 +1,10 @@
 # Direct dependencies of YakHack. requirements.txt is generated from this file:
 #
 #   uv pip compile requirements.in -o requirements.txt --python-version 3.12 \
-#       --exclude-newer <date two weeks ago> --no-header
+#       --exclude-newer <date two weeks ago> --no-header --no-emit-package typing
+#
+# typing is left out: Resemblyzer still lists the old backport, which pip
+# refuses on Python 3 (it is part of the standard library since 3.5).
 #
 # Keep versions open here; pin in requirements.txt.
 
