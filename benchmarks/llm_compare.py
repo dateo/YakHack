@@ -129,7 +129,8 @@ def statement_details(found: List[Dict]) -> str:
         for e in st["evidence"]:
             minutes, seconds = divmod(int(e["start"]), 60)
             quote = e["quote"] if len(e["quote"]) <= 220 else e["quote"][:217] + "…"
-            lines.append(f"    - [{e['segment_index'] + 1}] {minutes:02d}:{seconds:02d} {e['speaker'] or '?'} · \u201c{quote}\u201d")
+            nearby = " (found nearby)" if e.get("snapped") else ""
+            lines.append(f"    - [{e['segment_index'] + 1}]{nearby} {minutes:02d}:{seconds:02d} {e['speaker'] or '?'} · \u201c{quote}\u201d")
     return "\n".join(lines)
 
 

@@ -84,6 +84,8 @@ export interface Statement {
     start: number;
     end: number;
     quote: string;
+    /** not cited by the model: a passage close to its citation that the check found better matching (#51) */
+    snapped?: boolean;
     support?: { verdict: "supports" | "contradicts" | "not_addressed" | "unchecked"; confidence: number | null };
   }[];
   quote_check: { status: "passed" | "failed" | "none"; missing: string[] };

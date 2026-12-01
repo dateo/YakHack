@@ -186,6 +186,7 @@ Settings:
 - `CHAT_SUPPORT_CHECK=off` skips it for chat answers only.
 - `SUPPORT_CHECK_CHARS` caps the passage text per check (default 3,000 characters).
 - **Judge model:** `SUPPORT_CHECK_MODEL`, default `gemma3:4b`, whatever model writes the summary. In the comparison, Qwen3 4B marked plainly correct statements as contradicted, so a Qwen judge logs a warning; Gemma 3 judged usefully (about 70 % of verdicts right on subtitle fragments). A larger model can be set here. With Ollama, the setup wizard downloads Gemma 3 too.
+- **Citations a few passages off:** models often cite a passage one to three places before or after the one that says it. The check therefore also reads uncited passages up to `SUPPORT_SNAP_WINDOW` places away (default 3, `0` = off) when they match the sentence better than every cited one (by YakHack's search embeddings plus word overlap; `SUPPORT_SNAP_EMBEDDINGS=off` uses word overlap only). At most two such passages are added. If the check then supports the sentence, they appear as sources marked "found nearby"; the model's own citations stay as they were.
 - **The marks are hints, not verdicts.** The web app labels them "Automatic check: …", with the judge's confidence, and asks to check the sources before relying on a sentence.
 
 The check uses the configured language model. A larger model, or a stronger machine, can be configured instead.
