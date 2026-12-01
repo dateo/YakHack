@@ -59,7 +59,7 @@ from runner.access import (
 from opensearch import insert_segment
 from transcription import get_transcription_progress, reset_transcription_progress, runTranscribe
 from audio_utils import assign_speakers_by_voice_sample
-from summarization import categorize_podcast_enhanced, summarize_episode, summarize_speaker_opinion_from_transcript
+from summarization import categorize_podcast_enhanced, summarize_episode_with_statements, summarize_speaker_opinion_from_transcript
 from metadata import find_podcast_entry
 from typesavtey import Result, EpisodeSummary, PodcastEntry
 from dataclasses import asdict
@@ -562,7 +562,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name,
             categorize = {"genre": "unknown", "topics": [], "public_persons": []}
         
         logger.info(" [FORCE] Generating summary...")
-        episodeSummary = summarize_episode(transcript, podcast, metadata, bool(speaker_mapping), language=podcast.language if podcast else "de")
+        episodeSummary, summaryStatements = summarize_episode_with_statements(transcript, podcast, metadata, bool(speaker_mapping), language=podcast.language if podcast else "de")
         
         speakers_section = []
         if speaker_mapping:
@@ -575,7 +575,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name,
             podcast=podcast,  
             episodeMetadata=metadata,
             content=transcript,
-            summary=EpisodeSummary(episode=episodeSummary),
+            summary=EpisodeSummary(episode=episodeSummary, statements=summaryStatements),
             categorize=categorize,
             speakers=speakers_section
         )
@@ -766,7 +766,7 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
             categorize = {"genre": "unknown", "topics": [], "public_persons": []}
         
         logger.info(" [PATH-PRIORITY] Generating summary...")
-        episodeSummary = summarize_episode(transcript, podcast, metadata, bool(speaker_mapping), language=podcast.language if podcast else "de")
+        episodeSummary, summaryStatements = summarize_episode_with_statements(transcript, podcast, metadata, bool(speaker_mapping), language=podcast.language if podcast else "de")
         
         speakers_section = []
         if speaker_mapping:
@@ -779,7 +779,7 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
             podcast=podcast,
             episodeMetadata=metadata,
             content=transcript,
-            summary=EpisodeSummary(episode=episodeSummary),
+            summary=EpisodeSummary(episode=episodeSummary, statements=summaryStatements),
             categorize=categorize,
             speakers=speakers_section
         )
@@ -2930,7 +2930,7 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
             categorize = {"genre": "unknown", "topics": [], "public_persons": []}
         
         logger.info(" [FORCED-PATH] Generating summary...")
-        episodeSummary = summarize_episode(transcript, podcast, metadata, bool(speaker_mapping), language=podcast.language if podcast else "de")
+        episodeSummary, summaryStatements = summarize_episode_with_statements(transcript, podcast, metadata, bool(speaker_mapping), language=podcast.language if podcast else "de")
         
         speakers_section = []
         if speaker_mapping:
@@ -2943,7 +2943,7 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
             podcast=podcast,  
             episodeMetadata=metadata,
             content=transcript,
-            summary=EpisodeSummary(episode=episodeSummary),
+            summary=EpisodeSummary(episode=episodeSummary, statements=summaryStatements),
             categorize=categorize,
             speakers=speakers_section
         )

@@ -46,13 +46,15 @@ def test_record_names_model_prompt_settings_and_versions(monkeypatch):
     provenance.yakhack_version.cache_clear()
 
 
-def test_episode_provenance_lists_only_the_results_produced():
+def test_episode_provenance_lists_only_the_results_produced(monkeypatch):
+    monkeypatch.setenv("SUPPORT_CHECK", "off")
     transcript = {"segments": SEGMENTS, "asr_engine": "whisper-npu", "language": "de"}
     block = provenance.episode_provenance(transcript, summary=True, categories=True, speaker_summaries=False)
     assert block["transcription"]["asr_engine"] == "whisper-npu"
     assert block["transcription"]["transcript_version"] == provenance.transcript_version(SEGMENTS)
     assert set(block) == {"transcription", "summary", "categories"}
-    assert block["summary"]["prompt_version"] == "summary-3"
+    from summarization import SUMMARY_PROMPT_VERSION
+    assert block["summary"]["prompt_version"] == SUMMARY_PROMPT_VERSION
     assert block["summary"]["transcript_version"] == block["transcription"]["transcript_version"]
     none = provenance.episode_provenance(transcript, summary=False, categories=False, speaker_summaries=False)
     assert set(none) == {"transcription"}
@@ -107,3 +109,13 @@ def test_chat_answers_carry_their_provenance():
     assert record["task"] == "chat_answer" and record["prompt_version"] == "chat-1"
     assert record["model"] == "gemma3:4b" and record["temperature"] == 0.2
     assert record["passages"] == ["ep1:0"]
+
+
+def test_support_check_is_recorded_when_it_runs(monkeypatch):
+    transcript = {"segments": SEGMENTS}
+    monkeypatch.delenv("SUPPORT_CHECK", raising=False)
+    block = provenance.episode_provenance(transcript, summary=True, categories=False, speaker_summaries=False)
+    assert block["support_check"]["prompt_version"] == "support-1" and block["support_check"]["temperature"] == 0.0
+    monkeypatch.setenv("SUPPORT_CHECK", "off")
+    assert "support_check" not in provenance.episode_provenance(transcript, summary=True, categories=False,
+                                                                speaker_summaries=False)

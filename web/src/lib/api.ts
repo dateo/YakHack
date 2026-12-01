@@ -72,6 +72,24 @@ export interface ProvenanceRecord {
   segments?: number;
 }
 
+export type StatementStatus = "supported" | "unsupported" | "contradicted" | "quote_failed" | "uncited" | "unchecked";
+
+/** A sentence of the summary with the passages it rests on and the result of its checks (#51). */
+export interface Statement {
+  text: string;
+  status: StatementStatus;
+  evidence: {
+    segment_id: string;
+    speaker: string;
+    start: number;
+    end: number;
+    quote: string;
+    support?: { verdict: "supports" | "contradicts" | "not_addressed" | "unchecked"; confidence: number | null };
+  }[];
+  quote_check: { status: "passed" | "failed" | "none"; missing: string[] };
+  invented_citations?: number[];
+}
+
 export interface EpisodeDetail {
   episode_id: string;
   podcast_name: string;
@@ -84,6 +102,8 @@ export interface EpisodeDetail {
   segments: Segment[];
   /** transcription, summary, categories, speaker_summaries; missing for episodes processed before #50 */
   provenance?: Record<string, ProvenanceRecord> | null;
+  /** the summary as statements with evidence; empty for episodes processed before #51 */
+  summary_statements?: Statement[];
 }
 
 export interface ChatSource {

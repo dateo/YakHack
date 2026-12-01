@@ -6,7 +6,7 @@ import { Page } from "@/components/app-shell";
 import { RequireRole, useAuth } from "@/components/auth";
 import { Button } from "@/components/ui/button";
 import { Banner, Chip, EmptyState, Skeleton } from "@/components/ui/status";
-import { api, type ProvenanceRecord, type Segment } from "@/lib/api";
+import { api, type ProvenanceRecord, type Segment, type Statement } from "@/lib/api";
 import { formatCount, formatDate, formatDuration, formatTimestamp } from "@/lib/format";
 import { useAsync } from "@/lib/use-async";
 import { cn } from "@/lib/utils";
@@ -40,11 +40,66 @@ export function SegmentText({ segment }: { segment: Segment }) {
   );
 }
 
+const FLAGGED: Partial<Record<Statement["status"], string>> = {
+  unsupported: "Not supported by the passages it cites",
+  contradicted: "A cited passage says the opposite",
+  quote_failed: "Quoted words are not in the cited passage",
+  uncited: "No source given",
+};
+
+/** "12 statements · 10 supported by their passages · 1 not supported · 1 without a source" */
+export function statementCounts(statements: Statement[]): string {
+  const count = (status: Statement["status"]) => statements.filter((s) => s.status === status).length;
+  const parts = [`${statements.length} ${statements.length === 1 ? "statement" : "statements"}`];
+  if (count("supported")) parts.push(`${count("supported")} supported by their passages`);
+  const flagged = count("unsupported") + count("contradicted") + count("quote_failed");
+  if (flagged) parts.push(`${flagged} not supported`);
+  if (count("uncited")) parts.push(`${count("uncited")} without a source`);
+  if (count("unchecked")) parts.push(`${count("unchecked")} not checked`);
+  return parts.join(" · ");
+}
+
+/** The summary sentence by sentence, each with its sources; doubtful sentences are marked (#51). */
+export function SummaryStatements({ statements }: { statements: Statement[] }) {
+  return (
+    <div className="mt-1 max-w-[70ch]">
+      <p className="type-caption text-subtle-foreground">{statementCounts(statements)}</p>
+      <p className="mt-1 text-muted-foreground">
+        {statements.map((s, i) => {
+          const flag = FLAGGED[s.status];
+          return (
+            <span key={i}>
+              <span
+                data-status={s.status}
+                className={cn(flag && "rounded-sm bg-warning-soft text-foreground underline decoration-warning decoration-wavy")}
+                title={flag}
+              >
+                {s.text}
+              </span>
+              {s.evidence.map((e) => (
+                <Link
+                  key={e.segment_id}
+                  to={`?t=${e.start}`}
+                  className="ml-1 rounded-sm bg-muted px-1 align-baseline type-caption tabular text-foreground hover:underline"
+                  title={`${e.speaker || "Unknown speaker"}: \u201c${e.quote}\u201d`}
+                >
+                  {formatTimestamp(e.start)}
+                </Link>
+              ))}{" "}
+            </span>
+          );
+        })}
+      </p>
+    </div>
+  );
+}
+
 const PROVENANCE_LABELS: Record<string, string> = {
   transcription: "Transcript",
   summary: "Summary",
   categories: "Topics and persons",
   speaker_summaries: "Speaker summaries",
+  support_check: "Source check",
 };
 
 /** One line per result: what produced it, then the versions it rests on. */
@@ -385,7 +440,11 @@ export function EpisodePage() {
             <section className="grid gap-4 rounded-lg border border-border bg-card p-4 shadow-sm md:grid-cols-[2fr_1fr]">
               <div className="min-w-0">
                 <h2 className="type-section-title">Summary</h2>
-                <p className="mt-1 max-w-[70ch] whitespace-pre-wrap text-muted-foreground">{data.summary || "No summary yet."}</p>
+                {data.summary_statements?.length ? (
+                  <SummaryStatements statements={data.summary_statements} />
+                ) : (
+                  <p className="mt-1 max-w-[70ch] whitespace-pre-wrap text-muted-foreground">{data.summary || "No summary yet."}</p>
+                )}
                 <ProvenancePanel provenance={data.provenance} />
                 {data.topics.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1">

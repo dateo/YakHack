@@ -2,8 +2,9 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
-import type { Segment } from "@/lib/api";
-import { ProvenancePanel, SegmentText, provenanceLine } from "@/pages/library";
+import { MemoryRouter } from "react-router-dom";
+import type { Segment, Statement } from "@/lib/api";
+import { ProvenancePanel, SegmentText, SummaryStatements, provenanceLine, statementCounts } from "@/pages/library";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -47,5 +48,32 @@ describe("how this was made (#50)", () => {
   it("shows nothing for episodes processed before provenance existed", () => {
     expect(render(<ProvenancePanel provenance={null} />).innerHTML).toBe("");
     expect(render(<ProvenancePanel provenance={{ summary: { model: "gemma3:4b" } }} />).textContent).toContain("How this was made");
+  });
+});
+
+describe("summary statements (#51)", () => {
+  const statement = (over: Partial<Statement>): Statement => ({
+    text: "Die Mehrheit will eine staatliche E-ID.", status: "supported", quote_check: { status: "none", missing: [] },
+    evidence: [{ segment_id: "ep1:0", speaker: "Anna", start: 754, end: 760, quote: "87 Prozent wollen eine E-ID vom Staat." }],
+    ...over,
+  });
+
+  it("counts the statements by check result", () => {
+    const list = [statement({}), statement({ status: "unsupported" }), statement({ status: "uncited", evidence: [] }), statement({ status: "unchecked" })];
+    expect(statementCounts(list)).toBe("4 statements · 1 supported by their passages · 1 not supported · 1 without a source · 1 not checked");
+  });
+
+  it("links each source to its moment and marks doubtful sentences", () => {
+    const host = render(
+      <MemoryRouter>
+        <SummaryStatements statements={[statement({}), statement({ text: "Noser stimmte dafür.", status: "contradicted" })]} />
+      </MemoryRouter>,
+    );
+    const links = host.querySelectorAll("a");
+    expect(links).toHaveLength(2);
+    expect(links[0].getAttribute("href")).toBe("/?t=754");
+    expect(links[0].getAttribute("title")).toContain("87 Prozent wollen");
+    expect(host.querySelector("[data-status='supported']")?.getAttribute("title")).toBeNull();
+    expect(host.querySelector("[data-status='contradicted']")?.getAttribute("title")).toBe("A cited passage says the opposite");
   });
 });

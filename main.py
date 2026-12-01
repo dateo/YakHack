@@ -4,7 +4,7 @@ from opensearch import insert_segment, test_opensearch_connection, check_episode
 from transcription import runTranscribe
 from metadata import extract_metadata_with_original_path, find_podcast_entry, extract_podcast_name_from_path
 from audio_utils import assign_speakers_with_confidence
-from summarization import categorize_podcast_enhanced, summarize_episode, summarize_speaker_opinion_from_transcript
+from summarization import categorize_podcast_enhanced, summarize_episode_with_statements, summarize_speaker_opinion_from_transcript
 from speakerMerger import apply_final_transcript_cleanup
 from hardware import HardwareDetector
 from config import LLM_BASE_URL, LLM_USES_OLLAMA, OLLAMA_ENDPOINT
@@ -150,6 +150,7 @@ def process(mp3_file_path, name_speakers=True, hw=any, with_ai_summary=True, dis
     categorize = None
     speakers_section = []
     episodeSummary = ""
+    summaryStatements = []
     
     with tempfile.TemporaryDirectory() as temp_dir:
         local_mp3_path = os.path.join(temp_dir, os.path.basename(mp3_file_path))
@@ -356,7 +357,7 @@ def process(mp3_file_path, name_speakers=True, hw=any, with_ai_summary=True, dis
 
             logger.info(" [SUMMARIZATION] Generating episode summary...")
             summary_start = time.time()
-            episodeSummary = summarize_episode(
+            episodeSummary, summaryStatements = summarize_episode_with_statements(
                 transcript, podcast, metadata, bool(speaker_mapping), 
                 language=podcast.language if podcast else "de"
             )
@@ -397,7 +398,7 @@ def process(mp3_file_path, name_speakers=True, hw=any, with_ai_summary=True, dis
             podcast=podcast,
             episodeMetadata=metadata,
             content=transcript,
-            summary=EpisodeSummary(episode=episodeSummary),
+            summary=EpisodeSummary(episode=episodeSummary, statements=summaryStatements),
             categorize=categorize,
             speakers=speakers_section
         )

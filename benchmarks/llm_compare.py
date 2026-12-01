@@ -76,16 +76,19 @@ def cases() -> List[Dict]:
     if swiss.exists():
         ref = json.loads(swiss.read_text(encoding="utf-8"))
         found.append({"name": "swiss-10min", "language": "de", "text": " ".join(s["text"] for s in ref["segments"]),
+                      "segments": ref["segments"],
                       "podcast": "Chaos Communication Congress", "title": "Schweiz: Netzpolitik zwischen Bodensee und Matterhorn (Ausschnitt)"})
     srt = DATA / "sources" / "swiss-36c3.de.srt"
     if srt.exists():
         cues = _make_reference().parse_srt(srt.read_text(encoding="utf-8"))
         found.append({"name": "swiss-full", "language": "de", "text": " ".join(c["text"] for c in cues),
+                      "segments": cues,
                       "podcast": "Chaos Communication Congress", "title": "Schweiz: Netzpolitik zwischen Bodensee und Matterhorn"})
     ami = DATA / "ami" / "ES2002a-first600s.json"
     if ami.exists():
         ref = json.loads(ami.read_text(encoding="utf-8"))
         found.append({"name": "ami-10min", "language": "en", "text": " ".join(s["text"] for s in ref["segments"]),
+                      "segments": [dict(s, speaker_name=s.get("speaker")) for s in ref["segments"]],
                       "podcast": "AMI Meeting Corpus", "title": "ES2002a: remote control design kick-off"})
     return found
 
@@ -108,6 +111,9 @@ class TargetClient:
         return self.chat([{"role": "user", "content": prompt}])
 
 
+LAST_STATEMENTS: List[Dict] = []
+
+
 def run_task(case: Dict, task: str, client: TargetClient) -> str:
     """The task as YakHack runs it (summarization.py), sections included when the transcript is long."""
     import summarization
@@ -117,8 +123,11 @@ def run_task(case: Dict, task: str, client: TargetClient) -> str:
     language = {"de": "deutsch", "en": "english"}[case["language"]]
     if task == "summary":
         podcast = PodcastEntry(podcast_name=case["podcast"], language=case["language"])
-        return summarization.summarize_episode({"segments": [{"text": case["text"]}]}, podcast,
-                                               f"Titel: {case['title']}", False, language=language)
+        segments = case.get("segments") or [{"text": case["text"]}]
+        text, found = summarization.summarize_episode_with_statements(
+            {"segments": segments}, podcast, f"Titel: {case['title']}", False, language=language)
+        LAST_STATEMENTS[:] = found
+        return text
     material = summarization.categorization_material(case["text"])
     prompt = summarization.build_enhanced_categorization_prompt(
         material, {"genres": set(), "topics": set(), "public_persons": set()}, [], None)
@@ -235,7 +244,11 @@ def main() -> int:
                 elif task == "categories":
                     check = check_categories(text)
                 else:
-                    check = f"{language_share(text, case['language']):.0%} {case['language']} function words"
+                    from runner.statements import summary_counts
+
+                    counts = summary_counts(LAST_STATEMENTS)
+                    check = (f"{language_share(text, case['language']):.0%} {case['language']} function words; "
+                             f"statements {', '.join(f'{k} {v}' for k, v in sorted(counts.items())) or 'none'}")
                 requests = f"{len(client.requests)}" + (f" ({len(failed)} failed)" if failed else "")
                 rows.append((label, case["name"], task, check, f"{seconds:.0f} s", requests,
                              f"{largest} / {args.context}", f"{len(text.split())} words", "yes" if thinking else ""))

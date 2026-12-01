@@ -168,6 +168,26 @@ Details:
 - **YakHack version:** taken from `YAKHACK_VERSION`, else from the git checkout. Images set it at build time: `docker build --build-arg YAKHACK_VERSION=$(git describe --always) …`.
 - **Uncertain words:** each segment stores the words whose score is below `TRANSCRIPT_UNCERTAIN_SCORE` (default 0.5), and the transcript marks them. The score is WhisperX's alignment confidence (Whisper on the CPU or the NPU), a proxy for how sure the transcript is. Parakeet gives no word scores; its segments show no marks and count as unknown, not as certain.
 
+## Statements with proof
+
+Summaries and chat answers are made of statements, each with the passages it rests on (#51):
+1. **Numbered passages:** the model reads the transcript as `[12] Anna: …` and must cite after every sentence, e.g. `[12, 15]`.
+2. **Quotes cut by YakHack:** the quote of each source is cut from the transcript by its number, never taken from the model, so it cannot be invented. Numbers that point to no passage are dropped and listed as invented.
+3. **Quote check:** words the model puts in quotation marks must occur in a cited passage.
+4. **Support check:** a short request per statement and passage, at temperature 0, asks whether the passage supports the statement, contradicts it or does not address it.
+
+What you see:
+- **Episode page:** the summary sentence by sentence, with a source chip per passage that jumps to the moment and shows the quote. Doubtful sentences are marked (not supported, contradicted, quote not found, no source), and a line counts how many statements their passages support.
+- **Chat:** the answer's last step says how many sentences their passages support.
+- **API:** `GET /episodes/{id}` returns the statements as `summary_statements`. Chat answers carry `statements`, in the stream as `/statements`.
+
+Settings:
+- `SUPPORT_CHECK=off` skips the support check everywhere; statements are then listed as unchecked.
+- `CHAT_SUPPORT_CHECK=off` skips it for chat answers only.
+- `SUPPORT_CHECK_PASSAGES` caps how many cited passages are checked per statement (default 3).
+
+The check uses the configured language model. A larger model, or a stronger machine, can be configured instead.
+
 ## Troubleshooting transcription
 
 - **"cannot enable executable stack as shared object requires: Invalid argument"** (`libctranslate2-….so.4.4.0`): an environment still on the old requirements (whisperx 3.3.4 with CTranslate2 4.4.0) on glibc 2.41 or newer. Reinstall from the current `requirements.txt`; CTranslate2 4.6 and later load normally.

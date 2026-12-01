@@ -1,4 +1,4 @@
-from typing import Dict, Any, List, Optional, Union, Set
+from typing import Dict, Any, List, Optional, Tuple, Union, Set
 from typesavtey import PodcastEntry, Metadata 
 import json
 import time
@@ -7,6 +7,7 @@ from speakerMerger import apply_final_transcript_cleanup
 from config import LLM_BASE_URL
 from runner import chunking
 from runner.provenance import ANALYSIS_TEMPERATURE
+from runner import statements as statements_mod
 from runner.public_persons import clean_public_persons
 from runner.llm import get_llm_client
 from logger import logger
@@ -16,7 +17,7 @@ SUMMARY_MAX_TOKENS = 1200
 CATEGORIES_MAX_TOKENS = 500
 
 # Prompt versions, recorded with every result (runner/provenance.py, #50): bump when a prompt's wording changes
-SUMMARY_PROMPT_VERSION = "summary-3"            # sections, length target, no introductions (#47, #48)
+SUMMARY_PROMPT_VERSION = "summary-4"            # numbered passages, every sentence cited (#51)
 CATEGORIES_PROMPT_VERSION = "categories-2"      # public persons rule, whole episode (#47)
 SPEAKER_SUMMARY_PROMPT_VERSION = "speaker-summary-2"  # at most 8 bullet points (#47)
 
@@ -589,10 +590,10 @@ def build_podcast_summary_prompt(
             "Fasse die wichtigsten Inhalte und Themen der Episode zusammen.\n\n"
         )
     prompt += (
-        f"Transkript der Episode:\n{transcript}\n\n"
+        f"Transkript der Episode, in nummerierten Passagen:\n{transcript}\n\n"
         f"Gib eine zusammenhängende, verständliche und vollständige Zusammenfassung der Episode auf {language.capitalize()} aus. "
         f"Gehe dabei auf die Kernaussagen, den Gesprächsverlauf und besondere Highlights ein. "
-        f"{SUMMARY_FORM}"
+        f"{statements_mod.CITE_INSTRUCTION_DE} {SUMMARY_FORM}"
     )
     return prompt
 
@@ -604,10 +605,10 @@ SUMMARY_FORM = ("Umfang: etwa 150 bis 300 Wörter. Antworte ausschließlich mit 
 
 def summary_section_prompt(header: str, text: str, index: int, count: int, language: str) -> str:
     return (f"{header}\nDies ist Abschnitt {index} von {count} des Transkripts einer Podcast-Episode.\n\n"
-            f"Abschnitt:\n{text}\n\n"
+            f"Abschnitt, in nummerierten Passagen:\n{text}\n\n"
             f"Fasse diesen Abschnitt auf {language.capitalize()} in etwa 100 bis 200 Wörtern zusammen: Themen, "
             f"Kernaussagen, wer was vertritt. Antworte nur mit der Zusammenfassung des Abschnitts; "
-            f"erfinde nichts dazu.")
+            f"erfinde nichts dazu. {statements_mod.CITE_INSTRUCTION_DE}")
 
 
 def summary_combine_prompt(header: str, parts: List[str], language: str) -> str:
@@ -616,7 +617,8 @@ def summary_combine_prompt(header: str, parts: List[str], language: str) -> str:
             f"{joined}\n\n"
             f"Fasse sie auf {language.capitalize()} zu einer zusammenhängenden Zusammenfassung der gesamten Episode "
             f"zusammen, in der Reihenfolge des Gesprächs. Erwähne keine Abschnitte oder Teile: die Zusammenfassung "
-            f"soll sich lesen, als wäre sie aus dem ganzen Transkript entstanden. {SUMMARY_FORM}")
+            f"soll sich lesen, als wäre sie aus dem ganzen Transkript entstanden. {statements_mod.KEEP_CITATIONS_DE} "
+            f"{SUMMARY_FORM}")
 
 def summarize_episode(
     diarized_segments: Dict[str, Any],
@@ -626,11 +628,30 @@ def summarize_episode(
     model: Optional[str] = None,
     language: str = "deutsch"
 ) -> str:
+    """The episode summary as people read it (without passage numbers); see summarize_episode_with_statements."""
+    text, _ = summarize_episode_with_statements(diarized_segments, podcast, metadata, withSpeakerAssignment,
+                                                model=model, language=language)
+    return text
+
+
+def summarize_episode_with_statements(
+    diarized_segments: Dict[str, Any],
+    podcast: PodcastEntry,
+    metadata: Optional[Metadata],
+    withSpeakerAssignment: bool,
+    model: Optional[str] = None,
+    language: str = "deutsch",
+) -> Tuple[str, List[Dict[str, Any]]]:
+    """
+    The summary and its statements with proof (#51): every sentence cites numbered
+    passages, the quotes are cut from the transcript, and each statement is
+    support-checked (SUPPORT_CHECK=off skips that).
+    """
     logger.info(" Generating summary...")
     logger.info(f" Using language model at: {LLM_BASE_URL}")
 
     segments = diarized_segments.get("segments", [])
-    transcript = " ".join(seg.get("text", "") for seg in segments)
+    transcript = statements_mod.numbered_passages(segments)
 
     podcast_info = (
         f"Titel des Podcasts: {podcast.podcast_name}\n"
@@ -650,7 +671,7 @@ def summarize_episode(
         )
 
     header = f"{podcast_info}\n{episode_info}"
-    return chunking.map_reduce(
+    cited = chunking.map_reduce(
         transcript,
         single=lambda text: build_podcast_summary_prompt(podcast_info, episode_info, text, language, withSpeakerAssignment),
         section=lambda text, i, n: summary_section_prompt(header, text, i, n, language),
@@ -658,6 +679,17 @@ def summarize_episode(
         ask=lambda prompt: _complete(prompt, model, "Summarization"),
         log=lambda message: logger.info(f" [SUMMARY] {message}"),
     )
+    if not cited.strip():
+        return "", []
+    ask = (lambda prompt: _support(prompt, model)) if statements_mod.support_enabled() else None
+    found = statements_mod.build_statements(cited, segments, ask)
+    logger.info(f" [SUMMARY] {len(found)} statements: {statements_mod.summary_counts(found)}")
+    return statements_mod.strip_citations(cited), found
+
+
+def _support(prompt: str, model: Optional[str]) -> str:
+    return get_llm_client().complete(prompt, model=model, max_tokens=statements_mod.SUPPORT_MAX_TOKENS,
+                                     temperature=ANALYSIS_TEMPERATURE)
 
 
 def _complete(prompt: str, model: Optional[str], what: str) -> str:

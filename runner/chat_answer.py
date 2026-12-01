@@ -14,6 +14,7 @@ can link each citation to the speaker and moment.
 from __future__ import annotations
 
 import asyncio
+import os
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -51,6 +52,7 @@ class ChatAnswer:
     answer: str
     sources: List[Dict[str, Any]] = field(default_factory=list)
     provenance: Dict[str, Any] = field(default_factory=dict)
+    statements: List[Dict[str, Any]] = field(default_factory=list)
 
     def to_response(self) -> Dict[str, Any]:
         return {
@@ -71,6 +73,7 @@ class ChatAnswer:
                 for s in self.sources
             ],
             "provenance": self.provenance,
+            "statements": self.statements,
         }
 
 
@@ -111,7 +114,25 @@ class ChatAnswerer:
             reply = self.llm.chat(build_messages(question, context, history), temperature=self.temperature)
         except LLMError as exc:
             raise ChatAnswerError(str(exc)) from exc
-        return ChatAnswer(answer=reply.strip(), sources=context.sources, provenance=self.provenance(context.sources))
+        return ChatAnswer(answer=reply.strip(), sources=context.sources, provenance=self.provenance(context.sources),
+                          statements=self.check(reply, context.sources))
+
+    def check(self, answer: str, sources: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        The answer's sentences with their [n] citations, support-checked against those passages (#51).
+        CHAT_SUPPORT_CHECK=off (or SUPPORT_CHECK=off) skips the check; the statements are listed unchecked.
+        """
+        from runner import statements as st
+
+        enabled = st.support_enabled() and st.support_enabled({"SUPPORT_CHECK": os.getenv("CHAT_SUPPORT_CHECK", "on")})
+        ask = (lambda prompt: self.llm.chat([{"role": "user", "content": prompt}], temperature=0.0,
+                                            max_tokens=st.SUPPORT_MAX_TOKENS)) if enabled else None
+        found = st.build_statements(answer, list(sources), ask)
+        for statement in found:
+            for item in statement["evidence"]:
+                item["passage"] = item["segment_index"] + 1  # the [n] the answer shows
+                item["segment_id"] = sources[item["segment_index"]].get("segment_id", "")
+        return found
 
     def provenance(self, sources: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
         """How an answer came about (#50): model, prompt version, settings, the passages it was given."""
@@ -130,6 +151,20 @@ class ChatAnswerer:
             logger.info(f"No follow-up suggestions: {exc}")
             return []
         return parse_follow_ups(reply, question)
+
+
+def check_summary(found: Sequence[Dict[str, Any]]) -> str:
+    """One line for the reader: how many sentences their passages support."""
+    cited = [s for s in found if s["evidence"]]
+    if not found:
+        return "no sentences to check"
+    supported = sum(1 for s in cited if s["status"] == "supported")
+    unchecked = sum(1 for s in cited if s["status"] == "unchecked")
+    if unchecked == len(cited):
+        return f"{len(cited)} of {len(found)} sentences cite a passage"
+    flagged = len(cited) - supported - unchecked
+    line = f"{supported} of {len(found)} sentences supported by their passages"
+    return line + (f", {flagged} not" if flagged else "")
 
 
 def _visibility(podcast_names: Optional[Collection[str]]) -> Dict[str, Any]:
@@ -255,8 +290,11 @@ class ChatService:
             return
         yield a2ui.update_data(sid, text.strip(), "/answer")
         yield a2ui.update_data(sid, self.answerer.provenance(context.sources), "/provenance")
+        yield a2ui.update_data(sid, a2ui.step(f"Read {count} {noun} · checking the sources…", a2ui.STEP_RUNNING), "/step")
+        checked = await asyncio.to_thread(self.answerer.check, text, context.sources)
+        yield a2ui.update_data(sid, checked, "/statements")
         yield a2ui.update_data(
-            sid, a2ui.step(f"Read {count} {noun} · {clock() - started:.1f} s", a2ui.STEP_DONE), "/step"
+            sid, a2ui.step(f"Read {count} {noun} · {check_summary(checked)} · {clock() - started:.1f} s", a2ui.STEP_DONE), "/step"
         )
         if follow_ups:
             questions = await asyncio.to_thread(self.answerer.follow_ups, question, text, context)
