@@ -82,14 +82,17 @@ def wav_bytes(path: Path) -> tuple:
     return buffer.getvalue(), len(samples) / 16000
 
 
-def transcribe(url: str, model: str, audio: bytes, filename: str, language: str | None, timeout: float) -> dict:
+def transcribe(url: str, model: str, audio: bytes, filename: str, language: str | None, timeout: float,
+               words: bool = False) -> dict:
     """POST multipart/form-data with the standard library (no extra dependency)."""
     boundary = uuid.uuid4().hex
-    fields = {"model": model, "response_format": "verbose_json"}
+    fields = [("model", model), ("response_format", "verbose_json")]
     if language:
-        fields["language"] = language
+        fields.append(("language", language))
+    if words:  # OpenAI's form: one field per granularity
+        fields += [("timestamp_granularities[]", "segment"), ("timestamp_granularities[]", "word")]
     body = io.BytesIO()
-    for key, value in fields.items():
+    for key, value in fields:
         body.write(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{key}\"\r\n\r\n{value}\r\n".encode())
     body.write(f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{filename}\"\r\n"
                f"Content-Type: audio/wav\r\n\r\n".encode())
@@ -103,6 +106,28 @@ def transcribe(url: str, model: str, audio: bytes, filename: str, language: str 
         return json.loads(response.read().decode("utf-8"))
 
 
+def describe_timing(result: dict, seconds: float) -> None:
+    """What the answer offers for speaker assignment: segment and word timestamps (keys and samples only)."""
+    segments = result.get("segments") or []
+    words = result.get("words") or [w for seg in segments for w in (seg.get("words") or [])]
+    print(f"  language in the answer: {result.get('language')!r}, duration {result.get('duration')!r}")
+    if not segments:
+        print("  segments: none")
+    else:
+        first = segments[0]
+        timed = [s for s in segments if isinstance(s.get("start"), (int, float)) and isinstance(s.get("end"), (int, float))]
+        lengths = [s["end"] - s["start"] for s in timed]
+        print(f"  segments: {len(segments)}, keys {sorted(first)}; with start/end: {len(timed)}")
+        if lengths:
+            print(f"    lengths {min(lengths):.1f}-{max(lengths):.1f} s, last ends at {timed[-1]['end']:.1f} s of {seconds:.0f} s")
+        for seg in segments[:3]:
+            print(f"    {seg.get('start')!r}-{seg.get('end')!r}: {str(seg.get('text', ''))[:60]!r}")
+    if words:
+        print(f"  words: {len(words)}, keys {sorted(words[0])}; first {words[:3]}")
+    else:
+        print("  words: none")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--url", default="http://127.0.0.1:52625/v1", help="FastFlowLM server (default port 52625)")
@@ -111,6 +136,7 @@ def main() -> int:
     parser.add_argument("--no-language", action="store_true", help="do not send the language field")
     parser.add_argument("--runs", type=int, default=2, help="timed runs per recording after the warm-up (default 2)")
     parser.add_argument("--timeout", type=float, default=1800)
+    parser.add_argument("--words", action="store_true", help="also ask for word timestamps (timestamp_granularities[])")
     args = parser.parse_args()
 
     evaluation = _load("yakhack_evaluation", ROOT / "runner" / "evaluation.py")
@@ -142,13 +168,13 @@ def main() -> int:
         audio, seconds = wav_bytes(path.parent / ref["audio"])
         language = None if args.no_language else ref["language"]
         if not warmed:  # the first request also loads the model onto the NPU
-            transcribe(args.url, args.model, audio, f"{ref['name']}.wav", language, args.timeout)
+            transcribe(args.url, args.model, audio, f"{ref['name']}.wav", language, args.timeout, args.words)
             warmed = True
         times, result = [], {}
         for _ in range(max(1, args.runs)):
             t = time.time()
             try:
-                result = transcribe(args.url, args.model, audio, f"{ref['name']}.wav", language, args.timeout)
+                result = transcribe(args.url, args.model, audio, f"{ref['name']}.wav", language, args.timeout, args.words)
             except urllib.error.HTTPError as exc:
                 print(f"{ref['name']}: HTTP {exc.code}: {exc.read()[:300]!r}")
                 break
@@ -167,6 +193,7 @@ def main() -> int:
         print(f"  time {best:.1f} s (runs: {', '.join(f'{t:.1f}' for t in times)}), {seconds / best:.1f}x real time")
         print(f"  other fields in the answer: {extra or 'none'}")
         print(f"  text starts: {text[:120]!r}")
+        describe_timing(result, seconds)
 
     print("\n| Recording | Language | Audio | WER | WER without fillers | Time | × real time |")
     print("|---|---|---|---|---|---|---|")
