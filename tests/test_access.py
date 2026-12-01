@@ -109,7 +109,7 @@ EPISODES = {"ep-news": "Newsroom Daily", "ep-lab": "Lab Notes", "ep-legacy": "Le
 
 class FakeAdmin:
     def __init__(self):
-        self.created, self.teams_set, self.deleted = [], [], []
+        self.created, self.teams_set, self.deleted, self.engines_set = [], [], [], []
 
     def podcast_definitions(self):
         return DOCS
@@ -129,9 +129,15 @@ class FakeAdmin:
         self.deleted.append(episode_id)
         return {"episode_id": episode_id, "deleted_documents": 1, "audio_deleted": False}
 
-    def create_podcast(self, name, language, description, speakers, teams):
+    def create_podcast(self, name, language, description, speakers, teams, asr_engine="auto"):
         self.created.append((name, teams))
         return {"podcast_name": name, "teams": teams}
+
+    def set_podcast_asr_engine(self, name, engine):
+        from runner.podcast_admin import validate_asr_engine
+
+        self.engines_set.append((name, validate_asr_engine(engine)))
+        return {"podcast_name": name, "asr_engine": engine}
 
     def set_podcast_teams(self, name, teams):
         self.teams_set.append((name, teams))
@@ -308,3 +314,13 @@ def test_the_api_records_changes_and_refusals(api):
 
 def test_only_admins_read_the_access_log(api):
     assert api.get("/audit", headers=as_("news-editor")).status_code == 403
+
+
+def test_editors_choose_the_asr_engine_of_their_teams_podcasts_only(api):
+    url = "/podcasts/{}/asr-engine"
+    assert api.put(url.format("Lab%20Notes"), headers=as_("news-editor"), json={"asr_engine": "whisper"}).status_code == 404
+    assert api.put(url.format("Newsroom%20Daily"), headers=as_("news-viewer"), json={"asr_engine": "whisper"}).status_code == 403
+    assert api.put(url.format("Newsroom%20Daily"), headers=as_("news-editor"), json={"asr_engine": "kaldi"}).status_code == 400
+    r = api.put(url.format("Newsroom%20Daily"), headers=as_("news-editor"), json={"asr_engine": "parakeet"})
+    assert r.status_code == 200
+    assert api.fakes.admin.engines_set == [("Newsroom Daily", "parakeet")]

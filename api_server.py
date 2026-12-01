@@ -540,7 +540,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name,
         logger.warning(f" [FORCE] Skipping existence check - processing regardless")
         
         logger.info(f" [FORCE] Starting transcription...")
-        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de")
+        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
         
         speaker_mapping = {}
         if with_speaker_assignment and podcast and podcast.default_speakers:
@@ -737,7 +737,7 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
             return
         
         logger.info(f" [PATH-PRIORITY] Starting transcription...")
-        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de")
+        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
         
         speaker_mapping = {}
         if with_speaker_assignment and podcast and podcast.default_speakers:
@@ -1208,10 +1208,15 @@ class CreatePodcastRequest(BaseModel):
     description: str = ""
     default_speakers: List[SpeakerInput] = Field(default_factory=list)
     teams: List[str] = Field(default_factory=list)
+    asr_engine: str = "auto"
 
 
 class PodcastTeamsRequest(BaseModel):
     teams: List[str] = Field(default_factory=list)
+
+
+class PodcastAsrEngineRequest(BaseModel):
+    asr_engine: str
 
 
 _podcast_admin = None
@@ -1395,6 +1400,7 @@ async def create_podcast(request: CreatePodcastRequest, principal: Principal = r
         request.description,
         [speaker.model_dump() for speaker in request.default_speakers],
         teams,
+        request.asr_engine,
         unavailable="The podcast could not be saved.",
     )
 
@@ -1408,6 +1414,20 @@ async def set_podcast_teams(podcast_name: str, request: PodcastTeamsRequest):
         raise HTTPException(status_code=400, detail=str(exc))
     return await _admin_call(get_podcast_admin().set_podcast_teams, podcast_name, teams,
                              unavailable="The teams could not be saved.")
+
+
+@app.put("/podcasts/{podcast_name:path}/asr-engine")
+async def set_podcast_asr_engine(
+    podcast_name: str, request: PodcastAsrEngineRequest, principal: Principal = require("editor")
+):
+    """
+    Choose the speech recognition for a podcast's next transcriptions: "auto"
+    (by language: Whisper for German, Parakeet for English), "whisper" or
+    "parakeet". 400 for an unknown engine, 404 for an unknown or invisible podcast.
+    """
+    _podcast_or_404(podcast_name, await _visible_podcasts(principal))
+    return await _admin_call(get_podcast_admin().set_podcast_asr_engine, podcast_name, request.asr_engine,
+                             unavailable="The speech recognition could not be saved.")
 
 
 @app.post("/podcasts/{podcast_name:path}/episodes", status_code=202)
@@ -2834,7 +2854,7 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
             return
         
         logger.info(f" [FORCED-PATH] Starting transcription...")
-        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de")
+        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
         
         speaker_mapping = {}
         if with_speaker_assignment and podcast and podcast.default_speakers:

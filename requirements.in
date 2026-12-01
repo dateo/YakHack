@@ -30,6 +30,8 @@ psutil
 numpy
 torch
 whisperx>=3.8
+# Parakeet TDT for English episodes (runner/asr_engines.py, #13); uses the onnxruntime above
+onnx-asr[hub]>=0.12
 sentence-transformers
 Resemblyzer
 mutagen

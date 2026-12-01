@@ -55,6 +55,7 @@ class PodcastEntry:
     language: str = "de"
     banner: str = ""
     default_speakers: List[Speaker] = field(default_factory=list)
+    asr_engine: str = "auto"  # "auto" (by language), "whisper" or "parakeet": runner/asr_engines.py
 
 
 def podcast_entry_from_dict(source: Dict[str, Any]) -> "PodcastEntry":
@@ -97,7 +98,18 @@ def podcast_entry_from_dict(source: Dict[str, Any]) -> "PodcastEntry":
         language=str(source.get("language") or "de"),
         banner=str(source.get("banner") or ""),
         default_speakers=speakers,
+        asr_engine=_asr_engine_setting(source.get("asr_engine")),
     )
+
+
+def _asr_engine_setting(value: Any) -> str:
+    """A stored engine setting; an unknown one (edited by hand) falls back to "auto" instead of breaking the podcast."""
+    from runner.asr_engines import EngineSettingError, validate_setting
+
+    try:
+        return validate_setting(value)
+    except EngineSettingError:
+        return "auto"
 
 
 @dataclass(slots=True)

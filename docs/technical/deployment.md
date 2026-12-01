@@ -97,6 +97,17 @@ venv/bin/python api_server.py
 **Large downloads (Common Voice test data)** don't go through YakHack's storage. Mount a share of the NAS (SMB or NFS), download the archives there, and point the build script at the mounted file: `--archive /mnt/nas/…/cv-corpus-…-en.tar.gz`. Use `--work /mnt/nas/…` too if the clips should stay on the NAS.
 
 
+## Speech recognition engines
+
+Two engines transcribe episodes. Each podcast chooses one under **Speech recognition** (podcast page, editors; or `PUT /podcasts/{name}/asr-engine` with `{"asr_engine": "auto" | "whisper" | "parakeet"}`). The choice applies to episodes transcribed afterwards; process an episode again to switch its transcript.
+
+| Engine | Strength | Measured on the CPU (benchmarks/results/) |
+|---|---|---|
+| `whisper`: WhisperX, faster-whisper large-v2 | German | WER 3.9 % read, 15 % spontaneous; 2-4x real time; 3-7.6 GB |
+| `parakeet`: NVIDIA Parakeet TDT 0.6B v3 (CC BY 4.0) via onnx-asr | English | WER 4.6-5 % read, 24 % in a meeting (Whisper 35 %); 11-14x real time; 1.2-2.6 GB |
+
+`auto` (the default) picks Parakeet for the languages in `ASR_PARAKEET_LANGUAGES` (default `en`) and Whisper for everything else. Parakeet runs on the CPU with int8 weights (`PARAKEET_QUANTIZATION=fp32` for full precision); speaker diarization then runs on the CPU too. `ASR_ENGINE=whisper` or `parakeet` overrides every podcast, for example while testing. Each transcript records the engine used in `asr_engine`. The Parakeet model (about 700 MB) is downloaded from Hugging Face on first use.
+
 ## Troubleshooting transcription
 
 - **"cannot enable executable stack as shared object requires: Invalid argument"** (`libctranslate2-….so.4.4.0`): an environment still on the old requirements (whisperx 3.3.4 with CTranslate2 4.4.0) on glibc 2.41 or newer. Reinstall from the current `requirements.txt`; CTranslate2 4.6 and later load normally.
