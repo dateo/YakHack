@@ -316,7 +316,7 @@ def test_get_episode_sorts_segments_falls_back_to_original_text_and_keeps_roles(
     assert episode["duration_seconds"] == 3600.0
     assert episode["summary"] == "Eine Folge über Politik."
     assert episode["topics"] == ["Politik"]
-    assert set(episode["segments"][0]) == {"segment_id", "speaker", "start", "end", "text", "updated"}
+    assert set(episode["segments"][0]) == {"segment_id", "speaker", "start", "end", "text", "updated", "min_word_score", "uncertain_words"}
 
 
 def test_get_episode_pages_through_all_segments(monkeypatch):

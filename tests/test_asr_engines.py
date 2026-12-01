@@ -55,7 +55,7 @@ def test_tokens_become_words_with_absolute_times():
     result = parakeet_result([seg(10.0, 12.0, [" Hel", "lo", " world", "."], [0.0, 0.2, 0.6, 1.1])], "en")
     words = result["segments"][0]["words"]
     assert [w["word"] for w in words] == ["Hello", "world."]
-    assert words[0] == {"word": "Hello", "start": 10.0, "end": 10.6, "score": 1.0}
+    assert words[0] == {"word": "Hello", "start": 10.0, "end": 10.6, "score": None}  # no confidence from Parakeet (#50)
     assert words[1]["start"] == 10.6 and words[1]["end"] == 12.0  # last word ends with the segment
     assert result["language"] == "en"
     assert result["word_segments"] == words

@@ -49,6 +49,27 @@ export interface Segment {
   end: number;
   text: string;
   updated: boolean;
+  /** lowest word score in the segment (alignment confidence); null = the engine gives none (#50) */
+  min_word_score?: number | null;
+  /** words below the uncertainty threshold, in spoken order */
+  uncertain_words?: { word: string; start: number | null; end: number | null; score: number }[];
+}
+
+/** How one AI result came about (#50). */
+export interface ProvenanceRecord {
+  task?: string;
+  prompt_version?: string;
+  model?: string;
+  server?: string;
+  temperature?: number | null;
+  max_tokens?: number | null;
+  context_tokens?: number;
+  transcript_version?: string | null;
+  yakhack_version?: string;
+  created_at?: string;
+  asr_engine?: string;
+  language?: string | null;
+  segments?: number;
 }
 
 export interface EpisodeDetail {
@@ -61,6 +82,8 @@ export interface EpisodeDetail {
   topics: string[];
   speakers: { name: string; role: "regular" | "guest"; summary: string | null }[];
   segments: Segment[];
+  /** transcription, summary, categories, speaker_summaries; missing for episodes processed before #50 */
+  provenance?: Record<string, ProvenanceRecord> | null;
 }
 
 export interface ChatSource {

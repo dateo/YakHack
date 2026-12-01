@@ -43,6 +43,7 @@ import argparse
 
 import tempfile
 import hashlib
+from runner.provenance import episode_provenance
 from main import extract_metadata_with_original_path, apply_post_processing_cleanup, identify_speakers, mark_single_speaker
 from runner.segment_index import index_result_segments_logged
 from runner.auth import Principal, get_authenticator, require, signed_in
@@ -581,6 +582,8 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name,
         result_dict = asdict(result)
         result_dict["episode_id"] = episode_id
         result_dict["source_file"] = mp3_file_path
+        result_dict["provenance"] = episode_provenance(  # how each AI result came about (#50)
+            transcript, summary=True, categories=True, speaker_summaries=bool(speaker_mapping))
         
         logger.info(" [FORCE] Indexing to OpenSearch (will overwrite existing)...")
         try:
@@ -783,6 +786,8 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
         result_dict = asdict(result)
         result_dict["episode_id"] = episode_id
         result_dict["source_file"] = mp3_file_path
+        result_dict["provenance"] = episode_provenance(  # how each AI result came about (#50)
+            transcript, summary=True, categories=True, speaker_summaries=bool(speaker_mapping))
         
         logger.info(" [PATH-PRIORITY] Indexing to OpenSearch...")
         try:
@@ -2945,6 +2950,8 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
         result_dict = asdict(result)
         result_dict["episode_id"] = episode_id
         result_dict["source_file"] = mp3_file_path
+        result_dict["provenance"] = episode_provenance(  # how each AI result came about (#50)
+            transcript, summary=True, categories=True, speaker_summaries=bool(speaker_mapping))
         
         logger.info(" [FORCED-PATH] Indexing to OpenSearch...")
         logger.info(f" [FORCED-PATH] VERIFICATION - Podcast name in result: '{result.podcast.podcast_name}'")

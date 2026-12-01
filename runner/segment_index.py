@@ -16,6 +16,8 @@ an episode again replaces its segments instead of duplicating them.
 
 from __future__ import annotations
 
+import os
+
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
@@ -42,6 +44,28 @@ def episode_block(result: Dict[str, Any], episode_id: str) -> Dict[str, Any]:
         "metadata": result.get("episodeMetadata") or result.get("metadata") or {},
         "categorize": result.get("categorize"),
         "speakers": result.get("speakers") or [],
+        "provenance": result.get("provenance"),
+    }
+
+
+def word_certainty(segment: Dict[str, Any], threshold: Optional[float] = None) -> Dict[str, Any]:
+    """
+    The lowest word score of a segment and its words below the threshold (#50).
+
+    Scores come from WhisperX's alignment (also used after Whisper on the NPU):
+    how well a word fits the audio, a proxy for how sure the transcript is.
+    Parakeet gives none: then min_word_score is None, i.e. unknown, not certain.
+    """
+    if threshold is None:
+        threshold = float(os.getenv("TRANSCRIPT_UNCERTAIN_SCORE") or 0.5)
+    scored = [w for w in segment.get("words") or [] if isinstance(w.get("score"), (int, float))]
+    uncertain = [
+        {"word": str(w.get("word", "")).strip(), "start": w.get("start"), "end": w.get("end"), "score": round(float(w["score"]), 3)}
+        for w in scored if float(w["score"]) < threshold and str(w.get("word", "")).strip()
+    ]
+    return {
+        "min_word_score": round(min(float(w["score"]) for w in scored), 3) if scored else None,
+        "uncertain_words": uncertain,
     }
 
 
@@ -92,6 +116,7 @@ def segment_documents_from_result(
             "speaker": _speaker(segment),
             "episode": block,
             "summary": summary,
+            **word_certainty(segment),
         }
         docs.append(doc)
 

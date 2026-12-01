@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence
 
 DEFAULT_MAX_CONTEXT_CHARS = 6000
+CHAT_PROMPT_VERSION = "chat-1"  # recorded with every answer (runner/provenance.py, #50); bump when the prompt changes
 MAX_HISTORY_TURNS = 3
 MAX_HISTORY_CHARS = 1200  # per question or answer
 MAX_FOLLOW_UPS = 3

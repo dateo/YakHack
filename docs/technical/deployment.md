@@ -155,6 +155,19 @@ The language model reads the whole transcript for the summary, the categories (g
 - **Before this:** an hour-long episode (10–15k tokens) failed on FastFlowLM with an 8k context (HTTP 400, empty summary). Ollama silently kept only part of it, and categories saw only the first 3,000 characters.
 - **The setup wizard** sets 16,384 tokens with 24 GB RAM or more (an hour-long episode then fits one request), otherwise 8,192. It writes the value for YakHack, FastFlowLM and Ollama alike.
 
+## How results came about (provenance)
+
+Every AI result records what produced it (#50), shown under "How this was made" on the episode page and returned in `GET /episodes/{id}` as `provenance`:
+- **Language model results** (summary, categories, speaker summaries, chat answers): model, server address without credentials, prompt version, temperature, output cap, context, transcript version, YakHack version, time.
+- **Transcript:** the speech recognition engine and language.
+
+Details:
+- **Temperature 0:** analysis tasks run at temperature 0, so the same transcript, prompt version and model give comparable results. Chat answers keep 0.2.
+- **Prompt versions:** recorded per result and bumped in `summarization.py` and `runner/chat_context.py` when a prompt's wording changes.
+- **Transcript version:** a fingerprint of the segments' text, times and speakers, so an edited transcript is told apart.
+- **YakHack version:** taken from `YAKHACK_VERSION`, else from the git checkout. Images set it at build time: `docker build --build-arg YAKHACK_VERSION=$(git describe --always) …`.
+- **Uncertain words:** each segment stores the words whose score is below `TRANSCRIPT_UNCERTAIN_SCORE` (default 0.5), and the transcript marks them. The score is WhisperX's alignment confidence (Whisper on the CPU or the NPU), a proxy for how sure the transcript is. Parakeet gives no word scores; its segments show no marks and count as unknown, not as certain.
+
 ## Troubleshooting transcription
 
 - **"cannot enable executable stack as shared object requires: Invalid argument"** (`libctranslate2-….so.4.4.0`): an environment still on the old requirements (whisperx 3.3.4 with CTranslate2 4.4.0) on glibc 2.41 or newer. Reinstall from the current `requirements.txt`; CTranslate2 4.6 and later load normally.

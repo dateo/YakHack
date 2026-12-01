@@ -29,6 +29,9 @@ RUN useradd --create-home --uid 10001 app \
  && mkdir -p /models /app/logs /app/output /app/input \
  && chown -R app:app /models /app
 USER app
+# recorded with every AI result (runner/provenance.py, #50): docker build --build-arg YAKHACK_VERSION=$(git describe --always)
+ARG YAKHACK_VERSION=unknown
+ENV YAKHACK_VERSION=$YAKHACK_VERSION
 ENV HF_HOME=/models/huggingface \
     TORCH_HOME=/models/torch \
     XDG_CACHE_HOME=/models/cache \

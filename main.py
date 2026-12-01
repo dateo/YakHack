@@ -18,6 +18,7 @@ import hashlib
 from setup_ollama import ensure_ollama_ready
 from logger import logger
 from runner.speaker_profiles import SpeakerProfileManager
+from runner.provenance import episode_provenance
 
 storage = SeaweedStorage()
 
@@ -405,6 +406,10 @@ def process(mp3_file_path, name_speakers=True, hw=any, with_ai_summary=True, dis
         
         result_dict["episode_id"] = episode_id
         result_dict["source_file"] = mp3_file_path
+        result_dict["provenance"] = episode_provenance(  # how each AI result came about (#50)
+            transcript, summary=with_ai_summary, categories=with_ai_summary,
+            speaker_summaries=with_ai_summary and bool(speaker_mapping),
+        )
         
         logger.info(" [OPENSEARCH] Indexing to OpenSearch...")
         index_start = time.time()

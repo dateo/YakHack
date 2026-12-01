@@ -359,6 +359,8 @@ def map_segment_hit(hit: Dict[str, Any]) -> Dict[str, Any]:
         "end": source.get("end", 0.0),
         "text": source.get("text_current") or source.get("text_original") or "",
         "updated": bool(source.get("updated", False)),
+        "min_word_score": source.get("min_word_score"),
+        "uncertain_words": source.get("uncertain_words") or [],
     }
 
 
@@ -387,6 +389,7 @@ def build_episode_detail(
         "topics": [str(topic) for topic in topics if topic],
         "speakers": episode_speakers(header, segment_speakers),
         "segments": ordered,
+        "provenance": _episode_block(header).get("provenance") or None,
     }
 
 
