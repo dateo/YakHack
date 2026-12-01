@@ -7,6 +7,7 @@ Produced with `benchmarks/asr_compare.py` on the reference recordings in `tests/
 | `2026-11-30-cpu-r1x` | Whisper large-v2 (int8, batch 8) and Parakeet TDT 0.6B v3 (fp32): original clips (36 s and 39 s) |
 | `2026-11-30-cpu-r5x` | The same, each clip strung together 5× (178 s and 194 s) |
 | `2026-11-30-cpu-p8-1x`, `-p8-5x` | Parakeet v3 int8 |
+| `2026-12-01-cpu-swiss`, `-swiss-p8` | 36C3 talk "Schweiz: Netzpolitik zwischen Bodensee und Matterhorn", minutes 5–15, 3 speakers, German (CC BY 4.0); reference: c3subtitles' released human subtitles |
 | `2026-11-30-cpu-ami2`, `-ami2-p8` | AMI meeting ES2002a, first 10 minutes, 4 speakers, spontaneous English (CC BY 4.0), with WER without fillers |
 
 ## Summary
@@ -33,3 +34,19 @@ Produced with `benchmarks/asr_compare.py` on the reference recordings in `tests/
 
 - **Spontaneous speech:** Whisper leaves out far more words. About 80 of its deletions are hesitations (um, uh) that the reference transcribes; even without them Parakeet is 7 points better.
 - **Short clips:** on the read-speech clips Whisper was ahead in German. Spontaneous German still needs measuring (Logbuch:Netzpolitik excerpt, CC BY 4.0).
+
+## Spontaneous German: 36C3 talk, 3 speakers (10 min)
+
+Reference: the released human-made subtitles (c3subtitles). They have no speaker labels, so the turn start error doesn't apply; fillers may be left out.
+
+| | WER | WER without fillers | Speed | Peak memory |
+|---|---|---|---|---|
+| Whisper large-v2 int8 | **15.1%** (51 sub, 44 del, 87 ins / 1204) | **15.1%** | 2.3× | 7.6 GB |
+| Parakeet v3 fp32 | 27.2% (148 sub, 56 del, 124 ins) | 25.5% | 7.9× | 3.8 GB |
+| Parakeet v3 int8 | 28.6% | 27.1% | **11.7×** | **2.4 GB** |
+
+## Conclusion so far
+
+- **German:** Whisper large-v2 is clearly more accurate, both on read speech (3.9% vs 9–10%) and on spontaneous speech (15% vs 26–27%).
+- **English:** Parakeet v3 is at least as accurate on read speech and clearly better on a spontaneous meeting (24% vs 35%), at 3–4× the speed and half the memory.
+- **Recommendation:** choose the engine by podcast language: German → Whisper large-v2, English → Parakeet v3 (int8), selectable per podcast.
