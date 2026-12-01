@@ -297,6 +297,85 @@ def review(args: argparse.Namespace) -> int:
     return 0
 
 
+SRT_TIME = re.compile(r"(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)")
+# sound annotations in subtitles: [Applaus], (Musik), *Lachen*, ♪ …
+ANNOTATION = re.compile(r"\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|♪[^♪]*♪?|<[^>]+>|\{[^}]*\}")
+
+
+def parse_srt(text: str) -> List[Dict]:
+    """SRT cues as {start, end, text}; sound annotations and markup removed, empty cues dropped."""
+    cues = []
+    for block in re.split(r"\n\s*\n", text.replace("\r\n", "\n").strip()):
+        lines = [l for l in block.split("\n") if l.strip()]
+        for i, line in enumerate(lines):
+            m = SRT_TIME.search(line)
+            if m:
+                h1, m1, s1, f1, h2, m2, s2, f2 = (int(x) for x in m.groups())
+                start = h1 * 3600 + m1 * 60 + s1 + f1 / 1000
+                end = h2 * 3600 + m2 * 60 + s2 + f2 / 1000
+                words = re.sub(r"\s+", " ", ANNOTATION.sub(" ", " ".join(lines[i + 1:]))).strip()
+                words = words.lstrip("-– ").strip()
+                if words:
+                    cues.append({"start": start, "end": end, "text": words})
+                break
+    return cues
+
+
+def cut_with_pyav(source: Path, target: Path, start: float, duration: float) -> float:
+    """16 kHz mono WAV excerpt, decoded with PyAV (no ffmpeg binary needed)."""
+    import wave
+
+    import av
+    import numpy as np
+
+    container = av.open(str(source))
+    resampler = av.AudioResampler(format="s16", layout="mono", rate=16000)
+    chunks = [f.to_ndarray().reshape(-1) for fr in container.decode(audio=0) for f in resampler.resample(fr)]
+    samples = np.concatenate(chunks)[int(start * 16000):int((start + duration) * 16000)]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(target), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(16000)
+        out.writeframes(samples.astype(np.int16).tobytes())
+    return round(len(samples) / 16000, 3)
+
+
+def from_subtitles(args: argparse.Namespace) -> int:
+    """
+    A reference from human-made subtitles (e.g. CCC's c3subtitles): no draft and
+    no listening. Subtitles carry no speaker labels, and volunteers may leave out
+    fillers and stutters, so compare with the WER without fillers.
+    """
+    source, srt = Path(args.audio).expanduser(), Path(args.subtitles).expanduser()
+    for path in (source, srt):
+        if not path.is_file():
+            print(f"{path} does not exist")
+            return 1
+    start, length = parse_time(args.start), parse_time(args.duration)
+    audio = OUT / f"{args.name}.wav"
+    duration = cut_with_pyav(source, audio, start, length)
+    cues = [c for c in parse_srt(srt.read_text(encoding="utf-8-sig")) if c["start"] >= start and c["end"] <= start + duration]
+    segments = [{"speaker": "?", "start": round(c["start"] - start, 2), "end": round(c["end"] - start, 2), "text": c["text"]}
+                for c in cues]
+    if not segments:
+        print("No subtitle cues fall inside the excerpt; check --start and the subtitle file.")
+        return 1
+    reference = {
+        "name": args.name, "language": args.lang, "audio": audio.name,
+        "sha256": hashlib.sha256(audio.read_bytes()).hexdigest(), "duration_seconds": duration,
+        "speakers": [], "kind": args.kind, "source": args.source,
+        "reference_from": f"human-made subtitles ({srt.name}); no speaker labels; fillers may be left out",
+        "license": args.license or "excerpt for internal evaluation only; do not publish or commit",
+        "attribution": args.attribution, "built": date.today().isoformat(), "segments": segments,
+    }
+    target = OUT / f"{args.name}.json"
+    target.write_text(json.dumps(reference, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    words = sum(len(s["text"].split()) for s in segments)
+    print(f"reference: {target.relative_to(ROOT)} ({len(segments)} subtitle cues, {words} words, {duration:.0f} s from {args.start})")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -311,6 +390,17 @@ def main() -> int:
     d.add_argument("--timeout", type=int, default=3600)
     r = sub.add_parser("review", help="list where a second engine disagrees with the draft (needs onnx-asr, av)")
     r.add_argument("name")
+    st = sub.add_parser("from-subtitles", help="build a reference from human-made subtitles (SRT)")
+    st.add_argument("audio")
+    st.add_argument("subtitles")
+    st.add_argument("--name", required=True)
+    st.add_argument("--lang", required=True)
+    st.add_argument("--start", default="0")
+    st.add_argument("--duration", default="600")
+    st.add_argument("--kind", default="")
+    st.add_argument("--source", default="")
+    st.add_argument("--license", default="")
+    st.add_argument("--attribution", default="")
     f = sub.add_parser("finalize", help="turn the corrected draft into the reference JSON")
     f.add_argument("name")
     f.add_argument("--lang", default="")
@@ -321,7 +411,7 @@ def main() -> int:
     if getattr(args, "name", "") and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", args.name):
         print("--name: letters, digits and dashes only")
         return 1
-    return {"draft": draft, "review": review, "finalize": finalize}[args.command](args)
+    return {"draft": draft, "review": review, "finalize": finalize, "from-subtitles": from_subtitles}[args.command](args)
 
 
 if __name__ == "__main__":

@@ -59,3 +59,10 @@ def test_finalize_records_an_open_licence_and_attribution(tmp_path, monkeypatch)
 
 def test_words_compare_without_case_and_punctuation():
     assert mr._norm("Sie,") == mr._norm("sie") and mr._norm("rechts-konservativ") == mr._norm("rechtskonservativ")
+
+
+def test_srt_cues_without_sound_annotations():
+    srt = ("1\n00:00:01,000 --> 00:00:03,500\n[Applaus]\n\n"
+           "2\n00:00:03,500 --> 00:00:07,250\n- Guten Abend, *Lachen*\nund willkommen.\n\n"
+           "3\n00:01:02,100 --> 00:01:04,000\n(Musik)\n")
+    assert mr.parse_srt(srt) == [{"start": 3.5, "end": 7.25, "text": "Guten Abend, und willkommen."}]
