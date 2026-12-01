@@ -135,10 +135,10 @@ def episode_provenance(
 
         support_check = summary and support_enabled()
     if support_check:
-        from runner.statements import SUPPORT_MAX_TOKENS, SUPPORT_PROMPT_VERSION
+        from runner.statements import SUPPORT_MAX_TOKENS, SUPPORT_PROMPT_VERSION, judge_model
 
-        block["support_check"] = record("support_check", SUPPORT_PROMPT_VERSION, max_tokens=SUPPORT_MAX_TOKENS,
-                                        transcript=version)
+        block["support_check"] = record("support_check", SUPPORT_PROMPT_VERSION, model=judge_model(),
+                                        max_tokens=SUPPORT_MAX_TOKENS, transcript=version)
     if speaker_summaries:
         block["speaker_summaries"] = record("speaker_summaries", SPEAKER_SUMMARY_PROMPT_VERSION,
                                             max_tokens=SUMMARY_MAX_TOKENS, transcript=version)

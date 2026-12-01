@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import type { Segment, Statement } from "@/lib/api";
-import { ProvenancePanel, SegmentText, SummaryStatements, provenanceLine, statementCounts } from "@/pages/library";
+import { ProvenancePanel, SegmentText, SummaryStatements, flagTitle, provenanceLine, statementCounts } from "@/pages/library";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -60,7 +60,7 @@ describe("summary statements (#51)", () => {
 
   it("counts the statements by check result", () => {
     const list = [statement({}), statement({ status: "unsupported" }), statement({ status: "uncited", evidence: [] }), statement({ status: "unchecked" })];
-    expect(statementCounts(list)).toBe("4 statements · 1 supported by their passages · 1 not supported · 1 without a source · 1 not checked");
+    expect(statementCounts(list)).toBe("4 statements, automatic check · 1 supported by their passages · 1 probably not · 1 without a source · 1 not checked");
   });
 
   it("links each source to its moment and marks doubtful sentences", () => {
@@ -74,6 +74,19 @@ describe("summary statements (#51)", () => {
     expect(links[0].getAttribute("href")).toBe("/?t=754");
     expect(links[0].getAttribute("title")).toContain("87 Prozent wollen");
     expect(host.querySelector("[data-status='supported']")?.getAttribute("title")).toBeNull();
-    expect(host.querySelector("[data-status='contradicted']")?.getAttribute("title")).toBe("A cited passage says the opposite");
+    expect(host.querySelector("[data-status='contradicted']")?.getAttribute("title")).toBe(
+      "Automatic check: its passages probably say otherwise. Check the sources before relying on it.",
+    );
+  });
+});
+
+describe("automatic check wording (#51)", () => {
+  it("names the confidence where the check gave one and asks to verify", () => {
+    const base = { text: "x", evidence: [], quote_check: { status: "none" as const, missing: [] } };
+    expect(flagTitle({ ...base, status: "unsupported", support: { verdict: "not_addressed", confidence: 0.6 } })).toBe(
+      "Automatic check: probably not supported by its passages (confidence 60 %). Check the sources before relying on it.",
+    );
+    expect(flagTitle({ ...base, status: "supported" })).toBeUndefined();
+    expect(flagTitle({ ...base, status: "uncited" })).toBe("No source given: verify it before relying on it.");
   });
 });

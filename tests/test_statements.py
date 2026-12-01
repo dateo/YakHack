@@ -72,30 +72,52 @@ def run_with(verdicts):
     return ask, asked
 
 
-def test_support_check_decides_the_status():
-    ask, asked = run_with(["not_addressed", "supports"])
+def test_one_check_per_statement_reads_the_cited_passages_together():
+    ask, asked = run_with(["supports"])
     supported = st.build_statements("Das Parlament stellt sich gegen die Mehrheit [1, 2].", SEGMENTS, ask)[0]
-    assert supported["status"] == "supported" and len(asked) == 2
-    assert "Claim: Das Parlament stellt sich gegen die Mehrheit." in asked[0] and "(Anna)" in asked[0]
-
-    ask, _ = run_with(["not_addressed"])
-    assert st.build_statements("Noser stimmte zu [4].", SEGMENTS, ask)[0]["status"] == "unsupported"
-    ask, _ = run_with(["contradicts"])
-    assert st.build_statements("Noser stimmte zu [4].", SEGMENTS, ask)[0]["status"] == "contradicted"
-    assert st.build_statements("Ohne Beleg.", SEGMENTS, ask)[0]["status"] == "uncited"
+    assert supported["status"] == "supported" and len(asked) == 1
+    assert supported["support"] == {"verdict": "supports", "confidence": 0.8}
+    prompt = asked[0]
+    assert "[1] Anna: 87 Prozent" in prompt and "[2] Ben: Das Parlament" in prompt
+    assert prompt.index("[1] Anna") < prompt.index("[2] Ben") < prompt.index("Claim: Das Parlament stellt sich")
 
 
-def test_support_check_is_capped_and_survives_failures():
-    calls = []
+@pytest.mark.parametrize("verdict, status", [("not_addressed", "unsupported"), ("contradicts", "contradicted")])
+def test_verdict_decides_the_status(verdict, status):
+    ask, _ = run_with([verdict])
+    assert st.build_statements("Noser stimmte zu [4].", SEGMENTS, ask)[0]["status"] == status
 
-    def ask(prompt):
-        calls.append(prompt)
+
+def test_neighbouring_passages_are_read_as_context():
+    ask, asked = run_with(["supports"])
+    st.build_statements("Das Parlament will eine private Lösung [2].", SEGMENTS, ask)
+    assert "[1] Anna: 87 Prozent" in asked[0]  # the passage before the cited one
+    assert st.context_indices([1], 4) == [0, 1, 2] and st.context_indices([0, 3], 4) == [0, 1, 2, 3]
+
+
+def test_uncited_statements_are_not_sent_to_the_check():
+    ask, asked = run_with(["supports"])
+    assert st.build_statements("Ohne Beleg.", SEGMENTS, ask)[0]["status"] == "uncited" and asked == []
+
+
+def test_a_failing_check_leaves_the_statement_unchecked_and_long_passages_are_cut():
+    def fail(prompt):
         raise RuntimeError("server down")
 
-    statement = st.build_statements("Alles hängt zusammen [1, 2, 4].", SEGMENTS, ask, max_passages=2)[0]
-    assert len(calls) == 2
-    assert [e.get("support", {}).get("verdict") for e in statement["evidence"]] == ["unchecked", "unchecked", None]
-    assert statement["status"] == "unchecked"
+    statement = st.build_statements("Alles hängt zusammen [1, 2, 4].", SEGMENTS, fail)[0]
+    assert statement["status"] == "unchecked" and statement["support"]["verdict"] == "unchecked"
+    asked = []
+    st.build_statements("Alles hängt zusammen [1, 2, 4].", SEGMENTS, lambda p: asked.append(p) or "{}", max_chars=60)
+    assert "[1] Anna" in asked[0] and "[4] Carla" not in asked[0]
+
+
+def test_quotes_may_run_over_passage_boundaries_and_titles_are_not_quotes():
+    segments = [{"text": 'Ihr Fazit war: "Burn it with'}, {"text": 'fire." Das war deutlich.'}]
+    across = st.build_statements('Das Fazit war „Burn it with fire“ [1].', segments)[0]
+    assert across["quote_check"]["status"] == "passed"  # the next passage completes the quote
+    titled = st.build_statements('Die Folge „Schweiz: Netzpolitik“ handelt davon [1].', segments,
+                                 titles=["Schweiz: Netzpolitik zwischen Bodensee und Matterhorn"])[0]
+    assert titled["quote_check"]["status"] == "none"
 
 
 def test_support_check_can_be_switched_off():
@@ -128,3 +150,60 @@ def test_summary_comes_back_readable_with_checked_statements(monkeypatch):
     assert "[1] Anna: 87 Prozent" in summary_prompt and "Belege jeden Satz" in summary_prompt
     assert all(kw.get("temperature") == 0.0 for _, kw in prompts)
     assert summarization.summarize_episode({"segments": SEGMENTS}, PodcastEntry(podcast_name="N"), None, True) == text
+
+
+
+@pytest.mark.parametrize("metadata, expected", [
+    (None, ["Netzpolitik"]),
+    ("Titel: Schweiz", ["Netzpolitik", "Titel: Schweiz"]),  # a plain string: str.title is a method, not a title
+])
+def test_quotable_titles(metadata, expected):
+    import summarization
+    from runner.models import PodcastEntry
+
+    assert summarization.quotable_titles(PodcastEntry(podcast_name="Netzpolitik"), metadata) == expected
+    episode = type("Meta", (), {"title": "E-ID im Parlament"})()
+    assert summarization.quotable_titles(PodcastEntry(podcast_name="Netzpolitik"), episode) == ["Netzpolitik", "E-ID im Parlament"]
+
+
+def test_summary_with_a_string_description_runs_through(monkeypatch):
+    from types import SimpleNamespace
+
+    import summarization
+    from runner.models import PodcastEntry
+
+    reply = 'Die Folge \u201eSchweiz\u201c handelt von der E-ID [1].'
+    monkeypatch.setattr(summarization, "get_llm_client", lambda: SimpleNamespace(
+        complete=lambda prompt, **kw: '{"verdict": "supports"}' if prompt.startswith("You check") else reply))
+    text, found = summarization.summarize_episode_with_statements(
+        {"segments": SEGMENTS}, PodcastEntry(podcast_name="Netzpolitik"), "Titel: Schweiz", False)
+    assert found[0]["status"] == "supported" and found[0]["quote_check"]["status"] == "none"
+
+
+def test_gemma3_judges_by_default_and_qwen_draws_a_warning(monkeypatch, caplog):
+    monkeypatch.delenv("SUPPORT_CHECK_MODEL", raising=False)
+    assert st.judge_model() == "gemma3:4b"
+    assert st.judge_model({"SUPPORT_CHECK_MODEL": "llama3.1:70b"}) == "llama3.1:70b"
+    st._warned.clear()
+    with caplog.at_level("WARNING"):
+        assert st.judge_model({"SUPPORT_CHECK_MODEL": "qwen3-it:4b"}) == "qwen3-it:4b"
+    assert "judged unreliably" in caplog.text and "gemma3:4b" in caplog.text
+
+
+def test_the_check_runs_on_the_judge_model_not_the_summary_model(monkeypatch):
+    from types import SimpleNamespace
+
+    import summarization
+    from runner.models import PodcastEntry
+
+    calls = []
+
+    def complete(prompt, model=None, **kwargs):
+        calls.append((prompt.startswith("You check"), model))
+        return '{"verdict": "supports"}' if prompt.startswith("You check") else "Die E-ID kommt [1]."
+
+    monkeypatch.setattr(summarization, "get_llm_client", lambda: SimpleNamespace(complete=complete))
+    monkeypatch.setenv("SUPPORT_CHECK_MODEL", "gemma3:4b")
+    summarization.summarize_episode_with_statements({"segments": SEGMENTS}, PodcastEntry(podcast_name="N"), None,
+                                                    False, model="qwen3-it:4b")
+    assert calls == [(False, "qwen3-it:4b"), (True, "gemma3:4b")]

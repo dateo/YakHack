@@ -88,6 +88,8 @@ export interface Statement {
   }[];
   quote_check: { status: "passed" | "failed" | "none"; missing: string[] };
   invented_citations?: number[];
+  /** the automatic check over all cited passages together (#51) */
+  support?: { verdict: "supports" | "contradicts" | "not_addressed" | "unchecked"; confidence: number | null };
 }
 
 export interface EpisodeDetail {

@@ -681,10 +681,22 @@ def summarize_episode_with_statements(
     )
     if not cited.strip():
         return "", []
-    ask = (lambda prompt: _support(prompt, model)) if statements_mod.support_enabled() else None
-    found = statements_mod.build_statements(cited, segments, ask)
+    ask = (lambda prompt: _support(prompt, statements_mod.judge_model())) if statements_mod.support_enabled() else None
+    found = statements_mod.build_statements(cited, segments, ask, titles=quotable_titles(podcast, metadata))
     logger.info(f" [SUMMARY] {len(found)} statements: {statements_mod.summary_counts(found)}")
     return statements_mod.strip_citations(cited), found
+
+
+def quotable_titles(podcast: PodcastEntry, metadata: Any) -> List[str]:
+    """The podcast's and the episode's names, which a summary may put in quotation marks (not transcript quotes)."""
+    titles = [podcast.podcast_name]
+    if isinstance(metadata, str):  # a plain description, as in benchmarks/llm_compare.py
+        titles.append(metadata)
+    else:
+        title = getattr(metadata, "title", None)  # Metadata.title; a str's .title is a method, hence the branch
+        if isinstance(title, str):
+            titles.append(title)
+    return [t for t in titles if isinstance(t, str) and t.strip()]
 
 
 def _support(prompt: str, model: Optional[str]) -> str:

@@ -119,3 +119,22 @@ Same transcripts, now through YakHack's sections (`runner/chunking.py`): gemma3/
   - **Dropped:** every institution (Bundeskanzlei, Post, Nationalrat, Ständerat, Open Privacy Research Society), every meeting participant (Laura, David, Andrew, Craig), and nicknames (Kire, Packi, Ganti).
   - **Kept:** Sarah Jamie Lewis and Ruedi Noser.
   - **Remaining:** the talk's speakers named in full (Simon Gantenbein, Packi Stählin). The benchmark passes no speaker names; in YakHack, named speakers are filtered too.
+
+## Statements with proof (#51), 2026-12-01
+
+Summaries with cited passages and the support check, on gemma3:4b and qwen3-it:4b on the NPU (16k context). Every verdict was read against its passages. Reports: `2026-12-01-llm-compare-statements-detail.md` (first check, one passage at a time) and `2026-12-01-llm-compare-statements-v2.md` (one check per statement, cited passages together with neighbours).
+
+| Summary · model | Supported, first check | Supported, check v2 |
+|---|---|---|
+| Swiss 10 min · Gemma 3 | 8 of 14 | 9 of 11 |
+| AMI 10 min · Gemma 3 | 9 of 12 | 11 of 14 |
+| Swiss 10 min · Qwen3 | 2 of 9 | 5 of 13 (6 "contradicted") |
+| AMI 10 min · Qwen3 | 3 of 7 | 6 of 15 (8 "contradicted") |
+
+- **Citing works:** 81 of 83 statements in the first full run had passages, and none cited a non-existent passage.
+- **Check v2 is better and twice as fast** for Gemma: one request per statement instead of up to three.
+- **Qwen3 4B is unusable as a judge.** It marks plainly correct statements as contradicted with 0.90–0.95 confidence ("Burn it with fire", "43 Prozent der Befragten …"). Use Gemma 3, or a larger model.
+- **Gemma 3 as a judge:** about 70 % of its verdicts were right when read on the Swiss excerpt. It waves through 2–3 loosely related statements, and rejects one true statement whose citations were two passages off.
+- **Mis-citation:** the model often cites one to three passages next to the right one. Check v2's neighbour window catches one passage off, but not more.
+- **#51's gate is not met yet** (≥ 90 % supported, ≥ 80 % of unsupported caught). The Swiss reference makes this harder than real use: its passages are 6–10-word subtitle lines, while YakHack's segments are sentences or speaker turns. On AMI, with speaker turns, Gemma reached 11 of 14.
+- **Not deterministic:** FastFlowLM gave different statement counts at temperature 0 (12 and 14 for the same input), so runs are comparable but not identical.
