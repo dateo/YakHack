@@ -54,6 +54,7 @@ Soft failures may be reported through degraded health endpoints when the system 
 - **Settings:** writes `docker/setup.env`, which `scripts/dev-api.sh` loads after `docker/local.env`, and, for Docker or Ollama on an NVIDIA GPU, `docker/setup.compose.yml`. Both are git-ignored and rewritten on every run, and a re-run lists what changed. `.env` with its secrets is never touched.
 - **Order:** starts the stack, downloads the Ollama model if chosen, then FastFlowLM, the API and the web app, and waits until each answers.
 - **While it runs:** the wizard stays in the foreground. Ctrl-C stops FastFlowLM, the host API and the web app. Containers keep running.
+- **Later starts without the wizard:** `docker/setup.env` also records FastFlowLM's arguments (`FLM_SERVE_ARGS`). `scripts/dev-api.sh`, and with it `scripts/e2e.sh`, starts FastFlowLM when it does not answer, shows its progress (the first start downloads the models), and stops it together with the API. A FastFlowLM that already runs is used as it is and left running. In Docker mode, the wizard has to start it, because a container cannot start programs on the host.
 - **FastFlowLM in Docker mode:** it has no authentication, so it listens only on the Docker bridge (`docker0`). Containers reach it as `host.docker.internal`; the local network can't.
 
 **Options:**

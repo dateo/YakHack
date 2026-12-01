@@ -188,6 +188,8 @@ def runtime(hw: Hardware, plan: Plan) -> None:
         if plan.npu_speech:
             cmd += ["--asr", "whisper-v3:turbo"]
         plan.flm_command = cmd + ["--host", host, "--port", str(FLM_PORT)]
+        # scripts/dev-api.sh starts FastFlowLM with these when it is not running (#31)
+        plan.env["FLM_SERVE_ARGS"] = " ".join(plan.flm_command[2:])
     if plan.mode == "docker" or plan.llm_on_gpu:
         plan.compose_override = compose_override(plan)
 
