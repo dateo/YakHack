@@ -115,3 +115,7 @@ Same transcripts, now through YakHack's sections (`runner/chunking.py`): gemma3/
   - the combining prompt forbids mentioning sections;
   - the no-introduction rule also names "Here is …".
 - **Still open:** public persons. Qwen3 lists institutions on the 10-minute excerpt; Gemma and Mistral list meeting participants or speakers.
+- **Public persons filter** (`runner/public_persons.py`), applied to the categories in the three reports above:
+  - **Dropped:** every institution (Bundeskanzlei, Post, Nationalrat, Ständerat, Open Privacy Research Society), every meeting participant (Laura, David, Andrew, Craig), and nicknames (Kire, Packi, Ganti).
+  - **Kept:** Sarah Jamie Lewis and Ruedi Noser.
+  - **Remaining:** the talk's speakers named in full (Simon Gantenbein, Packi Stählin). The benchmark passes no speaker names; in YakHack, named speakers are filtered too.

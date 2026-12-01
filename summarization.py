@@ -6,6 +6,7 @@ from opensearch import init_open_search
 from speakerMerger import apply_final_transcript_cleanup
 from config import LLM_BASE_URL
 from runner import chunking
+from runner.public_persons import clean_public_persons
 from runner.llm import get_llm_client
 from logger import logger
 
@@ -485,7 +486,13 @@ def categorize_podcast_enhanced(
                     result["topics"] = []
                     
                 if isinstance(result["public_persons"], list):
-                    result["public_persons"] = [str(person).strip() for person in result["public_persons"] if str(person).strip()][:10] 
+                    result["public_persons"] = clean_public_persons(
+                        [str(person) for person in result["public_persons"]],
+                        transcript,
+                        speaker_names={str(seg.get("speaker_name") or "") for seg in segments},
+                        known_persons=existing_categories.get("public_persons") or (),
+                        log=lambda message: logger.info(f"    {message}"),
+                    )[:10]
                 else:
                     result["public_persons"] = []
                 
