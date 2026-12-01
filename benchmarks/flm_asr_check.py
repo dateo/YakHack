@@ -199,7 +199,7 @@ def main() -> int:
     print("|---|---|---|---|---|---|---|")
     for name, lang, seconds, w, wc, best in rows:
         print(f"| {name} | {lang} | {seconds:.0f} s | {w:.1%} | {wc:.1%} | {best:.1f} s | {seconds / best:.1f}× |")
-    print(f"\nlanguage field {'not sent' if args.no_language else 'sent'}; model {args.model}; Whisper large-v3-turbo on the NPU")
+    print(f"\nlanguage field {'not sent' if args.no_language else 'sent'}; model {args.model} on the NPU (FastFlowLM)")
     return 0
 
 

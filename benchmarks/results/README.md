@@ -63,3 +63,20 @@ Reference: the released human-made subtitles (c3subtitles). They have no speaker
 - **Real speech works.** The test conversations are too short for pyannote: each turn is a separate 2–5 s Common Voice clip, about 10 s per voice. Labels change from turn to turn with both models (`3.1` too) and with "exactly 3 speakers", so the e2e test allows one speaker too few.
 - **Words:** "words with the right speaker" counts words spoken by exactly one person and checks their label. Measured over time spans instead, segments reach only 64–66 %, because a segment also covers pauses and other people's short interjections.
 - **Segment split:** segments are split where their words change speaker (`split_segments_at_speaker_changes`), so a Whisper segment spanning a turn no longer gives all its words to the majority speaker.
+
+## AMD NPU (XDNA2) through FastFlowLM, 2026-12-01
+
+`benchmarks/flm_asr_check.py` against a FastFlowLM server (v1.0.14) on the Ryzen AI 7 PRO 350's NPU (firmware 1.1.2.64, in-kernel `amdxdna` on Linux 7.0). Times are warm, the best of two runs. Details are in #31.
+
+| Recording | Whisper large-v3-turbo (NPU) | r2t2 1.7B (NPU) | Whisper large-v2 (CPU) | Parakeet v3 int8 (CPU) |
+|---|---|---|---|---|
+| German conversation (36 s) | 5.2 % | 11.7 % | 7.8 % | – |
+| English conversation (39 s) | 5.6 % | 3.7 % | 4.6 % | – |
+| swiss-36c3 (German, spontaneous, 10 min) | **16.4 %**, 9.4–10.7× | 17.6 %, 9.7× | 15.1 %, 2–4× | 27.2 %, 11–14× |
+| AMI ES2002a (English meeting, 10 min), WER / without fillers | 31.0 % / 25.7 %, 13.6× | 29.6 % / 24.0 %, 13.7× | 35.2 % / 30.7 % | **24.2 % / 23.6 %**, 11–14× |
+
+- **Whisper turbo on the NPU, German:** about as accurate as large-v2 on the CPU (16.4 % vs 15.1 %), 3–5× faster, with the CPU left free.
+- **English:** Parakeet on the CPU stays slightly more accurate at about the same speed.
+- **Timestamps:**
+  - **Whisper turbo** returns Whisper's segments with start and end (0.7–16.7 s), but no word timestamps, even with `timestamp_granularities[]=word`. Word times would come from `whisperx.align` on the CPU, as in today's Whisper path.
+  - **r2t2** returns one segment for the whole file, which can't carry speakers. Its model licence also requires a separate licence for very large organizations.
