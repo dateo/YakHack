@@ -6,6 +6,8 @@
 #   scripts/e2e.sh                     # with the question check (needs Ollama)
 #   YAKHACK_E2E_CHAT=0 scripts/e2e.sh  # transcription and speakers only
 #   DIARIZATION_MODEL=pyannote/speaker-diarization-3.1 scripts/e2e.sh
+#   FLM_URL=http://127.0.0.1:52625/v1 scripts/e2e.sh   # German on the NPU (FastFlowLM)
+#   ASR_ENGINE=whisper scripts/e2e.sh                  # one engine for every podcast
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -35,7 +37,8 @@ for url in $WAIT_FOR; do
 done
 
 mkdir -p logs
-scripts/dev-api.sh AUTH_MODE=off ${DIARIZATION_MODEL:+DIARIZATION_MODEL=$DIARIZATION_MODEL} --port "$PORT" > logs/e2e-api.log 2>&1 &
+scripts/dev-api.sh AUTH_MODE=off ${DIARIZATION_MODEL:+DIARIZATION_MODEL=$DIARIZATION_MODEL} \
+  ${FLM_URL:+FLM_URL=$FLM_URL} ${ASR_ENGINE:+ASR_ENGINE=$ASR_ENGINE} --port "$PORT" > logs/e2e-api.log 2>&1 &
 API_PID=$!
 trap 'kill "$API_PID" 2>/dev/null; wait "$API_PID" 2>/dev/null || true' EXIT
 

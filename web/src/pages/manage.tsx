@@ -25,18 +25,20 @@ const ASR_ENGINES: { value: AsrEngine; label: string }[] = [
   { value: "auto", label: "By language (recommended)" },
   { value: "whisper", label: "Whisper" },
   { value: "parakeet", label: "Parakeet" },
+  { value: "whisper-npu", label: "Whisper on the NPU (FastFlowLM)" },
 ];
 
 /** Which speech recognition transcribes the podcast's episodes. */
 function AsrEngineField({ value, onChange, language }: { value: AsrEngine; onChange: (v: AsrEngine) => void; language?: string }) {
-  const resolved = value === "auto" && language ? (language === "en" ? "Parakeet" : "Whisper") : undefined;
+  const resolved =
+    value === "auto" && language ? (language === "en" ? "Parakeet" : "Whisper, on the NPU when FastFlowLM is set up") : undefined;
   return (
     <Field
       id="podcast-asr-engine"
       label="Speech recognition"
       help={
         (resolved ? `By language means ${resolved} for this podcast. ` : "") +
-        "Whisper is more accurate for German, Parakeet for English and three to four times faster. Applies to episodes transcribed from now on."
+        "Whisper is more accurate for German, Parakeet for English and three to four times faster. Whisper on the NPU needs a FastFlowLM server and falls back to Whisper on the CPU without one. Applies to episodes transcribed from now on."
       }
     >
       <Select id="podcast-asr-engine" value={value} onChange={(e) => onChange(e.target.value as AsrEngine)}>

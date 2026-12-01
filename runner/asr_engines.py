@@ -7,10 +7,16 @@ Speech recognition engines and which one a podcast uses (#13).
     parakeet  NVIDIA Parakeet TDT 0.6B v3 (CC BY 4.0) through onnx-asr: more
               accurate on spontaneous English (24 % vs 35 % WER on an AMI
               meeting), 3-4x faster, half the memory
+    whisper-npu  Whisper large-v3-turbo on the AMD Ryzen AI NPU through a
+              FastFlowLM server (runner/flm_client.py): German about as
+              accurate as whisper (16.4 % vs 15.1 %) at about 10x real time,
+              with the CPU left free. Word times come from whisperx.align
 
-A podcast's `asr_engine` is "auto" (default), "whisper" or "parakeet". With
-"auto" the language decides: ASR_PARAKEET_LANGUAGES (default "en") use
-Parakeet, everything else Whisper. Results: benchmarks/results/.
+A podcast's `asr_engine` is "auto" (default), "whisper", "parakeet" or
+"whisper-npu". With "auto" the language decides: ASR_PARAKEET_LANGUAGES
+(default "en") use Parakeet, everything else Whisper, on the NPU when a
+FastFlowLM server is reachable (FLM_URL), else on the CPU. Results:
+benchmarks/results/.
 
 Parakeet returns token timestamps per voice-activity segment. They are turned
 into the WhisperX shape (segments with words and their start and end) and
@@ -22,9 +28,9 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Any, Dict, Iterable, List, Optional, Sequence
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
 
-ENGINES = ("whisper", "parakeet")
+ENGINES = ("whisper", "parakeet", "whisper-npu")
 SETTINGS = ("auto", *ENGINES)
 SENTENCE_END = re.compile(r"[.!?…]+[\"'»”)]*$")
 
@@ -46,16 +52,31 @@ def parakeet_languages(env: Optional[Dict[str, str]] = None) -> set:
     return {part.strip().lower() for part in raw.split(",") if part.strip()}
 
 
-def resolve_engine(setting: Optional[str], language: str, env: Optional[Dict[str, str]] = None) -> str:
-    """The engine for one episode: the podcast's choice, or by language when it is "auto"."""
+def resolve_engine(
+    setting: Optional[str],
+    language: str,
+    env: Optional[Dict[str, str]] = None,
+    npu_ready: Optional[Callable[[], bool]] = None,
+) -> str:
+    """
+    The engine for one episode: the podcast's choice, or by language when it is
+    "auto". npu_ready tells whether the NPU engine can run now (FastFlowLM
+    reachable); whisper-npu falls back to whisper when it cannot.
+    """
     env = os.environ if env is None else env
+    npu_ready = npu_ready or (lambda: False)
     forced = (env.get("ASR_ENGINE") or "").strip().lower()
     if forced in ENGINES:  # operator override for every podcast, e.g. while testing
-        return forced
-    chosen = validate_setting(setting)
-    if chosen != "auto":
-        return chosen
-    return "parakeet" if (language or "").lower() in parakeet_languages(env) else "whisper"
+        chosen = forced
+    else:
+        chosen = validate_setting(setting)
+        if chosen == "auto":
+            if (language or "").lower() in parakeet_languages(env):
+                return "parakeet"
+            chosen = "whisper-npu"
+    if chosen == "whisper-npu" and not npu_ready():
+        return "whisper"
+    return chosen
 
 
 def _words(segment: Any) -> List[Dict[str, Any]]:

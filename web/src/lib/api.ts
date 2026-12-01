@@ -7,8 +7,11 @@ import { authHeaders, reportUnauthorized, type Me } from "@/lib/auth";
 
 export type Scope = "global" | "podcast" | "episode";
 
-/** Speech recognition of a podcast: "auto" picks by language (Whisper for German, Parakeet for English). */
-export type AsrEngine = "auto" | "whisper" | "parakeet";
+/**
+ * Speech recognition of a podcast: "auto" picks by language (Whisper for German, on the NPU
+ * when FastFlowLM is set up; Parakeet for English).
+ */
+export type AsrEngine = "auto" | "whisper" | "parakeet" | "whisper-npu";
 
 export interface Podcast {
   podcast_name: string;

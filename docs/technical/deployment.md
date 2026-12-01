@@ -108,7 +108,13 @@ Two engines transcribe episodes. Each podcast chooses one under **Settings** on 
 | `whisper`: WhisperX, faster-whisper large-v2 | German | WER 3.9 % read, 15 % spontaneous; 2-4x real time; 3-7.6 GB |
 | `parakeet`: NVIDIA Parakeet TDT 0.6B v3 (CC BY 4.0) via onnx-asr | English | WER 4.6-5 % read, 24 % in a meeting (Whisper 35 %); 11-14x real time; 1.2-2.6 GB |
 
-`auto` (the default) picks Parakeet for the languages in `ASR_PARAKEET_LANGUAGES` (default `en`) and Whisper for everything else. Parakeet runs on the CPU with int8 weights (`PARAKEET_QUANTIZATION=fp32` for full precision); speaker diarization then runs on the CPU too. `ASR_ENGINE=whisper` or `parakeet` overrides every podcast, for example while testing. Each transcript records the engine used in `asr_engine`. The Parakeet model (about 700 MB) is downloaded from Hugging Face on first use.
+`auto` (the default) picks Parakeet for the languages in `ASR_PARAKEET_LANGUAGES` (default `en`) and Whisper for everything else, **on the NPU** when a FastFlowLM server is reachable, otherwise on the CPU.
+
+**Whisper on the AMD NPU (`whisper-npu`).** On a Ryzen AI 300 machine (XDNA2), FastFlowLM runs Whisper large-v3-turbo on the NPU. In the measurements, German spontaneous speech came out at 16.4 % WER at about 10× real time, against 15.1 % at 2–4× on the CPU, with the CPU left free. FastFlowLM returns segments; word times come from `whisperx.align` on the CPU, and speaker separation also runs on the CPU. If the server is unreachable or fails, the episode is transcribed with Whisper on the CPU, and `asr_engine` in the transcript says which engine ran. Setup:
+- **NPU stack:** Linux 7.0+ (built-in `amdxdna`), NPU firmware 1.1.0.0+, `libxrt-npu2` (Ubuntu: `ppa:lemonade-team/stable`), memlock unlimited.
+- **FastFlowLM:** the `.deb` from https://github.com/ROCm/FastFlowLM/releases; `flm validate` must find the NPU. Runtime MIT; NPU binaries free for commercial use, redistributed unmodified.
+- **Server:** `flm serve --asr whisper-v3:turbo` (port 52625), then `FLM_URL=http://127.0.0.1:52625/v1` for the API. From the Docker API, use the host's address instead of 127.0.0.1.
+- `FLM_ASR_MODEL` (default `whisper-v3`) and `FLM_TIMEOUT` (seconds per episode, default 3600) are optional. Parakeet runs on the CPU with int8 weights (`PARAKEET_QUANTIZATION=fp32` for full precision); speaker diarization then runs on the CPU too. `ASR_ENGINE=whisper` or `parakeet` overrides every podcast, for example while testing. Each transcript records the engine used in `asr_engine`. The Parakeet model (about 700 MB) is downloaded from Hugging Face on first use.
 
 ## Troubleshooting transcription
 
