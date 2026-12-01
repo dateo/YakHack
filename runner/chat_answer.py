@@ -127,7 +127,8 @@ class ChatAnswerer:
         enabled = st.support_enabled() and st.support_enabled({"SUPPORT_CHECK": os.getenv("CHAT_SUPPORT_CHECK", "on")})
         ask = (lambda prompt: self.llm.chat([{"role": "user", "content": prompt}], temperature=0.0,
                                             max_tokens=st.SUPPORT_MAX_TOKENS)) if enabled else None
-        found = st.build_statements(answer, list(sources), ask)
+        titles = {t for s in sources for t in (s.get("podcast_name"), s.get("episode_title")) if t}
+        found = st.build_statements(answer, list(sources), ask, titles=titles)
         for statement in found:
             for item in statement["evidence"]:
                 item["passage"] = item["segment_index"] + 1  # the [n] the answer shows

@@ -17,7 +17,12 @@ quote), quote check, support results, an overall status and a review field
 for the people who check it later (#53).
 
     SUPPORT_CHECK          "off" turns the support check off (default on)
-    SUPPORT_CHECK_PASSAGES at most this many cited passages checked per statement (default 3)
+    SUPPORT_CHECK_CHARS    at most this many characters of passages per check (default 3000)
+
+The check looks at a statement's cited passages TOGETHER, in transcript order,
+with one neighbouring passage on each side as context: a sentence usually
+rests on several consecutive passages (subtitle lines, half sentences), and
+judged one by one each "does not address" all of it (comparison of 2026-12-01).
 """
 
 from __future__ import annotations
@@ -28,7 +33,7 @@ import re
 import unicodedata
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
-SUPPORT_PROMPT_VERSION = "support-1"
+SUPPORT_PROMPT_VERSION = "support-2"  # one check per statement over its passages together
 SUPPORT_MAX_TOKENS = 80
 CITATION = re.compile(r"\s*\[(\d+(?:\s*[-–,]\s*\d+)*)\]")
 SENTENCE_END = re.compile(r"(?<=[.!?…])\s+(?=[A-ZÄÖÜ\"„»(0-9*-])")
@@ -112,9 +117,15 @@ def _norm(text: str) -> str:
     return " ".join(re.sub(r"[^\w\s]", " ", text).split())
 
 
-def quote_check(statement: str, quotes: Iterable[str]) -> Dict[str, Any]:
-    """Words the statement puts in quotation marks must occur in a cited passage."""
-    quoted = [q.strip() for q in QUOTED.findall(statement) if q.strip()]
+def quote_check(statement: str, quotes: Iterable[str], titles: Iterable[str] = ()) -> Dict[str, Any]:
+    """
+    Words the statement puts in quotation marks must occur in the cited passages,
+    read as one continuous text (a quote may run over a passage boundary).
+    Quoted titles (of the episode or podcast) are not quotes from the transcript.
+    """
+    known_titles = {_norm(t) for t in titles if t}
+    quoted = [q.strip() for q in QUOTED.findall(statement)
+              if q.strip() and _norm(q) not in known_titles and not any(_norm(q) in t for t in known_titles)]
     if not quoted:
         return {"status": "none", "missing": []}
     haystack = " ".join(_norm(q) for q in quotes)
@@ -122,17 +133,39 @@ def quote_check(statement: str, quotes: Iterable[str]) -> Dict[str, Any]:
     return {"status": "failed" if missing else "passed", "missing": missing}
 
 
+def context_indices(cited: Sequence[int], count: int, neighbours: int = 1) -> List[int]:
+    """The cited passages and their neighbours, in transcript order, each once."""
+    wanted = {i + d for i in cited for d in range(-neighbours, neighbours + 1)}
+    return sorted(i for i in wanted if 0 <= i < count)
+
+
 # --- support check ---------------------------------------------------------------------
 
 
-def support_prompt(statement: str, passage: str, speaker: str) -> str:
+def support_prompt(statement: str, passages: str) -> str:
     return (
-        "You check a claim against a transcript passage. Answer ONLY with JSON: "
+        "You check a claim from a summary against the transcript passages it cites. The passages are "
+        "consecutive excerpts of one conversation, often cut mid-sentence: read them together as one text.\n"
+        "Answer ONLY with JSON: "
         '{"verdict": "supports" | "contradicts" | "not_addressed", "confidence": 0.0-1.0}.\n'
-        "supports: the passage states or clearly implies the claim. contradicts: it says the opposite. "
-        "not_addressed: it says nothing about the claim, or too little to tell.\n\n"
-        f"Claim: {statement}\n\nPassage ({speaker or 'unknown speaker'}): {passage}\n\nJSON:"
+        "supports: the passages, taken together, state or clearly imply the claim, also when the claim "
+        "paraphrases or summarises them, or says that something is mentioned and it is mentioned. "
+        "contradicts: they say the opposite of the claim. "
+        "not_addressed: they say nothing about the claim, or too little to tell.\n\n"
+        f"Passages:\n{passages}\n\nClaim: {statement}\n\nJSON:"
     )
+
+
+def passage_block(segments: Sequence[Dict[str, Any]], indices: Sequence[int], max_chars: int) -> str:
+    """'[12] Anna: …' lines for the check, cut at max_chars (the cited passages come first if it overflows)."""
+    lines = []
+    for i in indices:
+        text = segment_text(segments[i])
+        if text:
+            speaker = speaker_of(segments[i])
+            lines.append(f"[{i + 1}] {speaker}: {text}" if speaker else f"[{i + 1}] {text}")
+    block = "\n".join(lines)
+    return block if len(block) <= max_chars else block[:max_chars].rsplit("\n", 1)[0]
 
 
 def parse_support(reply: str) -> Dict[str, Any]:
@@ -164,35 +197,32 @@ def support_enabled(env: Optional[Dict[str, str]] = None) -> bool:
 
 def overall(statement: Dict[str, Any]) -> str:
     """
-    One status per statement: uncited (no passage), quote_failed, supported (a passage supports it),
-    contradicted (a passage contradicts it, none supports), unsupported (checked, none supports),
-    unchecked (the check was off or failed).
+    One status per statement: uncited (no passage), quote_failed, supported, contradicted,
+    unsupported (the passages do not address it), unchecked (the check was off or failed).
     """
     if not statement["evidence"]:
         return "uncited"
     if statement["quote_check"]["status"] == "failed":
         return "quote_failed"
-    checked = [e.get("support", {}).get("verdict") for e in statement["evidence"]]
-    checked = [v for v in checked if v in VERDICTS]
-    if "supports" in checked:
-        return "supported"
-    if "contradicts" in checked:
-        return "contradicted"
-    return "unsupported" if checked else "unchecked"
+    verdict = (statement.get("support") or {}).get("verdict")
+    return {"supports": "supported", "contradicts": "contradicted", "not_addressed": "unsupported"}.get(verdict, "unchecked")
 
 
 def build_statements(
     text: str,
     segments: Sequence[Dict[str, Any]],
     ask: Optional[Callable[[str], str]] = None,
-    max_passages: Optional[int] = None,
+    titles: Iterable[str] = (),
+    max_chars: Optional[int] = None,
 ) -> List[Dict[str, Any]]:
     """
     Statements from a cited reply. ask(prompt) runs the support check (None: no check);
-    citation numbers outside the transcript are dropped as invented.
+    citation numbers outside the transcript are dropped as invented; titles are the
+    episode's and podcast's names, which a summary may quote.
     """
-    if max_passages is None:
-        max_passages = int(os.getenv("SUPPORT_CHECK_PASSAGES") or 3)
+    if max_chars is None:
+        max_chars = int(os.getenv("SUPPORT_CHECK_CHARS") or 3000)
+    titles = list(titles)
     statements = []
     for sentence, numbers in split_statements(text):
         evidence = []
@@ -210,19 +240,20 @@ def build_statements(
                 })
             else:
                 invented.append(number)
+        cited = [e["segment_index"] for e in evidence]
+        around = context_indices(cited, len(segments))
         statement = {
             "text": sentence,
             "evidence": evidence,
             "invented_citations": invented,
-            "quote_check": quote_check(sentence, [e["quote"] for e in evidence]),
+            "quote_check": quote_check(sentence, [segment_text(segments[i]) for i in around], titles),
             "review": {"status": "not_reviewed"},
         }
-        if ask is not None:
-            for item in evidence[:max_passages]:
-                try:
-                    item["support"] = parse_support(ask(support_prompt(sentence, item["quote"], item["speaker"])))
-                except Exception:  # noqa: BLE001 - one failed check leaves that passage unchecked
-                    item["support"] = {"verdict": "unchecked", "confidence": None}
+        if ask is not None and evidence:
+            try:
+                statement["support"] = parse_support(ask(support_prompt(sentence, passage_block(segments, around, max_chars))))
+            except Exception:  # noqa: BLE001 - a failed check leaves the statement unchecked
+                statement["support"] = {"verdict": "unchecked", "confidence": None}
         statement["status"] = overall(statement)
         statements.append(statement)
     return statements

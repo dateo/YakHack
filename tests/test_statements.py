@@ -72,30 +72,52 @@ def run_with(verdicts):
     return ask, asked
 
 
-def test_support_check_decides_the_status():
-    ask, asked = run_with(["not_addressed", "supports"])
+def test_one_check_per_statement_reads_the_cited_passages_together():
+    ask, asked = run_with(["supports"])
     supported = st.build_statements("Das Parlament stellt sich gegen die Mehrheit [1, 2].", SEGMENTS, ask)[0]
-    assert supported["status"] == "supported" and len(asked) == 2
-    assert "Claim: Das Parlament stellt sich gegen die Mehrheit." in asked[0] and "(Anna)" in asked[0]
-
-    ask, _ = run_with(["not_addressed"])
-    assert st.build_statements("Noser stimmte zu [4].", SEGMENTS, ask)[0]["status"] == "unsupported"
-    ask, _ = run_with(["contradicts"])
-    assert st.build_statements("Noser stimmte zu [4].", SEGMENTS, ask)[0]["status"] == "contradicted"
-    assert st.build_statements("Ohne Beleg.", SEGMENTS, ask)[0]["status"] == "uncited"
+    assert supported["status"] == "supported" and len(asked) == 1
+    assert supported["support"] == {"verdict": "supports", "confidence": 0.8}
+    prompt = asked[0]
+    assert "[1] Anna: 87 Prozent" in prompt and "[2] Ben: Das Parlament" in prompt
+    assert prompt.index("[1] Anna") < prompt.index("[2] Ben") < prompt.index("Claim: Das Parlament stellt sich")
 
 
-def test_support_check_is_capped_and_survives_failures():
-    calls = []
+@pytest.mark.parametrize("verdict, status", [("not_addressed", "unsupported"), ("contradicts", "contradicted")])
+def test_verdict_decides_the_status(verdict, status):
+    ask, _ = run_with([verdict])
+    assert st.build_statements("Noser stimmte zu [4].", SEGMENTS, ask)[0]["status"] == status
 
-    def ask(prompt):
-        calls.append(prompt)
+
+def test_neighbouring_passages_are_read_as_context():
+    ask, asked = run_with(["supports"])
+    st.build_statements("Das Parlament will eine private Lösung [2].", SEGMENTS, ask)
+    assert "[1] Anna: 87 Prozent" in asked[0]  # the passage before the cited one
+    assert st.context_indices([1], 4) == [0, 1, 2] and st.context_indices([0, 3], 4) == [0, 1, 2, 3]
+
+
+def test_uncited_statements_are_not_sent_to_the_check():
+    ask, asked = run_with(["supports"])
+    assert st.build_statements("Ohne Beleg.", SEGMENTS, ask)[0]["status"] == "uncited" and asked == []
+
+
+def test_a_failing_check_leaves_the_statement_unchecked_and_long_passages_are_cut():
+    def fail(prompt):
         raise RuntimeError("server down")
 
-    statement = st.build_statements("Alles hängt zusammen [1, 2, 4].", SEGMENTS, ask, max_passages=2)[0]
-    assert len(calls) == 2
-    assert [e.get("support", {}).get("verdict") for e in statement["evidence"]] == ["unchecked", "unchecked", None]
-    assert statement["status"] == "unchecked"
+    statement = st.build_statements("Alles hängt zusammen [1, 2, 4].", SEGMENTS, fail)[0]
+    assert statement["status"] == "unchecked" and statement["support"]["verdict"] == "unchecked"
+    asked = []
+    st.build_statements("Alles hängt zusammen [1, 2, 4].", SEGMENTS, lambda p: asked.append(p) or "{}", max_chars=60)
+    assert "[1] Anna" in asked[0] and "[4] Carla" not in asked[0]
+
+
+def test_quotes_may_run_over_passage_boundaries_and_titles_are_not_quotes():
+    segments = [{"text": 'Ihr Fazit war: "Burn it with'}, {"text": 'fire." Das war deutlich.'}]
+    across = st.build_statements('Das Fazit war „Burn it with fire“ [1].', segments)[0]
+    assert across["quote_check"]["status"] == "passed"  # the next passage completes the quote
+    titled = st.build_statements('Die Folge „Schweiz: Netzpolitik“ handelt davon [1].', segments,
+                                 titles=["Schweiz: Netzpolitik zwischen Bodensee und Matterhorn"])[0]
+    assert titled["quote_check"]["status"] == "none"
 
 
 def test_support_check_can_be_switched_off():

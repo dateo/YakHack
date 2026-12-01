@@ -115,7 +115,9 @@ def test_support_check_is_recorded_when_it_runs(monkeypatch):
     transcript = {"segments": SEGMENTS}
     monkeypatch.delenv("SUPPORT_CHECK", raising=False)
     block = provenance.episode_provenance(transcript, summary=True, categories=False, speaker_summaries=False)
-    assert block["support_check"]["prompt_version"] == "support-1" and block["support_check"]["temperature"] == 0.0
+    from runner.statements import SUPPORT_PROMPT_VERSION
+
+    assert block["support_check"]["prompt_version"] == SUPPORT_PROMPT_VERSION and block["support_check"]["temperature"] == 0.0
     monkeypatch.setenv("SUPPORT_CHECK", "off")
     assert "support_check" not in provenance.episode_provenance(transcript, summary=True, categories=False,
                                                                 speaker_summaries=False)

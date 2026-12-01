@@ -173,8 +173,8 @@ Details:
 Summaries and chat answers are made of statements, each with the passages it rests on (#51):
 1. **Numbered passages:** the model reads the transcript as `[12] Anna: …` and must cite after every sentence, e.g. `[12, 15]`.
 2. **Quotes cut by YakHack:** the quote of each source is cut from the transcript by its number, never taken from the model, so it cannot be invented. Numbers that point to no passage are dropped and listed as invented.
-3. **Quote check:** words the model puts in quotation marks must occur in a cited passage.
-4. **Support check:** a short request per statement and passage, at temperature 0, asks whether the passage supports the statement, contradicts it or does not address it.
+3. **Quote check:** words the model puts in quotation marks must occur in the cited passages and their neighbours, read as one text. Quoted episode and podcast titles are not checked.
+4. **Support check:** one request per statement, at temperature 0, reads its cited passages together, in transcript order and with one neighbouring passage on each side, and asks whether they support the statement, contradict it or do not address it. Passages are often half sentences, so judging them one by one rejected well-supported statements (comparison of 2026-12-01).
 
 What you see:
 - **Episode page:** the summary sentence by sentence, with a source chip per passage that jumps to the moment and shows the quote. Doubtful sentences are marked (not supported, contradicted, quote not found, no source), and a line counts how many statements their passages support.
@@ -184,7 +184,8 @@ What you see:
 Settings:
 - `SUPPORT_CHECK=off` skips the support check everywhere; statements are then listed as unchecked.
 - `CHAT_SUPPORT_CHECK=off` skips it for chat answers only.
-- `SUPPORT_CHECK_PASSAGES` caps how many cited passages are checked per statement (default 3).
+- `SUPPORT_CHECK_CHARS` caps the passage text per check (default 3,000 characters).
+- **Judge model:** the check uses the configured model. In the comparison, Qwen3 4B judged nearly everything "not addressed", while Gemma 3 4B judged with varied and mostly right confidence, so Gemma 3 is the better default.
 
 The check uses the configured language model. A larger model, or a stronger machine, can be configured instead.
 

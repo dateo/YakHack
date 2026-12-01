@@ -682,7 +682,8 @@ def summarize_episode_with_statements(
     if not cited.strip():
         return "", []
     ask = (lambda prompt: _support(prompt, model)) if statements_mod.support_enabled() else None
-    found = statements_mod.build_statements(cited, segments, ask)
+    titles = [podcast.podcast_name, getattr(metadata, "title", None) or (metadata if isinstance(metadata, str) else None)]
+    found = statements_mod.build_statements(cited, segments, ask, titles=[t for t in titles if t])
     logger.info(f" [SUMMARY] {len(found)} statements: {statements_mod.summary_counts(found)}")
     return statements_mod.strip_citations(cited), found
 
