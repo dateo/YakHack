@@ -29,7 +29,8 @@ def test_ryzen_ai_laptop_runs_german_and_the_language_model_on_the_npu():
     assert plan.mode == "host" and plan.npu_speech and not plan.blocked
     assert plan.llm.provider == "flm" and plan.llm.model == "gemma3:4b"
     assert plan.env == {"FLM_URL": "http://127.0.0.1:52625/v1", "LLM_BASE_URL": "http://127.0.0.1:52625/v1",
-                        "LLM_MODEL": "gemma3:4b"}
+                        "LLM_MODEL": "gemma3:4b",
+                        "FLM_SERVE_ARGS": "gemma3:4b --ctx-len 8192 --asr whisper-v3:turbo --host 127.0.0.1 --port 52625"}
     assert plan.flm_command == ["flm", "serve", "gemma3:4b", "--ctx-len", "8192", "--asr", "whisper-v3:turbo",
                                 "--host", "127.0.0.1", "--port", "52625"]
     assert any("gfx1152" in note and "not used" in note for note in plan.notes)
