@@ -19,6 +19,7 @@ models' terms accepted, and ffmpeg. From the repository root:
     venv/bin/python scripts/diarization_check.py --models pyannote/speaker-diarization-community-1
     venv/bin/python scripts/diarization_check.py --skip-pipeline     # only step 1
     venv/bin/python scripts/diarization_check.py --ami               # the AMI meeting excerpt instead
+    ASR_ENGINE=whisper venv/bin/python scripts/diarization_check.py --ami --skip-raw   # pipeline with Whisper
 
 --ami uses data/test-audio/ami/ES2002a-first600s.json (10 minutes, 4 speakers;
 scripts/fetch_test_audio.py downloads it). For long recordings the per-turn
@@ -97,6 +98,31 @@ def print_confusion(reference: dict, turns: list, indent: str = "        ") -> N
     print(f"{indent}speech on the matched label: {matched_share(table, reference):.0%}")
 
 
+def word_accuracy(reference: dict, words: list) -> tuple:
+    """
+    Words whose speaker is the reference speaker at the word's middle, with
+    labels matched to speakers one-to-one by word count. Words in silence or
+    in overlapping speech are left out. Returns (share right, words counted).
+    """
+    counts = defaultdict(Counter)
+    for word in words:
+        if word.get("start") is None or word.get("end") is None or not word.get("speaker"):
+            continue
+        mid = (float(word["start"]) + float(word["end"])) / 2
+        speaking = {seg["speaker"] for seg in reference["segments"] if seg["start"] <= mid <= seg["end"]}
+        if len(speaking) == 1:
+            counts[speaking.pop()][word["speaker"]] += 1
+    cells = sorted(((n, ref, label) for ref, row in counts.items() for label, n in row.items()), reverse=True)
+    used_ref, used_label, right = set(), set(), 0
+    for n, ref, label in cells:
+        if ref not in used_ref and label not in used_label:
+            used_ref.add(ref)
+            used_label.add(label)
+            right += n
+    total = sum(sum(row.values()) for row in counts.values())
+    return (right / total if total else 0.0), total
+
+
 def verdict(rows: list) -> str:
     by_ref = defaultdict(Counter)
     for ref, label, _, _, _ in rows:
@@ -166,6 +192,11 @@ def pipeline_check(references: list) -> None:
               f"reference: {len(ref['speakers'])}")
         turns = [(float(s["start"]), float(s["end"]), str(s.get("speaker"))) for s in segments]
         print(f"    speech on the matched label (segments): {matched_share(confusion(ref, turns), ref):.0%}")
+        share, counted = word_accuracy(ref, words)
+        seg_words = [{**w, "speaker": seg.get("speaker")} for seg in segments for w in seg.get("words") or []]
+        seg_share, _ = word_accuracy(ref, seg_words)
+        print(f"    words with the right speaker: {share:.0%} by word label, {seg_share:.0%} by segment label "
+              f"({counted} words with one reference speaker)")
         if len(segments) > 20:
             continue
         for seg in segments:
@@ -179,6 +210,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--models", nargs="+", default=MODELS)
     parser.add_argument("--skip-pipeline", action="store_true", help="only the raw diarization")
+    parser.add_argument("--skip-raw", action="store_true", help="only the production pipeline")
     parser.add_argument("--ami", action="store_true", help="the AMI meeting excerpt instead of the test conversations")
     parser.add_argument("--settings", nargs="+", choices=list(SETTINGS), help="only these speaker settings")
     args = parser.parse_args()
@@ -200,7 +232,8 @@ def main() -> int:
         ref["_dir"] = path.parent
         references.append(ref)
     audio_by_name = {ref["name"]: whisperx.load_audio(str(ref["_dir"] / ref["audio"])) for ref in references}
-    diarize_raw(args.models, references, audio_by_name)
+    if not args.skip_raw:
+        diarize_raw(args.models, references, audio_by_name)
     if not args.skip_pipeline:
         pipeline_check(references)
     return 0
