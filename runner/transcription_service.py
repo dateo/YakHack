@@ -15,33 +15,7 @@ from runner.models import HardwareConfig
 from runner.segmentation import apply_final_transcript_cleanup, split_segments_at_speaker_changes
 
 
-DEFAULT_LANGUAGE = "de"
-
-
-def normalize_language(language: Optional[str]) -> str:
-    """
-    Reduce a configured language to the code WhisperX expects.
-
-    PodcastEntry.language carries values such as "de", "deutsch" or "en-US";
-    WhisperX wants a bare two-letter code.
-    """
-    if not language:
-        return DEFAULT_LANGUAGE
-
-    code = str(language).strip().lower().replace("_", "-")
-    if not code:
-        return DEFAULT_LANGUAGE
-
-    aliases = {
-        "deutsch": "de",
-        "german": "de",
-        "english": "en",
-        "englisch": "en",
-    }
-    if code in aliases:
-        return aliases[code]
-
-    return code.split("-")[0]
+from runner.languages import DEFAULT_LANGUAGE, normalize_language  # noqa: F401 - re-exported
 
 
 _transcription_progress_lock = threading.RLock()

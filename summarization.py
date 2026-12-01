@@ -8,6 +8,7 @@ from config import LLM_BASE_URL
 from runner import chunking
 from runner.provenance import ANALYSIS_TEMPERATURE
 from runner import statements as statements_mod
+from runner.languages import output_language
 from runner.public_persons import clean_public_persons
 from runner.llm import get_llm_client
 from logger import logger
@@ -17,9 +18,9 @@ SUMMARY_MAX_TOKENS = 1200
 CATEGORIES_MAX_TOKENS = 500
 
 # Prompt versions, recorded with every result (runner/provenance.py, #50): bump when a prompt's wording changes
-SUMMARY_PROMPT_VERSION = "summary-4"            # numbered passages, every sentence cited (#51)
+SUMMARY_PROMPT_VERSION = "summary-5"            # output language named and asked for in that language
 CATEGORIES_PROMPT_VERSION = "categories-2"      # public persons rule, whole episode (#47)
-SPEAKER_SUMMARY_PROMPT_VERSION = "speaker-summary-2"  # at most 8 bullet points (#47)
+SPEAKER_SUMMARY_PROMPT_VERSION = "speaker-summary-3"  # output language named and asked for in that language
 
 PERSONS_RULE = ("Only publicly known people mentioned by name (politicians, celebrities, researchers, authors, "
                 "public officials). Not the people taking part in the conversation (hosts, guests, meeting "
@@ -571,8 +572,9 @@ def build_podcast_summary_prompt(
     language: str,
     withSpeakerAssignment: bool
 ) -> str:
+    language, write_in = output_language(language)
     prompt = (
-        f"Erstelle eine prägnante und inhaltlich fundierte Zusammenfassung der folgenden Podcast-Episode auf {language.capitalize()}. "
+        f"Erstelle eine prägnante und inhaltlich fundierte Zusammenfassung der folgenden Podcast-Episode auf {language}. "
         f"Gehe auf die wichtigsten Themen, Argumente und Besonderheiten der Folge ein. "
         f"Beziehe den Kontext des Podcasts sowie die Persönlichkeiten und Rollen der Sprecher mit ein, sofern diese ersichtlich sind.\n\n"
         f"{podcast_info}\n"
@@ -591,9 +593,9 @@ def build_podcast_summary_prompt(
         )
     prompt += (
         f"Transkript der Episode, in nummerierten Passagen:\n{transcript}\n\n"
-        f"Gib eine zusammenhängende, verständliche und vollständige Zusammenfassung der Episode auf {language.capitalize()} aus. "
+        f"Gib eine zusammenhängende, verständliche und vollständige Zusammenfassung der Episode auf {language} aus. "
         f"Gehe dabei auf die Kernaussagen, den Gesprächsverlauf und besondere Highlights ein. "
-        f"{statements_mod.CITE_INSTRUCTION_DE} {SUMMARY_FORM}"
+        f"{statements_mod.CITE_INSTRUCTION_DE} {SUMMARY_FORM}\n\n{write_in}"
     )
     return prompt
 
@@ -604,21 +606,23 @@ SUMMARY_FORM = ("Umfang: etwa 150 bis 300 Wörter. Antworte ausschließlich mit 
 
 
 def summary_section_prompt(header: str, text: str, index: int, count: int, language: str) -> str:
+    language, write_in = output_language(language)
     return (f"{header}\nDies ist Abschnitt {index} von {count} des Transkripts einer Podcast-Episode.\n\n"
             f"Abschnitt, in nummerierten Passagen:\n{text}\n\n"
-            f"Fasse diesen Abschnitt auf {language.capitalize()} in etwa 100 bis 200 Wörtern zusammen: Themen, "
+            f"Fasse diesen Abschnitt auf {language} in etwa 100 bis 200 Wörtern zusammen: Themen, "
             f"Kernaussagen, wer was vertritt. Antworte nur mit der Zusammenfassung des Abschnitts; "
-            f"erfinde nichts dazu. {statements_mod.CITE_INSTRUCTION_DE}")
+            f"erfinde nichts dazu. {statements_mod.CITE_INSTRUCTION_DE}\n\n{write_in}")
 
 
 def summary_combine_prompt(header: str, parts: List[str], language: str) -> str:
+    language, write_in = output_language(language)
     joined = "\n\n".join(f"Abschnitt {i}:\n{p}" for i, p in enumerate(parts, 1))
     return (f"{header}\nHier sind Zusammenfassungen aufeinanderfolgender Abschnitte derselben Podcast-Episode.\n\n"
             f"{joined}\n\n"
-            f"Fasse sie auf {language.capitalize()} zu einer zusammenhängenden Zusammenfassung der gesamten Episode "
+            f"Fasse sie auf {language} zu einer zusammenhängenden Zusammenfassung der gesamten Episode "
             f"zusammen, in der Reihenfolge des Gesprächs. Erwähne keine Abschnitte oder Teile: die Zusammenfassung "
             f"soll sich lesen, als wäre sie aus dem ganzen Transkript entstanden. {statements_mod.KEEP_CITATIONS_DE} "
-            f"{SUMMARY_FORM}")
+            f"{SUMMARY_FORM}\n\n{write_in}")
 
 def summarize_episode(
     diarized_segments: Dict[str, Any],
@@ -722,9 +726,10 @@ def summarize_speaker_opinion(
     logger.info(f" Generating summary for {speaker_name}...")
     logger.info(f" Using language model at: {LLM_BASE_URL}")
     
+    language, write_in = output_language(language)
     task = (f"Fasse die Meinung und die wichtigsten Argumente von {speaker_name} in prägnanten Stichpunkten auf {language} zusammen "
             f"(höchstens 8 Stichpunkte). Konzentriere dich auf die Kernaussagen und die Haltung des Sprechers. "
-            f"Antworte nur mit den Stichpunkten, ohne Rückfragen.")
+            f"Antworte nur mit den Stichpunkten, ohne Rückfragen.\n\n{write_in}")
     context = f"Hier ist eine Zusammenfassung der gesamten Episode:\n{episode_summary}\n\n"
     return chunking.map_reduce(
         speaker_transcript,
