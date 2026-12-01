@@ -1,0 +1,221 @@
+"""
+From what the machine has to how YakHack should run: a plan with a reason per choice.
+
+Pure logic, no side effects: detect.Hardware and the user's choices in, a Plan
+out. apply.py carries it out.
+
+Choices, per #13 and #31 measurements (benchmarks/results/README.md):
+- Speech, German and other non-English: Whisper on an NVIDIA GPU (8 GB+), else
+  on the AMD NPU through FastFlowLM, else Whisper on the CPU. English: Parakeet
+  on the CPU, which beats the alternatives here.
+- Integrated AMD GPUs are not used (measured: no gain, needs an unsupported override).
+- Language model: on the NPU (FastFlowLM, same server as speech) when the NPU
+  is ready and there is no NVIDIA GPU; otherwise Ollama, on the NVIDIA GPU if
+  there is one, with the model llmfit picks for this machine.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional
+
+from setup_wizard.detect import Hardware
+from setup_wizard.llm_choice import CONTEXT, FALLBACK_OLLAMA, LlmOption
+
+FLM_PORT = 52625
+MIN_NVIDIA_VRAM_GB = 8.0
+
+
+@dataclass
+class Fix:
+    what: str
+    why: str
+    commands: List[str]
+    blocking: bool = False   # YakHack cannot run in the chosen mode without it
+
+
+@dataclass
+class Plan:
+    mode: str                                # "host" or "docker"
+    image: str = "cpu"                       # Docker API image: "cpu" or "gpu"
+    speech: List[str] = field(default_factory=list)     # one line per language group, with the reason
+    npu_speech: bool = False
+    llm: Optional[LlmOption] = None
+    llm_on_gpu: bool = False
+    flm_host: str = "127.0.0.1"
+    env: Dict[str, str] = field(default_factory=dict)   # docker/setup.env
+    compose_override: str = ""                           # docker/setup.compose.yml (Docker mode)
+    flm_command: List[str] = field(default_factory=list)
+    notes: List[str] = field(default_factory=list)
+    fixes: List[Fix] = field(default_factory=list)
+
+    @property
+    def blocked(self) -> bool:
+        return any(f.blocking for f in self.fixes)
+
+
+def recommend_mode(hw: Hardware) -> str:
+    """Host when a complete venv exists (the developer setup); otherwise Docker, which needs no Python setup."""
+    if hw.tools.venv_complete:
+        return "host"
+    return "docker" if hw.tools.docker else "host"
+
+
+def speech_plan(hw: Hardware, plan: Plan) -> None:
+    if hw.nvidia_vram_gb >= MIN_NVIDIA_VRAM_GB:
+        gpu = max(hw.nvidia, key=lambda g: g.vram_gb)
+        plan.speech.append(f"German and other languages: Whisper large-v2 on the NVIDIA GPU ({gpu.name}, {gpu.vram_gb:g} GB)")
+        if plan.mode == "docker":
+            plan.image = "gpu"
+    elif hw.npu.ready:
+        plan.npu_speech = True
+        plan.speech.append("German and other languages: Whisper large-v3-turbo on the AMD NPU (FastFlowLM): "
+                           "16.4 % WER at about 10x real time, against 15.1 % at 2-4x on the CPU")
+    else:
+        plan.speech.append("German and other languages: Whisper large-v2 on the CPU (2-4x real time)")
+        if hw.npu.device:
+            plan.notes.append("The AMD NPU is there but not ready for FastFlowLM; see the fixes to use it.")
+    plan.speech.append("English: Parakeet v3 on the CPU (11-14x real time, more accurate than Whisper on conversations)")
+    for gpu in hw.amd_gpus:
+        if gpu.integrated:
+            plan.notes.append(f"AMD GPU {gpu.target} ({gpu.name or 'integrated'}) is not used: on integrated GPUs "
+                              "speech recognition gains at most ~20 % and needs an unsupported override (#31).")
+
+
+def llm_plan(hw: Hardware, plan: Plan, ollama: List[LlmOption], flm: List[LlmOption],
+             choice: Optional[LlmOption]) -> None:
+    if choice is not None:
+        plan.llm = choice
+    elif hw.npu.ready and not hw.nvidia:
+        plan.llm = flm[0] if flm else None
+    elif ollama:
+        plan.llm = ollama[0]
+    else:
+        plan.llm = LlmOption(provider="ollama", model=FALLBACK_OLLAMA, why="YakHack's default model")
+    plan.llm_on_gpu = plan.llm is not None and plan.llm.provider == "ollama" and bool(hw.nvidia)
+    if plan.llm and plan.llm.provider == "ollama" and hw.discrete_amd and not hw.nvidia:
+        plan.notes.append("A dedicated AMD GPU is there: Ollama's ROCm image could run the language model on it "
+                          "(docker image ollama/ollama:rocm); the wizard keeps Ollama on the CPU.")
+
+
+def fixes(hw: Hardware, plan: Plan) -> None:
+    t, n = hw.tools, hw.npu
+    if not t.ffmpeg and plan.mode == "host":
+        plan.fixes.append(Fix("ffmpeg", "YakHack converts and reads audio with the ffmpeg program.",
+                              ["sudo apt install ffmpeg"], blocking=True))
+    if not t.docker or not t.compose:
+        plan.fixes.append(Fix("Docker with Compose", "OpenSearch, SeaweedFS and Keycloak run as containers in both modes.",
+                              ["https://docs.docker.com/engine/install/"], blocking=True))
+    elif not t.docker_running:
+        plan.fixes.append(Fix("Docker daemon", "Docker is installed but not running, or you lack access to it.",
+                              ["sudo systemctl start docker", "sudo usermod -aG docker $USER   # then log in again"],
+                              blocking=True))
+    if plan.mode == "host" and not t.venv_complete:
+        python = "--python 3.12"
+        plan.fixes.append(Fix(
+            "Python environment (venv)", "The API runs on the host from venv/ with the packages in requirements.txt.",
+            [f"uv venv {python} venv", "uv pip install --python venv/bin/python -r requirements.txt"] if t.uv else
+            ["python3.12 -m venv venv", "venv/bin/pip install -r requirements.txt"],
+            blocking=True))
+    if not t.hf_token:
+        plan.fixes.append(Fix(
+            "Hugging Face token", "Speaker separation uses pyannote's gated model; without a token every episode "
+            "is one speaker.", ["Accept https://huggingface.co/pyannote/speaker-diarization-community-1",
+                                "Create a Read token at https://huggingface.co/settings/tokens",
+                                "Add HUGGING_FACE_TOKEN=<token> to .env"]))
+    if plan.image == "gpu" and not t.nvidia_container:
+        plan.fixes.append(Fix("NVIDIA Container Toolkit", "Containers need it to use the NVIDIA GPU.",
+                              ["https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html"],
+                              blocking=True))
+    if n.device and not n.ready:
+        steps = []
+        if not n.driver:
+            steps.append("Linux 7.0+ has the amdxdna driver built in; on older kernels: sudo apt install amdxdna-dkms")
+        if not n.firmware_ok:
+            steps.append(f"NPU firmware is {n.firmware or 'unknown'}, needs 1.1.0.0+: sudo apt install --only-upgrade linux-firmware")
+        if not n.memlock_unlimited:
+            steps.append("echo -e '* soft memlock unlimited\\n* hard memlock unlimited' | sudo tee -a /etc/security/limits.conf   # then log in again")
+        if not n.flm:
+            steps += ["sudo add-apt-repository ppa:lemonade-team/stable && sudo apt install libxrt-npu2",
+                      "Download the FastFlowLM .deb from https://github.com/ROCm/FastFlowLM/releases, then: sudo apt install ./<file>.deb"]
+        elif not n.flm_validates:
+            steps.append("flm validate   # shows what is missing")
+        plan.fixes.append(Fix("AMD NPU for FastFlowLM", "German transcription 3-5x faster with the CPU left free.", steps,
+                              blocking=flm_needed(plan)))
+
+
+def flm_needed(plan: Plan) -> bool:
+    return plan.npu_speech or (plan.llm is not None and plan.llm.provider == "flm")
+
+
+def runtime(hw: Hardware, plan: Plan) -> None:
+    """Settings for the API and how to start FastFlowLM."""
+    host = "127.0.0.1"
+    if plan.mode == "docker" and flm_needed(plan):
+        # FastFlowLM has no authentication: bind it to the Docker bridge, which containers reach but the network doesn't
+        host = hw.tools.docker0_ip or "127.0.0.1"
+        if not hw.tools.docker0_ip:
+            plan.fixes.append(Fix("Docker bridge address", "The API container reaches FastFlowLM on the host through docker0.",
+                                  ["ip -4 addr show docker0   # docker0 should have an address once Docker runs"], blocking=True))
+    plan.flm_host = host
+    flm_url_from_api = f"http://{'host.docker.internal' if plan.mode == 'docker' else '127.0.0.1'}:{FLM_PORT}/v1"
+    env: Dict[str, str] = {}
+    if plan.npu_speech:
+        env["FLM_URL"] = flm_url_from_api
+    if plan.llm and plan.llm.provider == "flm":
+        env["LLM_BASE_URL"] = flm_url_from_api
+        env["LLM_MODEL"] = plan.llm.model
+    elif plan.llm:
+        ollama = "http://ollama:11434" if plan.mode == "docker" else "http://localhost:11434"
+        env["OLLAMA_ENDPOINT"] = ollama
+        env["LLM_BASE_URL"] = f"{ollama}/v1"
+        env["LLM_MODEL"] = plan.llm.model
+    plan.env = env
+    if flm_needed(plan):
+        cmd = ["flm", "serve"]
+        if plan.llm and plan.llm.provider == "flm":
+            cmd += [plan.llm.model, "--ctx-len", str(CONTEXT)]
+        if plan.npu_speech:
+            cmd += ["--asr", "whisper-v3:turbo"]
+        plan.flm_command = cmd + ["--host", host, "--port", str(FLM_PORT)]
+    if plan.mode == "docker" or plan.llm_on_gpu:
+        plan.compose_override = compose_override(plan)
+
+
+def compose_override(plan: Plan) -> str:
+    """docker/setup.compose.yml: the API's settings, the GPU image, and the way to FastFlowLM on the host."""
+    lines = ["# Written by scripts/setup.py; run it again to change. Used with docker-compose.local.yml.",
+             "services:"]
+    if plan.mode == "docker":
+        lines += _api_service(plan)
+    if plan.llm_on_gpu:
+        lines += ["  ollama:", *_nvidia_devices("    ")]
+    return "\n".join(lines) + "\n"
+
+
+def _api_service(plan: Plan) -> List[str]:
+    lines = ["  api:"]
+    if plan.image == "gpu":
+        lines += ["    build:", "      context: ..", "      dockerfile: docker/Dockerfile.gpu", "    image: yakhack-api:gpu",
+                  *_nvidia_devices("    ")]
+    if plan.env:
+        lines.append("    environment:")
+        lines += [f"      {key}: \"{value}\"" for key, value in sorted(plan.env.items())]
+    if flm_needed(plan):
+        lines += ["    extra_hosts:", "      - \"host.docker.internal:host-gateway\""]
+    return lines
+
+
+def _nvidia_devices(indent: str) -> List[str]:
+    return [f"{indent}deploy:", f"{indent}  resources:", f"{indent}    reservations:", f"{indent}      devices:",
+            f"{indent}        - driver: nvidia", f"{indent}          count: all", f"{indent}          capabilities: [gpu]"]
+
+
+def make_plan(hw: Hardware, mode: Optional[str] = None, ollama: Optional[List[LlmOption]] = None,
+              flm: Optional[List[LlmOption]] = None, llm_choice: Optional[LlmOption] = None) -> Plan:
+    plan = Plan(mode=mode or recommend_mode(hw))
+    speech_plan(hw, plan)
+    llm_plan(hw, plan, ollama or [], flm or [], llm_choice)
+    fixes(hw, plan)
+    runtime(hw, plan)
+    return plan

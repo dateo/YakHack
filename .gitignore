@@ -27,3 +27,7 @@ data/*.jsonl
 logs/
 venv-rocm/
 venv-bench/
+
+# written by scripts/setup.py
+docker/setup.env
+docker/setup.compose.yml

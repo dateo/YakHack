@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+import re
 from typing import Any, AsyncIterator, Dict, List, Optional, Sequence
 
 import httpx
@@ -26,6 +27,53 @@ import httpx
 from config import LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, LLM_TIMEOUT
 
 Message = Dict[str, str]
+
+
+THINK_BLOCK = re.compile(r"^\s*<think>.*?(</think>\s*|$)", re.DOTALL)
+
+
+def strip_thinking(text: str) -> str:
+    """
+    Drop a leading <think>...</think> block. Reasoning models (Qwen3, DeepSeek-R1)
+    may put their thoughts into the reply text, depending on the server; they
+    don't belong in summaries or answers.
+    """
+    return THINK_BLOCK.sub("", text, count=1)
+
+
+class _ThinkFilter:
+    """The same for a stream: holds pieces back while a leading <think> block is open."""
+
+    def __init__(self) -> None:
+        self.buffer = ""
+        self.decided = False
+
+    def feed(self, piece: str) -> str:
+        if self.decided:
+            return piece
+        self.buffer += piece
+        stripped = self.buffer.lstrip()
+        if not stripped:
+            return ""
+        if not stripped.startswith("<think>"):
+            if "<think>".startswith(stripped):
+                return ""  # could still become "<think>"
+            self.decided = True
+            out, self.buffer = self.buffer, ""
+            return out
+        end = stripped.find("</think>")
+        if end < 0:
+            return ""
+        self.decided = True
+        out = stripped[end + len("</think>"):].lstrip()
+        self.buffer = ""
+        return out
+
+    def flush(self) -> str:
+        """Text held back when the stream ended (an unfinished block is dropped)."""
+        if self.decided or self.buffer.lstrip().startswith("<think>"):
+            return ""
+        return self.buffer
 
 
 class LLMError(RuntimeError):
@@ -91,6 +139,8 @@ class LLMClient:
             raise LLMError(
                 f"The language model at {self.settings.base_url} returned a reply without text."
             ) from exc
+        if isinstance(content, str):
+            content = strip_thinking(content)
         if not isinstance(content, str) or not content.strip():
             raise LLMError(
                 f"The language model at {self.settings.base_url} returned an empty reply."
@@ -114,6 +164,7 @@ class LLMClient:
         if temperature is not None:
             payload["temperature"] = temperature
         url = f"{self.settings.base_url.rstrip('/')}/chat/completions"
+        thinking = _ThinkFilter()
         headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
         if self.settings.api_key:
             headers["Authorization"] = f"Bearer {self.settings.api_key}"
@@ -138,9 +189,12 @@ class LLMClient:
                         if isinstance(chunk, dict) and chunk.get("error"):
                             raise LLMError(f"The language model at {url} reported: {_error_detail(httpx.Response(500, json=chunk)) or chunk['error']}")
                         for choice in chunk.get("choices") or []:
-                            piece = (choice.get("delta") or {}).get("content")
+                            piece = thinking.feed((choice.get("delta") or {}).get("content") or "")
                             if piece:
                                 yield piece
+                    rest = thinking.flush()
+                    if rest:
+                        yield rest
         except httpx.TimeoutException as exc:
             raise LLMError(f"The language model at {url} did not answer within {self.settings.timeout:g} s.") from exc
         except httpx.HTTPError as exc:

@@ -34,6 +34,36 @@ The application should fail early for hard dependencies that are required for pr
 
 Soft failures may be reported through degraded health endpoints when the system can still operate in a limited mode.
 
+## Setup wizard
+
+`python3 scripts/setup.py` looks at the machine and recommends a configuration, with a reason for each choice. It then starts YakHack in that mode. It needs only the system's Python 3.10+.
+
+**1. Detect** (read-only):
+- **Hardware:** CPU (threads, AVX-512, RAM), NVIDIA GPUs (`nvidia-smi`), AMD GPUs (`rocminfo`), the AMD NPU (driver, firmware, memlock, FastFlowLM, `flm validate`).
+- **Tools:** ffmpeg, Docker with Compose, the venv, Node.
+- **Hugging Face token:** only whether it is set, never its value.
+- **Ports:** which are already in use.
+
+**2. Recommend:**
+- **Run mode:** on this machine (venv, stack in Docker) or fully in Docker (CPU or NVIDIA image).
+- **Speech:** German on an NVIDIA GPU with 8 GB+, else on the AMD NPU, else on the CPU. English on Parakeet. Integrated AMD GPUs are not used (#31).
+- **Language model:** on the NPU through FastFlowLM, or with Ollama on the CPU or NVIDIA GPU. The Ollama model comes from [llmfit](https://github.com/AlexsJones/llmfit), run as `uvx llmfit@1.1.20` if it isn't installed. Reasoning models are left out.
+- **Missing pieces** come with the commands to add them. Nothing is installed without asking.
+
+**3. Apply and start:**
+- **Settings:** writes `docker/setup.env`, which `scripts/dev-api.sh` loads after `docker/local.env`, and, for Docker or Ollama on an NVIDIA GPU, `docker/setup.compose.yml`. Both are git-ignored and rewritten on every run, and a re-run lists what changed. `.env` with its secrets is never touched.
+- **Order:** starts the stack, downloads the Ollama model if chosen, then FastFlowLM, the API and the web app, and waits until each answers.
+- **While it runs:** the wizard stays in the foreground. Ctrl-C stops FastFlowLM, the host API and the web app. Containers keep running.
+- **FastFlowLM in Docker mode:** it has no authentication, so it listens only on the Docker bridge (`docker0`). Containers reach it as `host.docker.internal`; the local network can't.
+
+**Options:**
+- `--detect`: show findings and the recommendation only.
+- `--yes`: take every recommendation without asking.
+- `--mode host|docker`: choose the run mode.
+- `--no-start`: write the settings, start nothing.
+- `--no-llmfit`, `--no-web`: skip the language model search, or the web app.
+- `--json`: print the findings and plan as JSON.
+
 ## Local development stack
 
 The API itself runs on the host, in `venv` (Python 3.12, from `requirements.txt`), and needs the **`ffmpeg` program** on the `PATH`: YakHack converts uploads to WAV and reads audio for transcription with it (`sudo apt install ffmpeg`, `brew install ffmpeg`). Any recent version works. FFmpeg's shared libraries are not needed (see "torchcodec" under troubleshooting).
