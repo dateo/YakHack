@@ -22,6 +22,7 @@ from typing import Any, AsyncIterator, Callable, Collection, Dict, List, Optiona
 import logging
 
 from runner.chat_context import (
+    CHAT_PROMPT_VERSION,
     DEFAULT_MAX_CONTEXT_CHARS,
     build_context,
     build_follow_up_messages,
@@ -49,6 +50,7 @@ class ChatAnswerError(RuntimeError):
 class ChatAnswer:
     answer: str
     sources: List[Dict[str, Any]] = field(default_factory=list)
+    provenance: Dict[str, Any] = field(default_factory=dict)
 
     def to_response(self) -> Dict[str, Any]:
         return {
@@ -68,6 +70,7 @@ class ChatAnswer:
                 }
                 for s in self.sources
             ],
+            "provenance": self.provenance,
         }
 
 
@@ -108,7 +111,16 @@ class ChatAnswerer:
             reply = self.llm.chat(build_messages(question, context, history), temperature=self.temperature)
         except LLMError as exc:
             raise ChatAnswerError(str(exc)) from exc
-        return ChatAnswer(answer=reply.strip(), sources=context.sources)
+        return ChatAnswer(answer=reply.strip(), sources=context.sources, provenance=self.provenance(context.sources))
+
+    def provenance(self, sources: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+        """How an answer came about (#50): model, prompt version, settings, the passages it was given."""
+        from runner.provenance import record
+
+        settings = getattr(self.llm, "settings", None)
+        return record("chat_answer", CHAT_PROMPT_VERSION, model=getattr(settings, "model", None),
+                      base_url=getattr(settings, "base_url", None), temperature=self.temperature,
+                      extra={"passages": [s.get("segment_id", "") for s in sources]})
 
     def follow_ups(self, question: str, answer: str, context: Any) -> List[str]:
         """Suggested next questions; empty when the model cannot give any (they are optional)."""
@@ -242,6 +254,7 @@ class ChatService:
             yield a2ui.update_data(sid, a2ui.step("The language model returned an empty answer. Ask again.", a2ui.STEP_FAILED), "/step")
             return
         yield a2ui.update_data(sid, text.strip(), "/answer")
+        yield a2ui.update_data(sid, self.answerer.provenance(context.sources), "/provenance")
         yield a2ui.update_data(
             sid, a2ui.step(f"Read {count} {noun} · {clock() - started:.1f} s", a2ui.STEP_DONE), "/step"
         )

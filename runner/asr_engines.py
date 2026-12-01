@@ -93,7 +93,7 @@ def _words(segment: Any) -> List[Dict[str, Any]]:
     words = [w for w in words if w["word"]]
     for current, following in zip(words, words[1:] + [None]):
         current["end"] = round(following["start"] if following else seg_end, 3)
-        current["score"] = 1.0
+        current["score"] = None  # Parakeet gives no word confidence; never a made-up 1.0 (#50)
     return words
 
 

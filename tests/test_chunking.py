@@ -96,12 +96,13 @@ def test_failed_sections_are_skipped_and_all_failing_gives_empty():
 def llm(monkeypatch):
     import summarization
 
-    calls, caps = [], []
+    calls, caps, temperatures = [], [], []
 
-    def chat(messages, model=None, max_tokens=None):
+    def chat(messages, model=None, max_tokens=None, temperature=None):
         prompt = messages[0]["content"]
         calls.append(prompt)
         caps.append(max_tokens)
+        temperatures.append(temperature)
         if "return ONLY JSON" in prompt:  # section findings for categories
             index = len([c for c in calls if "return ONLY JSON" in c])
             return json.dumps({"topics": ["E-Voting", f"Thema {index}"], "public_persons": ["Sarah Jamie Lewis"]})
@@ -110,7 +111,7 @@ def llm(monkeypatch):
     client = SimpleNamespace(chat=chat, complete=lambda prompt, model=None, **kw: chat([{"content": prompt}], model, **kw))
     monkeypatch.setattr(summarization, "get_llm_client", lambda: client)
     monkeypatch.setenv("LLM_CONTEXT_TOKENS", "4096")
-    return SimpleNamespace(calls=calls, caps=caps, module=summarization)
+    return SimpleNamespace(calls=calls, caps=caps, temperatures=temperatures, module=summarization)
 
 
 def episode(text):
@@ -157,3 +158,11 @@ def test_every_request_has_an_output_cap_and_the_combination_hides_the_sections(
     llm.caps.clear()
     llm.module.categorization_material(sentences(600))
     assert set(llm.caps) == {llm.module.CATEGORIES_MAX_TOKENS}
+
+
+def test_analysis_requests_run_at_temperature_zero(llm):
+    """Same transcript, prompt and model give a comparable result (#50)."""
+    llm.module.summarize_episode(episode(sentences(600)), podcast(), None, False, language="deutsch")
+    llm.module.categorization_material(sentences(600))
+    llm.module.summarize_speaker_opinion("Anna", sentences(30), "Die Folge.", language="deutsch")
+    assert llm.temperatures and set(llm.temperatures) == {0.0}

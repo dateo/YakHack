@@ -6,6 +6,7 @@ from opensearch import init_open_search
 from speakerMerger import apply_final_transcript_cleanup
 from config import LLM_BASE_URL
 from runner import chunking
+from runner.provenance import ANALYSIS_TEMPERATURE
 from runner.public_persons import clean_public_persons
 from runner.llm import get_llm_client
 from logger import logger
@@ -13,6 +14,11 @@ from logger import logger
 # Output caps: a reply that does not stop (seen once in 4.6 minutes) must not hold up the episode
 SUMMARY_MAX_TOKENS = 1200
 CATEGORIES_MAX_TOKENS = 500
+
+# Prompt versions, recorded with every result (runner/provenance.py, #50): bump when a prompt's wording changes
+SUMMARY_PROMPT_VERSION = "summary-3"            # sections, length target, no introductions (#47, #48)
+CATEGORIES_PROMPT_VERSION = "categories-2"      # public persons rule, whole episode (#47)
+SPEAKER_SUMMARY_PROMPT_VERSION = "speaker-summary-2"  # at most 8 bullet points (#47)
 
 PERSONS_RULE = ("Only publicly known people mentioned by name (politicians, celebrities, researchers, authors, "
                 "public officials). Not the people taking part in the conversation (hosts, guests, meeting "
@@ -345,7 +351,7 @@ def categorization_material(transcript: str, model: Optional[str] = None) -> str
         try:
             found = parse_llm_json(client.chat([{"role": "user", "content": SECTION_FINDINGS_PROMPT.format(
                 index=i, count=len(sections), rule=PERSONS_RULE, text=part)}], model=model,
-                max_tokens=CATEGORIES_MAX_TOKENS)) or {}
+                max_tokens=CATEGORIES_MAX_TOKENS, temperature=ANALYSIS_TEMPERATURE)) or {}
         except Exception as exc:  # one failed section must not cost the whole categorization
             logger.warning(f" [CATEGORIZATION] Section {i} failed: {exc}")
             continue
@@ -458,7 +464,8 @@ def categorize_podcast_enhanced(
         llm_start = time.time()
         
         try:
-            content = client.chat([{"role": "user", "content": prompt}], model=model, max_tokens=CATEGORIES_MAX_TOKENS)
+            content = client.chat([{"role": "user", "content": prompt}], model=model, max_tokens=CATEGORIES_MAX_TOKENS,
+                                  temperature=ANALYSIS_TEMPERATURE)
             llm_time = time.time() - llm_start
             
             logger.info(f" [CATEGORIZATION] LLM response received in {llm_time:.2f}s")
@@ -655,7 +662,8 @@ def summarize_episode(
 
 def _complete(prompt: str, model: Optional[str], what: str) -> str:
     try:
-        return get_llm_client().complete(prompt, model=model, max_tokens=SUMMARY_MAX_TOKENS)
+        return get_llm_client().complete(prompt, model=model, max_tokens=SUMMARY_MAX_TOKENS,
+                                         temperature=ANALYSIS_TEMPERATURE)
     except Exception as e:
         logger.error(f" {what} failed: {e}")
         return ""

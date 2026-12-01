@@ -6,7 +6,7 @@ import { Page } from "@/components/app-shell";
 import { RequireRole, useAuth } from "@/components/auth";
 import { Button } from "@/components/ui/button";
 import { Banner, Chip, EmptyState, Skeleton } from "@/components/ui/status";
-import { api } from "@/lib/api";
+import { api, type ProvenanceRecord, type Segment } from "@/lib/api";
 import { formatCount, formatDate, formatDuration, formatTimestamp } from "@/lib/format";
 import { useAsync } from "@/lib/use-async";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,75 @@ import { cn } from "@/lib/utils";
 
 const th = "h-9 px-3 text-left type-label text-muted-foreground bg-muted border-b border-border";
 const td = "h-[var(--row-h)] px-3 type-table border-b border-border";
+
+const normWord = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/** The segment text with the words the transcript is unsure of marked, matched in spoken order (#50). */
+export function SegmentText({ segment }: { segment: Segment }) {
+  const uncertain = segment.uncertain_words ?? [];
+  if (segment.updated || uncertain.length === 0) return <>{segment.text}</>;
+  let next = 0;
+  return (
+    <>
+      {segment.text.split(/(\s+)/).map((token, i) => {
+        const hit = next < uncertain.length && normWord(token) !== "" && normWord(token) === normWord(uncertain[next].word);
+        if (!hit) return <span key={i}>{token}</span>;
+        const word = uncertain[next++];
+        return (
+          <mark key={i} className="rounded-sm bg-warning-soft px-0.5 text-foreground underline decoration-dotted"
+            title={`Uncertain transcription (confidence ${Math.round(word.score * 100)} %): listen before quoting`}>
+            {token}
+          </mark>
+        );
+      })}
+    </>
+  );
+}
+
+const PROVENANCE_LABELS: Record<string, string> = {
+  transcription: "Transcript",
+  summary: "Summary",
+  categories: "Topics and persons",
+  speaker_summaries: "Speaker summaries",
+};
+
+/** One line per result: what produced it, then the versions it rests on. */
+export function provenanceLine(task: string, r: ProvenanceRecord): string {
+  const made =
+    task === "transcription"
+      ? [r.asr_engine && `engine ${r.asr_engine}`, r.language && `language ${r.language}`]
+      : [
+          r.model,
+          r.prompt_version && `prompt ${r.prompt_version}`,
+          r.temperature != null && `temperature ${r.temperature}`,
+          r.context_tokens && `context ${r.context_tokens}`,
+          r.server,
+        ];
+  const versions = [
+    r.transcript_version && `transcript ${r.transcript_version}`,
+    r.yakhack_version && `YakHack ${r.yakhack_version}`,
+    r.created_at && new Date(r.created_at).toLocaleString(),
+  ];
+  return [...made, ...versions].filter(Boolean).join(" · ");
+}
+
+/** "How this was made": model, prompt version, settings and versions behind each result (#50). */
+export function ProvenancePanel({ provenance }: { provenance?: Record<string, ProvenanceRecord> | null }) {
+  if (!provenance || Object.keys(provenance).length === 0) return null;
+  return (
+    <details className="mt-3 type-caption text-muted-foreground">
+      <summary className="cursor-pointer select-none">How this was made</summary>
+      <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-[10rem_1fr]">
+        {Object.entries(provenance).map(([task, r]) => (
+          <div key={task} className="contents">
+            <dt className="type-label text-foreground">{PROVENANCE_LABELS[task] ?? task}</dt>
+            <dd className="tabular">{provenanceLine(task, r)}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
 
 function TableFrame({ children }: { children: React.ReactNode }) {
   return <div className="overflow-x-auto rounded-lg border border-border bg-card shadow-sm">{children}</div>;
@@ -317,6 +386,7 @@ export function EpisodePage() {
               <div className="min-w-0">
                 <h2 className="type-section-title">Summary</h2>
                 <p className="mt-1 max-w-[70ch] whitespace-pre-wrap text-muted-foreground">{data.summary || "No summary yet."}</p>
+                <ProvenancePanel provenance={data.provenance} />
                 {data.topics.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1">
                     {data.topics.map((topic) => (
@@ -357,7 +427,7 @@ export function EpisodePage() {
                     {guests.has(s.speaker) && <span className="ml-1 type-caption text-muted-foreground">(guest)</span>}
                   </span>
                   <p className="min-w-0 max-md:col-span-2">
-                    {s.text}
+                    <SegmentText segment={s} />
                     {s.updated && <span className="ml-2 type-caption text-subtle-foreground">edited</span>}
                   </p>
                 </li>
