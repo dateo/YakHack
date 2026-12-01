@@ -167,9 +167,9 @@ def test_list_podcasts_includes_defined_podcast_without_episodes():
     assert result == {
         "podcasts": [
             {"podcast_name": "Apokalypse und Filterkaffee", "language": "de", "genre": None,
-             "episode_count": 0, "last_published_at": None, "teams": [], "asr_engine": "auto"},
+             "episode_count": 0, "last_published_at": None, "teams": [], "asr_engine": "auto", "separate_speakers": True},
             {"podcast_name": "Lage der Nation", "language": "de", "genre": "News",
-             "episode_count": 2, "last_published_at": "2024-06-01", "teams": [], "asr_engine": "auto"},
+             "episode_count": 2, "last_published_at": "2024-06-01", "teams": [], "asr_engine": "auto", "separate_speakers": True},
         ]
     }
 
@@ -180,7 +180,7 @@ def test_list_podcasts_lists_transcribed_podcast_missing_from_definitions():
     podcasts = _service(client).list_podcasts()["podcasts"]
 
     assert podcasts == [{"podcast_name": "Undefined Pod", "language": "de", "genre": "politics",
-                         "episode_count": 1, "last_published_at": "2024-05-01", "teams": [], "asr_engine": "auto"}]
+                         "episode_count": 1, "last_published_at": "2024-05-01", "teams": [], "asr_engine": "auto", "separate_speakers": True}]
 
 
 def test_list_podcasts_pages_through_every_episode(monkeypatch):

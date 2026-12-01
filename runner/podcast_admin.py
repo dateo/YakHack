@@ -64,6 +64,7 @@ PODCASTS_INDEX_BODY = {
             "podcast_name": {"type": "keyword"},
             "language": {"type": "keyword"},
             "asr_engine": {"type": "keyword"},
+            "separate_speakers": {"type": "boolean"},
             "description": {"type": "text"},
             "banner": {"type": "keyword"},
             "default_speakers": {"type": "object", "enabled": True},
@@ -118,6 +119,12 @@ def validate_asr_engine(value: Any) -> str:
         raise PodcastValidationError(str(exc)) from exc
 
 
+def validate_separate_speakers(value: Any) -> bool:
+    if not isinstance(value, bool):
+        raise PodcastValidationError("separate_speakers must be true or false.")
+    return value
+
+
 def build_podcast_document(
     podcast_name: Any,
     language: Any = "de",
@@ -125,6 +132,7 @@ def build_podcast_document(
     default_speakers: Optional[List[Dict[str, Any]]] = None,
     groups: Optional[List[str]] = None,
     asr_engine: Any = "auto",
+    separate_speakers: Any = True,
 ) -> Dict[str, Any]:
     """
     Validate a new podcast and build its yakhack-podcasts document.
@@ -158,6 +166,7 @@ def build_podcast_document(
         "description": str(description or "").strip(),
         "language": str(language or "").strip() or "de",
         "asr_engine": engine,
+        "separate_speakers": validate_separate_speakers(separate_speakers),
         "banner": "",
         "default_speakers": speakers,
         "groups": list(groups or []),
@@ -170,6 +179,7 @@ def podcast_response(document: Dict[str, Any]) -> Dict[str, Any]:
         "podcast_name": document["podcast_name"],
         "language": document["language"],
         "asr_engine": document.get("asr_engine") or "auto",
+        "separate_speakers": document.get("separate_speakers") is not False,
         "description": document["description"],
         "default_speakers": [
             {"name": speaker["name"], "description": speaker["description"]}
@@ -353,32 +363,50 @@ class PodcastAdmin:
         logger.info(f" [ADMIN] Teams of {name}: {', '.join(groups) or 'none (admins only)'}")
         return {"podcast_name": name, "teams": list(groups)}
 
-    def set_podcast_asr_engine(self, podcast_name: str, asr_engine: Any) -> Dict[str, Any]:
+    def update_podcast_settings(self, podcast_name: str, settings: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Change which speech recognition a podcast's next transcriptions use.
+        Change processing settings of a podcast; they apply to episodes
+        processed afterwards. settings may hold asr_engine and separate_speakers;
+        the others stay as they are.
 
         Raises:
-            PodcastValidationError: unknown engine.
+            PodcastValidationError: an unknown setting or value.
             PodcastNotFoundError: no such podcast is defined.
         """
-        engine = validate_asr_engine(asr_engine)
+        validators = {"asr_engine": validate_asr_engine, "separate_speakers": validate_separate_speakers}
+        unknown = set(settings) - set(validators)
+        if unknown:
+            raise PodcastValidationError(f"Unknown podcast setting: {', '.join(sorted(unknown))}.")
+        changes = {key: validators[key](value) for key, value in settings.items()}
         doc = self.find_podcast(podcast_name)
         name = str(doc.get("podcast_name") or "").strip()
         client = self._client()
         try:
-            client.indices.put_mapping(index=self.podcasts_index, body={"properties": {"asr_engine": {"type": "keyword"}}})
+            client.indices.put_mapping(index=self.podcasts_index, body={"properties": {
+                "asr_engine": {"type": "keyword"}, "separate_speakers": {"type": "boolean"}}})
         except Exception as exc:  # dynamic mapping still works
-            logger.debug(f" [ADMIN] asr_engine mapping not updated: {exc}")
+            logger.debug(f" [ADMIN] settings mapping not updated: {exc}")
+        if changes:
+            try:
+                client.update(index=self.podcasts_index, id=name, body={"doc": changes}, refresh=True)
+            except Exception as exc:
+                if _is_missing(exc):
+                    client.index(index=self.podcasts_index, id=name, body={**doc, **changes}, refresh=True)
+                else:
+                    logger.error(f" [ADMIN] Could not change the settings of {name}: {exc}")
+                    raise AdminUnavailableError(str(exc)) from exc
+            logger.info(f" [ADMIN] Settings of {name}: {changes}")
+        merged = {**doc, **changes}
         try:
-            client.update(index=self.podcasts_index, id=name, body={"doc": {"asr_engine": engine}}, refresh=True)
-        except Exception as exc:
-            if _is_missing(exc):
-                client.index(index=self.podcasts_index, id=name, body={**doc, "asr_engine": engine}, refresh=True)
-            else:
-                logger.error(f" [ADMIN] Could not change the speech recognition of {name}: {exc}")
-                raise AdminUnavailableError(str(exc)) from exc
-        logger.info(f" [ADMIN] Speech recognition of {name}: {engine}")
-        return {"podcast_name": name, "asr_engine": engine}
+            engine = validate_setting(merged.get("asr_engine"))
+        except EngineSettingError:  # a stored value edited by hand
+            engine = "auto"
+        return {"podcast_name": name, "asr_engine": engine, "separate_speakers": merged.get("separate_speakers") is not False}
+
+    def set_podcast_asr_engine(self, podcast_name: str, asr_engine: Any) -> Dict[str, Any]:
+        """Change which speech recognition a podcast's next transcriptions use."""
+        result = self.update_podcast_settings(podcast_name, {"asr_engine": asr_engine})
+        return {"podcast_name": result["podcast_name"], "asr_engine": result["asr_engine"]}
 
     def find_podcast(self, podcast_name: str) -> Dict[str, Any]:
         """
@@ -405,6 +433,7 @@ class PodcastAdmin:
         default_speakers: Optional[List[Dict[str, Any]]] = None,
         groups: Optional[List[str]] = None,
         asr_engine: Any = "auto",
+        separate_speakers: Any = True,
     ) -> Dict[str, Any]:
         """
         Store a new podcast definition (document id = podcast name).
@@ -413,7 +442,9 @@ class PodcastAdmin:
             PodcastValidationError: invalid name or speakers.
             PodcastConflictError: a podcast with this name exists, ignoring case.
         """
-        document = build_podcast_document(podcast_name, language, description, default_speakers, groups, asr_engine)
+        document = build_podcast_document(
+            podcast_name, language, description, default_speakers, groups, asr_engine, separate_speakers
+        )
         name = document["podcast_name"]
         client = self._client()
         try:

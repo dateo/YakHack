@@ -43,7 +43,7 @@ import argparse
 
 import tempfile
 import hashlib
-from main import extract_metadata_with_original_path, apply_post_processing_cleanup, identify_speakers
+from main import extract_metadata_with_original_path, apply_post_processing_cleanup, identify_speakers, mark_single_speaker
 from runner.segment_index import index_result_segments_logged
 from runner.auth import Principal, get_authenticator, require, signed_in
 from runner.access import (
@@ -540,14 +540,17 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name,
         logger.warning(f" [FORCE] Skipping existence check - processing regardless")
         
         logger.info(f" [FORCE] Starting transcription...")
-        transcript = runTranscribe(local_mp3_path, True, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
+        separated = podcast.separate_speakers if podcast else True
+        transcript = runTranscribe(local_mp3_path, separated, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
         
         speaker_mapping = {}
-        if with_speaker_assignment and podcast and podcast.default_speakers:
+        if not separated:
+            mark_single_speaker(transcript)
+        if separated and with_speaker_assignment and podcast and podcast.default_speakers:
             logger.info("🎭 [FORCE] Starting speaker identification...")
             speaker_mapping = assign_speakers_by_voice_sample(transcript, podcast.default_speakers)
-        else:  # separated but not named (#33)
-            speaker_mapping, _, _ = identify_speakers(transcript, podcast, False)
+        else:  # numbered, or the host of a single-speaker podcast (#33)
+            speaker_mapping, _, _ = identify_speakers(transcript, podcast, with_speaker_assignment, separated=separated)
         
         logger.info(" [FORCE] Applying cleanup...")
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
@@ -739,14 +742,17 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
             return
         
         logger.info(f" [PATH-PRIORITY] Starting transcription...")
-        transcript = runTranscribe(local_mp3_path, True, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
+        separated = podcast.separate_speakers if podcast else True
+        transcript = runTranscribe(local_mp3_path, separated, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
         
         speaker_mapping = {}
-        if with_speaker_assignment and podcast and podcast.default_speakers:
+        if not separated:
+            mark_single_speaker(transcript)
+        if separated and with_speaker_assignment and podcast and podcast.default_speakers:
             logger.info("🎭 [PATH-PRIORITY] Starting speaker identification...")
             speaker_mapping = assign_speakers_by_voice_sample(transcript, podcast.default_speakers)
-        else:  # separated but not named (#33)
-            speaker_mapping, _, _ = identify_speakers(transcript, podcast, False)
+        else:  # numbered, or the host of a single-speaker podcast (#33)
+            speaker_mapping, _, _ = identify_speakers(transcript, podcast, with_speaker_assignment, separated=separated)
         
         logger.info(" [PATH-PRIORITY] Applying cleanup...")
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
@@ -1213,6 +1219,7 @@ class CreatePodcastRequest(BaseModel):
     default_speakers: List[SpeakerInput] = Field(default_factory=list)
     teams: List[str] = Field(default_factory=list)
     asr_engine: str = "auto"
+    separate_speakers: bool = True
 
 
 class PodcastTeamsRequest(BaseModel):
@@ -1221,6 +1228,12 @@ class PodcastTeamsRequest(BaseModel):
 
 class PodcastAsrEngineRequest(BaseModel):
     asr_engine: str
+
+
+class PodcastSettingsRequest(BaseModel):
+    """Only the fields sent are changed."""
+    asr_engine: Optional[str] = None
+    separate_speakers: Optional[bool] = None
 
 
 _podcast_admin = None
@@ -1414,6 +1427,7 @@ async def create_podcast(request: CreatePodcastRequest, principal: Principal = r
         [speaker.model_dump() for speaker in request.default_speakers],
         teams,
         request.asr_engine,
+        request.separate_speakers,
         unavailable="The podcast could not be saved.",
     )
 
@@ -1427,6 +1441,24 @@ async def set_podcast_teams(podcast_name: str, request: PodcastTeamsRequest):
         raise HTTPException(status_code=400, detail=str(exc))
     return await _admin_call(get_podcast_admin().set_podcast_teams, podcast_name, teams,
                              unavailable="The teams could not be saved.")
+
+
+@app.patch("/podcasts/{podcast_name:path}")
+async def update_podcast_settings(
+    podcast_name: str, request: PodcastSettingsRequest, principal: Principal = require("editor")
+):
+    """
+    Change how a podcast's next episodes are processed; fields left out stay.
+
+    asr_engine: "auto" (Whisper for German, Parakeet for English), "whisper"
+    or "parakeet". separate_speakers: false for single-speaker shows, which
+    skips speaker separation and saves time.
+    400 for an unknown value, 404 for an unknown or invisible podcast.
+    """
+    _podcast_or_404(podcast_name, await _visible_podcasts(principal))
+    settings = request.model_dump(exclude_none=True)
+    return await _admin_call(get_podcast_admin().update_podcast_settings, podcast_name, settings,
+                             unavailable="The podcast settings could not be saved.")
 
 
 @app.put("/podcasts/{podcast_name:path}/asr-engine")
@@ -2872,14 +2904,17 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
             return
         
         logger.info(f" [FORCED-PATH] Starting transcription...")
-        transcript = runTranscribe(local_mp3_path, True, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
+        separated = podcast.separate_speakers if podcast else True
+        transcript = runTranscribe(local_mp3_path, separated, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
         
         speaker_mapping = {}
-        if with_speaker_assignment and podcast and podcast.default_speakers:
+        if not separated:
+            mark_single_speaker(transcript)
+        if separated and with_speaker_assignment and podcast and podcast.default_speakers:
             logger.info("🎭 [FORCED-PATH] Starting speaker identification...")
             speaker_mapping = assign_speakers_by_voice_sample(transcript, podcast.default_speakers)
-        else:  # separated but not named (#33)
-            speaker_mapping, _, _ = identify_speakers(transcript, podcast, False)
+        else:  # numbered, or the host of a single-speaker podcast (#33)
+            speaker_mapping, _, _ = identify_speakers(transcript, podcast, with_speaker_assignment, separated=separated)
         
         logger.info(" [FORCED-PATH] Applying cleanup...")
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)

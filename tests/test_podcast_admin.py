@@ -179,6 +179,7 @@ def test_build_podcast_document_matches_podcast_entry():
         "description": "About things",
         "language": "en",
         "asr_engine": "auto",
+        "separate_speakers": True,
         "banner": "",
         "default_speakers": [
             {"name": "Anna", "description": "Host", "avatar": "", "voice_sample_segment": None},
@@ -272,6 +273,7 @@ def test_create_podcast_creates_missing_index_and_stores_document():
         "podcast_name": "Neu",
         "language": "de",
         "asr_engine": "auto",
+        "separate_speakers": True,
         "description": "",
         "default_speakers": [{"name": "Anna", "description": "Host"}],
         "teams": [],
@@ -515,3 +517,30 @@ def test_set_podcast_asr_engine_errors():
 def test_old_or_hand_edited_podcasts_fall_back_to_auto():
     assert podcast_entry_from_dict({"podcast_name": "Old"}).asr_engine == "auto"
     assert podcast_entry_from_dict({"podcast_name": "Odd", "asr_engine": "kaldi"}).asr_engine == "auto"
+
+
+# --- single-speaker podcasts ----------------------------------------------------------
+
+
+def test_new_podcast_can_be_single_speaker():
+    client = FakeOpenSearch(podcasts={})
+    result = PodcastAdmin(lambda: client).create_podcast("Solo", separate_speakers=False)
+    assert result["separate_speakers"] is False
+    assert podcast_entry_from_dict(client.docs[PODCASTS_INDEX]["Solo"]).separate_speakers is False
+    assert podcast_entry_from_dict({"podcast_name": "Old"}).separate_speakers is True
+
+
+def test_update_podcast_settings_changes_only_what_is_sent():
+    client = FakeOpenSearch(podcasts={"Solo": {"podcast_name": "Solo", "asr_engine": "whisper"}})
+    admin = PodcastAdmin(lambda: client)
+    result = admin.update_podcast_settings("solo", {"separate_speakers": False})
+    assert result == {"podcast_name": "Solo", "asr_engine": "whisper", "separate_speakers": False}
+    assert client.docs[PODCASTS_INDEX]["Solo"] == {"podcast_name": "Solo", "asr_engine": "whisper", "separate_speakers": False}
+
+
+@pytest.mark.parametrize("settings", [{"separate_speakers": "no"}, {"asr_engine": "kaldi"}, {"banner": "x"}])
+def test_update_podcast_settings_rejects_bad_values(settings):
+    client = FakeOpenSearch(podcasts={"Solo": {"podcast_name": "Solo"}})
+    with pytest.raises(PodcastValidationError):
+        PodcastAdmin(lambda: client).update_podcast_settings("Solo", settings)
+    assert client.docs[PODCASTS_INDEX]["Solo"] == {"podcast_name": "Solo"}

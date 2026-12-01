@@ -99,7 +99,7 @@ venv/bin/python api_server.py
 
 ## Speech recognition engines
 
-Two engines transcribe episodes. Each podcast chooses one under **Speech recognition** (podcast page, editors; or `PUT /podcasts/{name}/asr-engine` with `{"asr_engine": "auto" | "whisper" | "parakeet"}`). The choice applies to episodes transcribed afterwards; process an episode again to switch its transcript.
+Two engines transcribe episodes. Each podcast chooses one under **Settings** on the podcast page (editors), or with `PATCH /podcasts/{name}` and `{"asr_engine": "auto" | "whisper" | "parakeet"}`. The older `PUT /podcasts/{name}/asr-engine` still works. The same settings have **Several speakers** (`separate_speakers`): turn it off for single-speaker shows. Speaker separation is then skipped, which saves time. The whole episode is one speaker: the podcast's regular speaker when exactly one is defined and naming is on, otherwise "Speaker 1". The choice applies to episodes transcribed afterwards; process an episode again to switch its transcript.
 
 | Engine | Strength | Measured on the CPU (benchmarks/results/) |
 |---|---|---|

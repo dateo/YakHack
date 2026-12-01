@@ -129,9 +129,13 @@ class FakeAdmin:
         self.deleted.append(episode_id)
         return {"episode_id": episode_id, "deleted_documents": 1, "audio_deleted": False}
 
-    def create_podcast(self, name, language, description, speakers, teams, asr_engine="auto"):
+    def create_podcast(self, name, language, description, speakers, teams, asr_engine="auto", separate_speakers=True):
         self.created.append((name, teams))
         return {"podcast_name": name, "teams": teams}
+
+    def update_podcast_settings(self, name, settings):
+        self.settings_set = getattr(self, "settings_set", []) + [(name, settings)]
+        return {"podcast_name": name, **settings}
 
     def set_podcast_asr_engine(self, name, engine):
         from runner.podcast_admin import validate_asr_engine
@@ -324,3 +328,11 @@ def test_editors_choose_the_asr_engine_of_their_teams_podcasts_only(api):
     r = api.put(url.format("Newsroom%20Daily"), headers=as_("news-editor"), json={"asr_engine": "parakeet"})
     assert r.status_code == 200
     assert api.fakes.admin.engines_set == [("Newsroom Daily", "parakeet")]
+
+
+def test_podcast_settings_send_only_the_fields_given(api):
+    url = "/podcasts/Newsroom%20Daily"
+    assert api.patch("/podcasts/Lab%20Notes", headers=as_("news-editor"), json={"separate_speakers": False}).status_code == 404
+    assert api.patch(url, headers=as_("news-viewer"), json={"separate_speakers": False}).status_code == 403
+    assert api.patch(url, headers=as_("news-editor"), json={"separate_speakers": False}).status_code == 200
+    assert api.fakes.admin.settings_set == [("Newsroom Daily", {"separate_speakers": False})]

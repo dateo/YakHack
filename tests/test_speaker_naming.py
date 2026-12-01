@@ -91,6 +91,20 @@ def run(name_speakers):
     main.process("Talk/ep.mp3", name_speakers, SimpleNamespace(), with_ai_summary=False, podcast_name="Talk")
 
 
+SOLO = PodcastEntry(podcast_name="Solo", default_speakers=[Speaker(name="Anna")], separate_speakers=False)
+
+
+@pytest.mark.parametrize("name_speakers, expected", [(True, "Anna"), (False, "Speaker 1")])
+def test_single_speaker_podcast_skips_separation(pipeline, monkeypatch, name_speakers, expected):
+    monkeypatch.setattr(main, "find_podcast_entry", lambda name: SOLO)
+    monkeypatch.setattr(main, "assign_speakers_with_confidence", lambda *a: pytest.fail("voice matching not needed"))
+    run(name_speakers)
+    assert pipeline.diarize is False
+    segments = pipeline.indexed["content"]["segments"]
+    assert {s["speaker_name"] for s in segments} == {expected}
+    assert [s["name"] for s in pipeline.indexed["speakers"]] == [expected]
+
+
 def test_upload_with_naming_off_still_has_separate_speakers(pipeline):
     run(False)
     assert pipeline.diarize is True
