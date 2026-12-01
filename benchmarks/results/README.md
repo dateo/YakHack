@@ -80,3 +80,21 @@ Reference: the released human-made subtitles (c3subtitles). They have no speaker
 - **Timestamps:**
   - **Whisper turbo** returns Whisper's segments with start and end (0.7–16.7 s), but no word timestamps, even with `timestamp_granularities[]=word`. Word times would come from `whisperx.align` on the CPU, as in today's Whisper path.
   - **r2t2** returns one segment for the whole file, which can't carry speakers. Its model licence also requires a separate licence for very large organizations.
+
+## Language models for summaries and categories, 2026-12-01
+
+`benchmarks/llm_compare.py` runs YakHack's own prompts (`summarization.py`) on the Swiss talk (10 min and in full) and the AMI meeting. Answers are in full in `2026-12-01-llm-compare.md`; the quality notes come from reading them, on two transcripts only.
+
+| | Gemma 3 4B, NPU (FastFlowLM) | Qwen3 4B Instruct, NPU (FastFlowLM) | Mistral 7B, CPU (Ollama) |
+|---|---|---|---|
+| German summary (10 min) | 47 s, 522 words, good German | 108 s, 836 words, most complete, too long | 142 s, 176 words, grammar errors |
+| English summary (10 min) | 32 s; ends with a chatbot question | 35 s | 68 s |
+| Categories | 4–5 s, JSON ok | 5–7 s, JSON ok | 31–43 s, JSON ok |
+| Factual slips | invented details (e.g. an "Agile … AMI format") | one contradiction | wrong number (125 instead of 12.50 €), off-topic categories |
+
+- **NPU vs CPU:** both NPU models write better German than Mistral and are 1.3–3× faster. Gemma 3 is the best balance, and the setup wizard's default. Every model makes factual slips.
+- **Long episodes do not fit (8,192-token context):**
+  - **FastFlowLM** rejects the full talk, about 10,000–11,600 tokens, with HTTP 400. YakHack would store an empty summary.
+  - **Ollama** silently keeps only 8,192 tokens, apparently from the end. Mistral's summary of the full talk misses the first half (e-voting) and invents speaker names.
+- **Categories** see only the first 3,000 characters: for the full talk, the speaker introductions.
+- **Prompt adherence:** answers ignore "prägnant" (Qwen3: 836 words). Gemma adds a follow-up question. Meeting participants and organisations are listed as "public persons".
