@@ -24,6 +24,25 @@ from config import (
 )
 
 
+GO_MODE_DIR = 1 << 31  # os.ModeDir in the filer's "Mode"
+
+
+def _filer_entry(entry: Dict[str, Any]):
+    """
+    (name, is_directory, size, mtime) of one entry in a filer directory listing.
+
+    Current SeaweedFS lists {"FullPath", "Mode", "FileSize", "Mtime", ...};
+    older versions nested the attributes ({"Name", "Attributes": {...}}).
+    """
+    attributes = entry.get("Attributes") or {}
+    name = entry.get("Name") or os.path.basename(str(entry.get("FullPath") or "").rstrip("/"))
+    mode = entry.get("Mode", attributes.get("Mode", 0)) or 0
+    is_directory = bool(attributes.get("IsDirectory")) or bool(int(mode) & GO_MODE_DIR)
+    size = entry.get("FileSize", attributes.get("FileSize", 0)) or 0
+    mtime = entry.get("Mtime", attributes.get("Mtime", 0)) or 0
+    return name, is_directory, size, mtime
+
+
 class SeaweedStorage:
     """
     Audio storage over the S3 API.
@@ -384,12 +403,10 @@ class SeaweedStorage:
                 data = response.json()
                 entries = data.get("Entries", [])
                 
-                for entry in entries:
-                    entry_name = entry.get("Name", "")
-                    attributes = entry.get("Attributes", {})
-                    is_directory = attributes.get("IsDirectory", False)
-                    file_size = attributes.get("FileSize", 0)
-                    mtime = attributes.get("Mtime", 0)
+                for entry in entries or []:
+                    entry_name, is_directory, file_size, mtime = _filer_entry(entry)
+                    if not entry_name:
+                        continue
                     
                     if current_path:
                         full_path = f"{current_path}/{entry_name}"

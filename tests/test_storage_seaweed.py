@@ -65,13 +65,16 @@ class FakeSeaweed:
         if path.endswith("/"):  # directory listing
             prefix = path if path != "/" else "/"
             names = {p[len(prefix):].split("/")[0] for p in self.files if p.startswith(prefix)}
+            # the format of SeaweedFS 3.84 (FullPath, Mode with Go's ModeDir bit, top-level FileSize)
             entries = [
-                {"Name": n, "Attributes": {"IsDirectory": f"{prefix}{n}" not in self.files,
-                                           "FileSize": len(self.files.get(f"{prefix}{n}", b"")), "Mtime": 0}}
+                {"FullPath": f"{prefix}{n}", "Mtime": "2026-11-28T14:15:49Z",
+                 "Mode": 2147484159 if f"{prefix}{n}" not in self.files else 432,
+                 "FileSize": len(self.files.get(f"{prefix}{n}", b""))}
                 for n in sorted(names)
             ]
             ok = bool(entries) or path == "/"
-            return SimpleNamespace(ok=ok, status_code=200 if ok else 404, json=lambda: {"Entries": entries})
+            return SimpleNamespace(ok=ok, status_code=200 if ok else 404,
+                                   json=lambda: {"Path": path.rstrip("/"), "Entries": entries or None})
         if path in self.files:
             return SimpleNamespace(ok=True, status_code=200, content=self.files[path])
         return SimpleNamespace(ok=False, status_code=404, content=b"")
@@ -166,3 +169,10 @@ def test_setup_check_reports_s3_once_it_is_back(seaweed):
     seaweed.s3_down = False
     status = storage.validate_setup()
     assert status["s3_available"] is True and status["connection_method"] == "s3"
+
+
+def test_older_filer_listing_format_still_works():
+    entry = {"Name": "a.mp3", "Attributes": {"IsDirectory": False, "FileSize": 5, "Mtime": 1}}
+    assert seaweed_storage._filer_entry(entry) == ("a.mp3", False, 5, 1)
+    folder = {"FullPath": "/buckets/yakhack", "Mode": 2147484159, "FileSize": 0}
+    assert seaweed_storage._filer_entry(folder)[:2] == ("yakhack", True)
