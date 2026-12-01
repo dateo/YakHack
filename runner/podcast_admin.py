@@ -659,6 +659,17 @@ class PodcastAdmin:
 
     # --- deleting a podcast ---
 
+    @staticmethod
+    def _folder_files(storage: Any, name: str) -> List[str]:
+        """Files stored under "<podcast folder>/" (uploads go there); not those of a podcast whose name only starts alike."""
+        folder = podcast_folder(name)
+        try:
+            listed = storage.find_files_recursive(folder) or []
+        except Exception as exc:  # listing is a best effort; the episodes' own files are deleted regardless
+            logger.warning(f" [ADMIN] Could not list the audio folder of {name}: {exc}")
+            return []
+        return [str(f.get("path") or "") for f in listed if str(f.get("path") or "").startswith(folder + "/")]
+
     def delete_podcast(self, podcast_name: str, delete_audio: bool = False) -> Dict[str, Any]:
         """
         Delete a podcast: its definition, every episode and segment document
@@ -724,11 +735,13 @@ class PodcastAdmin:
             raise PodcastNotFoundError(f"No podcast named {wanted}.")
 
         audio_deleted = 0
-        if source_files:
+        if delete_audio:
             storage = self.storage_factory()
             if storage is None:
                 logger.warning(f" [ADMIN] No audio storage configured; kept {len(source_files)} audio files of {name}")
             else:
+                # Uploads whose processing failed have no episode, so also everything in the podcast's folder
+                source_files = sorted(set(source_files) | set(self._folder_files(storage, name)))
                 audio_deleted = sum(1 for path in source_files if storage.delete_file(path))
         logger.info(f" [ADMIN] Deleted podcast {name}: {deleted} documents, {audio_deleted} audio files")
         return {"podcast_name": name, "deleted_documents": deleted, "audio_files_deleted": audio_deleted}

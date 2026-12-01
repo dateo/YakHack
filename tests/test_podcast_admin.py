@@ -135,13 +135,18 @@ class FakeOpenSearch:
 
 
 class FakeStorage:
-    def __init__(self, ok=True):
+    def __init__(self, ok=True, files=()):
         self.ok = ok
         self.deleted = []
+        self.files = list(files)
 
     def delete_file(self, path):
         self.deleted.append(path)
         return self.ok
+
+    def find_files_recursive(self, dir_path="", file_extensions=None):
+        # like S3: a prefix, so "Pod" also lists "Pod Two/..."
+        return [{"path": f, "name": f.rsplit("/", 1)[-1]} for f in self.files if f.startswith(dir_path)]
 
 
 def episode_docs(episode_id="ep1", source_file="Pod/a.mp3", segments=3, updated_at="2026-11-28T10:00:00+00:00"):
@@ -544,3 +549,38 @@ def test_update_podcast_settings_rejects_bad_values(settings):
     with pytest.raises(PodcastValidationError):
         PodcastAdmin(lambda: client).update_podcast_settings("Solo", settings)
     assert client.docs[PODCASTS_INDEX]["Solo"] == {"podcast_name": "Solo"}
+
+
+def test_delete_podcast_also_deletes_uploads_without_an_episode():
+    """An upload whose processing failed has no episode; its audio must not stay behind."""
+    client = _two_podcasts()
+    storage = FakeStorage(files=["Pod/a.mp3", "Pod/failed-upload.mp3", "Pod Two/c.mp3", "Podcast/x.mp3"])
+
+    result = PodcastAdmin(lambda: client, lambda: storage).delete_podcast("Pod", delete_audio=True)
+
+    assert sorted(storage.deleted) == ["Pod/a.mp3", "Pod/b.mp3", "Pod/failed-upload.mp3"]
+    assert result["audio_files_deleted"] == 3
+
+
+def test_delete_podcast_survives_a_failing_folder_listing():
+    class Broken(FakeStorage):
+        def find_files_recursive(self, dir_path="", file_extensions=None):
+            raise ConnectionError("NAS unreachable")
+
+    storage = Broken()
+    PodcastAdmin(lambda: _two_podcasts(), lambda: storage).delete_podcast("Pod", delete_audio=True)
+    assert sorted(storage.deleted) == ["Pod/a.mp3", "Pod/b.mp3"]
+
+
+def test_cleanup_finds_only_prefixed_folders_without_a_podcast():
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location("cleanup", Path(__file__).parent.parent / "scripts" / "cleanup_orphan_audio.py")
+    cleanup = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cleanup)
+    files = ["e2e-de-1a2b/conversation-de.mp3", "e2e-en-3c4d/conversation-en.mp3", "e2e-en-3c4d/again.mp3",
+             "e2e-live/kept.mp3", "Real Podcast/ep1.mp3", "loose-file.mp3"]
+    found = cleanup.orphans(files, defined_folders={"e2e-live", "Real Podcast"}, prefix="e2e-")
+    assert found == {"e2e-de-1a2b": ["e2e-de-1a2b/conversation-de.mp3"],
+                     "e2e-en-3c4d": ["e2e-en-3c4d/conversation-en.mp3", "e2e-en-3c4d/again.mp3"]}
