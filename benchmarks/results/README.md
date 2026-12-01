@@ -138,3 +138,20 @@ Summaries with cited passages and the support check, on gemma3:4b and qwen3-it:4
 - **Mis-citation:** the model often cites one to three passages next to the right one. Check v2's neighbour window catches one passage off, but not more.
 - **#51's gate is not met yet** (≥ 90 % supported, ≥ 80 % of unsupported caught). The Swiss reference makes this harder than real use: its passages are 6–10-word subtitle lines, while YakHack's segments are sentences or speaker turns. On AMI, with speaker turns, Gemma reached 11 of 14.
 - **Not deterministic:** FastFlowLM gave different statement counts at temperature 0 (12 and 14 for the same input), so runs are comparable but not identical.
+
+### Citation snapping and YakHack's own transcript, 2026-12-01
+
+Gemma 3 4B on the NPU writes and judges, with citation snapping on (passages up to 3 away that match better join the check). New case `swiss-10min-asr`: the same 10 minutes transcribed by YakHack (`benchmarks/transcribe_reference.py`; Whisper on the CPU, 33 segments, median 41 words, 2 of the 3 speakers). Report: `2026-12-01-llm-compare-snapping.md`. Every verdict was read against its passages.
+
+| Summary | Check result | Verdicts right when read |
+|---|---|---|
+| Swiss 10 min, subtitle cues | 10 supported, 1 quote not found | about 10 of 11 |
+| Swiss 10 min, YakHack transcript | 12 of 12 supported | about 10 of 12 |
+| AMI 10 min, reference turns | 11 of 11 supported | about 9 of 11 |
+
+- **Snapping fixes mis-citation.** No true statement was rejected for citations a few passages off (before: one per summary). On the subtitle cues the passages found nearby were mostly the right ones (the "Swisser-Konsortium" line, the Open Privacy Research Society, the leak).
+- **But it added noise on AMI:** "'Kay", "Sure", "A beagle", "I don't know" became sources "found nearby". Short texts score by chance against the embeddings, and the AMI summary came out in German (below), so the English search model compared across languages. Since then a passage needs at least 5 words and must beat the cited ones by a margin.
+- **Real segments are easier to cite and check.** With 40-word segments the model cited the right passage nearly every time; nothing needed snapping except two survey passages.
+- **The judge is now too lenient.** It rejected none of 34 statements. The wrong verdicts all wave something through: a referendum said to stop e-voting (it was against the e-ID law), a garbled clause about the parliament, a wholesale/retail claim backed only by "Sure" and "All together". The remaining gap to #51's gate is catching unsupported statements, and this run cannot measure that: it needs statements known to be false.
+- **AMI summary in German:** this run's AMI summary was German although the prompt asks for English (the previous run: 98 % English). The prompts are German and name the language only as "auf English"; FastFlowLM is not deterministic.
+- **AMI through YakHack not measured:** Parakeet on the CPU was killed (out of memory) on the 10-minute meeting.

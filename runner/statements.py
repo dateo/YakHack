@@ -142,6 +142,8 @@ def quote_check(statement: str, quotes: Iterable[str], titles: Iterable[str] = (
 
 
 SNAP_EXTRA = 2
+SNAP_MIN_WORDS = 5  # "Sure", "A beagle": too short to carry a statement, yet they score by chance
+SNAP_MARGIN = 0.05  # better than the cited passages by more than noise
 _STOP = {"der", "die", "das", "und", "oder", "aber", "nicht", "eine", "einen", "einem", "einer", "auch", "sich", "dass",
          "wird", "werden", "wurde", "sind", "ist", "war", "diese", "dieser", "diesem", "diesen", "dieses", "the", "and", "that", "this", "with", "from", "have", "they"}
 
@@ -193,12 +195,12 @@ def snap_candidates(
     similarity: Callable[[str, List[str]], List[float]],
     window: int,
 ) -> List[int]:
-    """Uncited passages near the citations that match the statement better than every cited one."""
+    """Uncited passages of some length near the citations that match the statement clearly better than every cited one."""
     if window <= 0 or not cited:
         return []
     cited_set = set(cited)
     nearby = sorted({i + d for i in cited for d in range(-window, window + 1)} - cited_set)
-    nearby = [i for i in nearby if 0 <= i < len(segments) and segment_text(segments[i])]
+    nearby = [i for i in nearby if 0 <= i < len(segments) and len(segment_text(segments[i]).split()) >= SNAP_MIN_WORDS]
     if not nearby:
         return []
     order = list(cited) + nearby
@@ -208,7 +210,7 @@ def snap_candidates(
         return []
     best_cited = max(scores[: len(cited)], default=0.0)
     ranked = sorted(zip(scores[len(cited):], nearby), reverse=True)
-    return [i for score, i in ranked[:SNAP_EXTRA] if score > 0 and score > best_cited]
+    return [i for score, i in ranked[:SNAP_EXTRA] if score > 0 and score > best_cited + SNAP_MARGIN]
 
 
 def context_indices(cited: Sequence[int], count: int, neighbours: int = 1) -> List[int]:

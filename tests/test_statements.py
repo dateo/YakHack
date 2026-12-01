@@ -257,3 +257,14 @@ def test_embedding_similarity_falls_back_to_word_overlap(monkeypatch):
     monkeypatch.setenv("SUPPORT_SNAP_EMBEDDINGS", "off")
     texts = [s["text"] for s in SUBTITLES]
     assert st.embedding_similarity("Die Unterstützung war knapp.", texts) == st.lexical_similarity("Die Unterstützung war knapp.", texts)
+
+
+def test_short_replies_are_never_snapped():
+    """AMI run: "'Kay", "Sure" and "A beagle" were added as sources because a short text scores by chance."""
+    replies = [{"text": "Okay uh we now need to discuss the project finance"}, {"text": "Sure"}, {"text": "'Kay"},
+               {"text": "Project finance means we sell it for twenty five Euro"}]
+    def chance(statement, texts):
+        return [0.9 if len(t.split()) < 3 else 0.2 for t in texts]
+
+    assert st.snap_candidates("The project finance is discussed.", [0], replies, chance, 3) == []
+    assert st.snap_candidates("The project finance is discussed.", [0], replies, st.lexical_similarity, 3) == []
