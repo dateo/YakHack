@@ -16,6 +16,24 @@ if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then
   exit 1
 fi
 
+# Wait for the local stack (docker/docker-compose.local.yml): an API started while
+# SeaweedFS is still booting used to fall back to its filer for good (#35).
+# Any HTTP answer counts; S3 answers anonymous requests with 403.
+# YAKHACK_E2E_WAIT_FOR="" skips this, e.g. with storage on a NAS.
+WAIT_FOR="${YAKHACK_E2E_WAIT_FOR-http://localhost:9200 http://localhost:8333 http://localhost:8888}"
+for url in $WAIT_FOR; do
+  for i in $(seq 1 60); do
+    if curl -s -o /dev/null -m 3 "$url"; then break; fi
+    if [ "$i" = 60 ]; then
+      echo "$url does not answer after 2 minutes. Start the stack first:"
+      echo "  docker compose -f docker/docker-compose.local.yml up -d"
+      exit 1
+    fi
+    [ "$i" = 1 ] && echo "Waiting for $url …"
+    sleep 2
+  done
+done
+
 mkdir -p logs
 scripts/dev-api.sh AUTH_MODE=off ${DIARIZATION_MODEL:+DIARIZATION_MODEL=$DIARIZATION_MODEL} --port "$PORT" > logs/e2e-api.log 2>&1 &
 API_PID=$!

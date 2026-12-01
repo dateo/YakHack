@@ -1,4 +1,5 @@
 import os
+import time
 import requests
 from typing import Optional, List, Dict, Any, BinaryIO, Union
 from urllib.parse import urlparse, urlunparse
@@ -8,6 +9,7 @@ from botocore.exceptions import ClientError
 from logger import logger
 
 from config import (
+    SEAWEED_BUCKETS_FOLDER,
     SEAWEED_FILER_URL,
     SEAWEED_JWT_SECRET_KEY,
     STORAGE_BACKEND,
@@ -30,7 +32,19 @@ class SeaweedStorage:
     fallback when S3 is not available. STORAGE_BACKEND=s3: any S3-compatible
     server (MinIO, Garage, a NAS's S3 service); there is no filer, so every
     operation goes through S3. Settings come from config.py (.env).
+
+    With SeaweedFS, S3 and the filer see the same files: the S3 gateway keeps
+    bucket contents under SEAWEED_BUCKETS_FOLDER (default /buckets) on the
+    filer, so the filer fallback reads and writes /buckets/<bucket>/<path>.
+    Files that older versions wrote through the filer to /<bucket>/<path>
+    stay readable (#35).
+
+    If S3 is not reachable when the storage starts (SeaweedFS still booting),
+    it is tried again on use, at most every S3_RETRY_SECONDS, instead of the
+    storage staying on the filer for good (#35).
     """
+
+    S3_RETRY_SECONDS = 30.0
     def __init__(self, filer_url: str = None, bucket: str = None, use_s3: bool = True, prefer_s3: bool = True,
                  backend: str = None):
         self.backend = (backend or STORAGE_BACKEND or "seaweedfs").lower()
@@ -47,6 +61,7 @@ class SeaweedStorage:
         
         self.s3_client = None
         self.s3_available = False
+        self._s3_checked_at = 0.0
         logger.info("=" * 60)
         
         if self.use_s3 and self.s3_access_key and self.s3_secret_key and self.s3_endpoint:
@@ -67,13 +82,11 @@ class SeaweedStorage:
                         retries={'max_attempts': 3, 'mode': 'standard'},
                     )
                 )
-                self._ensure_s3_bucket_exists()
-                self.s3_client.list_buckets()
-                self.s3_available = True
-                logger.info(f" S3 client initialized successfully")
-            except Exception as e:
-                logger.warning(f"  S3 client initialization failed: {e}")
-                self.s3_available = False
+            except Exception as e:  # a configuration error: nothing to retry
+                logger.warning(f"  S3 client could not be created: {e}")
+                self.s3_client = None
+            if self.s3_client is not None:
+                self._check_s3()
         
         logger.info(f" [STORAGE] Audio storage initialized ({'S3' if self.s3_only else 'SeaweedFS'})")
         if not self.s3_only:
@@ -91,8 +104,10 @@ class SeaweedStorage:
             logger.info(f"       Preferred Method: {'S3' if self.prefer_s3 else 'Filer'}")
         elif self.s3_only:
             logger.error(f"       S3 API:  Unavailable at {self.s3_endpoint}; uploads and audio will fail until it is reachable")
+        elif self.s3_client is not None:
+            logger.warning(f"       S3 API:  Not reachable yet; using the Filer API and trying S3 again every {self.S3_RETRY_SECONDS:.0f} s")
         else:
-            logger.error(f"       S3 API:  Unavailable")
+            logger.error(f"       S3 API:  Not configured")
             logger.error(f"       Will use Filer API only")
         
         if not self.s3_only and not self.filer_url:
@@ -156,7 +171,7 @@ class SeaweedStorage:
             return result
 
         try:
-            root_url = f"{self.filer_url}/{self.bucket}/?pretty=y" if self.bucket else f"{self.filer_url}/?pretty=y"
+            root_url = f"{self.filer_url}/?pretty=y"  # reachability; the bucket folder appears with the first file
             response = requests.get(root_url, timeout=10)
             if response.ok:
                 result["filer_ok"] = True
@@ -174,8 +189,10 @@ class SeaweedStorage:
             try:
                 if self._ensure_s3_bucket_exists():
                     self.s3_client.head_bucket(Bucket=self.bucket)
+                    self.s3_available = True
                     result["s3_available"] = True
                     result["bucket_ok"] = True
+                    result["connection_method"] = "s3" if self._use_s3() else "filer"
             except Exception as exc:
                 result["errors"].append(f"S3 bucket check failed: {exc}")
 
@@ -223,21 +240,59 @@ class SeaweedStorage:
             return False
 
 
-    def _build_filer_url(self, path: str) -> str:
-        """Build Filer API URL."""
+    def _check_s3(self) -> bool:
+        """Can S3 be used now? Remembers the answer and when it was asked."""
+        self._s3_checked_at = time.monotonic()
+        try:
+            self._ensure_s3_bucket_exists()
+            self.s3_client.list_buckets()
+        except Exception as e:
+            logger.warning(f"  S3 not available: {e}")
+            self.s3_available = False
+            return False
+        if not self.s3_available:
+            logger.info(f" S3 client initialized successfully")
+        self.s3_available = True
+        return True
+
+    def _filer_root(self) -> str:
+        """The filer folder S3 also uses: /buckets/<bucket>, or the filer root without a bucket."""
         if self.bucket:
-            return f"{self.filer_url}/{self.bucket}/{path.lstrip('/')}"
-        else:
-            return f"{self.filer_url}/{path.lstrip('/')}"
+            return f"{self.filer_url}{SEAWEED_BUCKETS_FOLDER}/{self.bucket}"
+        return self.filer_url
+
+    def _legacy_filer_root(self) -> Optional[str]:
+        """Where older versions wrote through the filer: /<bucket> (not visible to S3)."""
+        return f"{self.filer_url}/{self.bucket}" if self.bucket else None
+
+    def _build_filer_url(self, path: str) -> str:
+        """Build Filer API URL (in the folder S3 shares)."""
+        return f"{self._filer_root()}/{path.lstrip('/')}"
+
+    def _filer_urls(self, path: str) -> List[str]:
+        """The file's URL on the filer, then its URL where older versions put it."""
+        urls = [self._build_filer_url(path)]
+        legacy = self._legacy_filer_root()
+        if legacy:
+            urls.append(f"{legacy}/{path.lstrip('/')}")
+        return urls
 
     def _use_s3(self) -> bool:
         """
         Go through S3? With STORAGE_BACKEND=s3 always (when a client exists),
         so the storage recovers on its own once the server is reachable again.
+        With SeaweedFS, S3 that was not reachable is tried again at most every
+        S3_RETRY_SECONDS.
         """
         if self.s3_client is None:
             return False
-        return self.s3_only or (self.s3_available and self.prefer_s3)
+        if self.s3_only:
+            return True
+        if not self.prefer_s3:
+            return False
+        if not self.s3_available and time.monotonic() - self._s3_checked_at >= self.S3_RETRY_SECONDS:
+            self._check_s3()
+        return self.s3_available
 
     def list_files_s3(self, prefix: str = "") -> List[dict]:
         """List files using S3 API."""
@@ -310,22 +365,16 @@ class SeaweedStorage:
         if self._no_filer("Listing files"):
             return []
         found_files = []
+        seen_paths = set()
         
-        def _scan_directory(current_path: str, depth: int = 0):
+        def _scan_directory(root: str, current_path: str, depth: int = 0):
             if depth > max_depth:
                 logger.warning(f"  Max depth reached at: {current_path}")
                 return
             
             logger.info(f"{'  ' * depth} [FILER] Scanning: {current_path or 'root'} (depth: {depth})")
             
-            if self.bucket and current_path:
-                url = f"{self.filer_url}/{self.bucket}/{current_path.strip('/')}/?pretty=y"
-            elif self.bucket:
-                url = f"{self.filer_url}/{self.bucket}/?pretty=y"
-            elif current_path:
-                url = f"{self.filer_url}/{current_path.strip('/')}/?pretty=y"
-            else:
-                url = f"{self.filer_url}/?pretty=y"
+            url = f"{root}/{current_path.strip('/')}/?pretty=y" if current_path else f"{root}/?pretty=y"
             
             try:
                 response = requests.get(url, timeout=10)
@@ -349,8 +398,11 @@ class SeaweedStorage:
                     
                     if is_directory:
                         logger.info(f"{'  ' * (depth + 1)} Found directory: {entry_name}")
-                        _scan_directory(full_path, depth + 1)
+                        _scan_directory(root, full_path, depth + 1)
+                    elif full_path in seen_paths:
+                        continue
                     else:
+                        seen_paths.add(full_path)
                         logger.info(f"{'  ' * (depth + 1)} Found file: {entry_name} ({file_size} bytes)")
                         
                         if file_extensions is None:
@@ -376,7 +428,9 @@ class SeaweedStorage:
             except Exception as e:
                 logger.error(f" Error scanning directory {current_path}: {e}")
         
-        _scan_directory(dir_path, 0)
+        legacy = self._legacy_filer_root()  # older uploads through the filer
+        for root in [self._filer_root()] + ([legacy] if legacy else []):
+            _scan_directory(root, dir_path, 0)
         return found_files
 
     def read_file(self, path: str) -> Optional[bytes]:
@@ -405,15 +459,18 @@ class SeaweedStorage:
         if self._no_filer(f"Reading {path}"):
             return None
         try:
-            url = self._build_filer_url(path)
-            logger.info(f" [FILER] Reading file: {url}")
-            response = requests.get(url, timeout=60)
-            if response.ok:
-                logger.info(f" [FILER] File read successfully ({len(response.content)} bytes)")
-                return response.content
-            else:
-                logger.error(f" [FILER] Failed to read file: {response.status_code}")
-                return None
+            status = None
+            for url in self._filer_urls(path):
+                logger.info(f" [FILER] Reading file: {url}")
+                response = requests.get(url, timeout=60)
+                if response.ok:
+                    logger.info(f" [FILER] File read successfully ({len(response.content)} bytes)")
+                    return response.content
+                status = response.status_code
+                if status != 404:
+                    break
+            logger.error(f" [FILER] Failed to read file: {status}")
+            return None
         except Exception as e:
             logger.error(f" [FILER] Error reading file {path}: {e}")
             return None
@@ -494,9 +551,7 @@ class SeaweedStorage:
         if self._no_filer(f"Checking {path}"):
             return False
         try:
-            url = self._build_filer_url(path)
-            response = requests.head(url, timeout=10)
-            return response.status_code == 200
+            return any(requests.head(url, timeout=10).status_code == 200 for url in self._filer_urls(path))
         except Exception as e:
             logger.error(f" [FILER] Error checking file existence: {e}")
             return False
@@ -529,13 +584,14 @@ class SeaweedStorage:
         if self._no_filer(f"Deleting {path}"):
             return False
         try:
-            url = self._build_filer_url(path)
-            logger.info(f" [FILER] Deleting file: {url}")
-            response = requests.delete(url, timeout=30)
-            if response.ok or response.status_code == 404:
-                return True
-            logger.error(f" [FILER] Failed to delete file: {response.status_code}")
-            return False
+            gone = True
+            for url in self._filer_urls(path):  # an old copy must not survive a delete
+                logger.info(f" [FILER] Deleting file: {url}")
+                response = requests.delete(url, timeout=30)
+                if not (response.ok or response.status_code == 404):
+                    logger.error(f" [FILER] Failed to delete file: {response.status_code}")
+                    gone = False
+            return gone
         except Exception as e:
             logger.error(f" [FILER] Error deleting file {path}: {e}")
             return False
