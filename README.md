@@ -988,7 +988,7 @@ curl http://localhost:8000/config
 ```json
 {
   "file_path": "string",           // Required: Path to MP3 file in SeaweedFS
-  "with_speaker_assignment": bool  // Optional: Enable speaker diarization (default: true)
+  "with_speaker_assignment": bool  // Optional: name speakers from voice samples (default: true); speakers are always separated
 }
 ```
 
@@ -998,7 +998,7 @@ curl http://localhost:8000/config
 {
   "bucket": "string",              // Optional: SeaweedFS bucket (default: "yakhack")
   "input_prefix": "string",        // Optional: Directory prefix (default: "")
-  "with_speaker_assignment": bool  // Optional: Enable speaker diarization (default: true)
+  "with_speaker_assignment": bool  // Optional: name speakers from voice samples (default: true); speakers are always separated
 }
 ```
 

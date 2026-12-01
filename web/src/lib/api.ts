@@ -146,7 +146,8 @@ export interface Job {
 
 export interface UploadOptions {
   display_name?: string;
-  with_speaker_assignment: boolean;
+  /** name speakers from the podcast's regular speakers; speakers are separated either way */
+  name_speakers: boolean;
   with_ai_summary: boolean;
 }
 
@@ -159,7 +160,7 @@ function uploadEpisode(podcast: string, file: File, opts: UploadOptions, onProgr
     const form = new FormData();
     form.append("file", file);
     if (opts.display_name) form.append("display_name", opts.display_name);
-    form.append("with_speaker_assignment", String(opts.with_speaker_assignment));
+    form.append("name_speakers", String(opts.name_speakers));
     form.append("with_ai_summary", String(opts.with_ai_summary));
 
     const xhr = new XMLHttpRequest();

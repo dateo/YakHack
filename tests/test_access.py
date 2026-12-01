@@ -294,7 +294,7 @@ def test_reprocess_keeps_the_episode_id_and_its_date(api, monkeypatch):
     monkeypatch.setattr(api.fakes.admin, "find_episode_source", lambda episode_id: source, raising=False)
     monkeypatch.setattr(api_server, "job_queue", FakeQueue())
     assert api.post("/episodes/ep-news/reprocess", headers=as_("news-editor")).status_code == 202
-    assert queued == [{"episode_id": "ep-news", "published_date": "2025-03-02", "with_speaker_assignment": True}]
+    assert queued == [{"episode_id": "ep-news", "published_date": "2025-03-02", "name_speakers": True}]
 
 
 def test_the_api_records_changes_and_refusals(api):

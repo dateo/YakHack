@@ -103,8 +103,8 @@ def transcribe_with_yakhack(audio: Path, lang: str, api: str, timeout: int) -> L
         try:
             with open(audio, "rb") as fh:
                 resp = client.post(f"/podcasts/{podcast}/episodes", files={"file": (audio.name, fh, "audio/mpeg")},
-                                   # "speaker assignment" also switches diarization on: without it every turn is one speaker
-                                   data={"with_speaker_assignment": "true", "with_ai_summary": "false"})
+                                   # speakers are always separated (#33); there are no voice samples to name them from
+                                   data={"name_speakers": "false", "with_ai_summary": "false"})
             resp.raise_for_status()
             job_id = resp.json()["job"]["job_id"]
             deadline = time.monotonic() + timeout

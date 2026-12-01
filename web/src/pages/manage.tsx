@@ -415,7 +415,7 @@ function formatSize(bytes: number) {
 
 export function UploadSheet({ podcast, open, onClose }: { podcast: string; open: boolean; onClose: () => void }) {
   const [items, setItems] = useState<UploadItem[]>([]);
-  const [speakerAssignment, setSpeakerAssignment] = useState(true);
+  const [nameSpeakers, setNameSpeakers] = useState(true);
   const [aiSummary, setAiSummary] = useState(true);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -446,7 +446,7 @@ export function UploadSheet({ podcast, open, onClose }: { podcast: string; open:
         const job = await api.uploadEpisode(
           podcast,
           items[i].file,
-          { with_speaker_assignment: speakerAssignment, with_ai_summary: aiSummary },
+          { name_speakers: nameSpeakers, with_ai_summary: aiSummary },
           (p) => update(i, { progress: p }),
         );
         update(i, { state: "queued", progress: 1, job });
@@ -551,10 +551,10 @@ export function UploadSheet({ podcast, open, onClose }: { podcast: string; open:
           <legend className="sr-only">Processing options</legend>
           <Checkbox
             id="opt-speakers"
-            label="Name the speakers"
-            help="Matches voices to the regular speakers and marks everyone else as a guest."
-            checked={speakerAssignment}
-            onChange={(e) => setSpeakerAssignment(e.target.checked)}
+            label="Name speakers from the regular speakers"
+            help="Matches voices to the podcast's regular speakers and marks everyone else as a guest. Off: speakers are still told apart, as Speaker 1, Speaker 2 and so on."
+            checked={nameSpeakers}
+            onChange={(e) => setNameSpeakers(e.target.checked)}
           />
           <Checkbox
             id="opt-summary"
