@@ -188,6 +188,7 @@ class Categorize:
 @dataclass(slots=True)
 class EpisodeSummary:
     episode: str = ""
+    statements: List[Dict[str, Any]] = field(default_factory=list)  # with evidence and checks (#51)
 
 
 @dataclass(slots=True)

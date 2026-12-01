@@ -102,6 +102,7 @@ def episode_provenance(
     summary: bool,
     categories: bool,
     speaker_summaries: bool,
+    support_check: Optional[bool] = None,
 ) -> Dict[str, Any]:
     """The provenance block stored with an episode: its transcription and each AI result produced."""
     from summarization import (
@@ -129,6 +130,15 @@ def episode_provenance(
     if categories:
         block["categories"] = record("categories", CATEGORIES_PROMPT_VERSION, max_tokens=CATEGORIES_MAX_TOKENS,
                                      transcript=version)
+    if support_check is None:
+        from runner.statements import support_enabled
+
+        support_check = summary and support_enabled()
+    if support_check:
+        from runner.statements import SUPPORT_MAX_TOKENS, SUPPORT_PROMPT_VERSION
+
+        block["support_check"] = record("support_check", SUPPORT_PROMPT_VERSION, max_tokens=SUPPORT_MAX_TOKENS,
+                                        transcript=version)
     if speaker_summaries:
         block["speaker_summaries"] = record("speaker_summaries", SPEAKER_SUMMARY_PROMPT_VERSION,
                                             max_tokens=SUMMARY_MAX_TOKENS, transcript=version)

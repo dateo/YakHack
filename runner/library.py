@@ -390,7 +390,22 @@ def build_episode_detail(
         "speakers": episode_speakers(header, segment_speakers),
         "segments": ordered,
         "provenance": _episode_block(header).get("provenance") or None,
+        "summary_statements": summary_statements(episode_id, header),
     }
+
+
+def summary_statements(episode_id: str, header: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The summary's statements with their evidence, each passage addressed by its segment id (#51)."""
+    summary = header.get("summary")
+    found = summary.get("statements") if isinstance(summary, dict) else None
+    result = []
+    for statement in found or []:
+        evidence = [
+            {**item, "segment_id": f"{episode_id}:{item.get('segment_index')}"}
+            for item in statement.get("evidence") or []
+        ]
+        result.append({**statement, "evidence": evidence})
+    return result
 
 
 # --- service ----------------------------------------------------------------
