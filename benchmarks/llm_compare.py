@@ -141,6 +141,22 @@ def check_categories(text: str) -> str:
     return f"ok: genre {data.get('genre')!r}, {len(data.get('topics') or [])} topics, {len(data.get('public_persons') or [])} persons"
 
 
+def write_report(out: Path, rows: List, sections: List, targets: List) -> List[str]:
+    lines = [f"# Language models for summaries and categories, {date.today()}", "",
+             "`benchmarks/llm_compare.py`: YakHack's prompts on openly licensed transcripts. "
+             f"Context configured for YakHack: {CONTEXT} tokens. Prompt tokens: counted by the server / estimated; "
+             "far fewer counted than estimated means the server cut the transcript.", "",
+             "| Target | Case | Task | Check | Time | Prompt tokens | Answer | Thinking |",
+             "|---|---|---|---|---|---|---|---|"]
+    lines += ["| " + " | ".join(str(c) for c in row) + " |" for row in rows]
+    lines += ["", "Targets: " + "; ".join(f"`{l}` = {m} at {u}" for l, u, m in targets), ""]
+    for label, case, task, text in sections:
+        lines += [f"## {case} · {task} · {label}", "", text, ""]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(lines), encoding="utf-8")
+    return lines
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--target", action="append", help="label=base_url,model (repeatable)")
@@ -184,19 +200,9 @@ def main() -> int:
                              f"{counted if counted is not None else '?'} / ~{estimate}" + (" **cut?**" if cut else ""),
                              f"{len(text.split())} words", "yes" if answer["thinking"] else ""))
                 sections.append((label, case["name"], task, text))
+                write_report(args.out, rows, sections, targets)  # readable while the run goes on
 
-    lines = [f"# Language models for summaries and categories, {date.today()}", "",
-             "`benchmarks/llm_compare.py`: YakHack's prompts on openly licensed transcripts. "
-             f"Context configured for YakHack: {CONTEXT} tokens. Prompt tokens: counted by the server / estimated; "
-             "far fewer counted than estimated means the server cut the transcript.", "",
-             "| Target | Case | Task | Check | Time | Prompt tokens | Answer | Thinking |",
-             "|---|---|---|---|---|---|---|---|"]
-    lines += ["| " + " | ".join(str(c) for c in row) + " |" for row in rows]
-    lines += ["", "Targets: " + "; ".join(f"`{l}` = {m} at {u}" for l, u, m in targets), ""]
-    for label, case, task, text in sections:
-        lines += [f"## {case} · {task} · {label}", "", text, ""]
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text("\n".join(lines), encoding="utf-8")
+    lines = write_report(args.out, rows, sections, targets)
     print("\n" + "\n".join(lines[4:4 + len(rows) + 2]))
     print(f"\nReport: {args.out}")
     return 0
