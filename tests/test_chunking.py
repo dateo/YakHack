@@ -96,20 +96,21 @@ def test_failed_sections_are_skipped_and_all_failing_gives_empty():
 def llm(monkeypatch):
     import summarization
 
-    calls = []
+    calls, caps = [], []
 
-    def chat(messages, model=None):
+    def chat(messages, model=None, max_tokens=None):
         prompt = messages[0]["content"]
         calls.append(prompt)
+        caps.append(max_tokens)
         if "return ONLY JSON" in prompt:  # section findings for categories
             index = len([c for c in calls if "return ONLY JSON" in c])
             return json.dumps({"topics": ["E-Voting", f"Thema {index}"], "public_persons": ["Sarah Jamie Lewis"]})
         return "Zusammenfassung."
 
-    client = SimpleNamespace(chat=chat, complete=lambda prompt, model=None: chat([{"content": prompt}], model))
+    client = SimpleNamespace(chat=chat, complete=lambda prompt, model=None, **kw: chat([{"content": prompt}], model, **kw))
     monkeypatch.setattr(summarization, "get_llm_client", lambda: client)
     monkeypatch.setenv("LLM_CONTEXT_TOKENS", "4096")
-    return SimpleNamespace(calls=calls, module=summarization)
+    return SimpleNamespace(calls=calls, caps=caps, module=summarization)
 
 
 def episode(text):
@@ -147,3 +148,12 @@ def test_categories_see_the_whole_episode(llm):
 def test_speaker_summary_of_a_long_speaker_is_chunked_too(llm):
     llm.module.summarize_speaker_opinion("Anna", sentences(600), "Die Folge.", language="deutsch")
     assert len(llm.calls) > 2 and any("Teil 1 von" in c for c in llm.calls)
+
+
+def test_every_request_has_an_output_cap_and_the_combination_hides_the_sections(llm):
+    llm.module.summarize_episode(episode(sentences(600)), podcast(), None, False, language="deutsch")
+    assert set(llm.caps) == {llm.module.SUMMARY_MAX_TOKENS}
+    assert "Erwähne keine Abschnitte" in llm.calls[-1]
+    llm.caps.clear()
+    llm.module.categorization_material(sentences(600))
+    assert set(llm.caps) == {llm.module.CATEGORIES_MAX_TOKENS}

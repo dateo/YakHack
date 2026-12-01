@@ -9,6 +9,10 @@ from runner import chunking
 from runner.llm import get_llm_client
 from logger import logger
 
+# Output caps: a reply that does not stop (seen once in 4.6 minutes) must not hold up the episode
+SUMMARY_MAX_TOKENS = 1200
+CATEGORIES_MAX_TOKENS = 500
+
 PERSONS_RULE = ("Only publicly known people mentioned by name (politicians, celebrities, researchers, authors, "
                 "public officials). Not the people taking part in the conversation (hosts, guests, meeting "
                 "participants), not organisations or companies, not roles.")
@@ -339,7 +343,8 @@ def categorization_material(transcript: str, model: Optional[str] = None) -> str
     for i, part in enumerate(sections, 1):
         try:
             found = parse_llm_json(client.chat([{"role": "user", "content": SECTION_FINDINGS_PROMPT.format(
-                index=i, count=len(sections), rule=PERSONS_RULE, text=part)}], model=model)) or {}
+                index=i, count=len(sections), rule=PERSONS_RULE, text=part)}], model=model,
+                max_tokens=CATEGORIES_MAX_TOKENS)) or {}
         except Exception as exc:  # one failed section must not cost the whole categorization
             logger.warning(f" [CATEGORIZATION] Section {i} failed: {exc}")
             continue
@@ -452,7 +457,7 @@ def categorize_podcast_enhanced(
         llm_start = time.time()
         
         try:
-            content = client.chat([{"role": "user", "content": prompt}], model=model)
+            content = client.chat([{"role": "user", "content": prompt}], model=model, max_tokens=CATEGORIES_MAX_TOKENS)
             llm_time = time.time() - llm_start
             
             logger.info(f" [CATEGORIZATION] LLM response received in {llm_time:.2f}s")
@@ -579,7 +584,7 @@ def build_podcast_summary_prompt(
 
 
 SUMMARY_FORM = ("Umfang: etwa 150 bis 300 Wörter. Antworte ausschließlich mit der Zusammenfassung: "
-                "keine Einleitung wie „Hier ist …“, keine Rückfragen, keine Angebote. "
+                "keine Einleitung wie „Hier ist …“ oder „Here is …“, keine Rückfragen, keine Angebote. "
                 "Gib nur wieder, was im Transkript steht; erfinde keine Namen, Zahlen oder Zusammenhänge.")
 
 
@@ -596,7 +601,8 @@ def summary_combine_prompt(header: str, parts: List[str], language: str) -> str:
     return (f"{header}\nHier sind Zusammenfassungen aufeinanderfolgender Abschnitte derselben Podcast-Episode.\n\n"
             f"{joined}\n\n"
             f"Fasse sie auf {language.capitalize()} zu einer zusammenhängenden Zusammenfassung der gesamten Episode "
-            f"zusammen, in der Reihenfolge des Gesprächs. {SUMMARY_FORM}")
+            f"zusammen, in der Reihenfolge des Gesprächs. Erwähne keine Abschnitte oder Teile: die Zusammenfassung "
+            f"soll sich lesen, als wäre sie aus dem ganzen Transkript entstanden. {SUMMARY_FORM}")
 
 def summarize_episode(
     diarized_segments: Dict[str, Any],
@@ -642,7 +648,7 @@ def summarize_episode(
 
 def _complete(prompt: str, model: Optional[str], what: str) -> str:
     try:
-        return get_llm_client().complete(prompt, model=model)
+        return get_llm_client().complete(prompt, model=model, max_tokens=SUMMARY_MAX_TOKENS)
     except Exception as e:
         logger.error(f" {what} failed: {e}")
         return ""
