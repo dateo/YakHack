@@ -219,6 +219,7 @@ def main() -> int:
             if name not in args.settings:
                 del SETTINGS[name]
 
+    import runner  # noqa: F401  (hides harmless library warnings, as in the API)
     import whisperx
 
     paths = [AMI] if args.ami else sorted(FIXTURES.glob("conversation-*.json"))

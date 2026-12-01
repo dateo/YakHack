@@ -50,3 +50,16 @@ Reference: the released human-made subtitles (c3subtitles). They have no speaker
 - **German:** Whisper large-v2 is clearly more accurate, both on read speech (3.9% vs 9–10%) and on spontaneous speech (15% vs 26–27%).
 - **English:** Parakeet v3 is at least as accurate on read speech and clearly better on a spontaneous meeting (24% vs 35%), at 3–4× the speed and half the memory.
 - **Recommendation:** choose the engine by podcast language: German → Whisper large-v2, English → Parakeet v3 (int8), selectable per podcast.
+
+## Speaker detection (diarization), 2026-12-01
+
+`scripts/diarization_check.py`, pyannote `speaker-diarization-community-1` on the CPU with the production setting (2–4 speakers). Details are in #30.
+
+| Recording | Speakers found | Speech on the right label (raw pyannote) | Words with the right speaker (full pipeline) |
+|---|---|---|---|
+| AMI ES2002a, first 10 min (4 speakers) | 4 of 4 | 86 % | 99 % with Parakeet, 99 % with Whisper |
+| Test conversations de/en (3 speakers, 35 s) | 2 of 3 | – | – |
+
+- **Real speech works.** The test conversations are too short for pyannote: each turn is a separate 2–5 s Common Voice clip, about 10 s per voice. Labels change from turn to turn with both models (`3.1` too) and with "exactly 3 speakers", so the e2e test allows one speaker too few.
+- **Words:** "words with the right speaker" counts words spoken by exactly one person and checks their label. Measured over time spans instead, segments reach only 64–66 %, because a segment also covers pauses and other people's short interjections.
+- **Segment split:** segments are split where their words change speaker (`split_segments_at_speaker_changes`), so a Whisper segment spanning a turn no longer gives all its words to the majority speaker.
