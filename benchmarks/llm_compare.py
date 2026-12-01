@@ -114,6 +114,27 @@ class TargetClient:
 LAST_STATEMENTS: List[Dict] = []
 
 
+def statement_details(found: List[Dict]) -> str:
+    """Each statement with its sources and verdicts, for judging the checks by reading (#51)."""
+    if not found:
+        return ""
+    lines = ["**Statements** (status · sentence · cited passage: time, speaker, verdict, quote)", ""]
+    for i, st in enumerate(found, 1):
+        lines.append(f"{i}. **{st['status']}** · {st['text']}")
+        if st.get("invented_citations"):
+            lines.append(f"    - invented passage numbers: {st['invented_citations']}")
+        if st["quote_check"]["status"] == "failed":
+            lines.append(f"    - quoted words not in the passage: {st['quote_check']['missing']}")
+        for e in st["evidence"]:
+            support = e.get("support") or {}
+            minutes, seconds = divmod(int(e["start"]), 60)
+            verdict = support.get("verdict", "not checked")
+            confidence = f" {support['confidence']:.2f}" if support.get("confidence") is not None else ""
+            quote = e["quote"] if len(e["quote"]) <= 220 else e["quote"][:217] + "…"
+            lines.append(f"    - [{e['segment_index'] + 1}] {minutes:02d}:{seconds:02d} {e['speaker'] or '?'} · {verdict}{confidence} · \u201c{quote}\u201d")
+    return "\n".join(lines)
+
+
 def run_task(case: Dict, task: str, client: TargetClient) -> str:
     """The task as YakHack runs it (summarization.py), sections included when the transcript is long."""
     import summarization
@@ -252,7 +273,10 @@ def main() -> int:
                 requests = f"{len(client.requests)}" + (f" ({len(failed)} failed)" if failed else "")
                 rows.append((label, case["name"], task, check, f"{seconds:.0f} s", requests,
                              f"{largest} / {args.context}", f"{len(text.split())} words", "yes" if thinking else ""))
-                sections.append((label, case["name"], task, text or "**No result.** " + "; ".join(r["error"] for r in failed)))
+                body = text or "**No result.** " + "; ".join(r["error"] for r in failed)
+                if task == "summary" and text:
+                    body += "\n\n" + statement_details(LAST_STATEMENTS)
+                sections.append((label, case["name"], task, body))
                 write_report(args.out, rows, sections, targets)  # readable while the run goes on
 
     lines = write_report(args.out, rows, sections, targets)
