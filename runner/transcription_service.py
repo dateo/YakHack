@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+import warnings
 from datetime import datetime
 from typing import Any, Dict, Optional, Tuple
 
@@ -13,6 +14,13 @@ from runner.asr_engines import parakeet_result, resolve_engine
 from runner.hardware_manager import hardware_manager
 from runner.models import HardwareConfig
 from runner.segmentation import apply_final_transcript_cleanup, split_segments_at_speaker_changes
+
+# pyannote.audio warns on import when torchcodec cannot load FFmpeg's shared
+# libraries (it supports FFmpeg 4-7; a host with FFmpeg 8 has none of them).
+# torchcodec only decodes audio files, and YakHack never gives pyannote a file:
+# whisperx decodes with the ffmpeg program and passes the samples in memory
+# (whisperx/diarize.py, {"waveform": ...}). So the warning does not apply here.
+warnings.filterwarnings("ignore", message=r"\s*torchcodec is not installed correctly", category=UserWarning)
 
 
 DEFAULT_LANGUAGE = "de"
