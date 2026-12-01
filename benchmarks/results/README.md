@@ -98,3 +98,24 @@ Reference: the released human-made subtitles (c3subtitles). They have no speaker
   - **Ollama** silently keeps only 8,192 tokens, apparently from the end. Mistral's summary of the full talk misses the first half (e-voting) and invents speaker names.
 - **Categories** see only the first 3,000 characters: for the full talk, the speaker introductions.
 - **Prompt adherence:** answers ignore "prägnant" (Qwen3: 836 words). Gemma adds a follow-up question. Meeting participants and organisations are listed as "public persons".
+
+### With sections and a 16k context (2026-12-01, PR #47)
+
+Same transcripts, now through YakHack's sections (`runner/chunking.py`): gemma3/qwen3 with `--ctx-len 16384`, Mistral with 8,192. Reports: `2026-12-01-llm-compare-16k.md`, `2026-12-01-llm-compare-mistral-8k.md`.
+
+| Full talk (~6,700 words) | Gemma 3 4B, NPU | Qwen3 4B Instruct, NPU | Mistral 7B, CPU |
+|---|---|---|---|
+| Summary | 81 s, 3 requests, 236 words, both halves covered | 63 s, 3 requests, 144 words, broadest | 560 s, 4 requests, 108 words; mentions its "sections" |
+| Categories | 294 s (one runaway reply), 2 persons incl. Ruedi Noser | 45 s, Ruedi Noser and Sarah Jamie Lewis | 517 s; lists the speakers as persons |
+
+- **Long episodes:** no more rejections or silent cuts, and every summary covers the whole talk. Before, there was no summary on the NPU, and Mistral only had the end of the talk.
+- **Lengths** now stay near the 150–300-word target, where they used to run to 836 words.
+- **Fixed after this run:**
+  - output caps (1,200 tokens for summaries, 500 for categories) against runaway replies;
+  - the combining prompt forbids mentioning sections;
+  - the no-introduction rule also names "Here is …".
+- **Still open:** public persons. Qwen3 lists institutions on the 10-minute excerpt; Gemma and Mistral list meeting participants or speakers.
+- **Public persons filter** (`runner/public_persons.py`), applied to the categories in the three reports above:
+  - **Dropped:** every institution (Bundeskanzlei, Post, Nationalrat, Ständerat, Open Privacy Research Society), every meeting participant (Laura, David, Andrew, Craig), and nicknames (Kire, Packi, Ganti).
+  - **Kept:** Sarah Jamie Lewis and Ruedi Noser.
+  - **Remaining:** the talk's speakers named in full (Simon Gantenbein, Packi Stählin). The benchmark passes no speaker names; in YakHack, named speakers are filtered too.
