@@ -37,6 +37,78 @@ def update_word_segments_after_merge(
     return updated_words
 
 
+MIN_SPLIT_WORDS = 3
+
+
+def split_segments_at_speaker_changes(
+    transcript_data: Dict[str, Any],
+    min_words: int = MIN_SPLIT_WORDS,
+) -> Dict[str, Any]:
+    """
+    Split a segment where its words change speaker (#30).
+
+    whisperx.assign_word_speakers gives each word its own speaker but the
+    whole segment only the majority speaker, so a Whisper segment that spans
+    a turn change loses the shorter speaker. Runs of fewer than min_words
+    words (usually diarization noise at a boundary) stay with the run before
+    them, or after them at the segment's start. Words without a speaker
+    (no timestamp) stay with their neighbours.
+    """
+    out: List[Dict[str, Any]] = []
+    for segment in transcript_data.get("segments", []):
+        words = list(segment.get("words") or [])
+        runs: List[List[Dict[str, Any]]] = []
+        speakers: List[Any] = []
+        for word in words:
+            speaker = word.get("speaker")
+            if runs and (speaker is None or speaker == speakers[-1]):
+                runs[-1].append(word)
+            else:
+                runs.append([word])
+                speakers.append(speaker)
+        # fold short runs into a neighbour, then join neighbours that now share a speaker
+        changed = True
+        while changed and len(runs) > 1:
+            changed = False
+            for i, run in enumerate(runs):
+                if sum(1 for w in run if w.get("speaker") is not None) < min_words:
+                    target = i - 1 if i > 0 else i + 1
+                    if target < i:
+                        runs[target].extend(run)
+                    else:
+                        runs[target][:0] = run
+                    del runs[i], speakers[i]
+                    changed = True
+                    break
+            j = 1
+            while j < len(runs):
+                if speakers[j] == speakers[j - 1]:
+                    runs[j - 1].extend(runs.pop(j))
+                    speakers.pop(j)
+                else:
+                    j += 1
+        if len(runs) <= 1:
+            out.append(segment)
+            continue
+        for index, (run, speaker) in enumerate(zip(runs, speakers)):
+            starts = [float(w["start"]) for w in run if w.get("start") is not None]
+            ends = [float(w["end"]) for w in run if w.get("end") is not None]
+            piece = {key: value for key, value in segment.items() if key not in ("words", "text", "start", "end")}
+            piece.update(
+                start=min(starts) if starts else float(segment.get("start", 0.0)),
+                end=max(ends) if ends else float(segment.get("end", 0.0)),
+                text=" ".join(str(w.get("word", "")).strip() for w in run).strip(),
+                words=run,
+                speaker=speaker,
+            )
+            if index == 0:
+                piece["start"] = float(segment.get("start", piece["start"]))
+            if index == len(runs) - 1:
+                piece["end"] = float(segment.get("end", piece["end"]))
+            out.append(piece)
+    return {**transcript_data, "segments": out}
+
+
 def merge_consecutive_speaker_segments(
     transcript_data: Dict[str, Any],
     min_gap_seconds: float = 0.5,

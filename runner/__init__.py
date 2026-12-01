@@ -1,3 +1,4 @@
+from runner import third_party_noise  # noqa: F401  (first: hides harmless library warnings)
 from runner.embedding import EmbeddingService
 from runner.hardware_manager import HardwareManager, hardware_manager
 from runner.models import (

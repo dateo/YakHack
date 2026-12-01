@@ -12,7 +12,7 @@ from logger import logger
 from runner.asr_engines import parakeet_result, resolve_engine
 from runner.hardware_manager import hardware_manager
 from runner.models import HardwareConfig
-from runner.segmentation import apply_final_transcript_cleanup
+from runner.segmentation import apply_final_transcript_cleanup, split_segments_at_speaker_changes
 
 
 DEFAULT_LANGUAGE = "de"
@@ -340,7 +340,7 @@ def transcribeWithSpeakerAssignment(
     diarizer = _load_diarization_pipeline(selected_config.device)
     diarize_segments = diarizer(audio, min_speakers=2, max_speakers=4)
     update_transcription_progress("speaker_assignment", 95, "Assigning speakers to words")
-    result = whisperx.assign_word_speakers(diarize_segments, base_transcript)
+    result = split_segments_at_speaker_changes(whisperx.assign_word_speakers(diarize_segments, base_transcript))
     update_transcription_progress("completed", 100, "WhisperX transcription completed", active=False)
     return apply_final_transcript_cleanup(result)
 

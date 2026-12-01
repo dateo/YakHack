@@ -36,6 +36,8 @@ Soft failures may be reported through degraded health endpoints when the system 
 
 ## Local development stack
 
+The API itself runs on the host, in `venv` (Python 3.12, from `requirements.txt`), and needs the **`ffmpeg` program** on the `PATH`: YakHack converts uploads to WAV and reads audio for transcription with it (`sudo apt install ffmpeg`, `brew install ffmpeg`). Any recent version works. FFmpeg's shared libraries are not needed (see "torchcodec" under troubleshooting).
+
 For work on a laptop, `docker/docker-compose.local.yml` runs only what the API needs, bound to localhost: a single-node OpenSearch (security off, plain HTTP), SeaweedFS (master, volume, filer and S3 in one container) and Keycloak (dev mode on :8180 with the `yakhack` realm imported). Ollama is an optional profile.
 
 ```
@@ -113,6 +115,7 @@ Two engines transcribe episodes. Each podcast chooses one under **Settings** on 
 - **"cannot enable executable stack as shared object requires: Invalid argument"** (`libctranslate2-….so.4.4.0`): an environment still on the old requirements (whisperx 3.3.4 with CTranslate2 4.4.0) on glibc 2.41 or newer. Reinstall from the current `requirements.txt`; CTranslate2 4.6 and later load normally.
 - **Speaker diarization fails with a 401, 403 or "gated" error:** pyannote's `speaker-diarization-community-1` model is gated. Accept its terms once at https://huggingface.co/pyannote/speaker-diarization-community-1, with the Hugging Face account whose token is in `HUGGING_FACE_TOKEN`. `DIARIZATION_MODEL` selects another pyannote pipeline.
 - **"Processing finished without storing the episode" with `[FILER] Failed to read file: 404`:** fixed in #35. Before it, an API started while SeaweedFS was still booting stayed on the filer API and looked for audio in `/<bucket>/` instead of `/buckets/<bucket>/`, where S3 keeps it. The storage now retries S3 every 30 s and reads both folders. `SEAWEED_BUCKETS_FOLDER` (default `/buckets`) must match the filer's `buckets_folder` if that was changed.
+- **"torchcodec is not installed correctly … libavutil.so.59: cannot open shared object file":** harmless, and YakHack hides it (`runner/third_party_noise.py`, together with pyannote's "std(): degrees of freedom", webrtcvad's "pkg_resources is deprecated" and Lightning's checkpoint upgrade note). torchcodec supports FFmpeg 4–7 and would only be used to decode audio *files*. YakHack hands pyannote the audio in memory, already decoded by the `ffmpeg` program, so nothing more needs installing. The Docker images ship FFmpeg 6 anyway.
 - **NPU or other accelerators:** faster-whisper runs only on NVIDIA CUDA or the CPU. On other hardware, transcription, alignment and speaker diarization run on the CPU: `int8` first, then `float32`.
 
 ## Dependencies
