@@ -99,7 +99,11 @@ def test_stream_sends_layout_then_passages_then_growing_answer_then_done():
     answers = data_at(msgs, "/answer")
     assert answers[0] == "Weber " and answers[-1] == "Weber hält das für überschätzt [1]."
     steps = data_at(msgs, "/step")
-    assert steps[0]["state"] == "running" and steps[-1] == {"text": "Read 2 passages · 0.0 s", "state": "done"}
+    # this fake model streams only, so the support check cannot run: the sentence counts as cited, unchecked (#51)
+    assert steps[0]["state"] == "running" and steps[-1] == {"text": "Read 2 passages · 1 of 1 sentences cite a passage · 0.0 s", "state": "done"}
+    checked = data_at(msgs, "/statements")[0]
+    assert checked[0]["text"] == "Weber hält das für überschätzt." and checked[0]["status"] == "unchecked"
+    assert checked[0]["evidence"][0]["passage"] == 1
     assert "[1] Brandt & Weber · Folge 42 · Weber · 12:34–13:02" in llm.calls[0][1]["content"]
 
 
@@ -168,9 +172,12 @@ def test_chat_stream_error_status_raises_llm_error():
 class FollowUpLLM(FakeStreamLLM):
     def __init__(self, suggestions="1. Warum hält Weber das für überschätzt?\n- Was sagt Brandt dazu?\nKeine Frage hier.", **kw):
         super().__init__(**kw)
-        self.suggestions, self.follow_up_calls = suggestions, []
+        self.suggestions, self.follow_up_calls, self.checks = suggestions, [], []
 
     def chat(self, messages, **kwargs):
+        if messages[-1]["content"].startswith("You check a claim"):  # the support check (#51)
+            self.checks.append(messages)
+            return '{"verdict": "supports", "confidence": 0.9}'
         self.follow_up_calls.append(messages)
         if isinstance(self.suggestions, Exception):
             raise self.suggestions
@@ -223,3 +230,20 @@ def test_retrieval_query_and_messages_without_history():
 def test_parse_follow_ups():
     text = '1) "Wer widerspricht?"\n2. Wer widerspricht?\n* Kurz?\nWas folgt daraus für die Schule?\nNoch eine Frage dazu?\nUnd eine vierte Frage?'
     assert parse_follow_ups(text, "Original?") == ["Wer widerspricht?", "Was folgt daraus für die Schule?", "Noch eine Frage dazu?"]
+
+
+
+def test_answer_sentences_are_checked_against_their_passages():
+    llm = FollowUpLLM()
+    msgs = collect(ChatService(retriever=FakeRetriever(), answerer=ChatAnswerer(llm)), follow_ups=False)
+    checked = data_at(msgs, "/statements")[0]
+    assert checked[0]["status"] == "supported" and len(llm.checks) == 1
+    assert "Claim: Weber hält das für überschätzt." in llm.checks[0][0]["content"]
+    assert data_at(msgs, "/step")[-1]["text"].startswith("Read 2 passages · 1 of 1 sentences supported by their passages")
+
+
+def test_chat_support_check_can_be_switched_off(monkeypatch):
+    monkeypatch.setenv("CHAT_SUPPORT_CHECK", "off")
+    llm = FollowUpLLM()
+    msgs = collect(ChatService(retriever=FakeRetriever(), answerer=ChatAnswerer(llm)), follow_ups=False)
+    assert llm.checks == [] and data_at(msgs, "/statements")[0][0]["status"] == "unchecked"
