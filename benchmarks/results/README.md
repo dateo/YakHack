@@ -137,7 +137,7 @@ Summaries with cited passages and the support check, on gemma3:4b and qwen3-it:4
 - **Gemma 3 as a judge:** about 70 % of its verdicts were right when read on the Swiss excerpt. It waves through 2–3 loosely related statements, and rejects one true statement whose citations were two passages off.
 - **Mis-citation:** the model often cites one to three passages next to the right one. Check v2's neighbour window catches one passage off, but not more.
 - **#51's gate is not met yet** (≥ 90 % supported, ≥ 80 % of unsupported caught). The Swiss reference makes this harder than real use: its passages are 6–10-word subtitle lines, while YakHack's segments are sentences or speaker turns. On AMI, with speaker turns, Gemma reached 11 of 14.
-- **Not deterministic:** FastFlowLM gave different statement counts at temperature 0 (12 and 14 for the same input), so runs are comparable but not identical.
+- **Not deterministic:** the same input gave 12 and 14 statements. *Correction (later on 2026-12-01):* `llm_compare.py` did not send `temperature` or `max_tokens` until then, so these runs used the server's default temperature, not YakHack's 0. Whether FastFlowLM is deterministic at temperature 0 is not measured yet.
 
 ### Citation snapping and YakHack's own transcript, 2026-12-01
 
@@ -153,5 +153,11 @@ Gemma 3 4B on the NPU writes and judges, with citation snapping on (passages up 
 - **But it added noise on AMI:** "'Kay", "Sure", "A beagle", "I don't know" became sources "found nearby". Short texts score by chance against the embeddings, and the AMI summary came out in German (below), so the English search model compared across languages. Since then a passage needs at least 5 words and must beat the cited ones by a margin.
 - **Real segments are easier to cite and check.** With 40-word segments the model cited the right passage nearly every time; nothing needed snapping except two survey passages.
 - **The judge is now too lenient.** It rejected none of 34 statements. The wrong verdicts all wave something through: a referendum said to stop e-voting (it was against the e-ID law), a garbled clause about the parliament, a wholesale/retail claim backed only by "Sure" and "All together". The remaining gap to #51's gate is catching unsupported statements, and this run cannot measure that: it needs statements known to be false.
-- **AMI summary in German:** this run's AMI summary was German although the prompt asks for English (the previous run: 98 % English). The prompts are German and name the language only as "auf English"; FastFlowLM is not deterministic.
+- **AMI summary in German:** this run's AMI summary was German although the prompt asks for English (the previous run: 98 % English). The prompts are German and named the language only as "auf English" (in the app: "auf En"); fixed in #60. The benchmark also ran without temperature 0 (see the correction above).
 - **AMI through YakHack not measured:** Parakeet on the CPU was killed (out of memory) on the 10-minute meeting.
+
+### Negative control for the judge
+
+`benchmarks/judge_control.py` plants statements of known truth (6 true and 8 false on the Swiss talk, 5 and 7 on AMI) and cites the passages they are about, found by phrase. The false ones are typical summary errors: swapped or changed numbers, the wrong actor, a negation, the wrong purpose, status or source. They go through YakHack's check with citation snapping; a false statement counts as caught when it ends up unsupported or contradicted. This measures #51's second gate (≥ 80 % of unsupported statements caught). Results follow.
+
+From now on `llm_compare.py` sends temperature and output limits as YakHack does.
