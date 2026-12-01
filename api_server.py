@@ -43,7 +43,7 @@ import argparse
 
 import tempfile
 import hashlib
-from main import extract_metadata_with_original_path, apply_post_processing_cleanup
+from main import extract_metadata_with_original_path, apply_post_processing_cleanup, identify_speakers
 from runner.segment_index import index_result_segments_logged
 from runner.auth import Principal, get_authenticator, require, signed_in
 from runner.access import (
@@ -527,7 +527,7 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name,
                 default_speakers=[]
             )
             with_speaker_assignment = False
-            logger.warning(f" [FORCE] Disabled speaker assignment for new podcast")
+            logger.warning(f" [FORCE] New podcast: speakers are separated but not named")
         else:
             logger.info(f" [FORCE] Found existing podcast: '{podcast.podcast_name}'")
         
@@ -540,12 +540,14 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name,
         logger.warning(f" [FORCE] Skipping existence check - processing regardless")
         
         logger.info(f" [FORCE] Starting transcription...")
-        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
+        transcript = runTranscribe(local_mp3_path, True, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
         
         speaker_mapping = {}
         if with_speaker_assignment and podcast and podcast.default_speakers:
             logger.info("🎭 [FORCE] Starting speaker identification...")
             speaker_mapping = assign_speakers_by_voice_sample(transcript, podcast.default_speakers)
+        else:  # separated but not named (#33)
+            speaker_mapping, _, _ = identify_speakers(transcript, podcast, False)
         
         logger.info(" [FORCE] Applying cleanup...")
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
@@ -556,10 +558,10 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name,
             categorize = {"genre": "unknown", "topics": [], "public_persons": []}
         
         logger.info(" [FORCE] Generating summary...")
-        episodeSummary = summarize_episode(transcript, podcast, metadata, with_speaker_assignment, language=podcast.language if podcast else "de")
+        episodeSummary = summarize_episode(transcript, podcast, metadata, bool(speaker_mapping), language=podcast.language if podcast else "de")
         
         speakers_section = []
-        if with_speaker_assignment and speaker_mapping:
+        if speaker_mapping:
             speaker_summaries = summarize_speaker_opinion_from_transcript(transcript, speaker_mapping, episodeSummary)
             for speaker_id, speaker_name in speaker_mapping.items():
                 summary = speaker_summaries.get(speaker_name, "")
@@ -725,7 +727,7 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
                 default_speakers=[]
             )
             with_speaker_assignment = False
-            logger.warning(f" [PATH-PRIORITY] Disabled speaker assignment for new podcast")
+            logger.warning(f" [PATH-PRIORITY] New podcast: speakers are separated but not named")
         else:
             logger.info(f" [PATH-PRIORITY] Found existing podcast: '{podcast.podcast_name}'")
         
@@ -737,12 +739,14 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
             return
         
         logger.info(f" [PATH-PRIORITY] Starting transcription...")
-        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
+        transcript = runTranscribe(local_mp3_path, True, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
         
         speaker_mapping = {}
         if with_speaker_assignment and podcast and podcast.default_speakers:
             logger.info("🎭 [PATH-PRIORITY] Starting speaker identification...")
             speaker_mapping = assign_speakers_by_voice_sample(transcript, podcast.default_speakers)
+        else:  # separated but not named (#33)
+            speaker_mapping, _, _ = identify_speakers(transcript, podcast, False)
         
         logger.info(" [PATH-PRIORITY] Applying cleanup...")
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
@@ -753,10 +757,10 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
             categorize = {"genre": "unknown", "topics": [], "public_persons": []}
         
         logger.info(" [PATH-PRIORITY] Generating summary...")
-        episodeSummary = summarize_episode(transcript, podcast, metadata, with_speaker_assignment, language=podcast.language if podcast else "de")
+        episodeSummary = summarize_episode(transcript, podcast, metadata, bool(speaker_mapping), language=podcast.language if podcast else "de")
         
         speakers_section = []
-        if with_speaker_assignment and speaker_mapping:
+        if speaker_mapping:
             speaker_summaries = summarize_speaker_opinion_from_transcript(transcript, speaker_mapping, episodeSummary)
             for speaker_id, speaker_name in speaker_mapping.items():
                 summary = speaker_summaries.get(speaker_name, "")
@@ -1318,6 +1322,15 @@ async def _run_job(job, run_processing, *, since: Optional[str]) -> str:
         processing_status["current_file"] = None
 
 
+def _first_set(*values):
+    return next(v for v in values if v is not None)
+
+
+def _name_speakers(options: Dict[str, Any]) -> bool:
+    """Name speakers from voice samples? Jobs queued before #33 stored with_speaker_assignment."""
+    return bool(_first_set(options.get("name_speakers"), options.get("with_speaker_assignment"), True))
+
+
 async def _process_upload_job(job) -> str:
     """Normal processing (main.process) with the podcast fixed to the job's podcast."""
     options = job.options
@@ -1325,7 +1338,7 @@ async def _process_upload_job(job) -> str:
         job,
         lambda: process(
             job.file_path,
-            options.get("with_speaker_assignment", True),
+            _name_speakers(options),
             hardware_config,
             options.get("with_ai_summary", True),
             job.display_name or options.get("original_name", ""),
@@ -1341,7 +1354,7 @@ async def _process_reprocess_job(job) -> str:
         job,
         lambda: process_file_force(
             job.file_path,
-            job.options.get("with_speaker_assignment", True),
+            _name_speakers(job.options),
             hardware_config,
             job.display_name or "",
             episode_id=job.options.get("episode_id"),
@@ -1436,11 +1449,16 @@ async def upload_episode(
     principal: Principal = require("editor"),
     file: UploadFile = File(...),
     display_name: Optional[str] = Form(None),
-    with_speaker_assignment: bool = Form(True),
+    name_speakers: Optional[bool] = Form(None),
+    with_speaker_assignment: Optional[bool] = Form(None, deprecated=True),
     with_ai_summary: bool = Form(True),
 ):
     """
     Upload an audio file to a podcast and queue it for processing.
+
+    Speakers are always separated. name_speakers (default true) also names
+    them from the podcast's regular speakers and voice samples; off, they keep
+    neutral labels. with_speaker_assignment is the old name of name_speakers.
 
     The file is stored at "<podcast>/<file name>" in SeaweedFS (with a short
     suffix if that name is taken) and processed by the queue worker.
@@ -1491,7 +1509,7 @@ async def upload_episode(
         path,
         display,
         options={
-            "with_speaker_assignment": with_speaker_assignment,
+            "name_speakers": _first_set(name_speakers, with_speaker_assignment, True),
             "with_ai_summary": with_ai_summary,
             "original_name": os.path.splitext(os.path.basename(file.filename or ""))[0],
         },
@@ -1526,7 +1544,7 @@ async def reprocess_episode(episode_id: str, principal: Principal = require("edi
         options={
             "episode_id": episode_id,
             "published_date": source.get("published_date"),
-            "with_speaker_assignment": True,
+            "name_speakers": True,
         },
     )
     job_queue.start()
@@ -1739,7 +1757,7 @@ async def force_process_file(request: ProcessFileRequest, background_tasks: Back
 async def force_scan_for_episodes(background_tasks: BackgroundTasks,
                                  bucket: str = Query("yakhack", description="SeaweedFS bucket to scan"),
                                  input_prefix: str = Query("", description="Directory prefix to scan"),
-                                 with_speaker_assignment: bool = Query(True, description="Enable speaker diarization")):
+                                 with_speaker_assignment: bool = Query(True, description="Name speakers from voice samples; speakers are always separated (#33)")):
     """
     Force scan and process ALL episodes, ignoring existing OpenSearch entries.
     
@@ -1798,7 +1816,7 @@ async def force_scan_for_episodes(background_tasks: BackgroundTasks,
 async def force_scan_podcast(podcast_name: str,
                             background_tasks: BackgroundTasks,
                             bucket: str = Query("yakhack", description="SeaweedFS bucket to scan"),
-                            with_speaker_assignment: bool = Query(True, description="Enable speaker diarization"),
+                            with_speaker_assignment: bool = Query(True, description="Name speakers from voice samples; speakers are always separated (#33)"),
                             display_name: str = Query("", description="Human readable display name")):
     """
     Force scan and process ALL episodes for a specific podcast, ignoring existing entries.
@@ -1806,7 +1824,7 @@ async def force_scan_podcast(podcast_name: str,
     Args:
         podcast_name: Name of the podcast folder (e.g., "Emily_Interview", "BRANDT_WEBER")
         bucket: SeaweedFS bucket name
-        with_speaker_assignment: Enable speaker diarization
+        with_speaker_assignment: Name speakers from voice samples (speakers are always separated)
     """
     if _processing_busy():
         raise HTTPException(status_code=409, detail="Processing already in progress")
@@ -1901,7 +1919,7 @@ async def process_all_files(request: ProcessAllRequest, background_tasks: Backgr
 async def scan_for_new_episodes(background_tasks: BackgroundTasks, 
                                 bucket: str = Query("yakhack", description="SeaweedFS bucket to scan"),
                                 input_prefix: str = Query("", description="Directory prefix to scan"),
-                                with_speaker_assignment: bool = Query(True, description="Enable speaker diarization"),
+                                with_speaker_assignment: bool = Query(True, description="Name speakers from voice samples; speakers are always separated (#33)"),
                                 with_ai_summary: bool = Query(True, description="Enable AI Summary"),
                                 display_name: str = Query("", description="The Human readable display name of the Episode")):
     """
@@ -1982,7 +2000,7 @@ async def scan_for_new_episodes(background_tasks: BackgroundTasks,
 async def scan_podcast_for_new_episodes(podcast_name: str,
                                        background_tasks: BackgroundTasks,
                                        bucket: str = Query("yakhack", description="SeaweedFS bucket to scan"),
-                                       with_speaker_assignment: bool = Query(True, description="Enable speaker diarization")):
+                                       with_speaker_assignment: bool = Query(True, description="Name speakers from voice samples; speakers are always separated (#33)")):
     """
     Scan a specific podcast folder for new episodes.
     
@@ -1995,7 +2013,7 @@ async def scan_podcast_for_new_episodes(podcast_name: str,
     Args:
         podcast_name: Name of the podcast folder (e.g., "Emily_Interview", "BRANDT_WEBER")
         bucket: SeaweedFS bucket name
-        with_speaker_assignment: Enable speaker diarization
+        with_speaker_assignment: Name speakers from voice samples (speakers are always separated)
     """
     if _processing_busy():
         raise HTTPException(status_code=409, detail="Processing already in progress")
@@ -2828,7 +2846,7 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
                 default_speakers=[]
             )
             with_speaker_assignment = False
-            logger.warning(f" [FORCED-PATH] Disabled speaker assignment for new podcast")
+            logger.warning(f" [FORCED-PATH] New podcast: speakers are separated but not named")
         else:
             logger.info(f" [FORCED-PATH] Found existing podcast: '{podcast.podcast_name}'")
         
@@ -2854,12 +2872,14 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
             return
         
         logger.info(f" [FORCED-PATH] Starting transcription...")
-        transcript = runTranscribe(local_mp3_path, with_speaker_assignment, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
+        transcript = runTranscribe(local_mp3_path, True, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
         
         speaker_mapping = {}
         if with_speaker_assignment and podcast and podcast.default_speakers:
             logger.info("🎭 [FORCED-PATH] Starting speaker identification...")
             speaker_mapping = assign_speakers_by_voice_sample(transcript, podcast.default_speakers)
+        else:  # separated but not named (#33)
+            speaker_mapping, _, _ = identify_speakers(transcript, podcast, False)
         
         logger.info(" [FORCED-PATH] Applying cleanup...")
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
@@ -2870,10 +2890,10 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
             categorize = {"genre": "unknown", "topics": [], "public_persons": []}
         
         logger.info(" [FORCED-PATH] Generating summary...")
-        episodeSummary = summarize_episode(transcript, podcast, metadata, with_speaker_assignment, language=podcast.language if podcast else "de")
+        episodeSummary = summarize_episode(transcript, podcast, metadata, bool(speaker_mapping), language=podcast.language if podcast else "de")
         
         speakers_section = []
-        if with_speaker_assignment and speaker_mapping:
+        if speaker_mapping:
             speaker_summaries = summarize_speaker_opinion_from_transcript(transcript, speaker_mapping, episodeSummary)
             for speaker_id, speaker_name in speaker_mapping.items():
                 summary = speaker_summaries.get(speaker_name, "")

@@ -78,13 +78,39 @@ def apply_post_processing_cleanup(transcript_data, speaker_mapping=None):
     
     return cleaned_data
 
-def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=True, display_name="", podcast_name=None):
+def identify_speakers(transcript, podcast, name_speakers, assign=None):
+    """
+    Speaker names and roles for the diarized speakers (#33).
+
+    Speaker separation ("who speaks when") has already happened. With
+    name_speakers and a podcast with regular speakers, voices are matched to
+    them (everyone else is a guest); otherwise speakers are numbered in the
+    order they first speak: "Speaker 1", "Speaker 2", ...
+
+    Returns (mapping, roles, how) where mapping is {label: name} and roles is
+    {label: "regular" | "guest"}.
+    """
+    if name_speakers and podcast and podcast.default_speakers:
+        assignments = (assign or assign_speakers_with_confidence)(transcript, podcast.default_speakers)
+        mapping = {sid: a.name for sid, a in assignments.items()}
+        roles = {sid: ("guest" if a.is_guest else "regular") for sid, a in assignments.items()}
+        return mapping, roles, "voice samples"
+    labels: list = []
+    for seg in sorted(transcript.get("segments", []), key=lambda seg: float(seg.get("start") or 0)):
+        if seg.get("speaker") and seg["speaker"] not in labels:
+            labels.append(seg["speaker"])
+    mapping = {sid: f"Speaker {number}" for number, sid in enumerate(labels, start=1)}  # in order of appearance
+    return mapping, {sid: "guest" for sid in labels}, "labels only"
+
+
+def process(mp3_file_path, name_speakers=True, hw=any, with_ai_summary=True, display_name="", podcast_name=None):
     """
     Process a podcast file from SeaweedFS - OpenSearch only, no file creation.
     
     Args:
         mp3_file_path: Path to MP3 file in SeaweedFS (e.g., "Emily_Interview/interview-14-07-2025.mp3")
-        withSpeakerAssignment: Whether to perform speaker diarization
+        name_speakers: Name the speakers from the podcast's voice samples.
+            Speaker separation (diarization) always runs (#33).
         hw: Hardware configuration
         with_ai_summary: Whether to generate AI-powered summaries and categorization
         display_name: The Human readable display name
@@ -146,9 +172,9 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
                 banner="",
                 default_speakers=[] 
             )
-            if withSpeakerAssignment:
-                logger.info(" [FALLBACK] Disabling speaker assignment (no reference speakers available)")
-                withSpeakerAssignment = False
+            if name_speakers:
+                logger.info(" [FALLBACK] Speakers are separated but not named (no regular speakers defined)")
+                name_speakers = False
         
         episode_id = generate_episode_id(mp3_file_path, metadata)
         logger.info(f" [ID] Generated episode ID: {episode_id}")
@@ -179,7 +205,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
         
         transcript = runTranscribe(
             local_mp3_path, 
-            withSpeakerAssignment, 
+            True,  # speaker separation always runs; naming is separate (#33)
             local_output_dir, 
             hw, 
             enable_post_processing=False,
@@ -196,7 +222,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
         speaker_roles = {}
         speaker_time = 0  
         
-        if withSpeakerAssignment and podcast and podcast.default_speakers:
+        if name_speakers and podcast and podcast.default_speakers:
             logger.info(f" [VOICE SAMPLES] Processing voice samples for {len(podcast.default_speakers)} speakers...")
             for speaker in podcast.default_speakers:
                 if speaker.voice_sample_segment and speaker.voice_sample_segment.file:
@@ -217,29 +243,16 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
                     else:
                         logger.warning(f" [WARNING] Voice sample not found in SeaweedFS: {seaweed_vs_path}")
             
-            logger.info("[SPEAKER ASSIGNMENT] Starting speaker identification...")
-            speaker_start = time.time()
-            speaker_assignments = assign_speakers_with_confidence(transcript, podcast.default_speakers)
-            speaker_mapping = {sid: a.name for sid, a in speaker_assignments.items()}
-            speaker_roles = {
-                sid: ("guest" if a.is_guest else "regular") for sid, a in speaker_assignments.items()
-            }
-            speaker_time = time.time() - speaker_start
-            logger.info(f" [SPEAKER ASSIGNMENT] Completed in {speaker_time:.2f}s")
-            logger.info(f"    Speaker mapping: {speaker_mapping}")
-            guests = [sid for sid, a in speaker_assignments.items() if a.is_guest]
-            if guests:
-                logger.info(f"    Guests detected: {len(guests)} of {len(speaker_assignments)} speakers")
-        elif withSpeakerAssignment:
-            logger.info("[SPEAKER ASSIGNMENT] Basic speaker diarization (no reference speakers)")
-            speaker_start = time.time()
-            segments = transcript.get("segments", [])
-            detected_speakers = set(seg.get("speaker") for seg in segments if seg.get("speaker"))
-            speaker_mapping = {speaker_id: f"Speaker {speaker_id}" for speaker_id in detected_speakers if speaker_id}
-            speaker_roles = {speaker_id: "guest" for speaker_id in speaker_mapping}
-            speaker_time = time.time() - speaker_start
-            logger.info(f" [SPEAKER ASSIGNMENT] Basic assignment completed in {speaker_time:.2f}s")
-            logger.info(f"    Detected speakers: {list(speaker_mapping.keys())}")
+
+        logger.info("[SPEAKER ASSIGNMENT] Naming speakers..." if name_speakers else "[SPEAKER ASSIGNMENT] Speaker labels only (naming off)")
+        speaker_start = time.time()
+        speaker_mapping, speaker_roles, how = identify_speakers(transcript, podcast, name_speakers)
+        speaker_time = time.time() - speaker_start
+        logger.info(f" [SPEAKER ASSIGNMENT] {len(speaker_mapping)} speakers ({how}) in {speaker_time:.2f}s")
+        logger.info(f"    Speaker mapping: {speaker_mapping}")
+        guests = [sid for sid, role in speaker_roles.items() if role == "guest"]
+        if name_speakers and guests:
+            logger.info(f"    Guests detected: {len(guests)} of {len(speaker_mapping)} speakers")
         
         logger.info(" [POST-PROCESSING] Applying final cleanup and speaker merging...")
         postprocess_start = time.time()
@@ -249,7 +262,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
 
         speaker_profile_manager = SpeakerProfileManager(storage=storage)
         speaker_profile_result = {"episode_speakers": [], "profiles": []}
-        if withSpeakerAssignment:
+        if name_speakers:
             try:
                 speaker_profile_result = speaker_profile_manager.ingest_episode(
                     episode_id=episode_id,
@@ -275,7 +288,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
             speaker_profile_manager.record_empty_episode(
                 episode_id=episode_id,
                 actor="system",
-                reason="speaker_assignment_disabled",
+                reason="speaker_naming_disabled",
             )
 
         profile_id_by_label = {
@@ -317,13 +330,13 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
             logger.info(" [SUMMARIZATION] Generating episode summary...")
             summary_start = time.time()
             episodeSummary = summarize_episode(
-                transcript, podcast, metadata, withSpeakerAssignment, 
+                transcript, podcast, metadata, bool(speaker_mapping), 
                 language=podcast.language if podcast else "de"
             )
             summary_time = time.time() - summary_start
             logger.info(f" [SUMMARIZATION] Episode summary completed in {summary_time:.2f}s")
 
-            if withSpeakerAssignment and speaker_mapping:
+            if speaker_mapping:
                 logger.info(" [SPEAKER SUMMARIES] Generating individual speaker summaries...")
                 speaker_summary_start = time.time()
                 speaker_summaries = summarize_speaker_opinion_from_transcript(
@@ -343,7 +356,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
                     logger.info(f"    {speaker_name}: {len(summary)} characters")
         else:
             logger.info(" [SKIP] AI summary disabled - using basic mode")
-            if withSpeakerAssignment and speaker_mapping:
+            if speaker_mapping:
                 for speaker_id, speaker_name in speaker_mapping.items():
                     speakers_section.append(SpeakerSummary(
                         id=profile_id_by_label.get(speaker_id, speaker_id),
@@ -390,7 +403,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
         logger.info(f"      - Existence check: {check_time:.2f}s ({(check_time/total_time)*100:.1f}%)")
         logger.info(f"      - Metadata: {metadata_time:.2f}s ({(metadata_time/total_time)*100:.1f}%)")
         logger.info(f"      - Transcription: {transcription_time:.2f}s ({(transcription_time/total_time)*100:.1f}%)")
-        if withSpeakerAssignment and speaker_time > 0:
+        if speaker_time > 0:
             logger.info(f"      - Speaker assignment: {speaker_time:.2f}s ({(speaker_time/total_time)*100:.1f}%)")
         logger.info(f"      - Post-processing: {postprocess_time:.2f}s ({(postprocess_time/total_time)*100:.1f}%)")
         
@@ -415,7 +428,7 @@ def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", w
     Args:
         bucket: SeaweedFS bucket/directory name
         input_prefix: Subdirectory within bucket to scan (empty = scan entire bucket)
-        withSpeakerAssignment: Whether to perform speaker diarization
+        withSpeakerAssignment: Name the speakers from voice samples (separation always runs)
         hw: Hardware configuration
     """
     logger.info(f" [SEAWEED] Scanning bucket '{bucket}' for MP3 files...")
@@ -476,7 +489,7 @@ def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", w
         file_start_time = time.time()
         
         try:
-            process(file_path, withSpeakerAssignment=withSpeakerAssignment, hw=hw)
+            process(file_path, name_speakers=withSpeakerAssignment, hw=hw)
             file_time = time.time() - file_start_time
             total_processing_time += file_time
             processed_count += 1

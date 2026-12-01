@@ -124,7 +124,8 @@ def check_conversation(client: httpx.Client, podcast: str, ref: dict, audio: Pat
     with open(audio, "rb") as fh:
         resp = client.post(f"/podcasts/{podcast}/episodes",
                            files={"file": (audio.name, fh, "audio/mpeg")},
-                           data={"with_speaker_assignment": "true", "with_ai_summary": "false"})
+                           # naming off: speakers must still be separated (#33)
+                           data={"name_speakers": "false", "with_ai_summary": "false"})
     assert resp.status_code == 202, resp.text
     job = wait_for_job(client, resp.json()["job"]["job_id"])
     assert job["status"] == "done", f"processing failed: {job['error']}"
