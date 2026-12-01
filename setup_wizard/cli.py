@@ -150,5 +150,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.no_start:
         print("Not started (--no-start).")
         return 0
-    web = not args.no_web and bool(hw.tools.node) and hw.tools.web_installed
+    web = not args.no_web and bool(hw.tools.node) and hw.tools.web_installed and 5173 not in hw.tools.busy_ports
+    if 5173 in hw.tools.busy_ports and not args.no_web:
+        print("The web app is not started: port 5173 is in use (a dev server already running?).")
     return applier.start(plan, web)

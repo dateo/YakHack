@@ -117,6 +117,16 @@ def fixes(hw: Hardware, plan: Plan) -> None:
             [f"uv venv {python} venv", "uv pip install --python venv/bin/python -r requirements.txt"] if t.uv else
             ["python3.12 -m venv venv", "venv/bin/pip install -r requirements.txt"],
             blocking=True))
+    if 52625 in t.busy_ports and flm_needed(plan):
+        plan.fixes.append(Fix("Port 52625", "Something already listens there, probably an earlier `flm serve`; "
+                              "the wizard starts its own FastFlowLM with the right models.",
+                              ["pkill -f 'flm serve'   # or stop it in its terminal"], blocking=True))
+    if 8000 in t.busy_ports and not (plan.mode == "docker" and "yakhack-api" in t.containers):
+        ours = "yakhack-api" in t.containers
+        plan.fixes.append(Fix("Port 8000", "The API listens there and something else already does"
+                              + (" (the yakhack-api container)." if ours else " (an API started earlier?)."),
+                              ["docker stop yakhack-api"] if ours else ["ss -ltnp 'sport = :8000'   then: kill <pid>"],
+                              blocking=True))
     if not t.hf_token:
         plan.fixes.append(Fix(
             "Hugging Face token", "Speaker separation uses pyannote's gated model; without a token every episode "

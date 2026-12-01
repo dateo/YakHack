@@ -167,3 +167,27 @@ def test_settings_file_and_its_changes(tmp_path):
     other = applier.render_env(make_plan(machine(), ollama=OLLAMA))
     diff = applier.changes(path, other)
     assert "-FLM_URL=http://127.0.0.1:52625/v1" in diff and "+LLM_MODEL=qwen2.5:7b" in diff
+
+
+def test_llmfit_json_followed_by_warnings_is_read():
+    output = '{"system": {}, "models": [{"name": "Qwen/Qwen2.5-7B-Instruct", "ollama_name": "qwen2.5:7b", "score": 85}]}' \
+             "\nwarning: GPU memory estimate is approximate\n"
+    assert [o.model for o in parse_llmfit(output)] == ["qwen2.5:7b"]
+
+
+def test_ports_in_use_block_only_when_they_would_clash():
+    old_flm = machine(npu=READY_NPU, tools=replace(TOOLS, busy_ports=[52625]))
+    assert any(f.what == "Port 52625" and f.blocking for f in make_plan(old_flm, flm=flm_options()).fixes)
+    # Ollama for the language model, but speech still needs FastFlowLM on that port
+    assert make_plan(old_flm, ollama=OLLAMA, flm=flm_options(), llm_choice=OLLAMA[0]).blocked
+    api_container = machine(tools=replace(TOOLS, busy_ports=[8000], containers=["yakhack-api"]))
+    assert not make_plan(api_container, mode="docker", ollama=OLLAMA).blocked  # compose replaces it
+    host = make_plan(api_container, mode="host", ollama=OLLAMA)
+    assert host.blocked and any("docker stop yakhack-api" in c for f in host.fixes for c in f.commands)
+
+
+def test_last_line_of_a_progress_log(tmp_path):
+    log = tmp_path / "flm.log"
+    log.write_text("\x1b[?25l\n\x1b[K[FLM]  Downloading: 1.2% (43.4MB)\r\x1b[K[FLM]  Downloading: 19.2% (689.7MB / 3593.7MB)\r")
+    assert applier.last_line(log) == "[FLM]  Downloading: 19.2% (689.7MB / 3593.7MB)"
+    assert applier.last_line(tmp_path / "missing.log") == ""

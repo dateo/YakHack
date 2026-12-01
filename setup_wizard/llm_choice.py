@@ -60,13 +60,17 @@ def ollama_options(run: Runner, llmfit: str, uv: str, limit: int = 5) -> tuple:
                   "--min-fit", "good", "--limit", "25"], 180)
     if result.code != 0:
         return [], f"llmfit did not run (exit {result.code}); using YakHack's default model"
-    return parse_llmfit(result.out, limit), "chosen by llmfit for this machine"
+    options = parse_llmfit(result.out, limit)
+    if not options:
+        return [], "llmfit found no Ollama model that fits well; using YakHack's default model"
+    return options, f"llmfit found {len(options)} Ollama model(s) that fit this machine"
 
 
 def parse_llmfit(output: str, limit: int = 5) -> List[LlmOption]:
+    # stdout's JSON document may be followed by warnings on stderr: read the first document only
     start = output.find("{")
     try:
-        data = json.loads(output[start:]) if start >= 0 else {}
+        data, _ = json.JSONDecoder().raw_decode(output[start:]) if start >= 0 else ({}, 0)
     except ValueError:
         return []
     options = []
