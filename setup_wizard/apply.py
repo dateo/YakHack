@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import difflib
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -82,18 +83,37 @@ def wait_for(url: str, what: str, timeout: float, process: Optional[subprocess.P
              log: Optional[Path] = None, say: Callable[[str], None] = print) -> bool:
     say(f"  waiting for {what} ({url}) …")
     deadline = time.monotonic() + timeout
+    shown, next_progress = "", time.monotonic() + 10
     while time.monotonic() < deadline:
         if answers(url):
             say(f"  {what} answers")
             return True
         if process is not None and process.poll() is not None:
             break
+        if log and time.monotonic() >= next_progress:  # e.g. FastFlowLM downloading a model
+            latest = last_line(log)
+            if latest and latest != shown:
+                say(f"    {latest}")
+                shown = latest
+            next_progress = time.monotonic() + 10
         time.sleep(2)
     say(f"  {what} did not come up" + (f"; last lines of {log.relative_to(ROOT)}:" if log else ""))
     if log and log.exists():
         for line in log.read_text(encoding="utf-8", errors="replace").splitlines()[-15:]:
             say(f"      {line}")
     return False
+
+
+def last_line(log: Path) -> str:
+    """The newest line of a log, also from progress bars that rewrite one line with \r."""
+    try:
+        with open(log, "rb") as handle:
+            handle.seek(max(0, log.stat().st_size - 4096))
+            tail = handle.read().decode("utf-8", errors="replace")
+    except OSError:
+        return ""
+    lines = [re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", part).strip() for part in re.split(r"[\r\n]", tail)]
+    return next((line for line in reversed(lines) if line), "")[:120]
 
 
 def run(cmd: List[str], say: Callable[[str], None] = print) -> bool:

@@ -100,6 +100,7 @@ class Tools:
     docker_running: bool = False
     nvidia_container: bool = False
     node: str = ""
+    containers: List[str] = field(default_factory=list)  # names of running containers
     web_installed: bool = False
     llmfit: str = ""
     docker0_ip: str = ""
@@ -218,7 +219,7 @@ def find_uv() -> str:
     return str(local) if local.exists() else ""
 
 
-def detect_tools(run: Runner, root: Path = ROOT, ports: Sequence[int] = (8000, 5173, 9200, 11434, 52625)) -> Tools:
+def detect_tools(run: Runner, root: Path = ROOT, ports: Sequence[int] = (8000, 5173, 52625)) -> Tools:
     venv_python = root / "venv" / "bin" / "python"
     tools = Tools(
         python=shutil.which("python3.12") or "",
@@ -238,6 +239,9 @@ def detect_tools(run: Runner, root: Path = ROOT, ports: Sequence[int] = (8000, 5
         info = run(["docker", "info", "--format", "{{json .Runtimes}}"], 20)
         tools.docker_running = info.code == 0
         tools.nvidia_container = tools.docker_running and "nvidia" in info.out
+        if tools.docker_running:
+            names = run(["docker", "ps", "--format", "{{.Names}}"], 20)
+            tools.containers = names.out.split() if names.code == 0 else []
     ip = run(["ip", "-4", "-o", "addr", "show", "docker0"], 10)
     match = re.search(r"inet (\d+\.\d+\.\d+\.\d+)/", ip.out) if ip.code == 0 else None
     tools.docker0_ip = match.group(1) if match else ""
