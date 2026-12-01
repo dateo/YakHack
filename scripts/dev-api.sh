@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Start the YakHack API against the local stack (docker/docker-compose.local.yml).
 #
-#   scripts/dev-api.sh                                           # docker/local.env (+ docker/storage.env)
+#   scripts/dev-api.sh                                           # docker/local.env (+ docker/setup.env, docker/storage.env)
 #   scripts/dev-api.sh AUTH_MODE=off                             # overrides as KEY=VALUE arguments
 #   scripts/dev-api.sh DIARIZATION_MODEL=pyannote/speaker-diarization-3.1 --port 8001
 #
@@ -23,6 +23,7 @@ load() {  # export the KEY=VALUE lines of $1
 
 load .env
 load docker/local.env
+load docker/setup.env     # written by scripts/setup.py (engines, language model)
 load docker/storage.env
 
 # leading KEY=VALUE arguments override the files; the rest go to api_server.py
