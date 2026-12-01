@@ -74,7 +74,7 @@ def test_diarization_uses_selected_fallback_device(monkeypatch):
     monkeypatch.setattr("runner.transcription_service._load_whisperx", lambda: DummyWhisperX())
     monkeypatch.setattr(
         "runner.transcription_service.transcribe",
-        lambda audio_file, hw, language="de": ("audio", {"segments": [], "word_segments": []}, HardwareConfig(device="cpu")),
+        lambda audio_file, hw, language="de", engine="whisper": ("audio", {"segments": [], "word_segments": []}, HardwareConfig(device="cpu")),
     )
 
     def fake_load_diarization_pipeline(device):
@@ -95,13 +95,13 @@ def test_run_transcribe_exposes_completed_progress(monkeypatch, tmp_path):
     monkeypatch.setattr("runner.transcription_service.os.path.exists", lambda path: False)
     monkeypatch.setattr(
         "runner.transcription_service.transcribe",
-        lambda audio_file, hw, language="de": ("audio", {"segments": [], "word_segments": []}, HardwareConfig(device="cpu")),
+        lambda audio_file, hw, language="de", engine="whisper": ("audio", {"segments": [], "word_segments": []}, HardwareConfig(device="cpu")),
     )
 
     result = runTranscribe("demo.mp3", False, str(tmp_path), HardwareConfig(device="cpu"))
     progress = get_transcription_progress()
 
-    assert result == {"segments": [], "word_segments": []}
+    assert result == {"segments": [], "word_segments": [], "asr_engine": "whisper"}
     assert progress["phase"] == "completed"
     assert progress["percent"] == 100
     assert progress["active"] is False
@@ -208,7 +208,8 @@ def test_runtranscribe_passes_podcast_language_to_model(monkeypatch, tmp_path):
     )
 
     transcription_service.runTranscribe(
-        "demo.mp3", False, str(tmp_path), HardwareConfig(device="cpu"), language="english"
+        "demo.mp3", False, str(tmp_path), HardwareConfig(device="cpu"), language="english",
+        engine="whisper",
     )
 
     assert seen == ["en"]

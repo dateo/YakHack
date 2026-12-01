@@ -112,6 +112,13 @@ class FakeOpenSearch:
         self.docs.setdefault(index, {})[id] = body
         return {"_id": id}
 
+    def update(self, index, id, body, refresh=False):
+        self._check()
+        if id not in self.docs.get(index, {}):
+            raise NotFound("document_missing_exception")
+        self.docs[index][id] = {**self.docs[index][id], **body["doc"]}
+        return {"_id": id}
+
     def delete(self, index, id, refresh=False):
         self._check()
         if id not in self.docs.get(index, {}):
@@ -171,6 +178,7 @@ def test_build_podcast_document_matches_podcast_entry():
         "podcast_name": "Mein Podcast",
         "description": "About things",
         "language": "en",
+        "asr_engine": "auto",
         "banner": "",
         "default_speakers": [
             {"name": "Anna", "description": "Host", "avatar": "", "voice_sample_segment": None},
@@ -263,6 +271,7 @@ def test_create_podcast_creates_missing_index_and_stores_document():
     assert result == {
         "podcast_name": "Neu",
         "language": "de",
+        "asr_engine": "auto",
         "description": "",
         "default_speakers": [{"name": "Anna", "description": "Host"}],
         "teams": [],
@@ -465,3 +474,44 @@ def test_delete_podcast_without_episodes_removes_the_definition():
 
     assert result["deleted_documents"] == 0
     assert client.docs[PODCASTS_INDEX] == {}
+
+
+# --- speech recognition per podcast (#13) -------------------------------------------
+
+
+def test_new_podcast_stores_its_asr_engine():
+    client = FakeOpenSearch(podcasts={})
+    result = PodcastAdmin(lambda: client).create_podcast("Talk", "en", asr_engine="Whisper")
+    assert result["asr_engine"] == "whisper"
+    assert podcast_entry_from_dict(client.docs[PODCASTS_INDEX]["Talk"]).asr_engine == "whisper"
+
+
+def test_unknown_asr_engine_is_a_validation_error():
+    with pytest.raises(PodcastValidationError, match="auto, whisper, parakeet"):
+        build_podcast_document("Talk", asr_engine="kaldi")
+
+
+def test_set_podcast_asr_engine_updates_the_document():
+    client = FakeOpenSearch(podcasts={"Talk": {"podcast_name": "Talk", "language": "en"}})
+    admin = PodcastAdmin(lambda: client)
+    assert admin.set_podcast_asr_engine("talk", "parakeet") == {"podcast_name": "Talk", "asr_engine": "parakeet"}
+    assert client.docs[PODCASTS_INDEX]["Talk"] == {"podcast_name": "Talk", "language": "en", "asr_engine": "parakeet"}
+
+
+def test_set_podcast_asr_engine_rewrites_hand_made_documents_under_the_name():
+    client = FakeOpenSearch(podcasts={"random-id": {"podcast_name": "Talk"}})
+    PodcastAdmin(lambda: client).set_podcast_asr_engine("Talk", "whisper")
+    assert client.docs[PODCASTS_INDEX]["Talk"]["asr_engine"] == "whisper"
+
+
+def test_set_podcast_asr_engine_errors():
+    client = FakeOpenSearch(podcasts={"Talk": {"podcast_name": "Talk"}})
+    with pytest.raises(PodcastValidationError):
+        PodcastAdmin(lambda: client).set_podcast_asr_engine("Talk", "kaldi")
+    with pytest.raises(PodcastNotFoundError):
+        PodcastAdmin(lambda: client).set_podcast_asr_engine("Nope", "auto")
+
+
+def test_old_or_hand_edited_podcasts_fall_back_to_auto():
+    assert podcast_entry_from_dict({"podcast_name": "Old"}).asr_engine == "auto"
+    assert podcast_entry_from_dict({"podcast_name": "Odd", "asr_engine": "kaldi"}).asr_engine == "auto"

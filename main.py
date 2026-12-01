@@ -184,6 +184,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
             hw, 
             enable_post_processing=False,
             language=podcast.language,
+            engine=podcast.asr_engine,
         )
         
         transcription_time = time.time() - transcription_start

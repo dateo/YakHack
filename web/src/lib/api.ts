@@ -7,6 +7,9 @@ import { authHeaders, reportUnauthorized, type Me } from "@/lib/auth";
 
 export type Scope = "global" | "podcast" | "episode";
 
+/** Speech recognition of a podcast: "auto" picks by language (Whisper for German, Parakeet for English). */
+export type AsrEngine = "auto" | "whisper" | "parakeet";
+
 export interface Podcast {
   podcast_name: string;
   language: string | null;
@@ -15,6 +18,8 @@ export interface Podcast {
   last_published_at: string | null;
   /** teams that may see the podcast; empty: admins only */
   teams: string[];
+  /** missing from older servers: treat as "auto" */
+  asr_engine?: AsrEngine;
 }
 
 export interface EpisodeSummary {
@@ -119,6 +124,7 @@ export interface NewPodcast {
   description: string;
   default_speakers: { name: string; description: string }[];
   teams: string[];
+  asr_engine: AsrEngine;
 }
 
 export type JobStatus = "queued" | "processing" | "done" | "failed";
@@ -209,6 +215,11 @@ export const api = {
     request<{ podcast_name: string; teams: string[] }>(`/podcasts/${encodeURIComponent(podcast)}/teams`, {
       method: "PUT",
       body: JSON.stringify({ teams }),
+    }),
+  setPodcastAsrEngine: (podcast: string, asr_engine: AsrEngine) =>
+    request<{ podcast_name: string; asr_engine: AsrEngine }>(`/podcasts/${encodeURIComponent(podcast)}/asr-engine`, {
+      method: "PUT",
+      body: JSON.stringify({ asr_engine }),
     }),
   uploadEpisode,
   jobs: () => request<{ jobs: Job[]; status: ProcessingStatus }>("/jobs"),

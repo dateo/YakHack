@@ -9,6 +9,7 @@ from typing import Any, Dict, Optional, Tuple
 from audio_utils import audio_to_wav
 from config import HUGGING_FACE_TOKEN
 from logger import logger
+from runner.asr_engines import parakeet_result, resolve_engine
 from runner.hardware_manager import hardware_manager
 from runner.models import HardwareConfig
 from runner.segmentation import apply_final_transcript_cleanup
@@ -208,6 +209,38 @@ def _load_diarization_pipeline(device: str):
     return hardware_manager.get_or_load(key, load)
 
 
+PARAKEET_MODEL = "nemo-parakeet-tdt-0.6b-v3"
+
+
+def _load_parakeet():
+    """Parakeet v3 with Silero voice activity detection, on the CPU; loaded once per process."""
+    quantization = (os.getenv("PARAKEET_QUANTIZATION") or "int8").strip().lower()
+    quantization = None if quantization in ("", "fp32", "none") else quantization
+
+    def load():
+        import onnx_asr
+
+        model = onnx_asr.load_model(PARAKEET_MODEL, quantization=quantization, providers=["CPUExecutionProvider"])
+        vad = onnx_asr.load_vad("silero", providers=["CPUExecutionProvider"])
+        return model.with_vad(vad).with_timestamps()
+
+    engine = hardware_manager.get_or_load(f"parakeet:{PARAKEET_MODEL}:{quantization or 'fp32'}", load)
+    return engine, quantization or "fp32"
+
+
+def _transcribe_parakeet(audio_file: str, language: str) -> Tuple[Any, Dict[str, Any], HardwareConfig]:
+    whisperx = _load_whisperx()
+    update_transcription_progress("loading_model", 15, "Loading Parakeet model")
+    engine, quantization = _load_parakeet()
+    audio = whisperx.load_audio(audio_file)
+    update_transcription_progress("transcribing", 45, "Running Parakeet transcription on cpu")
+    logger.info("Parakeet selected device=cpu quantization=%s", quantization)
+    result = parakeet_result(engine.recognize(audio), language)
+    update_transcription_progress("cleanup", 85, "Finalizing transcript segments")
+    # Parakeet already gives word timestamps, so there is no separate alignment step.
+    return audio, apply_final_transcript_cleanup(result), HardwareConfig(device="cpu", batch_size=1, compute_type=quantization)
+
+
 def _select_transcription_model(hw: HardwareConfig, language: str):
     selected_config: HardwareConfig | None = None
     model = None
@@ -257,9 +290,12 @@ def transcribe(
     audio_file: str,
     hw: HardwareConfig,
     language: str = DEFAULT_LANGUAGE,
+    engine: str = "whisper",
 ) -> Tuple[Any, Dict[str, Any], HardwareConfig]:
-    whisperx = _load_whisperx()
     language = normalize_language(language)
+    if engine == "parakeet":
+        return _transcribe_parakeet(audio_file, language)
+    whisperx = _load_whisperx()
     update_transcription_progress("loading_model", 15, "Loading WhisperX model")
     model, selected_config = _select_transcription_model(hw, language)
 
@@ -293,12 +329,13 @@ def transcribeWithSpeakerAssignment(
     audio_file: str,
     hw: HardwareConfig,
     language: str = DEFAULT_LANGUAGE,
+    engine: str = "whisper",
 ) -> Dict[str, Any]:
     whisperx = _load_whisperx()
     audio_preview = whisperx.load_audio(audio_file)
     logger.info("Audio duration for diarization: %s", format_seconds(len(audio_preview) / 16000))
 
-    audio, base_transcript, selected_config = transcribe(audio_file, hw, language)
+    audio, base_transcript, selected_config = transcribe(audio_file, hw, language, engine)
     update_transcription_progress("diarization", 90, "Performing speaker diarization")
     diarizer = _load_diarization_pipeline(selected_config.device)
     diarize_segments = diarizer(audio, min_speakers=2, max_speakers=4)
@@ -315,8 +352,16 @@ def runTranscribe(
     hw: HardwareConfig,
     enable_post_processing: bool = False,
     language: str = DEFAULT_LANGUAGE,
+    engine: Optional[str] = None,
 ) -> Dict[str, Any]:
+    """
+    Transcribe one file. `engine` is the podcast's asr_engine setting ("auto",
+    "whisper" or "parakeet"); "auto" or None picks by language
+    (runner/asr_engines.py). The result names the engine used in "asr_engine".
+    """
     del enable_post_processing
+    chosen = resolve_engine(engine, normalize_language(language))
+    logger.info("Speech recognition engine: %s (podcast setting %s, language %s)", chosen, engine or "auto", language)
 
     reset_transcription_progress()
     update_transcription_progress("preparing_audio", 5, "Preparing audio for WhisperX")
@@ -331,10 +376,11 @@ def runTranscribe(
                 return json.load(handle)
 
         if withSpeakerAssignment:
-            return transcribeWithSpeakerAssignment(wav_file, hw, language)
-
-        _, result, _ = transcribe(wav_file, hw, language)
-        update_transcription_progress("completed", 100, "WhisperX transcription completed", active=False)
+            result = transcribeWithSpeakerAssignment(wav_file, hw, language, chosen)
+        else:
+            _, result, _ = transcribe(wav_file, hw, language, chosen)
+            update_transcription_progress("completed", 100, "Transcription completed", active=False)
+        result["asr_engine"] = chosen
         return result
     except Exception:
         update_transcription_progress("failed", 100, "WhisperX transcription failed", active=False)

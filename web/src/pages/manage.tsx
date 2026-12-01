@@ -1,12 +1,12 @@
 import { useRef, useState, type DragEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FileAudio, Plus, RotateCw, Trash2, Upload, Users, X } from "lucide-react";
+import { FileAudio, Mic, Plus, RotateCw, Trash2, Upload, Users, X } from "lucide-react";
 import { useAuth } from "@/components/auth";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import { ConfirmDialog, SideSheet } from "@/components/ui/sheet";
 import { Banner, StatusBadge } from "@/components/ui/status";
-import { api, type Job } from "@/lib/api";
+import { api, type AsrEngine, type Job } from "@/lib/api";
 import { TEAM_NAME } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +20,101 @@ const LANGUAGES = [
   { value: "it", label: "Italian" },
   { value: "nl", label: "Dutch" },
 ];
+
+const ASR_ENGINES: { value: AsrEngine; label: string }[] = [
+  { value: "auto", label: "By language (recommended)" },
+  { value: "whisper", label: "Whisper" },
+  { value: "parakeet", label: "Parakeet" },
+];
+
+/** Which speech recognition transcribes the podcast's episodes. */
+function AsrEngineField({ value, onChange, language }: { value: AsrEngine; onChange: (v: AsrEngine) => void; language?: string }) {
+  const resolved = value === "auto" && language ? (language === "en" ? "Parakeet" : "Whisper") : undefined;
+  return (
+    <Field
+      id="podcast-asr-engine"
+      label="Speech recognition"
+      help={
+        (resolved ? `By language means ${resolved} for this podcast. ` : "") +
+        "Whisper is more accurate for German, Parakeet for English and three to four times faster. Applies to episodes transcribed from now on."
+      }
+    >
+      <Select id="podcast-asr-engine" value={value} onChange={(e) => onChange(e.target.value as AsrEngine)}>
+        {ASR_ENGINES.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  );
+}
+
+/** Editors: change which speech recognition a podcast uses. */
+export function PodcastAsrEngineAction({ podcast }: { podcast: string }) {
+  const [open, setOpen] = useState(false);
+  const [engine, setEngine] = useState<AsrEngine>("auto");
+  const [language, setLanguage] = useState<string>();
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  async function start() {
+    setOpen(true);
+    setError(undefined);
+    setLoaded(false);
+    try {
+      const found = (await api.podcasts()).find((p) => p.podcast_name === podcast);
+      setEngine(found?.asr_engine ?? "auto");
+      setLanguage(found?.language ?? undefined);
+      setLoaded(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function save() {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api.setPodcastAsrEngine(podcast, engine);
+      setOpen(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <Button onClick={() => void start()}>
+        <Mic aria-hidden /> Speech recognition
+      </Button>
+      <SideSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title={`Speech recognition of ${podcast}`}
+        description="Episodes already transcribed keep their transcript; process one again to use the new choice."
+        footer={
+          <>
+            <Button onClick={() => setOpen(false)} disabled={busy}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={() => void save()} disabled={busy || !loaded}>
+              Save
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          {error && <Banner>{error}</Banner>}
+          {loaded && <AsrEngineField value={engine} onChange={setEngine} language={language} />}
+        </div>
+      </SideSheet>
+    </>
+  );
+}
 
 const AUDIO_TYPES = ".mp3,.m4a,.mp4,.wav,.flac,.ogg,.opus,.aac";
 
@@ -179,6 +274,7 @@ export function CreatePodcastSheet({
   const [teams, setTeams] = useState<string[]>(defaultTeams);
   const [name, setName] = useState("");
   const [language, setLanguage] = useState("de");
+  const [asrEngine, setAsrEngine] = useState<AsrEngine>("auto");
   const [description, setDescription] = useState("");
   const [speakers, setSpeakers] = useState<string[]>([""]);
   const [error, setError] = useState<string>();
@@ -194,6 +290,7 @@ export function CreatePodcastSheet({
   function reset() {
     setName("");
     setLanguage("de");
+    setAsrEngine("auto");
     setDescription("");
     setSpeakers([""]);
     setTeams(defaultTeams);
@@ -212,6 +309,7 @@ export function CreatePodcastSheet({
         description: description.trim(),
         default_speakers: speakerNames.map((s) => ({ name: s, description: "" })),
         teams,
+        asr_engine: asrEngine,
       });
       reset();
       onCreated(trimmed);
@@ -256,6 +354,7 @@ export function CreatePodcastSheet({
             ))}
           </Select>
         </Field>
+        <AsrEngineField value={asrEngine} onChange={setAsrEngine} language={language} />
         <Field id="podcast-description" label="Description">
           <Textarea id="podcast-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
         </Field>
