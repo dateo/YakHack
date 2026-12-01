@@ -21,7 +21,7 @@ from typing import List, Optional
 
 from setup_wizard import apply as applier
 from setup_wizard.detect import Hardware, detect, run_command
-from setup_wizard.llm_choice import LlmOption, flm_installed_models, flm_options, ollama_options
+from setup_wizard.llm_choice import LlmOption, context_for, flm_installed_models, flm_options, ollama_options
 from setup_wizard.plan import Plan, make_plan, recommend_mode
 
 
@@ -60,6 +60,8 @@ def show_plan(plan: Plan) -> None:
         where = "on the NPU (FastFlowLM)" if plan.llm.provider == "flm" else \
             f"with Ollama on the {'NVIDIA GPU' if plan.llm_on_gpu else 'CPU'}"
         print(f"  Summaries and chat: {plan.llm.model} {where}: {plan.llm.why}")
+        print(f"  Context  {plan.context} tokens" + (" (an hour-long episode fits one request; longer ones are summarized in sections)"
+                                                      if plan.context >= 16384 else " (longer episodes are summarized in sections)"))
     for note in plan.notes:
         print(f"  Note     {note}")
     if plan.env:
@@ -117,7 +119,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("Looking at this machine (read-only) …\n")
     hw = detect()
     ollama, note = ([], "skipped (--no-llmfit)") if args.no_llmfit else \
-        ollama_options(run_command, hw.tools.llmfit, hw.tools.uv)
+        ollama_options(run_command, hw.tools.llmfit, hw.tools.uv, context=context_for(hw.cpu.ram_gb))
     flm = flm_options(flm_installed_models(run_command, hw.npu.flm)) if hw.npu.ready else []
 
     mode = args.mode

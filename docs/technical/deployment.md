@@ -147,6 +147,14 @@ Two engines transcribe episodes. Each podcast chooses one under **Settings** on 
 - **Server:** `flm serve --asr whisper-v3:turbo` (port 52625), then `FLM_URL=http://127.0.0.1:52625/v1` for the API. From the Docker API, use the host's address instead of 127.0.0.1.
 - `FLM_ASR_MODEL` (default `whisper-v3`) and `FLM_TIMEOUT` (seconds per episode, default 3600) are optional. Parakeet runs on the CPU with int8 weights (`PARAKEET_QUANTIZATION=fp32` for full precision); speaker diarization then runs on the CPU too. `ASR_ENGINE=whisper` or `parakeet` overrides every podcast, for example while testing. Each transcript records the engine used in `asr_engine`. The Parakeet model (about 700 MB) is downloaded from Hugging Face on first use.
 
+## Long episodes and the language model's context
+
+The language model reads the whole transcript for the summary, the categories (genre, topics, public persons) and the per-speaker summaries. A server only accepts as much as its context window: FastFlowLM's `--ctx-len`, Ollama's `OLLAMA_CONTEXT_LENGTH`. Set `LLM_CONTEXT_TOKENS` to the same value (default 8192).
+- **Fits:** one request, as before.
+- **Doesn't fit:** YakHack splits the transcript at sentence ends into sections that fit (`runner/chunking.py`) and summarizes each one, then combines the results into one summary of the whole episode. Categories collect topics and people section by section, then choose from those findings.
+- **Before this:** an hour-long episode (10–15k tokens) failed on FastFlowLM with an 8k context (HTTP 400, empty summary). Ollama silently kept only part of it, and categories saw only the first 3,000 characters.
+- **The setup wizard** sets 16,384 tokens with 24 GB RAM or more (an hour-long episode then fits one request), otherwise 8,192. It writes the value for YakHack, FastFlowLM and Ollama alike.
+
 ## Troubleshooting transcription
 
 - **"cannot enable executable stack as shared object requires: Invalid argument"** (`libctranslate2-….so.4.4.0`): an environment still on the old requirements (whisperx 3.3.4 with CTranslate2 4.4.0) on glibc 2.41 or newer. Reinstall from the current `requirements.txt`; CTranslate2 4.6 and later load normally.

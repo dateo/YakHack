@@ -29,9 +29,9 @@ def test_ryzen_ai_laptop_runs_german_and_the_language_model_on_the_npu():
     assert plan.mode == "host" and plan.npu_speech and not plan.blocked
     assert plan.llm.provider == "flm" and plan.llm.model == "gemma3:4b"
     assert plan.env == {"FLM_URL": "http://127.0.0.1:52625/v1", "LLM_BASE_URL": "http://127.0.0.1:52625/v1",
-                        "LLM_MODEL": "gemma3:4b",
-                        "FLM_SERVE_ARGS": "gemma3:4b --ctx-len 8192 --asr whisper-v3:turbo --host 127.0.0.1 --port 52625"}
-    assert plan.flm_command == ["flm", "serve", "gemma3:4b", "--ctx-len", "8192", "--asr", "whisper-v3:turbo",
+                        "LLM_MODEL": "gemma3:4b", "LLM_CONTEXT_TOKENS": "16384",
+                        "FLM_SERVE_ARGS": "gemma3:4b --ctx-len 16384 --asr whisper-v3:turbo --host 127.0.0.1 --port 52625"}
+    assert plan.flm_command == ["flm", "serve", "gemma3:4b", "--ctx-len", "16384", "--asr", "whisper-v3:turbo",
                                 "--host", "127.0.0.1", "--port", "52625"]
     assert any("gfx1152" in note and "not used" in note for note in plan.notes)
     assert plan.compose_override == ""  # host mode with Ollama-free setup needs no override
@@ -192,3 +192,13 @@ def test_last_line_of_a_progress_log(tmp_path):
     log.write_text("\x1b[?25l\n\x1b[K[FLM]  Downloading: 1.2% (43.4MB)\r\x1b[K[FLM]  Downloading: 19.2% (689.7MB / 3593.7MB)\r")
     assert applier.last_line(log) == "[FLM]  Downloading: 19.2% (689.7MB / 3593.7MB)"
     assert applier.last_line(tmp_path / "missing.log") == ""
+
+
+def test_context_follows_memory_and_reaches_every_server():
+    small = make_plan(machine(cpu=Cpu("small", 4, False, 16.0)), ollama=OLLAMA)
+    assert small.context == 8192 and small.env["LLM_CONTEXT_TOKENS"] == "8192"
+    big = make_plan(machine(), ollama=OLLAMA)  # 30 GB
+    assert big.context == 16384
+    assert 'OLLAMA_CONTEXT_LENGTH: "16384"' in big.compose_override  # host mode too: Ollama runs as a container
+    npu = make_plan(machine(npu=READY_NPU), flm=flm_options())
+    assert "--ctx-len 16384" in npu.env["FLM_SERVE_ARGS"] and "ollama" not in npu.compose_override

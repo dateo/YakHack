@@ -10,11 +10,15 @@ OpenAI-compatible servers, and writes the answers side by side with numbers:
                  still fit the context? YakHack sends the whole transcript
     ami-10min    English meeting, 10 minutes (AMI, CC BY 4.0)
 
-Per answer: time, the prompt tokens the server counted (fewer than estimated
-means the server cut the transcript), length, the share of German or English
-function words (is it in the right language?), and for categories whether the
-JSON parses with genre, topics and public_persons. Quality itself needs reading:
-the report has every answer in full.
+Each task runs as YakHack runs it (summarization.py): long transcripts are
+summarized in sections (runner/chunking.py), so a task may take several
+requests. Per task: time, requests, the largest prompt the server counted
+against the context, the language (share of German or English function words),
+and for categories whether the JSON parses with genre, topics and
+public_persons. Quality needs reading: the report has every answer in full.
+
+Start the servers with the same context as --context (default 16384):
+`flm serve gemma3:4b --ctx-len 16384`, Ollama with OLLAMA_CONTEXT_LENGTH=16384.
 
 Targets are "label=base_url,model". Defaults: Gemma 3 4B and Qwen3 4B Instruct
 on the NPU (FastFlowLM, as the setup wizard starts it) and mistral with Ollama:
@@ -86,17 +90,39 @@ def cases() -> List[Dict]:
     return found
 
 
-def prompts(case: Dict) -> Dict[str, str]:
-    """YakHack's prompts, built as in summarization.summarize_episode / categorize_podcast_enhanced."""
-    from summarization import build_enhanced_categorization_prompt, build_podcast_summary_prompt
+class TargetClient:
+    """YakHack's language model client, pointed at one target; records every request."""
 
+    def __init__(self, base_url: str, model: str, timeout: float):
+        self.base_url, self.model, self.timeout = base_url, model, timeout
+        self.requests: List[Dict] = []
+
+    def chat(self, messages, model=None, **kwargs) -> str:
+        answer = ask(self.base_url, self.model, messages[-1]["content"], self.timeout)
+        self.requests.append(answer)
+        if "error" in answer:
+            raise RuntimeError(answer["error"])
+        return answer["text"]
+
+    def complete(self, prompt, model=None, **kwargs) -> str:
+        return self.chat([{"role": "user", "content": prompt}])
+
+
+def run_task(case: Dict, task: str, client: TargetClient) -> str:
+    """The task as YakHack runs it (summarization.py), sections included when the transcript is long."""
+    import summarization
+    from runner.models import PodcastEntry
+
+    summarization.get_llm_client = lambda: client
     language = {"de": "deutsch", "en": "english"}[case["language"]]
-    podcast_info = (f"Titel des Podcasts: {case['podcast']}\nPodcast-Beschreibung: \nSprache: {case['language']}\nSprecher:\n")
-    episode_info = f"Episoden-Metadaten: Titel: {case['title']}\n"
-    summary = build_podcast_summary_prompt(podcast_info, episode_info, case["text"], language, False)
-    categories = build_enhanced_categorization_prompt(
-        case["text"], {"genres": set(), "topics": set(), "public_persons": set()}, [], None)
-    return {"summary": summary, "categories": categories}
+    if task == "summary":
+        podcast = PodcastEntry(podcast_name=case["podcast"], language=case["language"])
+        return summarization.summarize_episode({"segments": [{"text": case["text"]}]}, podcast,
+                                               f"Titel: {case['title']}", False, language=language)
+    material = summarization.categorization_material(case["text"])
+    prompt = summarization.build_enhanced_categorization_prompt(
+        material, {"genres": set(), "topics": set(), "public_persons": set()}, [], None)
+    return client.chat([{"role": "user", "content": prompt}])
 
 
 def ask(base_url: str, model: str, prompt: str, timeout: float) -> Dict:
@@ -144,10 +170,10 @@ def check_categories(text: str) -> str:
 def write_report(out: Path, rows: List, sections: List, targets: List) -> List[str]:
     lines = [f"# Language models for summaries and categories, {date.today()}", "",
              "`benchmarks/llm_compare.py`: YakHack's prompts on openly licensed transcripts. "
-             f"Context configured for YakHack: {CONTEXT} tokens. Prompt tokens: counted by the server / estimated; "
-             "far fewer counted than estimated means the server cut the transcript.", "",
-             "| Target | Case | Task | Check | Time | Prompt tokens | Answer | Thinking |",
-             "|---|---|---|---|---|---|---|---|"]
+             f"Context: {CONTEXT} tokens. Long transcripts go through YakHack's sections (runner/chunking.py): "
+             "more than one request per task. Largest prompt: as counted by the server.", "",
+             "| Target | Case | Task | Check | Time | Requests | Largest prompt / context | Answer | Thinking |",
+             "|---|---|---|---|---|---|---|---|---|"]
     lines += ["| " + " | ".join(str(c) for c in row) + " |" for row in rows]
     lines += ["", "Targets: " + "; ".join(f"`{l}` = {m} at {u}" for l, u, m in targets), ""]
     for label, case, task, text in sections:
@@ -162,8 +188,15 @@ def main() -> int:
     parser.add_argument("--target", action="append", help="label=base_url,model (repeatable)")
     parser.add_argument("--only", nargs="+", help="case names")
     parser.add_argument("--timeout", type=float, default=900)
+    parser.add_argument("--context", type=int, default=16384,
+                        help="LLM_CONTEXT_TOKENS for YakHack; start the servers with the same (flm --ctx-len, OLLAMA_CONTEXT_LENGTH)")
     parser.add_argument("--out", type=Path, default=ROOT / "benchmarks" / "results" / f"{date.today()}-llm-compare.md")
     args = parser.parse_args()
+    import os
+
+    os.environ["LLM_CONTEXT_TOKENS"] = str(args.context)
+    global CONTEXT
+    CONTEXT = args.context
 
     targets = []
     for spec in args.target or DEFAULT_TARGETS:
@@ -180,26 +213,33 @@ def main() -> int:
         warm = ask(base_url, model, "Antworte mit OK.", args.timeout)  # loads or swaps the model; not timed below
         if "error" in warm:
             print(f"{label}: {warm['error']} (skipped)")
-            rows.append((label, "-", "-", f"not reachable: {warm['error'][:80]}", "", "", "", ""))
+            rows.append((label, "-", "-", f"not reachable: {warm['error'][:80]}", "", "", "", "", ""))
             continue
         for case in selected:
-            for task, prompt in prompts(case).items():
-                estimate = len(prompt) // 4 if case["language"] == "en" else int(len(prompt) / 3.2)
-                print(f"{label} · {case['name']} · {task} (~{estimate} prompt tokens) …", flush=True)
-                answer = ask(base_url, model, prompt, args.timeout)
-                if "error" in answer:
-                    rows.append((label, case["name"], task, f"error: {answer['error'][:120]}", f"{answer['seconds']:.0f} s", "", "", ""))
-                    sections.append((label, case["name"], task, f"**Error:** {answer['error']}"))
-                    continue
-                text = answer["text"]
-                counted = answer.get("prompt_tokens")
-                cut = counted is not None and counted < 0.8 * estimate
-                check = check_categories(text) if task == "categories" else \
-                    f"{language_share(text, case['language']):.0%} {case['language']} function words"
-                rows.append((label, case["name"], task, check, f"{answer['seconds']:.0f} s",
-                             f"{counted if counted is not None else '?'} / ~{estimate}" + (" **cut?**" if cut else ""),
-                             f"{len(text.split())} words", "yes" if answer["thinking"] else ""))
-                sections.append((label, case["name"], task, text))
+            for task in ("summary", "categories"):
+                print(f"{label} · {case['name']} · {task} …", flush=True)
+                client = TargetClient(base_url, model, args.timeout)
+                started = time.time()
+                try:
+                    text = run_task(case, task, client) or ""
+                except Exception as exc:  # noqa: BLE001
+                    text = ""
+                    print(f"  failed: {exc}")
+                seconds = time.time() - started
+                done = [r for r in client.requests if "error" not in r]
+                failed = [r for r in client.requests if "error" in r]
+                largest = max((r.get("prompt_tokens") or 0 for r in done), default=0)
+                thinking = any(r.get("thinking") for r in done)
+                if not text:
+                    check = f"no result ({failed[0]['error'][:100] if failed else 'empty'})"
+                elif task == "categories":
+                    check = check_categories(text)
+                else:
+                    check = f"{language_share(text, case['language']):.0%} {case['language']} function words"
+                requests = f"{len(client.requests)}" + (f" ({len(failed)} failed)" if failed else "")
+                rows.append((label, case["name"], task, check, f"{seconds:.0f} s", requests,
+                             f"{largest} / {args.context}", f"{len(text.split())} words", "yes" if thinking else ""))
+                sections.append((label, case["name"], task, text or "**No result.** " + "; ".join(r["error"] for r in failed)))
                 write_report(args.out, rows, sections, targets)  # readable while the run goes on
 
     lines = write_report(args.out, rows, sections, targets)

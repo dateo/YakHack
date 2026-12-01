@@ -5,8 +5,13 @@ import time
 from opensearch import init_open_search
 from speakerMerger import apply_final_transcript_cleanup
 from config import LLM_BASE_URL
+from runner import chunking
 from runner.llm import get_llm_client
 from logger import logger
+
+PERSONS_RULE = ("Only publicly known people mentioned by name (politicians, celebrities, researchers, authors, "
+                "public officials). Not the people taking part in the conversation (hosts, guests, meeting "
+                "participants), not organisations or companies, not roles.")
 
 def analyze_speaker_patterns_from_merged_segments(transcript_data: Dict[str, Any]) -> Dict[str, Any]:
     """
@@ -239,11 +244,7 @@ def build_enhanced_categorization_prompt(
     existing_topics = sorted(list(existing_categories["topics"]))[:50]
     existing_persons = sorted(list(existing_categories["public_persons"]))[:100]
     
-    max_transcript_length = 3000
-    if len(transcript) > max_transcript_length:
-        transcript_sample = transcript[:max_transcript_length] + "... [transcript truncated for analysis]"
-    else:
-        transcript_sample = transcript
+    transcript_sample = transcript  # whole transcript, or section findings when it does not fit (#30 follow-up)
     
     prompt = f"""You are a podcast classification system. Your task is to analyze the transcript and return ONLY valid JSON.
 
@@ -298,7 +299,7 @@ def build_enhanced_categorization_prompt(
 **Instructions:**
 1. Choose ONE genre from existing list or create new if necessary
 2. Select 2-5 relevant topics (prefer existing ones)
-3. List actual people mentioned by name (not roles/professions)
+3. public_persons: {PERSONS_RULE}
 4. Use German terms if transcript is in German
 
 **IMPORTANT: Return ONLY the JSON object. No other text.**
@@ -309,6 +310,51 @@ def build_enhanced_categorization_prompt(
 **JSON Response:**"""
     
     return prompt
+
+SECTION_FINDINGS_PROMPT = """Read this part ({index} of {count}) of a podcast transcript and return ONLY JSON:
+{{"topics": ["2-5 main subjects of this part"], "public_persons": ["names"]}}
+public_persons: {rule}
+Use German terms if the transcript is German.
+
+Transcript part:
+{text}
+
+JSON:"""
+
+
+def categorization_material(transcript: str, model: Optional[str] = None) -> str:
+    """
+    What the categorization prompt gets: the whole transcript when it fits the
+    context (it used to be the first 3,000 characters, i.e. the introduction),
+    otherwise the topics and people found section by section.
+    """
+    room = SECTION_FINDINGS_PROMPT.format(index=1, count=1, rule=PERSONS_RULE, text="") + " " * 2500  # + category lists
+    if chunking.fits(transcript, room):
+        return transcript
+    sections = chunking.split(transcript, chunking.budget(room))
+    logger.info(f" [CATEGORIZATION] Transcript too long for one request: topics and people from {len(sections)} sections")
+    topics: Dict[str, int] = {}
+    persons: Dict[str, int] = {}
+    client = get_llm_client()
+    for i, part in enumerate(sections, 1):
+        try:
+            found = parse_llm_json(client.chat([{"role": "user", "content": SECTION_FINDINGS_PROMPT.format(
+                index=i, count=len(sections), rule=PERSONS_RULE, text=part)}], model=model)) or {}
+        except Exception as exc:  # one failed section must not cost the whole categorization
+            logger.warning(f" [CATEGORIZATION] Section {i} failed: {exc}")
+            continue
+        for key, bucket in (("topics", topics), ("public_persons", persons)):
+            values = found.get(key) if isinstance(found, dict) else None
+            for value in values if isinstance(values, list) else []:
+                name = str(value).strip()
+                if name:
+                    bucket[name] = bucket.get(name, 0) + 1
+    ranked = lambda bucket: ", ".join(name for name, _ in sorted(bucket.items(), key=lambda kv: -kv[1]))
+    return (f"[The transcript is long; these are the findings from its {len(sections)} sections, most frequent first.]\n"
+            f"Topics found: {ranked(topics) or 'none'}\n"
+            f"Public persons found: {ranked(persons) or 'none'}\n"
+            f"Beginning of the transcript: {transcript[:1500]}")
+
 
 def categorize_podcast_enhanced(
     diarized_segments: Dict[str, Any],
@@ -366,9 +412,10 @@ def categorize_podcast_enhanced(
         logger.warning(" [CATEGORIZATION] Skipping OpenSearch context (disabled)")
     
     prompt_start = time.time()
+    material = categorization_material(transcript, model)
     if use_opensearch_context and (existing_categories["genres"] or existing_categories["topics"]):
         prompt = build_enhanced_categorization_prompt(
-            transcript, 
+            material, 
             existing_categories, 
             similar_episodes,
             speaker_analysis
@@ -387,11 +434,11 @@ def categorize_podcast_enhanced(
 **Rules:**
 - Genre: Choose one category (e.g., "Politik", "Interview", "Gesundheit", "Bildung")
 - Topics: 2-5 main subjects discussed
-- Public persons: Real people mentioned by name (not roles like "doctor")
+- Public persons: {PERSONS_RULE}
 - Use German terms if transcript is German
 
 **Transcript:**
-{transcript[:2000]}{"... [truncated]" if len(transcript) > 2000 else ""}
+{material}
 
 **JSON Response:**"""
         logger.warning(" [CATEGORIZATION] Using simple prompt with explicit JSON format")
@@ -460,7 +507,9 @@ def categorize_podcast_enhanced(
 
 {{"genre": "Interview", "topics": ["topic1", "topic2"], "public_persons": ["name1"]}}
 
-Transcript: {transcript[:1500]}
+Public persons: {PERSONS_RULE}
+
+Transcript: {material}
 
 JSON:"""
                 
@@ -523,9 +572,31 @@ def build_podcast_summary_prompt(
     prompt += (
         f"Transkript der Episode:\n{transcript}\n\n"
         f"Gib eine zusammenhängende, verständliche und vollständige Zusammenfassung der Episode auf {language.capitalize()} aus. "
-        f"Gehe dabei auf die Kernaussagen, den Gesprächsverlauf und besondere Highlights ein."
+        f"Gehe dabei auf die Kernaussagen, den Gesprächsverlauf und besondere Highlights ein. "
+        f"{SUMMARY_FORM}"
     )
     return prompt
+
+
+SUMMARY_FORM = ("Umfang: etwa 150 bis 300 Wörter. Antworte ausschließlich mit der Zusammenfassung: "
+                "keine Einleitung wie „Hier ist …“, keine Rückfragen, keine Angebote. "
+                "Gib nur wieder, was im Transkript steht; erfinde keine Namen, Zahlen oder Zusammenhänge.")
+
+
+def summary_section_prompt(header: str, text: str, index: int, count: int, language: str) -> str:
+    return (f"{header}\nDies ist Abschnitt {index} von {count} des Transkripts einer Podcast-Episode.\n\n"
+            f"Abschnitt:\n{text}\n\n"
+            f"Fasse diesen Abschnitt auf {language.capitalize()} in etwa 100 bis 200 Wörtern zusammen: Themen, "
+            f"Kernaussagen, wer was vertritt. Antworte nur mit der Zusammenfassung des Abschnitts; "
+            f"erfinde nichts dazu.")
+
+
+def summary_combine_prompt(header: str, parts: List[str], language: str) -> str:
+    joined = "\n\n".join(f"Abschnitt {i}:\n{p}" for i, p in enumerate(parts, 1))
+    return (f"{header}\nHier sind Zusammenfassungen aufeinanderfolgender Abschnitte derselben Podcast-Episode.\n\n"
+            f"{joined}\n\n"
+            f"Fasse sie auf {language.capitalize()} zu einer zusammenhängenden Zusammenfassung der gesamten Episode "
+            f"zusammen, in der Reihenfolge des Gesprächs. {SUMMARY_FORM}")
 
 def summarize_episode(
     diarized_segments: Dict[str, Any],
@@ -558,12 +629,22 @@ def summarize_episode(
             f"Episoden-Metadaten: {metadata}\n"
         )
 
-    prompt = build_podcast_summary_prompt(podcast_info, episode_info, transcript, language, withSpeakerAssignment)
+    header = f"{podcast_info}\n{episode_info}"
+    return chunking.map_reduce(
+        transcript,
+        single=lambda text: build_podcast_summary_prompt(podcast_info, episode_info, text, language, withSpeakerAssignment),
+        section=lambda text, i, n: summary_section_prompt(header, text, i, n, language),
+        combine=lambda parts: summary_combine_prompt(header, parts, language),
+        ask=lambda prompt: _complete(prompt, model, "Summarization"),
+        log=lambda message: logger.info(f" [SUMMARY] {message}"),
+    )
 
+
+def _complete(prompt: str, model: Optional[str], what: str) -> str:
     try:
         return get_llm_client().complete(prompt, model=model)
     except Exception as e:
-        logger.error(f" Summarization failed: {e}")
+        logger.error(f" {what} failed: {e}")
         return ""
 
 def summarize_speaker_opinion(
@@ -576,17 +657,19 @@ def summarize_speaker_opinion(
     logger.info(f" Generating summary for {speaker_name}...")
     logger.info(f" Using language model at: {LLM_BASE_URL}")
     
-    prompt = (
-        f"Hier ist eine Zusammenfassung der gesamten Episode:\n{episode_summary}\n\n"
-        f"Hier ist das Transkript von {speaker_name}:\n{speaker_transcript}\n\n"
-        f"Fasse die Meinung und die wichtigsten Argumente von {speaker_name} in prägnanten Stichpunkten auf {language} zusammen. "
-        f"Konzentriere dich auf die Kernaussagen und die Haltung des Sprechers."
+    task = (f"Fasse die Meinung und die wichtigsten Argumente von {speaker_name} in prägnanten Stichpunkten auf {language} zusammen "
+            f"(höchstens 8 Stichpunkte). Konzentriere dich auf die Kernaussagen und die Haltung des Sprechers. "
+            f"Antworte nur mit den Stichpunkten, ohne Rückfragen.")
+    context = f"Hier ist eine Zusammenfassung der gesamten Episode:\n{episode_summary}\n\n"
+    return chunking.map_reduce(
+        speaker_transcript,
+        single=lambda text: f"{context}Hier ist das Transkript von {speaker_name}:\n{text}\n\n{task}",
+        section=lambda text, i, n: f"{context}Hier ist Teil {i} von {n} der Aussagen von {speaker_name}:\n{text}\n\n{task}",
+        combine=lambda parts: (f"{context}Hier sind Stichpunkte zu {speaker_name} aus aufeinanderfolgenden Teilen der Episode:\n\n"
+                               + "\n\n".join(parts) + f"\n\nFühre sie zusammen, ohne Wiederholungen. {task}"),
+        ask=lambda prompt: _complete(prompt, model, f"Summarization for {speaker_name}"),
+        log=lambda message: logger.info(f" [SPEAKER SUMMARY] {speaker_name}: {message}"),
     )
-    try:
-        return get_llm_client().complete(prompt, model=model)
-    except Exception as e:
-        logger.error(f" Summarization failed for {speaker_name}: {e}")
-        return ""
 
 def summarize_speaker_opinion_from_transcript(
     diarized_segments: Dict[str, Any],
