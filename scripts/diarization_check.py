@@ -18,6 +18,13 @@ models' terms accepted, and ffmpeg. From the repository root:
     venv/bin/python scripts/diarization_check.py
     venv/bin/python scripts/diarization_check.py --models pyannote/speaker-diarization-community-1
     venv/bin/python scripts/diarization_check.py --skip-pipeline     # only step 1
+    venv/bin/python scripts/diarization_check.py --ami               # the AMI meeting excerpt instead
+
+--ami uses data/test-audio/ami/ES2002a-first600s.json (10 minutes, 4 speakers;
+scripts/fetch_test_audio.py downloads it). For long recordings the per-turn
+list is replaced by a table of seconds per reference speaker and label and
+the share of speech on the right label (each label matched to at most one
+speaker).
 
 Prints numbers and labels only, no audio or transcript text beyond the
 reference sentences' first words.
@@ -35,6 +42,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 FIXTURES = ROOT / "tests" / "fixtures" / "audio"
+AMI = ROOT / "data" / "test-audio" / "ami" / "ES2002a-first600s.json"
 MODELS = ["pyannote/speaker-diarization-community-1", "pyannote/speaker-diarization-3.1"]
 SETTINGS = {"min2-max4 (production)": {"min_speakers": 2, "max_speakers": 4},
             "exactly 3": {"num_speakers": 3},
@@ -56,6 +64,37 @@ def label_per_turn(reference: dict, turns: list) -> list:
         label, seconds = max(cover.items(), key=lambda kv: kv[1]) if cover else ("-", 0.0)
         rows.append((seg["speaker"], label, seconds / length, seg["start"], seg["end"]))
     return rows
+
+
+def confusion(reference: dict, turns: list) -> dict:
+    """Seconds of overlap per (reference speaker, label)."""
+    table = defaultdict(lambda: defaultdict(float))
+    for seg in reference["segments"]:
+        for start, end, label in turns:
+            table[seg["speaker"]][label] += overlap(seg["start"], seg["end"], start, end)
+    return table
+
+
+def matched_share(table: dict, reference: dict) -> float:
+    """Share of reference speech on 'its' label, labels matched to speakers one-to-one (largest overlap first)."""
+    cells = sorted(((sec, ref, label) for ref, row in table.items() for label, sec in row.items()), reverse=True)
+    used_ref, used_label, matched = set(), set(), 0.0
+    for sec, ref, label in cells:
+        if ref not in used_ref and label not in used_label:
+            used_ref.add(ref)
+            used_label.add(label)
+            matched += sec
+    total = sum(seg["end"] - seg["start"] for seg in reference["segments"])
+    return matched / total if total else 0.0
+
+
+def print_confusion(reference: dict, turns: list, indent: str = "        ") -> None:
+    table = confusion(reference, turns)
+    labels = sorted({label for row in table.values() for label in row})
+    print(f"{indent}{'':12s}" + "".join(f"{label:>12s}" for label in labels))
+    for ref in sorted(table):
+        print(f"{indent}{ref:12s}" + "".join(f"{table[ref].get(label, 0.0):11.1f}s" for label in labels))
+    print(f"{indent}speech on the matched label: {matched_share(table, reference):.0%}")
 
 
 def verdict(rows: list) -> str:
@@ -96,12 +135,15 @@ def diarize_raw(models: list, references: list, audio_by_name: dict) -> None:
                 for start, end, label in turns:
                     seconds[label] += end - start
                 rows = label_per_turn(ref, turns)
+                share = matched_share(confusion(ref, turns), ref)
                 print(f"    {setting:24s} {len(seconds)} labels "
                       f"({', '.join(f'{k} {v:.1f}s' for k, v in sorted(seconds.items()))}) "
-                      f"in {time.time() - t:.1f} s -> {verdict(rows)}")
-                if setting.startswith("min2"):
-                    for ref_speaker, label, share, start, end in rows:
-                        print(f"        {start:5.1f}-{end:5.1f}  {ref_speaker:10s} -> {label:12s} ({share:.0%} covered)")
+                      f"in {time.time() - t:.1f} s -> {verdict(rows)}; {share:.0%} on the matched label")
+                if setting.startswith("min2") and len(rows) <= 12:
+                    for ref_speaker, label, covered, start, end in rows:
+                        print(f"        {start:5.1f}-{end:5.1f}  {ref_speaker:10s} -> {label:12s} ({covered:.0%} covered)")
+                elif setting.startswith("min2") or len(rows) > 12:
+                    print_confusion(ref, turns)
 
 
 def pipeline_check(references: list) -> None:
@@ -114,7 +156,7 @@ def pipeline_check(references: list) -> None:
         out = ROOT / "logs" / "diarization-check"
         out.mkdir(parents=True, exist_ok=True)
         t = time.time()
-        result = runTranscribe(str(FIXTURES / ref["audio"]), True, str(out), HardwareConfig(device="cpu"),
+        result = runTranscribe(str(ref["_dir"] / ref["audio"]), True, str(out), HardwareConfig(device="cpu"),
                                language=ref["language"])
         segments = result.get("segments", [])
         words = [w for s in segments for w in s.get("words") or []]
@@ -122,6 +164,10 @@ def pipeline_check(references: list) -> None:
         print(f"\n  {ref['name']}: engine {result.get('asr_engine')}, {time.time() - t:.0f} s")
         print(f"    speakers per segment: {distinct_speakers(segments)}, per word: {len(word_speakers)}, "
               f"reference: {len(ref['speakers'])}")
+        turns = [(float(s["start"]), float(s["end"]), str(s.get("speaker"))) for s in segments]
+        print(f"    speech on the matched label (segments): {matched_share(confusion(ref, turns), ref):.0%}")
+        if len(segments) > 20:
+            continue
         for seg in segments:
             seg_words = Counter(w.get("speaker") for w in seg.get("words") or [])
             mixed = f"  words: {dict(seg_words)}" if len(seg_words) > 1 else ""
@@ -133,12 +179,27 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--models", nargs="+", default=MODELS)
     parser.add_argument("--skip-pipeline", action="store_true", help="only the raw diarization")
+    parser.add_argument("--ami", action="store_true", help="the AMI meeting excerpt instead of the test conversations")
+    parser.add_argument("--settings", nargs="+", choices=list(SETTINGS), help="only these speaker settings")
     args = parser.parse_args()
+    if args.settings:
+        for name in list(SETTINGS):
+            if name not in args.settings:
+                del SETTINGS[name]
 
     import whisperx
 
-    references = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(FIXTURES.glob("conversation-*.json"))]
-    audio_by_name = {ref["name"]: whisperx.load_audio(str(FIXTURES / ref["audio"])) for ref in references}
+    paths = [AMI] if args.ami else sorted(FIXTURES.glob("conversation-*.json"))
+    missing = [p for p in paths if not p.exists()]
+    if missing:
+        print(f"Missing: {', '.join(map(str, missing))}. For AMI run scripts/fetch_test_audio.py first.")
+        return 1
+    references = []
+    for path in paths:
+        ref = json.loads(path.read_text(encoding="utf-8"))
+        ref["_dir"] = path.parent
+        references.append(ref)
+    audio_by_name = {ref["name"]: whisperx.load_audio(str(ref["_dir"] / ref["audio"])) for ref in references}
     diarize_raw(args.models, references, audio_by_name)
     if not args.skip_pipeline:
         pipeline_check(references)
