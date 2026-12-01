@@ -34,6 +34,8 @@ OPENSEARCH_USER = os.getenv("OPENSEARCH_USER", "admin")
 # SeaweedFS Configuration
 SEAWEED_MASTER_URL = os.getenv("SEAWEED_MASTER_URL", "http://seaweedfs-master:9333")
 SEAWEED_FILER_URL = os.getenv("SEAWEED_FILER_URL", "http://seaweedfs-filer:8888")
+# Where SeaweedFS's S3 gateway keeps bucket contents on the filer (its default)
+SEAWEED_BUCKETS_FOLDER = "/" + os.getenv("SEAWEED_BUCKETS_FOLDER", "/buckets").strip("/")
 SEAWEED_S3_ENDPOINT = os.getenv("SEAWEED_S3_ENDPOINT", "http://seaweedfs-filer:8333")
 SEAWEED_BUCKET = os.getenv("SEAWEED_BUCKET", "yakhack")
 
