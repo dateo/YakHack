@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { MessageSquareText, Plus, Podcast as PodcastIcon, RotateCw, Upload } from "lucide-react";
-import { CreatePodcastSheet, DeletePodcastAction, EpisodeActions, PodcastAsrEngineAction, PodcastTeamsAction, UploadSheet } from "@/pages/manage";
+import { CreatePodcastSheet, DeletePodcastAction, EpisodeActions, PodcastSettingsAction, PodcastTeamsAction, UploadSheet } from "@/pages/manage";
 import { Page } from "@/components/app-shell";
 import { RequireRole, useAuth } from "@/components/auth";
 import { Button } from "@/components/ui/button";
@@ -159,7 +159,7 @@ export function EpisodesPage() {
             </Link>
           </Button>
           <RequireRole role="editor">
-            <PodcastAsrEngineAction podcast={podcast} />
+            <PodcastSettingsAction podcast={podcast} />
             <Button variant="primary" onClick={() => setUploading(true)}>
               <Upload aria-hidden /> Upload episodes
             </Button>

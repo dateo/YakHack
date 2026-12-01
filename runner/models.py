@@ -56,6 +56,7 @@ class PodcastEntry:
     banner: str = ""
     default_speakers: List[Speaker] = field(default_factory=list)
     asr_engine: str = "auto"  # "auto" (by language), "whisper" or "parakeet": runner/asr_engines.py
+    separate_speakers: bool = True  # False: single-speaker show, skip diarization (saves time)
 
 
 def podcast_entry_from_dict(source: Dict[str, Any]) -> "PodcastEntry":
@@ -99,6 +100,7 @@ def podcast_entry_from_dict(source: Dict[str, Any]) -> "PodcastEntry":
         banner=str(source.get("banner") or ""),
         default_speakers=speakers,
         asr_engine=_asr_engine_setting(source.get("asr_engine")),
+        separate_speakers=source.get("separate_speakers") is not False,
     )
 
 

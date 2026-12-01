@@ -343,6 +343,7 @@ def merge_podcasts(
                 "last_published_at": max(dates) if dates else None,
                 "teams": sorted({str(t) for t in doc.get("groups") or [] if str(t).strip()}),
                 "asr_engine": doc.get("asr_engine") or "auto",
+                "separate_speakers": doc.get("separate_speakers") is not False,
             }
         )
     return podcasts

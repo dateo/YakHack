@@ -20,6 +20,13 @@ export interface Podcast {
   teams: string[];
   /** missing from older servers: treat as "auto" */
   asr_engine?: AsrEngine;
+  /** false: single-speaker show, speaker separation skipped; missing: true */
+  separate_speakers?: boolean;
+}
+
+export interface PodcastSettings {
+  asr_engine: AsrEngine;
+  separate_speakers: boolean;
 }
 
 export interface EpisodeSummary {
@@ -125,6 +132,7 @@ export interface NewPodcast {
   default_speakers: { name: string; description: string }[];
   teams: string[];
   asr_engine: AsrEngine;
+  separate_speakers: boolean;
 }
 
 export type JobStatus = "queued" | "processing" | "done" | "failed";
@@ -217,10 +225,10 @@ export const api = {
       method: "PUT",
       body: JSON.stringify({ teams }),
     }),
-  setPodcastAsrEngine: (podcast: string, asr_engine: AsrEngine) =>
-    request<{ podcast_name: string; asr_engine: AsrEngine }>(`/podcasts/${encodeURIComponent(podcast)}/asr-engine`, {
-      method: "PUT",
-      body: JSON.stringify({ asr_engine }),
+  updatePodcastSettings: (podcast: string, settings: Partial<PodcastSettings>) =>
+    request<PodcastSettings & { podcast_name: string }>(`/podcasts/${encodeURIComponent(podcast)}`, {
+      method: "PATCH",
+      body: JSON.stringify(settings),
     }),
   uploadEpisode,
   jobs: () => request<{ jobs: Job[]; status: ProcessingStatus }>("/jobs"),

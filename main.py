@@ -78,7 +78,21 @@ def apply_post_processing_cleanup(transcript_data, speaker_mapping=None):
     
     return cleaned_data
 
-def identify_speakers(transcript, podcast, name_speakers, assign=None):
+SOLE_SPEAKER = "SPEAKER_00"
+
+
+def mark_single_speaker(transcript):
+    """A single-speaker show (separate_speakers off): every segment and word gets the same speaker label."""
+    for segment in transcript.get("segments", []):
+        segment["speaker"] = SOLE_SPEAKER
+        for word in segment.get("words") or []:
+            word["speaker"] = SOLE_SPEAKER
+    for word in transcript.get("word_segments") or []:
+        word["speaker"] = SOLE_SPEAKER
+    return transcript
+
+
+def identify_speakers(transcript, podcast, name_speakers, assign=None, separated=True):
     """
     Speaker names and roles for the diarized speakers (#33).
 
@@ -87,9 +101,15 @@ def identify_speakers(transcript, podcast, name_speakers, assign=None):
     them (everyone else is a guest); otherwise speakers are numbered in the
     order they first speak: "Speaker 1", "Speaker 2", ...
 
+    A single-speaker show (separated=False) with exactly one regular speaker
+    is that speaker; no voice sample needed.
+
     Returns (mapping, roles, how) where mapping is {label: name} and roles is
     {label: "regular" | "guest"}.
     """
+    if not separated and name_speakers and podcast and len(podcast.default_speakers) == 1:
+        host = podcast.default_speakers[0].name
+        return {SOLE_SPEAKER: host}, {SOLE_SPEAKER: "regular"}, "single speaker"
     if name_speakers and podcast and podcast.default_speakers:
         assignments = (assign or assign_speakers_with_confidence)(transcript, podcast.default_speakers)
         mapping = {sid: a.name for sid, a in assignments.items()}
@@ -203,9 +223,12 @@ def process(mp3_file_path, name_speakers=True, hw=any, with_ai_summary=True, dis
         logger.info(f" [AUDIO] Duration: {audio_duration:.1f}s ({audio_duration/60:.1f} minutes)")
         logger.info(f" [MODE] Word-for-word transcription (preserving exact WhisperX output)")
         
+        separated = getattr(podcast, "separate_speakers", True)
+        if not separated:
+            logger.info(" [SPEAKERS] Single-speaker podcast: speaker separation skipped")
         transcript = runTranscribe(
             local_mp3_path, 
-            True,  # speaker separation always runs; naming is separate (#33)
+            separated,  # off only for single-speaker podcasts; naming is separate (#33)
             local_output_dir, 
             hw, 
             enable_post_processing=False,
@@ -222,7 +245,10 @@ def process(mp3_file_path, name_speakers=True, hw=any, with_ai_summary=True, dis
         speaker_roles = {}
         speaker_time = 0  
         
-        if name_speakers and podcast and podcast.default_speakers:
+        if not separated:
+            mark_single_speaker(transcript)
+        
+        if separated and name_speakers and podcast and podcast.default_speakers:
             logger.info(f" [VOICE SAMPLES] Processing voice samples for {len(podcast.default_speakers)} speakers...")
             for speaker in podcast.default_speakers:
                 if speaker.voice_sample_segment and speaker.voice_sample_segment.file:
@@ -246,7 +272,7 @@ def process(mp3_file_path, name_speakers=True, hw=any, with_ai_summary=True, dis
 
         logger.info("[SPEAKER ASSIGNMENT] Naming speakers..." if name_speakers else "[SPEAKER ASSIGNMENT] Speaker labels only (naming off)")
         speaker_start = time.time()
-        speaker_mapping, speaker_roles, how = identify_speakers(transcript, podcast, name_speakers)
+        speaker_mapping, speaker_roles, how = identify_speakers(transcript, podcast, name_speakers, separated=separated)
         speaker_time = time.time() - speaker_start
         logger.info(f" [SPEAKER ASSIGNMENT] {len(speaker_mapping)} speakers ({how}) in {speaker_time:.2f}s")
         logger.info(f"    Speaker mapping: {speaker_mapping}")

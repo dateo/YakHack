@@ -1,6 +1,6 @@
 import { useRef, useState, type DragEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FileAudio, Mic, Plus, RotateCw, Trash2, Upload, Users, X } from "lucide-react";
+import { FileAudio, Plus, RotateCw, Settings, Trash2, Upload, Users, X } from "lucide-react";
 import { useAuth } from "@/components/auth";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
@@ -50,10 +50,24 @@ function AsrEngineField({ value, onChange, language }: { value: AsrEngine; onCha
   );
 }
 
-/** Editors: change which speech recognition a podcast uses. */
-export function PodcastAsrEngineAction({ podcast }: { podcast: string }) {
+/** Several voices, or one host talking alone (skips speaker separation). */
+function SeparateSpeakersField({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Checkbox
+      id="podcast-separate-speakers"
+      label="Several speakers"
+      help="Tells the voices apart in each episode. Turn off for shows with a single speaker: processing is faster and the whole episode is one speaker."
+      checked={value}
+      onChange={(e) => onChange(e.target.checked)}
+    />
+  );
+}
+
+/** Editors: change how a podcast's next episodes are processed. */
+export function PodcastSettingsAction({ podcast }: { podcast: string }) {
   const [open, setOpen] = useState(false);
   const [engine, setEngine] = useState<AsrEngine>("auto");
+  const [separate, setSeparate] = useState(true);
   const [language, setLanguage] = useState<string>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -66,6 +80,7 @@ export function PodcastAsrEngineAction({ podcast }: { podcast: string }) {
     try {
       const found = (await api.podcasts()).find((p) => p.podcast_name === podcast);
       setEngine(found?.asr_engine ?? "auto");
+      setSeparate(found?.separate_speakers ?? true);
       setLanguage(found?.language ?? undefined);
       setLoaded(true);
     } catch (err) {
@@ -77,7 +92,7 @@ export function PodcastAsrEngineAction({ podcast }: { podcast: string }) {
     setBusy(true);
     setError(undefined);
     try {
-      await api.setPodcastAsrEngine(podcast, engine);
+      await api.updatePodcastSettings(podcast, { asr_engine: engine, separate_speakers: separate });
       setOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -89,13 +104,13 @@ export function PodcastAsrEngineAction({ podcast }: { podcast: string }) {
   return (
     <>
       <Button onClick={() => void start()}>
-        <Mic aria-hidden /> Speech recognition
+        <Settings aria-hidden /> Settings
       </Button>
       <SideSheet
         open={open}
         onClose={() => setOpen(false)}
-        title={`Speech recognition of ${podcast}`}
-        description="Episodes already transcribed keep their transcript; process one again to use the new choice."
+        title={`Settings of ${podcast}`}
+        description="Apply to episodes processed from now on. Episodes already transcribed keep their transcript; process one again to use the new settings."
         footer={
           <>
             <Button onClick={() => setOpen(false)} disabled={busy}>
@@ -109,7 +124,12 @@ export function PodcastAsrEngineAction({ podcast }: { podcast: string }) {
       >
         <div className="flex flex-col gap-4">
           {error && <Banner>{error}</Banner>}
-          {loaded && <AsrEngineField value={engine} onChange={setEngine} language={language} />}
+          {loaded && (
+            <>
+              <AsrEngineField value={engine} onChange={setEngine} language={language} />
+              <SeparateSpeakersField value={separate} onChange={setSeparate} />
+            </>
+          )}
         </div>
       </SideSheet>
     </>
@@ -275,6 +295,7 @@ export function CreatePodcastSheet({
   const [name, setName] = useState("");
   const [language, setLanguage] = useState("de");
   const [asrEngine, setAsrEngine] = useState<AsrEngine>("auto");
+  const [separateSpeakers, setSeparateSpeakers] = useState(true);
   const [description, setDescription] = useState("");
   const [speakers, setSpeakers] = useState<string[]>([""]);
   const [error, setError] = useState<string>();
@@ -291,6 +312,7 @@ export function CreatePodcastSheet({
     setName("");
     setLanguage("de");
     setAsrEngine("auto");
+    setSeparateSpeakers(true);
     setDescription("");
     setSpeakers([""]);
     setTeams(defaultTeams);
@@ -310,6 +332,7 @@ export function CreatePodcastSheet({
         default_speakers: speakerNames.map((s) => ({ name: s, description: "" })),
         teams,
         asr_engine: asrEngine,
+        separate_speakers: separateSpeakers,
       });
       reset();
       onCreated(trimmed);
@@ -355,6 +378,7 @@ export function CreatePodcastSheet({
           </Select>
         </Field>
         <AsrEngineField value={asrEngine} onChange={setAsrEngine} language={language} />
+        <SeparateSpeakersField value={separateSpeakers} onChange={setSeparateSpeakers} />
         <Field id="podcast-description" label="Description">
           <Textarea id="podcast-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
         </Field>
