@@ -150,3 +150,31 @@ def test_summary_comes_back_readable_with_checked_statements(monkeypatch):
     assert "[1] Anna: 87 Prozent" in summary_prompt and "Belege jeden Satz" in summary_prompt
     assert all(kw.get("temperature") == 0.0 for _, kw in prompts)
     assert summarization.summarize_episode({"segments": SEGMENTS}, PodcastEntry(podcast_name="N"), None, True) == text
+
+
+
+@pytest.mark.parametrize("metadata, expected", [
+    (None, ["Netzpolitik"]),
+    ("Titel: Schweiz", ["Netzpolitik", "Titel: Schweiz"]),  # a plain string: str.title is a method, not a title
+])
+def test_quotable_titles(metadata, expected):
+    import summarization
+    from runner.models import PodcastEntry
+
+    assert summarization.quotable_titles(PodcastEntry(podcast_name="Netzpolitik"), metadata) == expected
+    episode = type("Meta", (), {"title": "E-ID im Parlament"})()
+    assert summarization.quotable_titles(PodcastEntry(podcast_name="Netzpolitik"), episode) == ["Netzpolitik", "E-ID im Parlament"]
+
+
+def test_summary_with_a_string_description_runs_through(monkeypatch):
+    from types import SimpleNamespace
+
+    import summarization
+    from runner.models import PodcastEntry
+
+    reply = 'Die Folge \u201eSchweiz\u201c handelt von der E-ID [1].'
+    monkeypatch.setattr(summarization, "get_llm_client", lambda: SimpleNamespace(
+        complete=lambda prompt, **kw: '{"verdict": "supports"}' if prompt.startswith("You check") else reply))
+    text, found = summarization.summarize_episode_with_statements(
+        {"segments": SEGMENTS}, PodcastEntry(podcast_name="Netzpolitik"), "Titel: Schweiz", False)
+    assert found[0]["status"] == "supported" and found[0]["quote_check"]["status"] == "none"
