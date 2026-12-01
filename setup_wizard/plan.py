@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
 from setup_wizard.detect import Hardware
-from setup_wizard.llm_choice import CONTEXT, FALLBACK_OLLAMA, LlmOption
+from setup_wizard.llm_choice import FALLBACK_OLLAMA, LlmOption, context_for
 
 FLM_PORT = 52625
 MIN_NVIDIA_VRAM_GB = 8.0
@@ -43,6 +43,7 @@ class Plan:
     llm: Optional[LlmOption] = None
     llm_on_gpu: bool = False
     flm_host: str = "127.0.0.1"
+    context: int = 8192                      # language model context, tokens
     env: Dict[str, str] = field(default_factory=dict)   # docker/setup.env
     compose_override: str = ""                           # docker/setup.compose.yml (Docker mode)
     flm_command: List[str] = field(default_factory=list)
@@ -180,17 +181,19 @@ def runtime(hw: Hardware, plan: Plan) -> None:
         env["OLLAMA_ENDPOINT"] = ollama
         env["LLM_BASE_URL"] = f"{ollama}/v1"
         env["LLM_MODEL"] = plan.llm.model
+    if plan.llm:
+        env["LLM_CONTEXT_TOKENS"] = str(plan.context)
     plan.env = env
     if flm_needed(plan):
         cmd = ["flm", "serve"]
         if plan.llm and plan.llm.provider == "flm":
-            cmd += [plan.llm.model, "--ctx-len", str(CONTEXT)]
+            cmd += [plan.llm.model, "--ctx-len", str(plan.context)]
         if plan.npu_speech:
             cmd += ["--asr", "whisper-v3:turbo"]
         plan.flm_command = cmd + ["--host", host, "--port", str(FLM_PORT)]
         # scripts/dev-api.sh starts FastFlowLM with these when it is not running (#31)
         plan.env["FLM_SERVE_ARGS"] = " ".join(plan.flm_command[2:])
-    if plan.mode == "docker" or plan.llm_on_gpu:
+    if plan.mode == "docker" or uses_ollama(plan):
         plan.compose_override = compose_override(plan)
 
 
@@ -200,9 +203,15 @@ def compose_override(plan: Plan) -> str:
              "services:"]
     if plan.mode == "docker":
         lines += _api_service(plan)
-    if plan.llm_on_gpu:
-        lines += ["  ollama:", *_nvidia_devices("    ")]
+    if uses_ollama(plan):
+        lines += ["  ollama:", "    environment:", f"      OLLAMA_CONTEXT_LENGTH: \"{plan.context}\""]
+        if plan.llm_on_gpu:
+            lines += _nvidia_devices("    ")
     return "\n".join(lines) + "\n"
+
+
+def uses_ollama(plan: Plan) -> bool:
+    return plan.llm is not None and plan.llm.provider == "ollama"
 
 
 def _api_service(plan: Plan) -> List[str]:
@@ -225,7 +234,7 @@ def _nvidia_devices(indent: str) -> List[str]:
 
 def make_plan(hw: Hardware, mode: Optional[str] = None, ollama: Optional[List[LlmOption]] = None,
               flm: Optional[List[LlmOption]] = None, llm_choice: Optional[LlmOption] = None) -> Plan:
-    plan = Plan(mode=mode or recommend_mode(hw))
+    plan = Plan(mode=mode or recommend_mode(hw), context=context_for(hw.cpu.ram_gb))
     speech_plan(hw, plan)
     llm_plan(hw, plan, ollama or [], flm or [], llm_choice)
     fixes(hw, plan)

@@ -20,7 +20,14 @@ from setup_wizard.detect import Run, Runner
 
 LLMFIT_VERSION = "1.1.20"  # released 2026-11-03; YakHack pins tools at least two weeks old
 FALLBACK_OLLAMA = "mistral"  # YakHack's default (docker/local.env)
-CONTEXT = 8192  # chat answers send several passages
+CONTEXT = 8192  # tokens; chat answers send several passages
+LARGE_CONTEXT = 16384  # an hour-long episode (10-15k tokens) fits one request (benchmarks/results/README.md)
+LARGE_CONTEXT_RAM_GB = 24
+
+
+def context_for(ram_gb: float) -> int:
+    """The language model's context: larger where the memory allows; longer transcripts are summarized in sections."""
+    return LARGE_CONTEXT if ram_gb >= LARGE_CONTEXT_RAM_GB else CONTEXT
 
 # FastFlowLM NPU models without a thinking phase, multilingual (summaries are often German).
 # Not yet measured for YakHack's prompts; the first is the default.
@@ -51,12 +58,12 @@ def llmfit_command(llmfit: str, uv: str) -> List[str]:
     return []
 
 
-def ollama_options(run: Runner, llmfit: str, uv: str, limit: int = 5) -> tuple:
+def ollama_options(run: Runner, llmfit: str, uv: str, limit: int = 5, context: int = CONTEXT) -> tuple:
     """(options, note): Ollama models that fit, best first, from llmfit."""
     base = llmfit_command(llmfit, uv)
     if not base:
         return [], "llmfit is not installed (and no uv to run it); using YakHack's default model"
-    result = run([*base, "--max-context", str(CONTEXT), "recommend", "--json", "--use-case", "general",
+    result = run([*base, "--max-context", str(context), "recommend", "--json", "--use-case", "general",
                   "--min-fit", "good", "--limit", "25"], 180)
     if result.code != 0:
         return [], f"llmfit did not run (exit {result.code}); using YakHack's default model"
