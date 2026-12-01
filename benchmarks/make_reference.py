@@ -11,7 +11,13 @@ to correct by hand:
     -> data/test-audio/lnp-camp19.mp3         the excerpt (16 kHz mono)
        data/test-audio/lnp-camp19.draft.txt   one line per turn, to correct
 
-Step 2, correct data/test-audio/lnp-camp19.draft.txt in any editor:
+Step 2 (recommended), list where a second engine disagrees with the draft, so
+you listen mainly there (needs the benchmark packages, see asr_compare.py):
+
+    venv-bench/bin/python benchmarks/make_reference.py review lnp-camp19
+    -> data/test-audio/lnp-camp19.review.txt
+
+Then correct data/test-audio/lnp-camp19.draft.txt in any editor:
     [03:12.4 - 03:18.9] Speaker B | what was actually said, word for word
 Fix the words (including fillers that are clearly spoken), the speaker letter
 and, if a turn is clearly off, its times. Split or join lines where speakers
@@ -229,6 +235,68 @@ def finalize(args: argparse.Namespace) -> int:
     return 0
 
 
+def _norm(word: str) -> str:
+    import unicodedata
+
+    return re.sub(r"[^\w]", "", unicodedata.normalize("NFKC", word).lower())
+
+
+def review(args: argparse.Namespace) -> int:
+    """
+    List only the places where a second engine (Parakeet v3) disagrees with the
+    draft, so a reviewer listens there instead of to all ten minutes. Words
+    both engines agree on are rarely wrong; the rest is checked by ear.
+    """
+    import difflib
+
+    draft_path, audio = OUT / f"{args.name}.draft.txt", OUT / f"{args.name}.mp3"
+    if not draft_path.exists() or not audio.exists():
+        print(f"{draft_path.name} or {audio.name} is missing; run draft first.")
+        return 1
+    lines = []  # (line number, start, end, speaker, text)
+    for number, line in enumerate(draft_path.read_text(encoding="utf-8").splitlines(), 1):
+        m = LINE.match(line.strip())
+        if m:
+            lines.append((number, parse_time(m["start"]), parse_time(m["end"]), m["speaker"].strip(), m["text"].strip()))
+    draft_words, word_line = [], []
+    for i, (_, _, _, _, text) in enumerate(lines):
+        for w in text.split():
+            draft_words.append(w)
+            word_line.append(i)
+
+    import av
+    import numpy as np
+    import onnx_asr
+
+    container = av.open(str(audio))
+    resampler = av.AudioResampler(format="flt", layout="mono", rate=16000)
+    samples = np.concatenate([f.to_ndarray().reshape(-1) for fr in container.decode(audio=0) for f in resampler.resample(fr)])
+    model = onnx_asr.load_model("nemo-parakeet-tdt-0.6b-v3", quantization="int8")
+    vad = onnx_asr.load_vad("silero", providers=["CPUExecutionProvider"])
+    other = " ".join(seg.text for seg in model.with_vad(vad).recognize(samples.astype(np.float32))).split()
+
+    a, b = [_norm(w) for w in draft_words], [_norm(w) for w in other]
+    ops = difflib.SequenceMatcher(a=a, b=b, autojunk=False).get_opcodes()
+    out = [f"# Review for {args.name}: places where Parakeet v3 disagrees with the draft.",
+           f"# Listen at each time, fix {draft_path.name} where the draft is wrong, then run finalize.",
+           "# Format: line N [time] speaker | draft: …  ||  other engine: …   ([…] marks the difference)", ""]
+    spots = 0
+    for op, i1, i2, j1, j2 in ops:
+        if op == "equal":
+            continue
+        k = min(i1, len(word_line) - 1)
+        number, start, _, speaker, _ = lines[word_line[k]]
+        draft_part = " ".join(draft_words[max(i1 - 3, 0):i1]) + " [" + " ".join(draft_words[i1:i2]) + "] " + " ".join(draft_words[i2:i2 + 3])
+        other_part = " ".join(other[max(j1 - 3, 0):j1]) + " [" + " ".join(other[j1:j2]) + "] " + " ".join(other[j2:j2 + 3])
+        out.append(f"line {number} [{fmt_time(start)}] {speaker} | draft: {draft_part.strip()}  ||  other engine: {other_part.strip()}")
+        spots += 1
+    target = OUT / f"{args.name}.review.txt"
+    target.write_text("\n".join(out) + "\n", encoding="utf-8")
+    agree = sum(i2 - i1 for op, i1, i2, _, _ in ops if op == "equal")
+    print(f"review:  {target.relative_to(ROOT)} ({spots} places to check; the engines agree on {agree} of {len(a)} draft words)")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -241,6 +309,8 @@ def main() -> int:
     d.add_argument("--kind", default="", help='what kind of recording, e.g. "two hosts, studio"')
     d.add_argument("--api", default=os.getenv("YAKHACK_API", "http://localhost:8000"))
     d.add_argument("--timeout", type=int, default=3600)
+    r = sub.add_parser("review", help="list where a second engine disagrees with the draft (needs onnx-asr, av)")
+    r.add_argument("name")
     f = sub.add_parser("finalize", help="turn the corrected draft into the reference JSON")
     f.add_argument("name")
     f.add_argument("--lang", default="")
@@ -251,7 +321,7 @@ def main() -> int:
     if getattr(args, "name", "") and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", args.name):
         print("--name: letters, digits and dashes only")
         return 1
-    return draft(args) if args.command == "draft" else finalize(args)
+    return {"draft": draft, "review": review, "finalize": finalize}[args.command](args)
 
 
 if __name__ == "__main__":

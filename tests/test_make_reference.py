@@ -55,3 +55,7 @@ def test_finalize_records_an_open_licence_and_attribution(tmp_path, monkeypatch)
     assert mr.finalize(args) == 0
     ref = json.loads((tmp_path / "ep-1.json").read_text(encoding="utf-8"))
     assert ref["license"] == "CC BY 4.0" and ref["attribution"].startswith("Tim Pritlove")
+
+
+def test_words_compare_without_case_and_punctuation():
+    assert mr._norm("Sie,") == mr._norm("sie") and mr._norm("rechts-konservativ") == mr._norm("rechtskonservativ")
