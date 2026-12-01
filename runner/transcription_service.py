@@ -296,16 +296,23 @@ def transcribe(
     if engine == "parakeet":
         return _transcribe_parakeet(audio_file, language)
     whisperx = _load_whisperx()
-    update_transcription_progress("loading_model", 15, "Loading WhisperX model")
-    model, selected_config = _select_transcription_model(hw, language)
-
     audio = whisperx.load_audio(audio_file)
-    update_transcription_progress(
-        "transcribing",
-        45,
-        f"Running WhisperX transcription on {selected_config.device}",
-    )
-    result = model.transcribe(audio, batch_size=selected_config.batch_size, language=language)
+    result = None
+    if engine == "whisper-npu":
+        result = _transcribe_npu(audio, language)
+    if result is not None:
+        engine_used = "whisper-npu"
+        selected_config = HardwareConfig(device="cpu", batch_size=1, compute_type="npu")
+    else:
+        engine_used = "whisper"
+        update_transcription_progress("loading_model", 15, "Loading WhisperX model")
+        model, selected_config = _select_transcription_model(hw, language)
+        update_transcription_progress(
+            "transcribing",
+            45,
+            f"Running WhisperX transcription on {selected_config.device}",
+        )
+        result = model.transcribe(audio, batch_size=selected_config.batch_size, language=language)
 
     try:
         update_transcription_progress("aligning", 70, "Aligning transcript segments")
@@ -322,7 +329,23 @@ def transcribe(
         logger.warning("WhisperX alignment failed; using transcription output without alignment", exc_info=True)
 
     update_transcription_progress("cleanup", 85, "Finalizing transcript segments")
-    return audio, apply_final_transcript_cleanup(result), selected_config
+    result = apply_final_transcript_cleanup(result)
+    result["asr_engine"] = engine_used
+    return audio, result, selected_config
+
+
+def _transcribe_npu(audio: Any, language: str) -> Optional[Dict[str, Any]]:
+    """Whisper on the NPU through FastFlowLM; None (and a warning) when it fails, so CPU Whisper takes over."""
+    from runner import flm_client
+
+    update_transcription_progress("transcribing", 45, "Running Whisper transcription on the NPU (FastFlowLM)")
+    try:
+        result = flm_client.transcribe(audio, language)
+    except flm_client.FlmError as exc:
+        logger.warning("NPU transcription failed, using Whisper on the CPU instead: %s", exc)
+        return None
+    logger.info("Whisper on the NPU: %s segments", len(result["segments"]))
+    return result
 
 
 def transcribeWithSpeakerAssignment(
@@ -360,7 +383,9 @@ def runTranscribe(
     (runner/asr_engines.py). The result names the engine used in "asr_engine".
     """
     del enable_post_processing
-    chosen = resolve_engine(engine, normalize_language(language))
+    from runner import flm_client
+
+    chosen = resolve_engine(engine, normalize_language(language), npu_ready=flm_client.available)
     logger.info("Speech recognition engine: %s (podcast setting %s, language %s)", chosen, engine or "auto", language)
 
     reset_transcription_progress()
@@ -380,7 +405,7 @@ def runTranscribe(
         else:
             _, result, _ = transcribe(wav_file, hw, language, chosen)
             update_transcription_progress("completed", 100, "Transcription completed", active=False)
-        result["asr_engine"] = chosen
+        result["asr_engine"] = result.get("asr_engine") or chosen  # whisper when the NPU failed mid-way
         return result
     except Exception:
         update_transcription_progress("failed", 100, "WhisperX transcription failed", active=False)
