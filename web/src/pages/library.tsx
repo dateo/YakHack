@@ -41,19 +41,31 @@ export function SegmentText({ segment }: { segment: Segment }) {
 }
 
 const FLAGGED: Partial<Record<Statement["status"], string>> = {
-  unsupported: "Not supported by the passages it cites",
-  contradicted: "A cited passage says the opposite",
-  quote_failed: "Quoted words are not in the cited passage",
+  unsupported: "Automatic check: probably not supported by its passages",
+  contradicted: "Automatic check: its passages probably say otherwise",
+  quote_failed: "Automatic check: quoted words not found in its passages",
   uncited: "No source given",
 };
+
+/** The mark's tooltip: what the automatic check found, with its confidence; a hint to verify, not a verdict. */
+export function flagTitle(s: Statement): string | undefined {
+  const flag = FLAGGED[s.status];
+  if (!flag) return undefined;
+  const confidence = s.support?.confidence;
+  return confidence != null && s.status !== "uncited" && s.status !== "quote_failed"
+    ? `${flag} (confidence ${Math.round(confidence * 100)} %). Check the sources before relying on it.`
+    : s.status === "uncited"
+      ? `${flag}: verify it before relying on it.`
+      : `${flag}. Check the sources before relying on it.`;
+}
 
 /** "12 statements · 10 supported by their passages · 1 not supported · 1 without a source" */
 export function statementCounts(statements: Statement[]): string {
   const count = (status: Statement["status"]) => statements.filter((s) => s.status === status).length;
-  const parts = [`${statements.length} ${statements.length === 1 ? "statement" : "statements"}`];
+  const parts = [`${statements.length} ${statements.length === 1 ? "statement" : "statements"}, automatic check`];
   if (count("supported")) parts.push(`${count("supported")} supported by their passages`);
   const flagged = count("unsupported") + count("contradicted") + count("quote_failed");
-  if (flagged) parts.push(`${flagged} not supported`);
+  if (flagged) parts.push(`${flagged} probably not`);
   if (count("uncited")) parts.push(`${count("uncited")} without a source`);
   if (count("unchecked")) parts.push(`${count("unchecked")} not checked`);
   return parts.join(" · ");
@@ -66,7 +78,7 @@ export function SummaryStatements({ statements }: { statements: Statement[] }) {
       <p className="type-caption text-subtle-foreground">{statementCounts(statements)}</p>
       <p className="mt-1 text-muted-foreground">
         {statements.map((s, i) => {
-          const flag = FLAGGED[s.status];
+          const flag = flagTitle(s);
           return (
             <span key={i}>
               <span

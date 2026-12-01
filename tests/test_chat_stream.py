@@ -239,7 +239,7 @@ def test_answer_sentences_are_checked_against_their_passages():
     checked = data_at(msgs, "/statements")[0]
     assert checked[0]["status"] == "supported" and len(llm.checks) == 1
     assert "Claim: Weber hält das für überschätzt." in llm.checks[0][0]["content"]
-    assert data_at(msgs, "/step")[-1]["text"].startswith("Read 2 passages · 1 of 1 sentences supported by their passages")
+    assert data_at(msgs, "/step")[-1]["text"].startswith("Read 2 passages · automatic check: 1 of 1 sentences supported by their passages")
 
 
 def test_chat_support_check_can_be_switched_off(monkeypatch):

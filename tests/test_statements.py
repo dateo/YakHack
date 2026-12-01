@@ -178,3 +178,32 @@ def test_summary_with_a_string_description_runs_through(monkeypatch):
     text, found = summarization.summarize_episode_with_statements(
         {"segments": SEGMENTS}, PodcastEntry(podcast_name="Netzpolitik"), "Titel: Schweiz", False)
     assert found[0]["status"] == "supported" and found[0]["quote_check"]["status"] == "none"
+
+
+def test_gemma3_judges_by_default_and_qwen_draws_a_warning(monkeypatch, caplog):
+    monkeypatch.delenv("SUPPORT_CHECK_MODEL", raising=False)
+    assert st.judge_model() == "gemma3:4b"
+    assert st.judge_model({"SUPPORT_CHECK_MODEL": "llama3.1:70b"}) == "llama3.1:70b"
+    st._warned.clear()
+    with caplog.at_level("WARNING"):
+        assert st.judge_model({"SUPPORT_CHECK_MODEL": "qwen3-it:4b"}) == "qwen3-it:4b"
+    assert "judged unreliably" in caplog.text and "gemma3:4b" in caplog.text
+
+
+def test_the_check_runs_on_the_judge_model_not_the_summary_model(monkeypatch):
+    from types import SimpleNamespace
+
+    import summarization
+    from runner.models import PodcastEntry
+
+    calls = []
+
+    def complete(prompt, model=None, **kwargs):
+        calls.append((prompt.startswith("You check"), model))
+        return '{"verdict": "supports"}' if prompt.startswith("You check") else "Die E-ID kommt [1]."
+
+    monkeypatch.setattr(summarization, "get_llm_client", lambda: SimpleNamespace(complete=complete))
+    monkeypatch.setenv("SUPPORT_CHECK_MODEL", "gemma3:4b")
+    summarization.summarize_episode_with_statements({"segments": SEGMENTS}, PodcastEntry(podcast_name="N"), None,
+                                                    False, model="qwen3-it:4b")
+    assert calls == [(False, "qwen3-it:4b"), (True, "gemma3:4b")]

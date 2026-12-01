@@ -125,7 +125,8 @@ class ChatAnswerer:
         from runner import statements as st
 
         enabled = st.support_enabled() and st.support_enabled({"SUPPORT_CHECK": os.getenv("CHAT_SUPPORT_CHECK", "on")})
-        ask = (lambda prompt: self.llm.chat([{"role": "user", "content": prompt}], temperature=0.0,
+        judge = st.judge_model()
+        ask = (lambda prompt: self.llm.chat([{"role": "user", "content": prompt}], model=judge, temperature=0.0,
                                             max_tokens=st.SUPPORT_MAX_TOKENS)) if enabled else None
         titles = {t for s in sources for t in (s.get("podcast_name"), s.get("episode_title")) if t}
         found = st.build_statements(answer, list(sources), ask, titles=titles)
@@ -164,8 +165,8 @@ def check_summary(found: Sequence[Dict[str, Any]]) -> str:
     if unchecked == len(cited):
         return f"{len(cited)} of {len(found)} sentences cite a passage"
     flagged = len(cited) - supported - unchecked
-    line = f"{supported} of {len(found)} sentences supported by their passages"
-    return line + (f", {flagged} not" if flagged else "")
+    line = f"automatic check: {supported} of {len(found)} sentences supported by their passages"
+    return line + (f", {flagged} probably not" if flagged else "")
 
 
 def _visibility(podcast_names: Optional[Collection[str]]) -> Dict[str, Any]:

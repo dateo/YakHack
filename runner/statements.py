@@ -18,6 +18,7 @@ for the people who check it later (#53).
 
     SUPPORT_CHECK          "off" turns the support check off (default on)
     SUPPORT_CHECK_CHARS    at most this many characters of passages per check (default 3000)
+    SUPPORT_CHECK_MODEL    the model that judges (default gemma3:4b, whatever writes the summary)
 
 The check looks at a statement's cited passages TOGETHER, in transcript order,
 with one neighbouring passage on each side as context: a sentence usually
@@ -188,6 +189,29 @@ def parse_support(reply: str) -> Dict[str, Any]:
     except (TypeError, ValueError):
         confidence = None
     return {"verdict": verdict or "unchecked", "confidence": confidence}
+
+
+DEFAULT_JUDGE = "gemma3:4b"
+UNRELIABLE_JUDGES = re.compile(r"qwen", re.IGNORECASE)
+_warned: set = set()
+
+
+def judge_model(env: Optional[Dict[str, str]] = None) -> str:
+    """
+    The model for the support check. Gemma 3 by default: in the comparison of
+    2026-12-01 it judged with varied and mostly right confidence, while Qwen3 4B
+    marked plainly correct statements as contradicted (benchmarks/results/README.md).
+    """
+    env = os.environ if env is None else env
+    model = (env.get("SUPPORT_CHECK_MODEL") or DEFAULT_JUDGE).strip()
+    if UNRELIABLE_JUDGES.search(model) and model not in _warned:
+        import logging
+
+        _warned.add(model)
+        logging.getLogger(__name__).warning(
+            "SUPPORT_CHECK_MODEL=%s: Qwen models judged unreliably in the comparison (correct statements marked as "
+            "contradicted). Use %s or a larger model for the support check.", model, DEFAULT_JUDGE)
+    return model
 
 
 def support_enabled(env: Optional[Dict[str, str]] = None) -> bool:

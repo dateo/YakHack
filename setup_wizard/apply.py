@@ -27,6 +27,7 @@ from setup_wizard.detect import ROOT
 from setup_wizard.plan import FLM_PORT, Plan
 
 SETUP_ENV = ROOT / "docker" / "setup.env"
+JUDGE_MODEL = "gemma3:4b"  # runner/statements.py DEFAULT_JUDGE; the wizard runs without the venv, so not imported
 SETUP_COMPOSE = ROOT / "docker" / "setup.compose.yml"
 LOGS = ROOT / "logs"
 
@@ -175,9 +176,10 @@ def _start(plan: Plan, web: bool, sup: Supervisor, say: Callable[[str], None]) -
     if ollama:
         if not wait_for("http://localhost:11434", "Ollama", 120, say=say):
             return 1
-        say(f"  downloading {plan.llm.model} once (several GB the first time) …")
-        if not run(["docker", "exec", "yakhack-ollama", "ollama", "pull", plan.llm.model], say):
-            return 1
+        for model in dict.fromkeys([plan.llm.model, JUDGE_MODEL]):  # Gemma 3 judges the statements (#51)
+            say(f"  downloading {model} once (several GB the first time) …")
+            if not run(["docker", "exec", "yakhack-ollama", "ollama", "pull", model], say):
+                return 1
 
     if plan.flm_command:
         say("\n2. FastFlowLM on the NPU (stops when you stop this wizard)")

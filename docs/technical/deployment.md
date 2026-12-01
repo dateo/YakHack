@@ -185,7 +185,8 @@ Settings:
 - `SUPPORT_CHECK=off` skips the support check everywhere; statements are then listed as unchecked.
 - `CHAT_SUPPORT_CHECK=off` skips it for chat answers only.
 - `SUPPORT_CHECK_CHARS` caps the passage text per check (default 3,000 characters).
-- **Judge model:** the check uses the configured model. In the comparison, Qwen3 4B judged nearly everything "not addressed", while Gemma 3 4B judged with varied and mostly right confidence, so Gemma 3 is the better default.
+- **Judge model:** `SUPPORT_CHECK_MODEL`, default `gemma3:4b`, whatever model writes the summary. In the comparison, Qwen3 4B marked plainly correct statements as contradicted, so a Qwen judge logs a warning; Gemma 3 judged usefully (about 70 % of verdicts right on subtitle fragments). A larger model can be set here. With Ollama, the setup wizard downloads Gemma 3 too.
+- **The marks are hints, not verdicts.** The web app labels them "Automatic check: …", with the judge's confidence, and asks to check the sources before relying on a sentence.
 
 The check uses the configured language model. A larger model, or a stronger machine, can be configured instead.
 
