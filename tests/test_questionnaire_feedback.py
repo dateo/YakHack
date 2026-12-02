@@ -177,3 +177,31 @@ def test_the_answer_carries_the_note_and_the_check_uses_the_models_words():
     result = answerer.answer("Welche Gäste wünschen sich die Hörer?", [as_passage(hit)])
     assert result.answer.endswith("Hinweis: [1] ist eine Antwort aus einem Fragebogen, nicht etwas, das im Podcast gesagt wurde.")
     assert result.statements == [{"text": "Die Hörer wünschen sich Gäste aus der Feuerwehr [1]."}]
+
+
+def test_admins_rebuild_the_chat_index_with_each_answers_version(monkeypatch, stores, feedback, api):  # noqa: F811
+    import api_server
+
+    questionnaires, answers = stores
+    store, client = feedback
+    monkeypatch.setattr(api_server, "get_questionnaires", lambda: questionnaires)
+    monkeypatch.setattr(api_server, "get_questionnaire_answers", lambda: answers)
+    monkeypatch.setattr(api_server, "get_questionnaire_feedback", lambda: store)
+    q = api.post("/questionnaires", headers=as_("news-editor"),
+                 json={"podcast_name": "Newsroom Daily", "title": "Feedback", "questions": QUESTIONS}).json()
+    qid = q["questionnaire_id"]
+    api.put(f"/questionnaires/{qid}/answer", headers=as_("news-viewer"), json={"revision": q["revision"], "values": {"q1": 3, "q3": "Mehr Gäste"}})
+    renamed = [*QUESTIONS[:2], {**QUESTIONS[2], "text": "Was wünschst du dir?"}]
+    v2 = api.put(f"/questionnaires/{qid}", headers=as_("news-editor"), json={"revision": q["revision"], "questions": renamed}).json()
+    assert v2["version"] == 2
+    api.put(f"/questionnaires/{qid}/answer", headers=as_("news-editor"), json={"revision": v2["revision"], "values": {"q1": 4, "q3": "Kürzer"}})
+    client.docs[store.index] = {}  # as before slice 4: answers, but no chat copies
+
+    assert api.post("/questionnaires/feedback/rebuild", headers=as_("news-editor")).status_code == 403
+    done = api.post("/questionnaires/feedback/rebuild", headers=as_("admin"))
+    assert done.status_code == 200, done.text
+    assert done.json() == {"questionnaires": 1, "answers": 2, "indexed": 2}
+    docs = sorted((d["version"], d["question"], d["text"]) for d in client.docs[store.index].values())
+    assert docs == [(1, "Was fehlt dir?", "Mehr Gäste"), (2, "Was wünschst du dir?", "Kürzer")]
+    assert api.post("/questionnaires/feedback/rebuild", headers=as_("admin")).json()["indexed"] == 2  # again: replaced, not doubled
+    assert len(client.docs[store.index]) == 2

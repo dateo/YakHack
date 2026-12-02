@@ -27,6 +27,7 @@ Changing the questions keeps the version number while the current version has no
 | `GET /questionnaires/{id}` | viewer | The whole document |
 | `PUT /questionnaires/{id}` | editor | Fields left out stay. `revision` is checked. `podcast_name` cannot change. |
 | `DELETE /questionnaires/{id}` | editor | Deletes its answers too |
+| `POST /questionnaires/feedback/rebuild` | admin | Indexes every free-text answer for the chat again (see below) |
 | `PUT /questionnaires/{id}/answer` | viewer | Your answer to the current version: `revision` (409 if the questionnaire changed since), `episode_id`, `values` |
 | `GET /questionnaires/{id}/answer?episode_id=` | viewer | Your answer to the current version, or `null` |
 | `DELETE /questionnaires/{id}/answer?episode_id=` | viewer | Withdraw your answer |
@@ -71,4 +72,8 @@ The chat (`POST /chat`, `/chat/stream`) passes `questionnaire_ids` to `ChatRetri
 
 - **Labelling:** passages from questionnaires carry `kind: "questionnaire_answer"`, `question`, `questionnaire_id` and `questionnaire_title`. The prompt (`chat-2`) heads them "Questionnaire answer" and tells the model to say so when it uses one. The web Passage component shows them without an audio link.
 - **Note in code:** the model does not reliably say so (seen with Gemma 3 4B), so `questionnaire_note()` (runner/chat_context.py) adds a line under the answer naming the cited [n] that are questionnaire answers, in German for a German question (a stop-word heuristic), else in English. `ChatAnswerer.answer()` and `ChatService.ask_stream` append it after the model has answered; the support check (#51) still runs on the model's own words.
-- **Earlier answers:** answers stored before this slice are not in the copy. Answering again (or a re-save) adds them.
+- **Rebuild:** `POST /questionnaires/feedback/rebuild` (admin) indexes every stored free-text answer again, each with the questions of the version it answered (`rebuild()`), and returns `{"questionnaires", "answers", "indexed"}`. It replaces what is there, so running it twice is safe. Run it once for answers stored before this slice, or after the index was lost:
+
+  ```
+  curl -X POST http://localhost:8000/questionnaires/feedback/rebuild   # with AUTH_MODE=off; else add an admin's bearer token
+  ```
