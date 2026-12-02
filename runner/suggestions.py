@@ -38,6 +38,7 @@ BATCH_CHARS = 6000
 MIN_SUPPORT = 2
 MAX_SUGGESTIONS = 8
 ANCHOR_CHARS = 300
+ANCHOR_MIN_WORDS = 8  # "Wir hatten auch einige" was picked once: too short to show a category
 
 
 def residual_notes(units: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -166,6 +167,8 @@ def suggest(project: Dict[str, Any], categories: Sequence[Dict[str, Any]], units
         names.add(p["name"].casefold())
         evidence = [by_n[n]["unit"] for n in p["notes"]]
         anchor = by_n[p["anchor"]]["unit"]
+        if len(str(anchor.get("text") or "").split()) < ANCHOR_MIN_WORDS:
+            anchor = max(evidence, key=lambda u: len(str(u.get("text") or "").split()))
         out.append({
             "suggestion_id": f"s{uuid.uuid4().hex[:10]}", "status": "open", "name": p["name"],
             "definition": p["definition"], "coding_rule": p["coding_rule"], "anchor_example": anchor_text(anchor),

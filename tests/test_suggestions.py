@@ -137,3 +137,12 @@ def test_api_suggests_accepts_discards_and_recodes(monkeypatch, runner, api):  #
     assert frozen.json()["started_run"]["version"] == 2 and len(launched) == 1
     actions = [r["action"] for r in api.fakes.audit]
     assert {"analysis.suggest", "analysis.suggestion_accept", "analysis.suggestion_discard"} <= set(actions)
+
+
+def test_a_fragment_is_no_anchor_example():
+    units = [{"unit_id": "a", "status": "coded", "residual": "supporters", "text": "Wir hatten auch einige"},
+             {"unit_id": "b", "status": "coded", "residual": "supporters in parliament",
+              "text": "Unterstützer, das sind Parlamentarier, die haben unser Anliegen unterstützt."}]
+    reply = json.dumps({"categories": [{"name": "Support", "definition": "d", "notes": [1, 2], "anchor": 1}]})
+    found = suggest({"research_question": "q"}, [], units, lambda prompt: reply)
+    assert found[0]["anchor_unit_id"] == "b"
