@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
 import { decisionsFrom, freezeProblems, kappaText, runProgress, showValue, type Comparison, type HistoryEntry, type Run } from "@/lib/analysis";
-import { AgreementTable, CategoryChanges, ComparisonView, HistoryList, MarkedText } from "@/pages/analysis";
+import { AgreementTable, CategoryChanges, ComparisonView, HistoryList, MarkedText, PromptPreview } from "@/pages/analysis";
 import { MemoryRouter } from "react-router-dom";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -167,5 +167,24 @@ describe("review queue (#53 slice 2)", () => {
       { category_id: "c1", verdict: "rejected", reason: "Only the survey." },
       { category_id: "c2", verdict: "added", reason: "" },
     ]);
+  });
+});
+
+describe("prompt templates (#53 slice 4)", () => {
+  it("labels fixed parts, the editors' guidance and the project's material", () => {
+    const host = render(
+      <PromptPreview
+        title="Coding"
+        parts={[
+          { kind: "fixed", text: "You code a transcript excerpt." },
+          { kind: "guidance", key: "coding_guidance", text: "Guidance from the project's editors:\nBe strict." },
+          { kind: "material", text: "Research question: Why?" },
+        ]}
+      />,
+    );
+    const items = [...host.querySelectorAll("li")];
+    expect(items.map((li) => li.getAttribute("data-kind"))).toEqual(["fixed", "guidance", "material"]);
+    expect(items[1].textContent).toContain("your guidance");
+    expect(items[1].textContent).toContain("Be strict.");
   });
 });

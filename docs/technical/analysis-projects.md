@@ -40,7 +40,7 @@ A coding run codes the whole corpus against one **frozen** codebook version, in 
 - **Units** come from the transcripts as the project defines them: `segment`, `turn` (consecutive segments of one speaker) or `passage` (consecutive segments up to about 120 words). Episodes outside the corpus period, or not among its `episode_ids`, are left out; undated episodes count only when no period is set.
 - **The coding model** runs where the support check's judge runs (`SUPPORT_CHECK_URL`, else the summary server), with the judge's model (`SUPPORT_CHECK_MODEL`) unless the project names a model on that server. Coding is careful classification like the check, and the setup wizard already picks the stronger model there (Gemma 3 12B where memory allows).
 - **One request per unit**, at temperature 0, with the research question, every category (definition, anchor example, coding rule), the unit and `context_unit` units before and after as context. Several categories may apply. The model answers in JSON: per category the exact words of the unit that show it, and a confidence; plus a short `residual` when relevant material fits no category (the basis for inductive suggestions).
-- **Stored per unit**, also when no category applies, since agreement needs the absences: categories with quote (marked when the words are not in the unit), confidence, speaker, time, episode, codebook version, model and prompt version (`coding-3`). An unreadable answer is stored as `failed`, not as "no category".
+- **Stored per unit**, also when no category applies, since agreement needs the absences: categories with quote (marked when the words are not in the unit), confidence, speaker, time, episode, codebook version, model and prompt version (`coding-4`). An unreadable answer is stored as `failed`, not as "no category".
 - **One active run per project.** A run that a restart interrupted reads as `interrupted` and can be resumed: units already coded are skipped. Runs can be cancelled.
 - Coding shares the language model with summaries and chat; one run codes at a time per process. On the NPU a unit takes a few seconds, so an hour-long episode coded by segment takes roughly half an hour.
 
@@ -87,6 +87,16 @@ A reviewed coding can teach the codebook (editors, in the review card: "use as e
 
 Both go into the codebook draft (`examples`, `counter_examples` per category, with their source unit, reviewer and who added them; at most 50 each), are recorded in the history (`codebook.example`, `codebook.counter_example`), and can be removed in the codebook editor. Freezing the draft carries them into the version, and the coding prompt (`coding-3`) shows the newest three of each per category: "Also this category (confirmed by a reviewer)" and "NOT this category (rejected by a reviewer) … (because: …)". A unit is taken once per category and kind.
 
+## Prompt templates
+
+The Prompts tab shows what the AI is told, part by part: **fixed** (the rules on evidence and the answer format), **your guidance** and **from the project** (research question, codebook with its examples, the unit and its context). Editors can set:
+
+- guidance for coding (e.g. how strict to be), up to 2,000 characters;
+- guidance for suggested categories;
+- the language of the AI's notes and suggestions.
+
+The editors' guidance comes before the fixed rules, which close the prompt, so guidance cannot switch the evidence rules off; other fields are refused. The settings live in the codebook draft (`PUT …/prompt`), are recorded in the history (`prompt.settings`), are frozen with the next version (a prompt change alone is reason enough for a new version), and every run records the settings it used (`prompt_settings`, with prompt versions `coding-4`, `suggest-2`). `GET …/prompts?version=draft|n` returns the parts. The summary and fact-check prompts run per episode, not per project; they are shown read-only.
+
 ## Comparing runs
 
 `GET …/compare?a={run}&b={run}` puts two finished runs side by side: which settings differ (codebook version, model, prompt version, unit, context), kappa per category between them over the units both coded (categories matched by id; one added or removed between versions shows on one side only), the share of units coded identically, and the units whose codes changed. Two runs with the same settings measure how stable the coding is: #53's target is kappa ≥ 0.8 per category. The web app compares any two finished runs in the Coding tab.
@@ -126,6 +136,8 @@ Both go into the codebook draft (`examples`, `counter_examples` per category, wi
 | `PUT …/runs/{run}/review/{unit}` | reviewer | Decide: `{"decisions": [{"category_id", "verdict": "accepted"/"rejected"/"added", "reason"}]}` |
 | `POST …/runs/{run}/review/{unit}/learn` | editor | `{"category_id", "kind": "example"/"counter_example"}` into the draft |
 | `GET /analysis/projects/{id}/compare?a={run}&b={run}` | viewer | Two runs side by side |
+| `PUT /analysis/projects/{id}/prompt` | editor | `coding_guidance`, `suggestion_guidance`, `language` into the draft |
+| `GET /analysis/projects/{id}/prompts?version=` | viewer | The prompts in parts: fixed, guidance, material; summary and check read-only |
 
 Storage: OpenSearch index `yakhack-analysis`, one document per project (`runner/analysis.py`).
 
