@@ -15,7 +15,8 @@ cd "$(dirname "$0")/.."
 PORT="${YAKHACK_E2E_PORT:-8000}"
 if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then
   # A YakHack already running (scripts/yakhack.sh): test against it instead of starting one.
-  if curl -fs -m 5 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then
+  # /auth/config answers at once; /health checks every service and can take longer than a timeout
+  if curl -fs -m 15 "http://127.0.0.1:$PORT/auth/config" | grep -q '"mode"'; then
     echo "Testing the YakHack already running on port $PORT (it must run with AUTH_MODE=off, or set YAKHACK_E2E_TOKEN)."
     YAKHACK_E2E_API="http://127.0.0.1:$PORT" YAKHACK_E2E_CHAT="${YAKHACK_E2E_CHAT:-1}" \
       exec venv/bin/python -m pytest -q tests/e2e -s "$@"
