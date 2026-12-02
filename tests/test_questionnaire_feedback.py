@@ -147,3 +147,33 @@ def test_a_failing_chat_copy_does_not_fail_the_answer(monkeypatch, stores, api):
     saved = api.put(f"/questionnaires/{q['questionnaire_id']}/answer", headers=as_("news-viewer"),
                     json={"revision": q["revision"], "values": {"q1": 3, "q3": "x"}})
     assert saved.status_code == 200
+
+
+def test_a_note_names_the_cited_questionnaire_answers():
+    from runner.chat_context import questionnaire_note, with_note
+
+    sources = [{"number": 1, "kind": KIND}, {"number": 2}, {"number": 3, "kind": KIND}]
+    assert questionnaire_note("Welche Gäste wünschen sich die Hörer?", "Mehr Feuerwehr [1].", sources) == (
+        "Hinweis: [1] ist eine Antwort aus einem Fragebogen, nicht etwas, das im Podcast gesagt wurde.")
+    assert questionnaire_note("What do listeners want?", "More guests [3][1], said in [2].", sources) == (
+        "Note: [1] and [3] are questionnaire answers, not something said in the podcast.")
+    assert questionnaire_note("Was sagt Weber?", "Weber zweifelt [2].", sources) == ""  # only transcript cited
+    assert questionnaire_note("Was?", "Nichts zitiert.", sources) == ""
+    assert with_note(" Antwort [1]. ", "Hinweis: x") == "Antwort [1].\n\nHinweis: x" and with_note("A ", "") == "A"
+
+
+def test_the_answer_carries_the_note_and_the_check_uses_the_models_words():
+    from runner.chat_answer import ChatAnswerer
+
+    class Model:
+        settings = None
+
+        def chat(self, messages, **kwargs):
+            return "Die Hörer wünschen sich Gäste aus der Feuerwehr [1]."
+
+    answerer = ChatAnswerer(llm=Model())
+    answerer.check = lambda reply, sources: [{"text": reply}]
+    hit = {"_score": 1.4, "_source": {**feedback_docs(QUESTIONNAIRE, ANSWER)[0]}}
+    result = answerer.answer("Welche Gäste wünschen sich die Hörer?", [as_passage(hit)])
+    assert result.answer.endswith("Hinweis: [1] ist eine Antwort aus einem Fragebogen, nicht etwas, das im Podcast gesagt wurde.")
+    assert result.statements == [{"text": "Die Hörer wünschen sich Gäste aus der Feuerwehr [1]."}]

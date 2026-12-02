@@ -124,6 +124,8 @@ def test_chat_finds_a_questionnaire_answer(client):  # noqa: F811
         assert "questionnaire_answer" in kinds, body["context"]
         found = body["context"][kinds.index("questionnaire_answer")]
         assert "Feuerwehr" in found["text"] and found["question"] == "Welche Gäste wünschst du dir?"
+        if f"[{found['number']}]" in body["answer"]:  # cited: the note says it is a questionnaire answer
+            assert "Fragebogen" in body["answer"] or "questionnaire answer" in body["answer"], body["answer"]
     finally:
         if qid:
             client.delete(f"/questionnaires/{qid}")
