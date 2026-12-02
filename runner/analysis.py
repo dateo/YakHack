@@ -57,7 +57,9 @@ PROJECTS_LIMIT = 1000
 
 UNITS = ("segment", "passage", "turn")  # a transcript segment, a run of segments, one speaker's turn
 ORIGINS = ("deductive", "inductive")
-CATEGORY_FIELDS = ("name", "definition", "anchor_example", "coding_rule", "origin")
+CATEGORY_FIELDS = ("name", "definition", "anchor_example", "coding_rule", "origin", "examples", "counter_examples")
+MAX_EXAMPLES = 50  # per category and kind; the coding prompt uses only the latest few (runner/coding.py)
+EXAMPLE_CHARS = 1000
 SETTINGS_FIELDS = ("title", "research_question", "corpus", "unit", "context_unit", "model")
 MAX_TEXT = {"title": 200, "research_question": 2000, "name": 120, "definition": 4000,
             "anchor_example": 4000, "coding_rule": 4000, "note": 1000, "model": 200}
@@ -143,6 +145,32 @@ def validate_settings(data: Dict[str, Any], *, partial: bool = False) -> Dict[st
     return out
 
 
+def validate_examples(raw: Any, kind: str) -> List[Dict[str, Any]]:
+    """
+    Examples (kind "examples") or counter-examples ("counter_examples") of a category,
+    from reviewed codings (#53): the words, for a counter-example why it does not fit,
+    and where they come from. Kept as given otherwise; the newest last.
+    """
+    if raw in (None, ""):
+        return []
+    if not isinstance(raw, list):
+        raise AnalysisValidationError(f"{kind} must be a list.")
+    if len(raw) > MAX_EXAMPLES:
+        raise AnalysisValidationError(f"At most {MAX_EXAMPLES} {kind.replace('_', ' ')} per category.")
+    out = []
+    for item in raw:
+        if not isinstance(item, dict) or not str(item.get("text") or "").strip():
+            raise AnalysisValidationError(f"Each of the {kind.replace('_', ' ')} needs its text.")
+        entry = {"text": str(item["text"]).strip()[:EXAMPLE_CHARS]}
+        if kind == "counter_examples":
+            entry["reason"] = str(item.get("reason") or "").strip()[:EXAMPLE_CHARS]
+        for key in ("source", "added_by", "added_at"):
+            if item.get(key) is not None:
+                entry[key] = item[key]
+        out.append(entry)
+    return out
+
+
 def validate_categories(categories: Any) -> List[Dict[str, Any]]:
     """
     The draft's categories. Each keeps its id across edits (new ones get one), so a
@@ -169,7 +197,8 @@ def validate_categories(categories: Any) -> List[Dict[str, Any]]:
         ids.add(category_id)
         out.append({"id": category_id, "name": name, "definition": _text(raw, "definition"),
                     "anchor_example": _text(raw, "anchor_example"), "coding_rule": _text(raw, "coding_rule"),
-                    "origin": origin})
+                    "origin": origin, "examples": validate_examples(raw.get("examples"), "examples"),
+                    "counter_examples": validate_examples(raw.get("counter_examples"), "counter_examples")})
     return out
 
 
@@ -405,6 +434,32 @@ class AnalysisProjects:
         new = validate_categories([*before, {k: v for k, v in category.items() if k != "id"}])
         doc["draft"]["categories"] = new
         self._record(doc, actor, action, summary, diff_categories(before, new))
+        return self._save(doc)
+
+    def add_example(self, project_id: str, category_id: str, kind: str, example: Dict[str, Any], actor: str,
+                    visible_podcasts: Optional[set] = None) -> Dict[str, Any]:
+        """
+        Put an example or counter-example from a reviewed coding into the draft category
+        (#53). The same source unit is taken once per category and kind.
+        """
+        if kind not in ("examples", "counter_examples"):
+            raise AnalysisValidationError("kind must be examples or counter_examples.")
+        doc = self._edit(project_id, None, visible_podcasts)
+        before = doc.get("draft", {}).get("categories", [])
+        category = next((c for c in before if c["id"] == category_id), None)
+        if category is None:
+            raise AnalysisNotFoundError("The category is no longer in the codebook draft.")
+        unit = (example.get("source") or {}).get("unit_id")
+        if unit and any((e.get("source") or {}).get("unit_id") == unit for e in category.get(kind, [])):
+            raise AnalysisConflictError(f"This unit is already one of {category['name']}'s {kind.replace('_', ' ')}.")
+        new = copy.deepcopy(before)
+        target = next(c for c in new if c["id"] == category_id)
+        target[kind] = [*target.get(kind, []), {**example, "added_by": actor, "added_at": self.now()}]
+        new = validate_categories(new)
+        doc["draft"]["categories"] = new
+        word = "an example" if kind == "examples" else "a counter-example"
+        self._record(doc, actor, f"codebook.{kind[:-1]}", f"Added {word} to {category['name']} from a reviewed coding.",
+                     diff_categories(before, new))
         return self._save(doc)
 
     def record_event(self, project_id: str, actor: str, action: str, summary: str,

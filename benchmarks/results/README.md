@@ -228,3 +228,12 @@ The same 12B run's 17 residual notes gave five suggested categories in 148 s (re
 - **Weak:** "E-ID Functionality & History" mixes the e-ID for political participation with its history, and "Public & Political Support" rests on two thin notes. Its anchor example was the fragment "Wir hatten auch einige"; anchors under eight words now give way to the longest unit behind the suggestion.
 - **Noise left out:** notes like "Introduction to a topic" did not become categories.
 - Two of five clearly useful and one more worth a look: good as proposals for people to accept, edit or discard, which is all they are.
+
+## Coding stability and the first end-to-end numbers (#53), 2026-12-02
+
+From the analysis end-to-end test (`YAKHACK_E2E_ANALYSIS=1 scripts/e2e.sh -k analysis`): the German test conversation (9 short Common Voice sentences, YakHack transcript), Gemma 3 4B on the NPU, two test categories ("Frage", "Ärger über Technik") plus one added by hand.
+
+- **Stability:** the same codebook version coded twice gave identical codes on every unit (kappa 1.0 for both categories that occurred; undefined for the one nobody applied). FastFlowLM at temperature 0 is deterministic, so with unchanged settings the run-to-run target (kappa ≥ 0.8) is met here; on real material it should be measured again.
+- **Version 1 over-coded:** "Frage" on 7 of 9 sentences, statements included ("Den beiden Helden wehte ein bestialischer Gestank entgegen").
+- **Version 2** (only a category added) coded 3 real questions and the complaint about updates and crashes as "Ärger über Technik"; it still missed "Wie viel sind die Dinger wert?". Too little material to say why the coding changed this much.
+- The test's "people" are scripted, so its kappa against the AI means nothing; it checks that the CSV round trip keeps the codings (the two coders agree fully).

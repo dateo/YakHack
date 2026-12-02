@@ -40,7 +40,7 @@ A coding run codes the whole corpus against one **frozen** codebook version, in 
 - **Units** come from the transcripts as the project defines them: `segment`, `turn` (consecutive segments of one speaker) or `passage` (consecutive segments up to about 120 words). Episodes outside the corpus period, or not among its `episode_ids`, are left out; undated episodes count only when no period is set.
 - **The coding model** runs where the support check's judge runs (`SUPPORT_CHECK_URL`, else the summary server), with the judge's model (`SUPPORT_CHECK_MODEL`) unless the project names a model on that server. Coding is careful classification like the check, and the setup wizard already picks the stronger model there (Gemma 3 12B where memory allows).
 - **One request per unit**, at temperature 0, with the research question, every category (definition, anchor example, coding rule), the unit and `context_unit` units before and after as context. Several categories may apply. The model answers in JSON: per category the exact words of the unit that show it, and a confidence; plus a short `residual` when relevant material fits no category (the basis for inductive suggestions).
-- **Stored per unit**, also when no category applies, since agreement needs the absences: categories with quote (marked when the words are not in the unit), confidence, speaker, time, episode, codebook version, model and prompt version (`coding-2`). An unreadable answer is stored as `failed`, not as "no category".
+- **Stored per unit**, also when no category applies, since agreement needs the absences: categories with quote (marked when the words are not in the unit), confidence, speaker, time, episode, codebook version, model and prompt version (`coding-3`). An unreadable answer is stored as `failed`, not as "no category".
 - **One active run per project.** A run that a restart interrupted reads as `interrupted` and can be resumed: units already coded are skipped. Runs can be cancelled.
 - Coding shares the language model with summaries and chat; one run codes at a time per process. On the NPU a unit takes a few seconds, so an hour-long episode coded by segment takes roughly half an hour.
 
@@ -77,6 +77,15 @@ People decide on the AI's codings (`runner/review.py`; "Review codings" under a 
 - **added:** the AI missed a category that applies; a reason helps.
 
 A correction to another category is one rejection plus one addition. Each decision is stored with who made it and when. A new decision on the same unit replaces it, and the earlier one stays in the unit's review history. The unit's final categories are the AI's minus the rejected plus the added ones. The queue filters by category, episode and state (not reviewed, reviewed, accepted, corrected, rejected). "Least certain first" sorts by the lowest code confidence, and "also units without codes" shows units where a category may have been missed. Reviewers and editors decide; viewers see the decisions. Accepted codes and rejections with their reasons feed the next codebook version (next slice).
+
+## Learning from decisions
+
+A reviewed coding can teach the codebook (editors, in the review card: "use as example" / "use as counter-example"):
+
+- an **accepted or added** category becomes an **example** of it: the AI's quote, or the unit's words when the AI did not code it;
+- a **rejected** category becomes a **counter-example**, with the reviewer's reason.
+
+Both go into the codebook draft (`examples`, `counter_examples` per category, with their source unit, reviewer and who added them; at most 50 each), are recorded in the history (`codebook.example`, `codebook.counter_example`), and can be removed in the codebook editor. Freezing the draft carries them into the version, and the coding prompt (`coding-3`) shows the newest three of each per category: "Also this category (confirmed by a reviewer)" and "NOT this category (rejected by a reviewer) … (because: …)". A unit is taken once per category and kind.
 
 ## Comparing runs
 
@@ -115,6 +124,7 @@ A correction to another category is one rejection plus one addition. Each decisi
 | `GET …/samples/{m}/agreement` | viewer | Kappa per category, person against AI and people against each other |
 | `GET …/runs/{run}/review?category_id=&episode_id=&state=&max_confidence=&include_uncoded=` | viewer | The review queue with decisions and a summary |
 | `PUT …/runs/{run}/review/{unit}` | reviewer | Decide: `{"decisions": [{"category_id", "verdict": "accepted"/"rejected"/"added", "reason"}]}` |
+| `POST …/runs/{run}/review/{unit}/learn` | editor | `{"category_id", "kind": "example"/"counter_example"}` into the draft |
 | `GET /analysis/projects/{id}/compare?a={run}&b={run}` | viewer | Two runs side by side |
 
 Storage: OpenSearch index `yakhack-analysis`, one document per project (`runner/analysis.py`).

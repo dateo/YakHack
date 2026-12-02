@@ -143,3 +143,27 @@ def summary(units: Sequence[Dict[str, Any]], reviews: Dict[str, Dict[str, Any]],
                 per[d["category_id"]][d["verdict"]] += 1
     return {"coded_units": len(coded), "reviewed": sum(u["unit_id"] in reviews for u in coded),
             "reviewed_total": len(reviews), "categories": list(per.values())}
+
+
+def learning_example(unit: Dict[str, Any], review: Dict[str, Any], category_id: str, kind: str) -> tuple:
+    """
+    The example a reviewed decision gives (#53): an accepted or added category is an
+    example, with the AI's quote or the unit's words; a rejected one a counter-example
+    with the reviewer's reason. Raises ValueError when the decision does not fit the kind.
+    """
+    decision = next((d for d in review.get("decisions", []) if d["category_id"] == category_id), None)
+    if kind not in ("example", "counter_example"):
+        raise ValueError("kind must be example or counter_example.")
+    if decision is None:
+        raise ValueError("There is no review decision on this category for this unit.")
+    wanted = ("accepted", "added") if kind == "example" else ("rejected",)
+    if decision["verdict"] not in wanted:
+        raise ValueError(f"A {decision['verdict']} code cannot be a{'n example' if kind == 'example' else ' counter-example'}.")
+    code = next((c for c in unit.get("codes") or [] if c["category_id"] == category_id), None)
+    text = (code or {}).get("quote") or unit.get("text") or ""
+    example = {"text": text, "source": {"run_id": unit.get("run_id"), "unit_id": unit.get("unit_id"),
+                                        "episode_id": unit.get("episode_id"), "start": unit.get("start"),
+                                        "reviewer": review.get("reviewer")}}
+    if kind == "counter_example":
+        example["reason"] = decision.get("reason") or ""
+    return ("examples" if kind == "example" else "counter_examples"), example

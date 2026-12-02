@@ -471,6 +471,34 @@ function CategoryEditor({
           <Textarea id={`${id}-anchor`} value={c.anchor_example} onChange={(e) => onChange({ anchor_example: e.target.value })} />
         </Field>
       </div>
+      {(["examples", "counter_examples"] as const).map((kind) =>
+        (c[kind]?.length ?? 0) > 0 ? (
+          <div key={kind} className="md:col-span-2">
+            <p className="type-label">{kind === "examples" ? "Examples from reviews" : "Counter-examples from reviews"}</p>
+            <ul className="mt-1 flex flex-col gap-1">
+              {c[kind]!.map((e, j) => (
+                <li key={j} className="flex items-start justify-between gap-2 type-caption">
+                  <span>
+                    “{e.text}”{e.reason && <span className="text-muted-foreground"> — not this, because: {e.reason}</span>}
+                    {e.added_by && <span className="text-muted-foreground"> · {e.added_by}</span>}
+                  </span>
+                  {!readOnly && (
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Remove this example"
+                      title="Remove"
+                      onClick={() => onChange({ [kind]: c[kind]!.filter((_, k) => k !== j) } as Partial<Category>)}
+                    >
+                      <Trash2 aria-hidden />
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null,
+      )}
     </fieldset>
   );
 }
@@ -1620,6 +1648,9 @@ export function ReviewCard({
         )}
         {error && <p className="type-caption text-danger">{error}</p>}
       </fieldset>
+      {item.review && can("editor") && (
+        <LearnButtons projectId={projectId} runId={runId} unitId={item.unit_id} decisions={item.review.decisions} names={names} />
+      )}
       {item.review && item.review.decisions.some((d) => d.reason) && (
         <p className="mt-1 type-caption text-muted-foreground">
           {item.review.decisions
@@ -1629,5 +1660,53 @@ export function ReviewCard({
         </p>
       )}
     </article>
+  );
+}
+
+function LearnButtons({
+  projectId,
+  runId,
+  unitId,
+  decisions,
+  names,
+}: {
+  projectId: string;
+  runId: string;
+  unitId: string;
+  decisions: { category_id: string; verdict: string }[];
+  names: Record<string, string | undefined>;
+}) {
+  const [done, setDone] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
+  async function learn(categoryId: string, kind: "example" | "counter_example") {
+    setError("");
+    try {
+      await analysisApi.learn(projectId, runId, unitId, categoryId, kind);
+      setDone((d) => ({ ...d, [categoryId]: kind === "example" ? "added as an example" : "added as a counter-example" }));
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 type-caption">
+      <span className="text-muted-foreground">Learn from it:</span>
+      {decisions.map((d) =>
+        done[d.category_id] ? (
+          <span key={d.category_id} className="text-success">
+            {names[d.category_id]} {done[d.category_id]} to the draft
+          </span>
+        ) : (
+          <Button
+            key={d.category_id}
+            size="sm"
+            variant="ghost"
+            onClick={() => void learn(d.category_id, d.verdict === "rejected" ? "counter_example" : "example")}
+          >
+            {names[d.category_id]}: use as {d.verdict === "rejected" ? "counter-example" : "example"}
+          </Button>
+        ),
+      )}
+      {error && <span className="text-danger">{error}</span>}
+    </div>
   );
 }
