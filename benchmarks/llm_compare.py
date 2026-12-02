@@ -115,15 +115,16 @@ class TargetClient:
         self.base_url, self.model, self.timeout = base_url, model, timeout
         self.requests: List[Dict] = []
 
-    def chat(self, messages, model=None, **kwargs) -> str:
-        answer = ask(self.base_url, self.model, messages[-1]["content"], self.timeout)
+    def chat(self, messages, model=None, temperature=None, max_tokens=None, **kwargs) -> str:
+        answer = ask(self.base_url, self.model, messages[-1]["content"], self.timeout,
+                     temperature=temperature, max_tokens=max_tokens)
         self.requests.append(answer)
         if "error" in answer:
             raise RuntimeError(answer["error"])
         return answer["text"]
 
     def complete(self, prompt, model=None, **kwargs) -> str:
-        return self.chat([{"role": "user", "content": prompt}])
+        return self.chat([{"role": "user", "content": prompt}], **kwargs)
 
 
 LAST_STATEMENTS: List[Dict] = []
@@ -169,15 +170,21 @@ def run_task(case: Dict, task: str, client: TargetClient) -> str:
     return client.chat([{"role": "user", "content": prompt}])
 
 
-def ask(base_url: str, model: str, prompt: str, timeout: float) -> Dict:
+def ask(base_url: str, model: str, prompt: str, timeout: float,
+        temperature: Optional[float] = None, max_tokens: Optional[int] = None) -> Dict:
+    """One request. temperature and max_tokens as YakHack sends them (before 2026-12-01 they were dropped)."""
     import httpx
 
     from runner.llm import strip_thinking
 
+    body = {"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False}
+    if temperature is not None:
+        body["temperature"] = temperature
+    if max_tokens is not None:
+        body["max_tokens"] = max_tokens
     t = time.time()
     try:
-        response = httpx.post(f"{base_url.rstrip('/')}/chat/completions", timeout=timeout,
-                              json={"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False})
+        response = httpx.post(f"{base_url.rstrip('/')}/chat/completions", timeout=timeout, json=body)
         seconds = time.time() - t
         if response.status_code >= 400:
             return {"error": f"HTTP {response.status_code}: {response.text[:300]}", "seconds": seconds}
