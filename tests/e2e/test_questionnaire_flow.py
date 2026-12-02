@@ -61,7 +61,10 @@ def test_questionnaire_lifecycle(client):  # noqa: F811
         # answering (slice 2): one answer per person and version; answering again replaces it
         current = edited.json()
         answer = f"/questionnaires/{qid}/answer"
-        assert client.put(answer, json={"revision": current["revision"], "values": {}}).status_code == 400
+        empty = client.put(answer, json={"revision": current["revision"], "values": {}})
+        if empty.status_code in (404, 405) and "questionnaire" not in empty.text.lower():
+            pytest.fail("The running YakHack has no answer routes: restart it on this branch (scripts/yakhack.sh).")
+        assert empty.status_code == 400, empty.text
         first = client.put(answer, json={"revision": current["revision"], "values": {current["questions"][0]["question_id"]: 4}})
         assert first.status_code == 200, first.text
         second = client.put(answer, json={"revision": current["revision"], "values": {
