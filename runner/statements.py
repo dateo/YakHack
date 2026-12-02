@@ -41,7 +41,7 @@ import re
 import unicodedata
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
-SUPPORT_PROMPT_VERSION = "support-3"  # one check per statement, passages together, with snapped near-misses
+SUPPORT_PROMPT_VERSION = "support-4"  # context reaches SUPPORT_CONTEXT_WORDS words on each side of a citation
 SUPPORT_MAX_TOKENS = 80
 CITATION = re.compile(r"\s*\[(\d+(?:\s*[-–,]\s*\d+)*)\]")
 SENTENCE_END = re.compile(r"(?<=[.!?…])\s+(?=[A-ZÄÖÜ\"„»(0-9*-])")
@@ -213,9 +213,40 @@ def snap_candidates(
     return [i for score, i in ranked[:SNAP_EXTRA] if score > 0 and score > best_cited + SNAP_MARGIN]
 
 
-def context_indices(cited: Sequence[int], count: int, neighbours: int = 1) -> List[int]:
-    """The cited passages and their neighbours, in transcript order, each once."""
+CONTEXT_MAX_STEPS = 6  # never more than this many passages on one side
+
+
+def context_words() -> int:
+    """SUPPORT_CONTEXT_WORDS: words of context the check reads on each side of a cited passage (default 20)."""
+    try:
+        return max(0, int(os.getenv("SUPPORT_CONTEXT_WORDS", "20")))
+    except ValueError:
+        return 20
+
+
+def context_indices(
+    cited: Sequence[int],
+    count: int,
+    neighbours: int = 1,
+    segments: Optional[Sequence[Dict[str, Any]]] = None,
+    min_words: Optional[int] = None,
+) -> List[int]:
+    """
+    The cited passages with their neighbours, in transcript order, each once. With
+    segments, each side reaches further until it holds min_words words (at most
+    CONTEXT_MAX_STEPS passages): Parakeet's segments are a median of 4 words, and
+    "Um and we're | Aiming to make | Fifte million euro." spread one claim over three.
+    """
     wanted = {i + d for i in cited for d in range(-neighbours, neighbours + 1)}
+    if segments is not None:
+        need = context_words() if min_words is None else min_words
+        for i in cited:
+            for step in (-1, 1):
+                words, j = 0, i + step
+                while 0 <= j < count and abs(j - i) <= CONTEXT_MAX_STEPS and (abs(j - i) <= neighbours or words < need):
+                    wanted.add(j)
+                    words += len(segment_text(segments[j]).split())
+                    j += step
     return sorted(i for i in wanted if 0 <= i < count)
 
 
@@ -319,11 +350,14 @@ def build_statements(
     max_chars: Optional[int] = None,
     similarity: Optional[Callable[[str, List[str]], List[float]]] = None,
     snap_window: Optional[int] = None,
+    consecutive: bool = True,
 ) -> List[Dict[str, Any]]:
     """
     Statements from a cited reply. ask(prompt) runs the support check (None: no check);
     citation numbers outside the transcript are dropped as invented; titles are the
-    episode's and podcast's names, which a summary may quote.
+    episode's and podcast's names, which a summary may quote. consecutive: the segments
+    are one transcript in order, so the check may read further around a citation
+    (False for chat answers, whose passages are separate search hits).
     """
     if max_chars is None:
         max_chars = int(os.getenv("SUPPORT_CHECK_CHARS") or 3000)
@@ -350,7 +384,7 @@ def build_statements(
                 invented.append(number)
         cited = [e["segment_index"] for e in evidence]
         snapped = snap_candidates(sentence, cited, segments, similarity, snap_window) if ask is not None else []
-        around = context_indices(cited + snapped, len(segments))
+        around = context_indices(cited + snapped, len(segments), segments=segments if consecutive else None)
         statement = {
             "text": sentence,
             "evidence": evidence,
