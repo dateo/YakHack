@@ -17,3 +17,4 @@ Each feature is documented in its own file to keep architecture, behavior, and o
 - [search-and-indexing.md](./search-and-indexing.md)
 - [runner-schema.md](./runner-schema.md)
 - [deployment.md](./deployment.md)
+- [analysis-projects.md](./analysis-projects.md)
