@@ -33,6 +33,18 @@ Every change is recorded in the project's `history`: when, who, the action (`pro
 
 **Concurrent edits:** every save may carry the `revision` the editor started from. If someone else saved in between, the save is refused with 409 instead of overwriting their change.
 
+## AI coding (runs)
+
+A coding run codes the whole corpus against one **frozen** codebook version, in the background (`runner/coding.py`):
+
+- **Units** come from the transcripts as the project defines them: `segment`, `turn` (consecutive segments of one speaker) or `passage` (consecutive segments up to about 120 words). Episodes outside the corpus period, or not among its `episode_ids`, are left out; undated episodes count only when no period is set.
+- **One request per unit**, at temperature 0, with the research question, every category (definition, anchor example, coding rule), the unit and `context_unit` units before and after as context. Several categories may apply. The model answers in JSON: per category the exact words of the unit that show it, and a confidence; plus a short `residual` when relevant material fits no category (the basis for inductive suggestions).
+- **Stored per unit**, also when no category applies, since agreement needs the absences: categories with quote (marked when the words are not in the unit), confidence, speaker, time, episode, codebook version, model and prompt version (`coding-1`). An unreadable answer is stored as `failed`, not as "no category".
+- **One active run per project.** A run that a restart interrupted reads as `interrupted` and can be resumed: units already coded are skipped. Runs can be cancelled.
+- Coding shares the language model with summaries and chat; one run codes at a time per process. On the NPU a unit takes a few seconds, so an hour-long episode coded by segment takes roughly half an hour.
+
+Storage: OpenSearch index `yakhack-codings`, one document per run and per coded unit.
+
 ## API
 
 | Method and path | Role | Purpose |
@@ -45,5 +57,13 @@ Every change is recorded in the project's `history`: when, who, the action (`pro
 | `POST /analysis/projects/{id}/versions` | editor | Freeze the draft (`note` optional) |
 | `GET /analysis/projects/{id}/versions/{n}` | viewer | One frozen version |
 | `GET /analysis/projects/{id}/diff?before=&after=` | viewer | Category changes between two states |
+| `POST /analysis/projects/{id}/runs` | editor | Start coding with `{"version": n}` (202; 409 while another run is active) |
+| `GET /analysis/projects/{id}/runs` | viewer | Runs, newest first |
+| `GET /analysis/projects/{id}/runs/{run}` | viewer | Progress and units per category |
+| `GET /analysis/projects/{id}/runs/{run}/units?category_id=&size=&offset=` | viewer | Coded units in transcript order |
+| `POST /analysis/projects/{id}/runs/{run}/cancel` | editor | Stop a run |
+| `POST /analysis/projects/{id}/runs/{run}/resume` | editor | Continue an interrupted or failed run |
 
 Storage: OpenSearch index `yakhack-analysis`, one document per project (`runner/analysis.py`).
+
+Check with a real model, without the stack: `benchmarks/coding_check.py` codes the Swiss test talk with a small codebook and writes every unit's codes for reading.
