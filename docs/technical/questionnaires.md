@@ -35,7 +35,7 @@ Changing the questions keeps the version number while the current version has no
 | `GET /questionnaires/{id}/answers?version=&episode_id=` | reviewer | Every answer with respondent and time |
 | `GET /questionnaires/{id}/answers.csv?version=&episode_id=&delimiter=` | reviewer | One row per answer, one column per question; `comma` or `semicolon` |
 
-Questionnaires of other teams' podcasts answer 404, the same as unknown ones. Changes are written to the access log as `questionnaire.create`, `.update`, `.delete`, `.answer` and `.withdraw`.
+Questionnaires of other teams' podcasts answer 404, the same as unknown ones. Changes are written to the access log as `questionnaire.create`, `.update`, `.delete`, `.answer`, `.withdraw` and `.feedback_rebuild`.
 
 ## Answers (slice 2)
 

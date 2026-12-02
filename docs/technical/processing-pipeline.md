@@ -14,8 +14,9 @@ YakHack processes audio through a fixed sequence:
 
 ```mermaid
 flowchart LR
-    Upload --> SeaweedFS
-    SeaweedFS --> Queue
+    Upload --> API
+    API --> SeaweedFS
+    API --> Queue[Job queue in memory]
     Queue --> Runner
     Runner --> Preprocessing
     Preprocessing --> Transcription
@@ -34,14 +35,14 @@ flowchart LR
 
 ## Processing States
 
-- uploaded
+Uploads and re-runs are jobs in the API's in-memory queue (`runner/jobs.py`). One worker runs them one after another. A job is in one of these states:
+
 - queued
 - processing
-- transcribing
-- embedding
-- indexing
-- completed
+- done
 - failed
+
+The queue lives in memory: queued jobs and their history are lost when the API restarts. The audio stays in storage. `GET /jobs` lists the jobs.
 
 ## Implementation Notes
 

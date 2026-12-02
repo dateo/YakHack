@@ -7,8 +7,10 @@ The Runner produces a schema file for the UI so the frontend can consume backend
 ## Output File
 
 ```plaintext
-/shared/contracts/runner_schema.json
+shared/contracts/runner_schema.json
 ```
+
+The path is relative to the repository root (`runner/schema_generator.py`).
 
 ## Required Top-Level Keys
 
@@ -19,7 +21,7 @@ The Runner produces a schema file for the UI so the frontend can consume backend
 ## Design Rules
 
 - The schema must reflect the actual backend payload
-- The schema must be regenerated automatically after pipeline runs
+- The schema is not regenerated automatically today. `SchemaGenerator.write_schema(episode)` writes it, but only `runner/pipeline.py` calls it, and the API does not use that pipeline. There is no command to regenerate it; update it by calling `write_schema` with an episode, or by hand
 - The schema should remain stable for the UI contract
 
 ## Episode Section

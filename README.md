@@ -49,12 +49,6 @@ Start with:
     <a href="https://opensearch.org" target="_blank">
         <img src="https://img.shields.io/badge/OpenSearch-005EB8?style=flat-square&logo=opensearch&logoColor=white" alt="OpenSearch">
     </a>
-    <a href="https://opensearch.org/docs/latest/dashboards/" target="_blank">
-        <img src="https://img.shields.io/badge/OpenSearch_Dashboards-005EB8?style=flat-square&logo=opensearch&logoColor=white" alt="OpenSearch Dashboards">
-    </a>
-    <a href="https://www.chartjs.org" target="_blank">
-        <img src="https://img.shields.io/badge/Chart.js-FF6384?style=flat-square&logo=chartdotjs&logoColor=white" alt="Chart.js">
-    </a>
     <a href="https://github.com/seaweedfs/seaweedfs" target="_blank">
         <img src="https://img.shields.io/badge/SeaweedFS-00C853?style=flat-square&logo=files&logoColor=white" alt="SeaweedFS">
     </a>
@@ -68,27 +62,17 @@ Start with:
     - [Why It Matters](#why-it-matters)
     - [The name](#the-name)
   - [Features](#features)
-  - [Web Interface](#web-interface)
-    - [1. Podcast Overview](#1-podcast-overview)
-    - [2. Episode Management](#2-episode-management)
-    - [3. Episode Detail View](#3-episode-detail-view)
+  - [Using YakHack](#using-yakhack)
   - [Prerequisites](#prerequisites)
   - [Installation](#installation)
   - [Usage](#usage)
     - [Option 1: Manual File Upload (Recommended)](#option-1-manual-file-upload-recommended)
     - [Option 2: Directory Processing (Legacy)](#option-2-directory-processing-legacy)
     - [Code Workflow (Updated)](#code-workflow-updated)
-  - [Web Interface](#web-interface-1)
-    - [Interface Features:](#interface-features)
-    - [1. Podcast Overview](#1-podcast-overview-1)
-    - [2. Episode Management](#2-episode-management-1)
-    - [3. Episode Detail View](#3-episode-detail-view-1)
-    - [4. Darkmode](#4-darkmode)
-    - [5. Translation](#5-translation)
   - [YakHack API Server](#yakhack-api-server)
     - [Overview](#overview)
     - [Quick Start](#quick-start)
-      - [Start the Server](#start-the-server)
+      - [Start YakHack](#start-yakhack)
       - [Check Health](#check-health)
       - [View API Documentation](#view-api-documentation)
     - [Health Check Endpoints](#health-check-endpoints)
@@ -153,11 +137,8 @@ Start with:
   - [Data Storage](#data-storage)
     - [SeaweedFS - File Storage](#seaweedfs---file-storage)
     - [OpenSearch - Metadata \& Search](#opensearch---metadata--search)
-  - [Manual Podcast Definition](#manual-podcast-definition)
-      - [Example Configuration](#example-configuration)
+  - [Creating podcasts](#creating-podcasts)
   - [Local Development](#local-development)
-    - [SeaweedFS Setup](#seaweedfs-setup)
-    - [OpenSearch Setup](#opensearch-setup)
     - [Type Definitions](#type-definitions)
   - [Roadmap](#roadmap)
     - [v1.3.0 (SeaweedFS \& Enhanced UI) - COMPLETED](#v130-seaweedfs--enhanced-ui---completed)
@@ -185,7 +166,7 @@ Finding one statement in hundreds of hours of audio is slow. YakHack does the tr
 - study content at scale, for example track a theme across episodes
 - find a passage and quote it with speaker and time
 - keep an archive you can search
-- compare episodes in dashboards
+- ask questions over all episodes and get answers with the passages they rest on
 
 It runs on WhisperX, Ollama, pyannote, OpenSearch and SeaweedFS, and handles anything from a single speaker to a panel.
 
@@ -197,82 +178,35 @@ YakHack combines "yak", talk that goes on and on, with "hack", working through i
 
 - **AI-Powered Transcription**: Convert podcast audio to text using WhisperX
 - **Speaker Diarization**: Identify and separate different speakers in conversations
-- **Smart Summarization**: Generate concise episode summaries using Mistral via Ollama
+- **Checked Summaries**: Episode summaries from a language model (Ollama, FastFlowLM or any OpenAI-compatible server); every statement names its passages and is checked against them
+- **Ask**: Questions over the transcripts, answered with the passages they rest on
+- **Scientific Analysis**: Codebook, AI coding with evidence, review, agreement (kappa), hypotheses and exports for MAXQDA / ATLAS.ti
+- **Questionnaires**: Questions about a podcast, with results, CSV export and answers usable in Ask
+- **Teams and Roles**: Sign-in with Keycloak; podcasts visible per team; viewer, reviewer, editor and admin; an access log
 - **Metadata Extraction**: Automatically extract podcast and episode metadata
 - **Hardware Optimization**: Automatically detects and optimizes for available hardware (CPU/GPU)
 - **OpenSearch Integration**: Store and query processed content with vector search capabilities
 - **SeaweedFS Storage**: Distributed file storage for audio files and media assets
-- **Interactive Web UI**: Explore podcasts, episodes, and analytics through a modern interface
-- **Audio Playback**: Stream episode audio directly from the web interface
-- **File Management**: Upload, delete, and manage audio files through the dashboard
-- **Theming Support**: Light and dark mode themes for optimal viewing experience
-- **Internationalization**: Multi-language support with German and English localization
+- **Web App**: Podcasts, episodes, transcripts, uploads and processing in one React app served by the API, in light or dark mode
 
-## Web Interface
+## Using YakHack
 
-YakHack now includes a comprehensive web interface with three main views, featuring theming support and internationalization:
+The web app has six pages in its navigation:
 
-** Interface Features:**
+- **Ask:** ask a question about the transcripts and get an answer that cites its passages.
+- **Podcasts:** create podcasts, upload episodes, and read an episode's summary and transcript.
+- **Analysis:** analysis projects with a codebook, AI coding, review and exports.
+- **Questionnaires:** questions about a podcast or some of its episodes, the answers and their results.
+- **Processing** (editors): the upload and re-run queue and the system status.
+- **Access log** (admins): who changed what, who was refused, who asked questions.
 
-- **Theming**: Toggle between light and dark modes
-- **Languages**: German and English interface localization
-- **Responsive Design**: Optimized for desktop and mobile devices
-- **Podcast Management**: Create and configure new podcasts directly through the UI
-- **File Management**: Upload audio files manually through drag-and-drop interface
-- **Audio Playback**: Stream episodes directly in the browser with integrated player
-- **File Operations**: Delete episodes and manage storage through the dashboard
+The user guide is in [docs/user/README.md](docs/user/README.md).
 
-### 1. Podcast Overview
+![The Ask page: an answer with numbered citations to transcript passages](docs/user/images/ask-answer.png)
 
-- Browse all available podcasts with banners and descriptions
-- Quick access to episode collections
-- Upload new episodes via drag-and-drop interface
+![An episode page: the summary with time chips and review links, the speakers, and the transcript by speaker](docs/user/images/episode-page.png)
 
-### 2. Episode Management
-
-**Table View:**
-
-- Free-text search across episodes
-- Filter dropdowns for:
-  - Topics
-  - Genres
-  - Public Figures
-
-**Analytics Charts:**
-
-- Genre Distribution
-- Topic Popularity over time
-- Public Figure Mentions
-- Speaker Word Contributions
-- Average Sentence Duration
-- Speaking Rate (Words Per Minute)
-- Word Counts per Episode
-- Content Frequency Analysis
-
-### 3. Episode Detail View
-
-Three comprehensive tabs:
-
-**Summary Tab:**
-
-- Episode title and metadata
-- Publication date
-- Genre classification
-- Artists/speakers
-- Duration information
-
-**Transcription Tab:**
-
-- Speaker avatars with timestamps
-- Interactive transcript with audio playback
-- Stream audio directly from SeaweedFS storage
-- Speaker-assigned dialogue with seek functionality
-
-**Charts Tab:**
-
-- Top Words analysis
-- Average Duration metrics
-- Word frequency visualizations
+![The Coding tab of an analysis project, with a coding run and its codes per category](docs/user/images/analysis-coding.png)
 
 ## Prerequisites
 
@@ -335,30 +269,22 @@ Before using YakHack, ensure you have:
    sudo systemctl restart docker
    ```
 
-5. Run DOckercompsoe
+5. Set up and start YakHack (see [Start YakHack](#start-yakhack)):
 
-```bash
-# Run GPU version (if NVIDIA drivers available)
-docker-compose --profile gpu up --build
-
-# Run CPU version (fallback)
-docker-compose --profile cpu up --build
-```
-
-6. Start OpenSearch and SeaweedFS (if running locally):
    ```bash
-   docker-compose up opensearch opensearch-dashboards seaweedfs
+   python3 scripts/setup.py              # once: detects the hardware and writes the settings
+   scripts/yakhack.sh                    # services, web app and API in one command
    ```
 
 ## Usage
 
 ### Option 1: Manual File Upload (Recommended)
 
-1. Access the web interface at `http://localhost:3000`
+1. Access the web interface at `http://localhost:8000`
 2. Navigate to your desired podcast or create a new one
 3. Use the drag-and-drop interface to upload MP3 files
 4. Files are automatically processed and stored in SeaweedFS
-5. View results immediately in the dashboard
+5. Follow the progress on the Processing page; the episode appears in its podcast when it is done
 
 ### Option 2: Directory Processing (Legacy)
 
@@ -369,7 +295,7 @@ docker-compose --profile cpu up --build
    python main.py
    ```
 
-3. Access the web interface at `http://localhost:3000` to explore your processed content
+3. Access the web interface at `http://localhost:8000` to explore your processed content
 4. Data is automatically indexed in OpenSearch and files stored in SeaweedFS
 
 ### Code Workflow (Updated)
@@ -433,108 +359,6 @@ flowchart TD
     style R fill:#90EE90,stroke:#333
 ```
 
-## Web Interface
-
-### Interface Features:
-
-- Theming: Toggle between light and dark modes
-- Languages: German and English interface localization
-- Responsive Design: Optimized for desktop and mobile devices
-- Podcast Management: Create and configure new podcasts directly through the UI
-
-YakHack now includes a comprehensive web interface with three main views:
-
-### 1. Podcast Overview
-
-- Browse all available podcasts with banners and descriptions
-- Quick access to episode collections
-  ![Overview](./_docu/images/home.png)
-- Create a new Podcast Entry
-  ![Create](./_docu/images/create-podcast.png)
-
-### 2. Episode Management
-
-**Analytics Charts:**
-
-- Genre Distribution
-- Topic Popularity over time
-- Public Figure Mentions
-- Speaker Word Contributions
-- Average Sentence Duration
-- Speaking Rate (Words Per Minute)
-- Word Counts per Episode
-- Content Frequency Analysis
-
-![Charts](./_docu/images/podcast-chart.png)
-
-**Table View:**
-
-- Free-text search across episodes
-- Filter dropdowns for:
-  - Topics
-  - Genres
-  - Public Figures
-
-![Table](./_docu/images/podcast-table.png)
-
-**Delete Item:**
-
-![Delete](./_docu/images/episode-delete.png)
-
-### 3. Episode Detail View
-
-Five comprehensive tabs:
-
-**Audio Player Tab**
-
-- Episode summary
-- Duration
-- Audio Player for the whole Episode
-
-![Audio Player](./_docu/images/podcast-flyout-audio-player.png)
-
-**Summary Tab:**
-
-- Episode title and metadata
-- Publication date
-- Genre classification
-- Artists/speakers
-- Duration information
-
-![Summary](./_docu/images/podcast-flyout-summary.png)
-
-**Transcription Tab:**
-
-- Speaker avatars with timestamps
-- Interactive transcript playback
-- Speaker-assigned dialogue
-- Audio Player for the whole Episode
-- Audio Player Jumper for the Episodes
-
-![Transcription](./_docu/images/podcast-flyout-transcript.png)
-
-**Charts Tab:**
-
-- Top Words analysis
-- Average Duration metrics
-- Word frequency visualizations
-
-![Chart](./_docu/images/podcast-flyout-chart.png)
-
-**Plain Tab**
-
-- Show the Raw Episode
-
-![Plain](./_docu/images/podcast-flyout-plain.png)
-
-### 4. Darkmode
-
-![Dark](./_docu/images/theme-dark.png)
-
-### 5. Translation
-
-![ENG](./_docu/images/language-en.png)
-
 ## YakHack API Server
 
 ### Overview
@@ -542,6 +366,8 @@ Five comprehensive tabs:
 The YakHack API Server provides a RESTful interface for AI-powered podcast transcription and analysis. It supports automatic episode processing, speaker diarization, content categorization, and intelligent summarization.
 
 **Base URL:** `http://localhost:8000`
+
+These endpoints need sign-in (a Keycloak access token as `Authorization: Bearer …`). `/process/*` and `/scan*` need an admin or the service token (`X-YakHack-Service-Token`); `/logs*` and `/config` need an admin. The curl examples below work as shown only with `AUTH_MODE=off`. Roles per route: [docs/technical/architecture.md](docs/technical/architecture.md#main-api-routes).
 
 **Features:**
 
@@ -626,6 +452,14 @@ curl http://localhost:8000/health/ollama
 
 ```bash
 curl http://localhost:8000/health/seaweedfs
+```
+
+##### Language Model Status
+
+The configured language model server (FastFlowLM, Ollama or an OpenAI-compatible server):
+
+```bash
+curl http://localhost:8000/health/llm
 ```
 
 ---
@@ -1218,6 +1052,8 @@ SEAWEED_S3_SECRET_KEY=your_secret_key
 HUGGING_FACE_TOKEN=your_hf_token
 ```
 
+`.env.example` lists every setting with comments, including sign-in (`AUTH_*`), the language model (`LLM_*`), audio storage (`STORAGE_BACKEND`, `S3_*`) and the support check (`SUPPORT_*`).
+
 ---
 
 ### Performance Tips
@@ -1358,8 +1194,7 @@ YakHack uses a hybrid storage architecture:
 
 - **Episode Metadata**: Transcripts, summaries, and technical data
 - **Vector Search**: Semantic search across episode content
-- **Real-time Analytics**: Live dashboards and metrics
-- **Cross-Episode Analysis**: Compare themes, topics, and speakers across shows
+- **Cross-Episode Questions**: Ask finds passages across podcasts and episodes
 
 This architecture enables:
 
@@ -1368,90 +1203,13 @@ This architecture enables:
 - **Scalability**: Handle thousands of episodes and terabytes of audio
 - **Reliability**: Distributed storage with redundancy
 
-## Manual Podcast Definition
+## Creating podcasts
 
-The `podcast/podcast.json` file contains metadata about all podcasts you want to process. Here's how to configure it:
-
-#### Example Configuration
-
-```json
-[
-  {
-    "podcast_name": "BRANDT & WEBER",
-    "description": "Fiktives Beispiel: Lena Brandt, Journalistin, und Tom Weber, Philosoph, sprechen über gesellschaftliche und politische Themen der Woche.",
-    "language": "de",
-    "banner": "https://example.com/banner.jpg",
-    "default_speakers": [
-      {
-        "name": "Lena Brandt",
-        "description": "Lena Brandt ist Journalistin und Moderatorin (fiktives Beispiel).",
-        "avatar": "https://example.com/lena-brandt.jpg",
-        "voice_sample_segment": {
-          "file": "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.wav",
-          "start": 23,
-          "end": 43
-        }
-      },
-      {
-        "name": "Tom Weber",
-        "description": "Tom Weber ist Philosoph und Autor (fiktives Beispiel).",
-        "avatar": "https://example.com/tom-weber.jpg",
-        "voice_sample_segment": {
-          "file": "207146-ausgabe-196-verlustangst-populisten-sind-gute-verlustunternehmer.wav",
-          "start": 44,
-          "end": 74
-        }
-      }
-    ]
-  }
-]
-```
+Podcasts are created in the web app (Podcasts → Create podcast) or with `POST /podcasts`. There is no `podcast.json` file.
 
 ## Local Development
 
-For local development, you need to set up the OpenSearch stack:
-
-### SeaweedFS Setup
-
-1. Install and start SeaweedFS:
-
-   ```bash
-   # Download SeaweedFS
-   wget https://github.com/seaweedfs/seaweedfs/releases/download/3.xx/linux_amd64.tar.gz
-   tar -xzf linux_amd64.tar.gz
-
-   # Start master server
-   ./weed master
-
-   # Start volume server (in another terminal)
-   ./weed volume -dir="./data" -max=100
-
-   # Start filer (in another terminal)
-   ./weed filer
-   ```
-
-### OpenSearch Setup
-
-1. Pull and setup OpenSearch Dashboards:
-
-   ```bash
-   git clone https://github.com/opensearch-project/OpenSearch-Dashboards.git
-   cd OpenSearch-Dashboards
-   git checkout 2.19.2
-   ```
-
-2. Install Security Dashboard Plugin:
-
-   ```bash
-   git clone https://github.com/opensearch-project/security-dashboards-plugin.git
-   cd security-dashboards-plugin
-   git checkout 2.19.2.0
-   ```
-
-3. Start the development stack:
-   ```bash
-   docker-compose up -d
-   ```
+See [docs/technical/deployment.md](docs/technical/deployment.md), section "Local development stack": OpenSearch, SeaweedFS and Keycloak run with `docker/docker-compose.local.yml`, the API with `scripts/dev-api.sh`.
 
 ### Type Definitions
 
@@ -1553,7 +1311,6 @@ TypeScript interfaces for the YakHack data structure:
 - Ollama for AI summarization
 - Pyannote for speaker diarization
 - OpenSearch for data storage and search
-- Chart.js for data visualization
 
 > docker build --no-cache -t yakhack-runner -f docker/Dockerfile.gpu .
 > docker compose --profile cpu up -d

@@ -2,6 +2,8 @@
 
 A questionnaire asks the people who work with a podcast about the podcast, or about some of its episodes. Open **Questionnaires** in the sidebar.
 
+![The Questionnaires page with one questionnaire, its podcast, questions, version and answers](images/questionnaires-list.png)
+
 ## Who can do what
 
 - **Editors and admins** create, change and delete questionnaires for the podcasts of their teams.
@@ -23,6 +25,10 @@ Add questions of four kinds:
 
 Mark a question as **Answer required** if it must be answered. Use the arrows to change the order.
 
+To change a questionnaire later, click its title in the list.
+
+![Editing the questions: a 1–5 scale and a multiple-choice question](images/questionnaire-questions.png)
+
 ## Change it later
 
 Until the first answer arrives, you can change everything. After that, changing the questions starts a **new version**: the answered version is kept as it was, so every answer stays with the questions it answered. The form tells you before you save. Title, description and episodes can be changed at any time without a new version.
@@ -37,6 +43,8 @@ Click **Answer** next to a questionnaire. If it asks about single episodes, choo
 - Your answer is stored with your name, the time and the version of the questions you answered.
 - If an editor changes the questionnaire while you answer, sending is refused: reload it and answer again.
 
+![Answering a questionnaire: a scale, multiple and single choice, and free text](images/questionnaire-answer.png)
+
 ## Results
 
 Click **Results** next to a questionnaire that has answers. For each question you see how many answered it, and:
@@ -44,6 +52,8 @@ Click **Results** next to a questionnaire that has answers. For each question yo
 - for choices: how often each option was chosen;
 - for the scale: the mean and how often each value from 1 to 5 was chosen;
 - for free text: every answer, without the name.
+
+![The results: answers per question, the scale's mean and distribution, and the CSV export](images/questionnaire-results.png)
 
 Each version has its own results; choose the version at the top. For a questionnaire about single episodes, you can show one episode at a time.
 
@@ -55,4 +65,4 @@ Each version has its own results; choose the version at the top. For a questionn
 
 Ask also searches free-text answers to questionnaires about the podcasts you may see. It uses only questionnaires whose results you may see: for reviewers, editors and admins, every questionnaire; for viewers, only those with published results. The scope applies too: asked about one episode, Ask uses only answers about that episode.
 
-A passage from a questionnaire is shown as **Questionnaire answer**, with the questionnaire and the question, and without a name. It links to the questionnaires of the podcast, not into the audio. The model is told to say so when it uses one, but small models often do not; so when the answer cites a questionnaire answer, YakHack adds a note under it, for example "Note: [2] is a questionnaire answer, not something said in the podcast." (in German for a German question). Choices and scales are not used in Ask; see them under Results.
+A passage from a questionnaire is shown as **Questionnaire answer**, with the questionnaire and the question, and without a name. It links to the questionnaires of the podcast, not into the audio. The model is told to say so when it uses one, but small models often do not; so when the answer cites a questionnaire answer, YakHack adds a note under it, for example "Note: [2] is a questionnaire answer, not something said in the podcast." (in German for a German question). Choices and scales are not used in Ask; see them under Results. See [Ask](ask.md#answers-from-questionnaires) for a picture.

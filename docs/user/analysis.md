@@ -4,9 +4,11 @@ YakHack supports a qualitative content analysis (after Mayring or Kuckartz) of p
 
 This guide follows one project from the research question to the files you hand in. Open **Analysis** in the sidebar.
 
+![The Analysis page with one project, its research question, podcast and codebook state](images/analysis-projects.png)
+
 ## 1. Before you start
 
-- **Episodes:** the podcasts you analyse must be in YakHack and transcribed (Podcasts → upload). Check a few transcripts for speaker names and obvious recognition errors; you can correct segments on the episode page.
+- **Episodes:** the podcasts you analyse must be in YakHack and transcribed (Podcasts → upload). Check a few transcripts for speaker names and obvious recognition errors. Transcripts cannot be corrected in YakHack yet; note the errors and keep them in mind when you review codings.
 - **Time:** coding takes the language model a few seconds per unit. As a rule of thumb, an hour-long episode coded by segment (about 700 units) takes about half an hour with Gemma 3 4B on the NPU and well over an hour with Gemma 3 12B on the processor. Plan runs overnight for a whole corpus.
 - **Which model codes:** YakHack codes with the model the setup wizard chose for checking (Gemma 3 12B where the computer has the memory). The 4B model codes noticeably worse and reacts strongly to small changes of wording; prefer 12B for a thesis.
 
@@ -28,7 +30,11 @@ In the **Codebook** tab, add your categories from theory (*deductive*). For each
 - **Coding rule:** when it applies, and how to tell it from neighbouring categories. This is where most disagreements are settled.
 - **Anchor example:** a typical passage, word for word.
 
-**Save the draft**, then **freeze** it as version 1. A frozen version never changes; every coding names the version it used. Tick "Code the corpus with it right away" to start coding.
+**Save draft**, then **Freeze version 1**. A frozen version never changes; every coding names the version it used. Tick "Code the corpus with it right away" to start coding, or start it later with **Code the corpus** in the Coding tab.
+
+![The codebook: the research question, and a category with definition, coding rule and anchor example](images/analysis-codebook.png)
+
+The **History** tab lists every change to the project and its codebook, with who made it and when.
 
 The **Prompts** tab shows what the AI is told. You can add guidance (e.g. "code only explicit statements") and the language of its notes; the rules on evidence stay fixed.
 
@@ -36,9 +42,13 @@ The **Prompts** tab shows what the AI is told. You can add guidance (e.g. "code 
 
 The **Coding** tab shows the run's progress and how many units each category got. Each coded unit shows the words the AI took as evidence (marked) and links to the moment in the episode. A code whose words are not in the unit is struck through: it does not count.
 
+![A finished run: codes per category and the coded units with the words the AI took as evidence](images/analysis-coding.png)
+
 Then **review** ("Review codings"): accept codes that fit, reject the ones that do not (say why), and add categories the AI missed. "Least certain first" puts the doubtful ones on top. Every decision is kept with your name and the time.
 
-**Learn from it:** turn an accepted code into an example, and a rejected one into a counter-example, with one click. They go into the codebook draft and, with the next frozen version, into what the AI is told.
+![Reviewing codings: accept or reject each code, or add a category the AI missed](images/analysis-review.png)
+
+**Learn from it:** turn an accepted code into an example, and a rejected one into a counter-example, with one click ("<category>: use as example" or "use as counter-example"). They go into the codebook draft and, with the next frozen version, into what the AI is told.
 
 ## 5. Let the material speak: new categories
 
