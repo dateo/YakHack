@@ -65,6 +65,9 @@ ACTIONS: Dict[tuple, tuple] = {
     ("PATCH", "/analysis/projects/{project_id}"): ("analysis.settings", "Changed an analysis project"),
     ("PUT", "/analysis/projects/{project_id}/codebook"): ("analysis.codebook", "Edited a codebook draft"),
     ("POST", "/analysis/projects/{project_id}/versions"): ("analysis.freeze", "Froze a codebook version"),
+    ("POST", "/analysis/projects/{project_id}/runs"): ("analysis.run", "Started an AI coding run"),
+    ("POST", "/analysis/projects/{project_id}/runs/{run_id}/cancel"): ("analysis.run_cancel", "Cancelled an AI coding run"),
+    ("POST", "/analysis/projects/{project_id}/runs/{run_id}/resume"): ("analysis.run_resume", "Resumed an AI coding run"),
     ("POST", "/chat"): ("chat.ask", "Asked a question"),
     ("POST", "/chat/stream"): ("chat.ask", "Asked a question"),
 }

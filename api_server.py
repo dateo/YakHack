@@ -3184,6 +3184,111 @@ async def diff_codebook(project_id: str, before: str, after: str = "draft", prin
                              await _visible_podcasts(principal), unavailable="The project could not be loaded.")
 
 
+class CodingRunRequest(BaseModel):
+    version: int
+
+
+_coding_runner = None
+_coding_tasks: set = set()
+
+
+def get_coding_runner():
+    global _coding_runner
+    if _coding_runner is None:
+        from runner.coding import CODING_MAX_TOKENS, CodingRunner, CodingStore
+        from runner.llm import get_judge_client
+        from runner.statements import judge_model
+
+        # Coding is careful classification, like the support check: it runs where the judge runs
+        # (SUPPORT_CHECK_URL, else the summary server), with the judge's model unless the project names
+        # one. Of their codes in the check of 2026-12-02, about 11 of 15 were right with Gemma 3 12B, about 10 of 22 with 4B.
+        def ask(prompt: str, model: Optional[str]) -> str:
+            return get_judge_client().complete(prompt, model=model or judge_model(), temperature=0.0,
+                                               max_tokens=CODING_MAX_TOKENS)
+
+        _coding_runner = CodingRunner(CodingStore(), get_library_service(), ask,
+                                      model_name=lambda model: model or judge_model())
+    return _coding_runner
+
+
+def _launch(coro) -> None:
+    task = asyncio.create_task(coro)
+    _coding_tasks.add(task)
+    task.add_done_callback(_coding_tasks.discard)
+
+
+async def _project_and_run(project_id: str, run_id: str, principal: Principal):
+    project = await _admin_call(get_analysis_projects().get, project_id, await _visible_podcasts(principal),
+                                unavailable="The project could not be loaded.")
+    runs = await _admin_call(get_coding_runner().runs, project_id, unavailable="The coding runs could not be loaded.")
+    run = next((r for r in runs if r["run_id"] == run_id), None)
+    if run is None:
+        raise HTTPException(status_code=404, detail=f"No coding run {run_id} in this project.")
+    return project, run
+
+
+@app.post("/analysis/projects/{project_id}/runs", status_code=202)
+async def start_coding_run(project_id: str, request: CodingRunRequest, principal: Principal = require("editor")):
+    """
+    Code the corpus against a frozen codebook version, in the background. 409 while
+    another run of the project is queued or running. Poll the run for its progress.
+    """
+    visible = await _visible_podcasts(principal)
+    project = await _admin_call(get_analysis_projects().get, project_id, visible,
+                                unavailable="The project could not be loaded.")
+    version = await _admin_call(get_analysis_projects().version, project_id, request.version, visible,
+                                unavailable="The project could not be loaded.")
+    runner = get_coding_runner()
+    run = await _admin_call(runner.start, project, version, _actor(principal),
+                            unavailable="The coding run could not be started.")
+    _launch(runner.execute(project, version, run))
+    return run
+
+
+@app.get("/analysis/projects/{project_id}/runs")
+async def list_coding_runs(project_id: str, principal: Principal = require("viewer")):
+    await _admin_call(get_analysis_projects().get, project_id, await _visible_podcasts(principal),
+                      unavailable="The project could not be loaded.")
+    return {"runs": await _admin_call(get_coding_runner().runs, project_id,
+                                      unavailable="The coding runs could not be loaded.")}
+
+
+@app.get("/analysis/projects/{project_id}/runs/{run_id}")
+async def get_coding_run(project_id: str, run_id: str, principal: Principal = require("viewer")):
+    """The run with its progress and the number of units per category."""
+    _, run = await _project_and_run(project_id, run_id, principal)
+    counts = await _admin_call(get_coding_runner().store.counts, run_id, unavailable="The codings could not be loaded.")
+    return {**run, "category_counts": counts}
+
+
+@app.get("/analysis/projects/{project_id}/runs/{run_id}/units")
+async def list_coded_units(project_id: str, run_id: str, category_id: Optional[str] = None, size: int = 50,
+                           offset: int = 0, principal: Principal = require("viewer")):
+    """Coded units in transcript order, each with its codes (category, quote, confidence); optionally one category's."""
+    await _project_and_run(project_id, run_id, principal)
+    size = max(1, min(size, 500))
+    return await _admin_call(get_coding_runner().store.units, run_id, category_id=category_id, size=size,
+                             offset=max(0, offset), unavailable="The codings could not be loaded.")
+
+
+@app.post("/analysis/projects/{project_id}/runs/{run_id}/cancel")
+async def cancel_coding_run(project_id: str, run_id: str, principal: Principal = require("editor")):
+    _, run = await _project_and_run(project_id, run_id, principal)
+    return await _admin_call(get_coding_runner().cancel, run, unavailable="The coding run could not be changed.")
+
+
+@app.post("/analysis/projects/{project_id}/runs/{run_id}/resume", status_code=202)
+async def resume_coding_run(project_id: str, run_id: str, principal: Principal = require("editor")):
+    """Continue an interrupted or failed run; units already coded are kept."""
+    project, run = await _project_and_run(project_id, run_id, principal)
+    version = await _admin_call(get_analysis_projects().version, project_id, run["version"],
+                                unavailable="The project could not be loaded.")
+    runner = get_coding_runner()
+    run = await _admin_call(runner.resume, project, run, unavailable="The coding run could not be changed.")
+    _launch(runner.execute(project, version, run))
+    return run
+
+
 def main():
     """Main CLI interface for the API server."""
     parser = argparse.ArgumentParser(description="YakHack API Server")
