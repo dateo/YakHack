@@ -254,6 +254,25 @@ def test_analysis_project_end_to_end(client):  # noqa: F811
         print("appendix: " + " / ".join(line for line in appendix.text.splitlines() if line.startswith("| Stabilität")
                                          or line.startswith("| Übereinstimmung")))
 
+        # hypothesis check (#54): search, judge with evidence, count, summarise both sides
+        started = client.post(f"{base}/hypotheses", json={"statement": "Die Sprecher stellen in dem Gespräch vor allem Fragen."})
+        assert started.status_code == 202, started.text
+        hid = started.json()["hypothesis_id"]
+        deadline = time.monotonic() + RUN_TIMEOUT
+        while True:
+            check = client.get(f"{base}/hypotheses/{hid}").raise_for_status().json()
+            if check["status"] != "running" or time.monotonic() > deadline:
+                break
+            time.sleep(3)
+        assert check["status"] == "done", check.get("error")
+        print(f"hypothesis: {len(check['passages'])} passages, {check['counts']['total']}, queries {check['queries']}")
+        print(f"  summary: {check['summary'][:200]!r}")
+        for passage in check["passages"]:
+            judgement = passage["judgement"]
+            assert judgement["verdict"] in ("supports", "contradicts", "neutral", "irrelevant", "no_evidence", "failed")
+            if judgement["verdict"] in ("supports", "contradicts", "neutral"):
+                assert judgement["quote"], "a counted judgement has its words from the passage"
+
         # people code a sample: one in the web app's way, one by CSV; then kappa per category
         sample = client.post(f"{base}/runs/{run2['run_id']}/samples", json={"size": 5, "seed": 1})
         assert sample.status_code == 201, sample.text

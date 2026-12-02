@@ -42,6 +42,7 @@ A coding run codes the whole corpus against one **frozen** codebook version, in 
 - **The coding model** runs where the support check's judge runs (`SUPPORT_CHECK_URL`, else the summary server), with the judge's model (`SUPPORT_CHECK_MODEL`) unless the project names a model on that server. Coding is careful classification like the check, and the setup wizard already picks the stronger model there (Gemma 3 12B where memory allows).
 - **One request per unit**, at temperature 0, with the research question, every category (definition, anchor example, coding rule), the unit and `context_unit` units before and after as context. Several categories may apply. The model answers in JSON: per category the exact words of the unit that show it, and a confidence; plus a short `residual` when relevant material fits no category (the basis for inductive suggestions).
 - **Stored per unit**, also when no category applies, since agreement needs the absences: categories with quote (marked when the words are not in the unit), confidence, speaker, time, episode, codebook version, model and prompt version (`coding-4`). An unreadable answer is stored as `failed`, not as "no category".
+- **A model that does not answer stops the run:** when the first three units fail and none was coded, the run stops as `failed` with the model's error instead of failing every unit; resume it once the model answers again.
 - **One active run per project.** A run that a restart interrupted reads as `interrupted` and can be resumed: units already coded are skipped. Runs can be cancelled.
 - Coding shares the language model with summaries and chat; one run codes at a time per process. On the NPU a unit takes a few seconds, so an hour-long episode coded by segment takes roughly half an hour.
 
@@ -133,6 +134,17 @@ Two CSV files per project (`runner/export.py`), UTF-8 with a byte order mark; `d
 
 GUIDs are derived from YakHack's ids, so exporting again gives the same ones. The file is validated against the REFI-QDA project schema in the tests (`tests/fixtures/refi_qda/Project-mrt2019.xsd`, MIT). Opening it in MAXQDA or ATLAS.ti has not been tried yet; QualCoder (free, open source) also imports REFI-QDA projects.
 
+## Hypothesis checks
+
+The Hypotheses tab tests a statement against the project's corpus (`runner/hypothesis.py`). YakHack never answers from the model's own knowledge, only from passages:
+
+1. **Search:** the model writes up to five short search queries for both sides of the statement; the statement and each query search the corpus' segments (semantic search), and the results are pooled in turn (each search's best first) without duplicates, restricted to the project's episodes and period, up to 100 passages.
+2. **Judge:** each passage on its own: supports, contradicts, neutral (on the topic, no side) or irrelevant, with the exact words that show it and a short reason. A judgement whose words are not in the passage counts as `no_evidence` and is not counted.
+3. **Count:** supports / contradicts / neutral in all, per episode and per speaker.
+4. **Summarise:** both sides, every sentence citing its passages; the sentences are checked against their passages like a summary's statements. **No verdict**: the counts and passages are the result.
+
+Checks run in the background with the coding model and server, at temperature 0, prompt `hypothesis-2`. #54's target: the search finds at least 80 % of the passages people marked as relevant; passages the search does not return cannot be judged.
+
 ## Method appendix
 
 `GET …/appendix.md?lang=en|de` ("Method appendix" on the project page) generates the project's method appendix as Markdown, in English or German, from what YakHack recorded; no language model writes it (`runner/appendix.py`):
@@ -185,6 +197,9 @@ Paste it into the thesis or convert it, e.g. `pandoc method-appendix.md -o metho
 | `GET /analysis/projects/{id}/prompts?version=` | viewer | The prompts in parts: fixed, guidance, material; summary and check read-only |
 | `GET …/runs/{run}/export.csv?delimiter=comma|semicolon` | viewer | The run's codings with review and citation |
 | `GET /analysis/projects/{id}/statements.csv?delimiter=` | viewer | The corpus' summary statements with check, review and citation |
+| `POST /analysis/projects/{id}/hypotheses` | editor | Check `{"statement"}` against the corpus (202) |
+| `GET /analysis/projects/{id}/hypotheses` | viewer | The project's checks with their counts |
+| `GET /analysis/projects/{id}/hypotheses/{h}` | viewer | One check: queries, judged passages, counts, summary |
 | `GET …/runs/{run}/export.qdpx` | viewer | The run as a REFI-QDA project for MAXQDA, ATLAS.ti, NVivo, QualCoder |
 | `GET /analysis/projects/{id}/appendix.md?lang=en\|de` | viewer | The method appendix as Markdown |
 
