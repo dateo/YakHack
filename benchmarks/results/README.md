@@ -166,10 +166,16 @@ Gemma 3 4B on the NPU writes and judges, with citation snapping on (passages up 
 | Gemma 3 4B (NPU) · Swiss, YakHack transcript | 6 of 6 | **8 of 8** |
 | Gemma 3 4B (NPU) · AMI, reference turns | 5 of 5 | 5 of 7 |
 | **Gemma 3 4B, all** | **17 of 17** | **17 of 23 (74 %)** |
+| Gemma 3 12B (Ollama, CPU) · Swiss, subtitle cues | 6 of 6 | 7 of 8 |
+| Gemma 3 12B (Ollama, CPU) · Swiss, YakHack transcript | 6 of 6 | 7 of 8 |
+| Gemma 3 12B (Ollama, CPU) · AMI, reference turns | 5 of 5 | 7 of 7 |
+| **Gemma 3 12B, all** | **17 of 17** | **21 of 23 (91 %)** |
 
 - **No true statement was rejected,** so the earlier rejections were mis-citation, which snapping now handles.
 - **On YakHack's own transcript the 4B judge caught every planted error,** including swapped survey numbers and the referendum's wrong purpose. On the 6–10-word subtitle cues it caught half: it passed swapped and changed numbers, the wrong actor ("die Post" found the errors) and the wrong purpose. When a fact is spread over two cue lines, the judge seems to match words instead of reading the claim.
 - **On AMI it missed swapped prices** (12.50 sold, 25 cost) **and a changed detail** (the dog chases its tail in the morning, not after dinner), both in long, rambling turns.
-- **Against the gate:** 74 % overall, 100 % on the realistic transcript. The sample is small (23 planted errors), and real-segment AMI is not measured yet (#59).
+- **Gemma 3 12B meets the gate: 91 % caught,** with no true statement rejected. It caught everything the 4B judge missed, including the numbers on subtitle cues and on AMI. It missed only the referendum's purpose, on both Swiss transcripts. The cited passage just says "Man ergreift das Referendum"; that it was against the e-ID law follows only from the passages before it, so this control is the hardest.
+- **Cost:** on the CPU with Ollama, the 12B judge took about 10 s per statement (105–156 s per 12–14 statements), the 4B on the NPU about 3 s. A summary of 12 statements gets about two minutes longer.
+- **Against the gate:** the 4B judge reaches 74 % overall and 100 % on the realistic transcript; the 12B judge 91 % overall. The sample is small (23 planted errors), and AMI through YakHack's own transcript is not measured yet (#59).
 
 From now on `llm_compare.py` sends temperature and output limits as YakHack does.
