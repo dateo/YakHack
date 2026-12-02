@@ -133,3 +133,55 @@ def test_api_sample_blind_coding_csv_and_agreement(monkeypatch, runner, api):  #
     assert by_pair[("AI", person)]["observed"] == 1.0
     assert by_pair[("AI", "Ben")]["only_a"] == 1  # the AI coded trust once, Ben never
     assert "analysis.sample" in [r["action"] for r in api.fakes.audit]
+    trust_category = next(c for c in result["categories"] if c["category_id"] == "c1")
+    assert trust_category["below_target"] and "Ben" in trust_category["note"]  # Ben marked nothing: flagged
+    assert person not in trust_category["note"]  # the other person agreed
+    assert result["target"] == 0.7
+
+    # a second run with the same settings: the fake judge is deterministic, so the runs agree fully
+    compare = f"/analysis/projects/{pid}/compare"
+    second = api.post(base, headers=as_("news-editor"), json={"version": 1}).json()["run_id"]
+    assert api.get(compare, params={"a": run_id, "b": second}, headers=as_("news-viewer")).status_code == 409
+    asyncio.run(launched.pop())
+    same = api.get(compare, params={"a": run_id, "b": second}, headers=as_("news-viewer")).json()
+    assert same["settings_changed"] == [] and same["identical"] == 1.0 and same["changed"] == []
+    assert api.get(compare, params={"a": run_id, "b": "nope"}, headers=as_("news-viewer")).status_code == 404
+    assert api.get(compare, params={"a": run_id, "b": second}, headers=as_("lab-editor")).status_code == 404
+
+
+# --- #53: low agreement flags and run comparison ------------------------------------
+
+from runner.agreement import compare_runs, flag_low  # noqa: E402
+
+
+def test_categories_below_the_target_are_flagged():
+    result = agreement(CATEGORIES, ["u1", "u2", "u3", "u4"],
+                       {"u1": {"c1"}, "u2": {"c1"}, "u3": set(), "u4": set()},
+                       {"anna": {"u1": {"c1"}, "u2": set(), "u3": set(), "u4": set()}})
+    flagged = flag_low(result)
+    trust, distrust = flagged["categories"]
+    assert trust["below_target"] and "sharpen the definition" in trust["note"] and "anna" in trust["note"]
+    assert not distrust["below_target"]  # nobody applied it: kappa undefined, nothing to judge
+    assert flagged["target"] == 0.7
+
+
+def unit(uid, cats, status="coded"):
+    return {"unit_id": uid, "status": status, "category_ids": cats, "episode_id": "ep1", "start": 1.0, "text": uid}
+
+
+def test_two_runs_side_by_side():
+    run_a = {"run_id": "r1", "version": 1, "model": "gemma3:12b", "prompt_version": "coding-2", "unit": "segment",
+             "context_unit": 1}
+    run_b = {**run_a, "run_id": "r2", "version": 2}
+    cats_b = [*CATEGORIES, {"id": "c3", "name": "Cost"}]
+    units_a = [unit("u1", ["c1"]), unit("u2", ["c1"]), unit("u3", []), unit("u4", []), unit("u5", [], "failed")]
+    units_b = [unit("u1", ["c1"]), unit("u2", ["c1", "c3"]), unit("u3", []), unit("u4", ["c1"]), unit("u6", [])]
+    result = compare_runs(run_a, run_b, CATEGORIES, cats_b, units_a, units_b)
+    assert result["settings_changed"] == ["version"]
+    assert (result["common_units"], result["only_a"], result["only_b"]) == (4, 0, 1)  # u5 failed in run A
+    assert result["identical"] == 0.5 and result["changed_total"] == 2
+    by_id = {c["category_id"]: c for c in result["categories"]}
+    assert by_id["c1"]["kappa"] == 0.5 and by_id["c1"]["below_target"]
+    assert by_id["c3"]["in"] == "b" and "kappa" not in by_id["c3"]
+    assert [(c["unit_id"], c["a"], c["b"]) for c in result["changed"]] == [
+        ("u2", ["Trust in the state"], ["Cost", "Trust in the state"]), ("u4", [], ["Trust in the state"])]

@@ -66,7 +66,12 @@ How well the AI codes is measured against people (`runner/agreement.py`):
 3. **CSV:** the sample downloads as a CSV file to fill in (one row per unit, one column per category, `1` or `x` where it applies). Importing it stores the codings under one's own name; editors can import a colleague's file under their name. Every row in the file counts as coded. A file with units outside the sample, columns that are not categories, or unclear marks is refused as a whole.
 4. **Agreement:** per category, each person against the AI and, with several people, the people against each other, unit by unit as "applies / does not apply": Cohen's kappa with the counts behind it (both, only the first, only the second, neither) and Landis and Koch's words (above 0.6 substantial, above 0.8 almost perfect). Kappa is undefined when both say the same for every unit, e.g. a category nobody applied; few units with a category make it unstable. Units the AI could not code are left out of the comparisons with it.
 
-Reaching an agreed kappa is phase 4's gate (#53).
+Categories whose kappa against any person is below **0.7** (#53's target) are flagged, with a note to sharpen the definition or coding rule, or add examples. Undefined kappas are not flagged. Reaching the target with the pilot project's people is phase 4's gate (#53).
+
+## Comparing runs
+
+`GET …/compare?a={run}&b={run}` puts two finished runs side by side: which settings differ (codebook version, model, prompt version, unit, context), kappa per category between them over the units both coded (categories matched by id; one added or removed between versions shows on one side only), the share of units coded identically, and the units whose codes changed. Two runs with the same settings measure how stable the coding is: #53's target is kappa ≥ 0.8 per category. The web app compares any two finished runs in the Coding tab.
+
 
 ## API
 
