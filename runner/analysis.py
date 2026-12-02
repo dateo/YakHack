@@ -60,7 +60,7 @@ ORIGINS = ("deductive", "inductive")
 CATEGORY_FIELDS = ("name", "definition", "anchor_example", "coding_rule", "origin", "examples", "counter_examples")
 MAX_EXAMPLES = 50  # per category and kind; the coding prompt uses only the latest few (runner/coding.py)
 EXAMPLE_CHARS = 1000
-SETTINGS_FIELDS = ("title", "research_question", "corpus", "unit", "context_unit", "model")
+SETTINGS_FIELDS = ("title", "research_question", "corpus", "unit", "context_unit", "model", "citation_style")
 MAX_TEXT = {"title": 200, "research_question": 2000, "name": 120, "definition": 4000,
             "anchor_example": 4000, "coding_rule": 4000, "note": 1000, "model": 200}
 MAX_CATEGORIES = 200
@@ -142,6 +142,13 @@ def validate_settings(data: Dict[str, Any], *, partial: bool = False) -> Dict[st
         out["context_unit"] = context
     if not partial or "model" in data:
         out["model"] = _text(data, "model") or None  # None: the configured language model
+    if not partial or "citation_style" in data:
+        from runner.citations import DEFAULT_STYLE, STYLES
+
+        style = str(data.get("citation_style") or DEFAULT_STYLE).strip()
+        if style not in STYLES:
+            raise AnalysisValidationError(f"citation_style must be one of {', '.join(STYLES)}.")
+        out["citation_style"] = style
     return out
 
 

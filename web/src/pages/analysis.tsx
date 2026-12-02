@@ -264,6 +264,7 @@ export function AnalysisProjectPage() {
           <Chip>context: {project.context_unit}</Chip>
           {project.model && <Chip>model: {project.model}</Chip>}
         </div>
+        <ProjectExports project={project} onChange={setProject} />
       </section>
       <div role="tablist" aria-label="Project" className="flex gap-1 border-b border-border">
         {tabs.map((t) => (
@@ -726,6 +727,13 @@ function RunDetail({
           <Button size="sm" variant="primary" asChild>
             <Link to={`/analysis/${project.project_id}/review/${run.run_id}`}>Review codings</Link>
           </Button>
+        )}
+        {run.status === "done" && (
+          <ExportButtons
+            label="Codings as CSV"
+            load={(delimiter) => analysisApi.exportCodings(project.project_id, run.run_id, delimiter)}
+            name={`codings-${run.run_id}.csv`}
+          />
         )}
         {can("editor") && (
           <div className="flex gap-2">
@@ -1812,5 +1820,60 @@ export function PromptPreview({ title, parts }: { title: string; parts: PromptPa
         ))}
       </ol>
     </section>
+  );
+}
+
+// --- exports (#54) -----------------------------------------------------------------
+
+function ExportButtons({ label, load, name }: { label: string; load: (d: "comma" | "semicolon") => Promise<Blob>; name: string }) {
+  const [error, setError] = useState("");
+  const get = (d: "comma" | "semicolon") =>
+    void load(d)
+      .then((blob) => download(blob, name))
+      .catch((err: unknown) => setError(message(err)));
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      <Button size="sm" onClick={() => get("comma")} title="Comma-separated, UTF-8">
+        {label}
+      </Button>
+      <Button size="sm" variant="ghost" onClick={() => get("semicolon")} title="Semicolon-separated, for Excel with German settings">
+        (Excel ;)
+      </Button>
+      {error && <span className="type-caption text-danger">{error}</span>}
+    </span>
+  );
+}
+
+function ProjectExports({ project, onChange }: { project: Project; onChange: (p: Project) => void }) {
+  const { can } = useAuth();
+  const [error, setError] = useState("");
+  async function setStyle(style: "apa" | "de") {
+    setError("");
+    try {
+      onChange(await analysisApi.updateSettings(project.project_id, project.revision, { citation_style: style }));
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+  return (
+    <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-border pt-3">
+      <Field id="cite-style" label="Citation style in exports">
+        <Select
+          id="cite-style"
+          value={project.citation_style ?? "apa"}
+          disabled={!can("editor")}
+          onChange={(e) => void setStyle(e.target.value as "apa" | "de")}
+        >
+          <option value="apa">APA 7: (Podcast, 2019, 12:34)</option>
+          <option value="de">Deutsch: (Podcast 2019, Min. 12:34)</option>
+        </Select>
+      </Field>
+      <ExportButtons
+        label="Summary statements as CSV"
+        load={(d) => analysisApi.exportStatements(project.project_id, d)}
+        name={`statements-${project.project_id}.csv`}
+      />
+      {error && <span className="type-caption text-danger">{error}</span>}
+    </div>
   );
 }

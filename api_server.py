@@ -3862,6 +3862,80 @@ async def show_prompts(project_id: str, version: str = "draft", principal: Princ
     }
 
 
+# --- exports (#54) ---------------------------------------------------------------------
+
+
+def _delimiter(value: str) -> str:
+    if value not in ("comma", "semicolon"):
+        raise HTTPException(status_code=400, detail="delimiter is comma or semicolon (for a German Excel).")
+    return ";" if value == "semicolon" else ","
+
+
+def _corpus_episodes(project: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The corpus' episodes as the library lists them, with their podcast: what the exports cite."""
+    from runner.coding import in_period
+
+    corpus = project["corpus"]
+    wanted = set(corpus.get("episode_ids") or [])
+    out = []
+    for podcast in corpus["podcasts"]:
+        for episode in get_library_service().list_episodes(podcast)["episodes"]:
+            if (not wanted or episode["episode_id"] in wanted) and in_period(episode.get("published_at"), corpus):
+                out.append({**episode, "podcast_name": podcast})
+    return out
+
+
+def _csv_response(text: str, name: str) -> Response:
+    return Response(content=text, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+@app.get("/analysis/projects/{project_id}/runs/{run_id}/export.csv")
+async def export_codings(project_id: str, run_id: str, delimiter: str = "comma", principal: Principal = require("viewer")):
+    """
+    The run's codings, one row per coding: category, quote, speaker, episode, time, review
+    state and reason, codebook version, model, prompt version, and a citation in the
+    project's style (APA 7 or German).
+    """
+    from runner.export import codings_csv
+
+    sep = _delimiter(delimiter)
+    project, run = await _project_and_run(project_id, run_id, principal)
+    version = await _admin_call(get_analysis_projects().version, project_id, run["version"],
+                                unavailable="The project could not be loaded.")
+    store = get_coding_runner().store
+    units = await _admin_call(store.all_units, run_id, unavailable="The codings could not be loaded.")
+    reviews = await _admin_call(store.reviews, run_id, unavailable="The reviews could not be loaded.")
+    episodes = {e["episode_id"]: e for e in await _read_library(_corpus_episodes, project)}
+    text = codings_csv(project, run, version["categories"], units, reviews, episodes, delimiter=sep)
+    return _csv_response(text, f"codings-{project_id}-{run_id}.csv")
+
+
+@app.get("/analysis/projects/{project_id}/statements.csv")
+async def export_statements(project_id: str, delimiter: str = "comma", principal: Principal = require("viewer")):
+    """The summary statements of the corpus' episodes: check, passages, quotes, review, citation."""
+    from runner.export import statements_csv
+    from runner.statement_review import attach, get_statement_reviews
+
+    sep = _delimiter(delimiter)
+    project = await _admin_call(get_analysis_projects().get, project_id, await _visible_podcasts(principal),
+                                unavailable="The project could not be loaded.")
+    details = []
+    for episode in await _read_library(_corpus_episodes, project):
+        detail = await _read_library(get_library_service().get_episode, episode["episode_id"])
+        if detail.get("summary_statements"):
+            try:
+                reviews = await asyncio.to_thread(get_statement_reviews().for_episode, episode["episode_id"])
+            except Exception as exc:  # noqa: BLE001 - export the statements without their reviews
+                logger.warning(f" [EXPORT] Statement reviews of {episode['episode_id']} not loaded: {exc}")
+                reviews = {}
+            detail["summary_statements"] = attach(detail["summary_statements"], reviews, detail.get("segments") or [])
+        details.append({**detail, "podcast_name": episode["podcast_name"],
+                        "published_at": detail.get("published_at") or episode.get("published_at")})
+    text = statements_csv(details, project.get("citation_style") or "apa", delimiter=sep)
+    return _csv_response(text, f"statements-{project_id}.csv")
+
+
 def main():
     """Main CLI interface for the API server."""
     parser = argparse.ArgumentParser(description="YakHack API Server")
