@@ -112,8 +112,13 @@ def transcribe(samples: Any, language: str, env: Optional[Dict[str, str]] = None
         raise FlmError(f"FastFlowLM answered HTTP {exc.code}: {exc.read()[:200]!r}") from exc
     except (urllib.error.URLError, OSError, ValueError) as exc:
         raise FlmError(f"FastFlowLM at {url} could not be reached: {exc}") from exc
+    if not isinstance(answer, dict):
+        # FastFlowLM started without a speech model (flm serve … without --asr) answers null
+        raise FlmError(f"FastFlowLM gave no transcript ({str(answer)[:80]}); was it started with --asr?")
     segments = []
     for seg in answer.get("segments") or []:
+        if not isinstance(seg, dict):
+            continue
         text = str(seg.get("text") or "").strip()
         start, end = seg.get("start"), seg.get("end")
         if text and isinstance(start, (int, float)) and isinstance(end, (int, float)):
