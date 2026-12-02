@@ -46,6 +46,17 @@ A coding run codes the whole corpus against one **frozen** codebook version, in 
 
 Storage: OpenSearch index `yakhack-codings`, one document per run and per coded unit.
 
+## Inductive suggestions
+
+Material that fits no category leads to proposed categories (`runner/suggestions.py`). The AI proposes; people decide.
+
+1. After a run is done, `POST …/runs/{run}/suggestions` takes the run's residual notes (what each unit said about the research question that no category covered), numbered, in batches that fit the context. The model groups notes about the same thing and proposes a category per group: name, definition, coding rule, the notes it covers and the best example. Notes about introductions or filler are to be left out. With several batches, one more request merges the proposals.
+2. YakHack keeps a proposal only with **at least two units** behind it and a name the codebook does not have yet, and takes the **anchor example from the transcript** (the chosen unit's own words), never from the model. Each suggestion lists its units with their notes and times.
+3. **Accept** puts the category into the codebook draft as `inductive`, as proposed or with edited fields. **Discard** keeps it out, with an optional reason. Both are recorded in the project's history (`suggestion.accept`, `suggestion.discard`), and an accepted suggestion names the category it became.
+4. **Recoding:** freezing a new version with `"start_run": true` codes the corpus again with it.
+
+Asking again replaces the open suggestions of that run and keeps the decided ones. Suggestions use the coding model and server. Stored with the run in `yakhack-codings` (`doc_type` `suggestions`, prompt `suggest-1`).
+
 ## API
 
 | Method and path | Role | Purpose |
@@ -55,7 +66,7 @@ Storage: OpenSearch index `yakhack-codings`, one document per run and per coded 
 | `GET /analysis/projects/{id}` | viewer | Project with draft, versions and history |
 | `PATCH /analysis/projects/{id}` | editor | Change settings (`revision` optional) |
 | `PUT /analysis/projects/{id}/codebook` | editor | Replace the draft's `categories` |
-| `POST /analysis/projects/{id}/versions` | editor | Freeze the draft (`note` optional) |
+| `POST /analysis/projects/{id}/versions` | editor | Freeze the draft (`note` optional; `start_run: true` recodes with it) |
 | `GET /analysis/projects/{id}/versions/{n}` | viewer | One frozen version |
 | `GET /analysis/projects/{id}/diff?before=&after=` | viewer | Category changes between two states |
 | `POST /analysis/projects/{id}/runs` | editor | Start coding with `{"version": n}` (202; 409 while another run is active) |
@@ -64,6 +75,10 @@ Storage: OpenSearch index `yakhack-codings`, one document per run and per coded 
 | `GET /analysis/projects/{id}/runs/{run}/units?category_id=&size=&offset=` | viewer | Coded units in transcript order |
 | `POST /analysis/projects/{id}/runs/{run}/cancel` | editor | Stop a run |
 | `POST /analysis/projects/{id}/runs/{run}/resume` | editor | Continue an interrupted or failed run |
+| `POST /analysis/projects/{id}/runs/{run}/suggestions` | editor | Propose categories from the run's residual notes (202) |
+| `GET /analysis/projects/{id}/runs/{run}/suggestions` | viewer | The suggestions and their status |
+| `POST …/suggestions/{s}/accept` | editor | Into the draft, optionally with edited `name`, `definition`, `anchor_example`, `coding_rule` |
+| `POST …/suggestions/{s}/discard` | editor | Leave out, with an optional `reason` |
 
 Storage: OpenSearch index `yakhack-analysis`, one document per project (`runner/analysis.py`).
 

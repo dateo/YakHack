@@ -80,6 +80,7 @@ def main() -> int:
     parser.add_argument("--target", default="npu-gemma3=http://127.0.0.1:52625/v1,gemma3:4b")
     parser.add_argument("--unit", default="segment", choices=["segment", "turn", "passage"])
     parser.add_argument("--timeout", type=float, default=300)
+    parser.add_argument("--no-suggest", action="store_true", help="skip the category suggestions from the residuals")
     args = parser.parse_args()
     if not TRANSCRIPT.exists():
         print("Run benchmarks/transcribe_reference.py first.")
@@ -127,9 +128,23 @@ def main() -> int:
         lines.append(f"- {minutes:02d}:{secs:02d} {u['speaker'] or '?'} · {u['status']} · {codes}"
                      + (f" · residual: {u['residual']}" if u.get("residual") else ""))
         lines.append(f"    > {u['text'][:400]}")
+    if not args.no_suggest:
+        from runner.suggestions import SUGGESTIONS_MAX_TOKENS, suggest
+
+        started = time.time()
+        found = suggest(project, CODEBOOK, units,
+                        lambda prompt: client.complete(prompt, temperature=0, max_tokens=SUGGESTIONS_MAX_TOKENS))
+        lines += ["", f"## Suggested categories ({len(found)}, {time.time() - started:.0f} s)", ""]
+        for s in found:
+            lines += [f"- **{s['name']}** ({len(s['units'])} units): {s['definition']}",
+                      f"    - Coding rule: {s['coding_rule'] or '-'}",
+                      f"    - Anchor example: \u201c{s['anchor_example']}\u201d",
+                      "    - Notes: " + " | ".join(u["note"] for u in s["units"])]
     out = ROOT / "benchmarks" / "results" / f"{date.today()}-coding-check-{label}-{args.unit}.md"
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines[:10 + len(CODEBOOK)]))
+    if "## Suggested categories" in "\n".join(lines):
+        print("\n".join(lines[lines.index(next(l for l in lines if l.startswith("## Suggested"))):]))
     print(f"\nReport: {out}")
     return 0
 

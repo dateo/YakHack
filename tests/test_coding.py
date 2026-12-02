@@ -105,6 +105,11 @@ class FakeSearch:
     def index(self, index, id, body, refresh=False):
         self.docs[id] = copy.deepcopy(body)
 
+    def get(self, index, id):
+        if id not in self.docs:
+            raise NotFound("not_found")
+        return {"_source": copy.deepcopy(self.docs[id])}
+
     def search(self, index, body):
         def match(doc):
             for f in body["query"]["bool"]["filter"]:

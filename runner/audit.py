@@ -68,6 +68,11 @@ ACTIONS: Dict[tuple, tuple] = {
     ("POST", "/analysis/projects/{project_id}/runs"): ("analysis.run", "Started an AI coding run"),
     ("POST", "/analysis/projects/{project_id}/runs/{run_id}/cancel"): ("analysis.run_cancel", "Cancelled an AI coding run"),
     ("POST", "/analysis/projects/{project_id}/runs/{run_id}/resume"): ("analysis.run_resume", "Resumed an AI coding run"),
+    ("POST", "/analysis/projects/{project_id}/runs/{run_id}/suggestions"): ("analysis.suggest", "Asked for category suggestions"),
+    ("POST", "/analysis/projects/{project_id}/runs/{run_id}/suggestions/{suggestion_id}/accept"): (
+        "analysis.suggestion_accept", "Accepted a suggested category"),
+    ("POST", "/analysis/projects/{project_id}/runs/{run_id}/suggestions/{suggestion_id}/discard"): (
+        "analysis.suggestion_discard", "Discarded a suggested category"),
     ("POST", "/chat"): ("chat.ask", "Asked a question"),
     ("POST", "/chat/stream"): ("chat.ask", "Asked a question"),
 }

@@ -218,3 +218,13 @@ Negative control (5 true and 7 false statements):
 - **Residuals point at real gaps** in the test codebook, useful for the inductive suggestions: the e-ID as a login versus for political participation, the state handing an official task to a consortium, requirements (secure and trustworthy). Some are still noise ("introduction to a topic").
 - **Decision:** coding runs where the support check's judge runs, with its model, so the setup wizard's choice (12B where memory allows) applies to coding too.
 - One run on one talk with a codebook written for the test: indicative only. Agreement with people (slice 5) is the real measure.
+
+### Inductive suggestions (slice 3), 2026-12-02
+
+The same 12B run's 17 residual notes gave five suggested categories in 148 s (report `2026-12-02-coding-check-ollama-gemma3-12b-segment-suggest-1.md`). Read against the talk:
+
+- **Right on target:** "Outsourcing & State Function" (the state handing the e-ID to the Swiss Sign consortium), with a fitting anchor example, and "Government Action & Design" (what the federal government wants the e-ID to be, and the dispute about it).
+- **Defensible:** "Parliamentary Process Details" (a predicted Council of States vote, how committees work); it overlaps with the existing "Parliamentary decision".
+- **Weak:** "E-ID Functionality & History" mixes the e-ID for political participation with its history, and "Public & Political Support" rests on two thin notes. Its anchor example was the fragment "Wir hatten auch einige"; anchors under eight words now give way to the longest unit behind the suggestion.
+- **Noise left out:** notes like "Introduction to a topic" did not become categories.
+- Two of five clearly useful and one more worth a look: good as proposals for people to accept, edit or discard, which is all they are.
