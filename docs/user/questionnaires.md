@@ -5,8 +5,8 @@ A questionnaire asks the people who work with a podcast about the podcast, or ab
 ## Who can do what
 
 - **Editors and admins** create, change and delete questionnaires for the podcasts of their teams.
-- **Everyone else** who may see the podcast reads the questionnaire.
-- Answering, results and the use of answers in Ask follow in later steps (#85). Only signed-in YakHack users will answer; there is no public link.
+- **Everyone** who may see the podcast reads and answers the questionnaire. Only signed-in YakHack users answer; there is no public link.
+- Results and the use of answers in Ask follow in later steps (#85).
 
 ## Create a questionnaire
 
@@ -26,3 +26,11 @@ Mark a question as **Answer required** if it must be answered. Use the arrows to
 Until the first answer arrives, you can change everything. After that, changing the questions starts a **new version**: the answered version is kept as it was, so every answer stays with the questions it answered. The form tells you before you save. Title, description and episodes can be changed at any time without a new version.
 
 If two editors change the same questionnaire at the same time, the second save is refused: reload it and make the change again.
+
+## Answer a questionnaire
+
+Click **Answer** next to a questionnaire. If it asks about single episodes, choose the episode first; you answer for one episode at a time. Questions marked with * need an answer.
+
+- You have **one answer per version** (and per episode). Sending again replaces it; **Withdraw my answer** deletes it.
+- Your answer is stored with your name, the time and the version of the questions you answered.
+- If an editor changes the questionnaire while you answer, sending is refused: reload it and answer again.

@@ -1,8 +1,9 @@
 """
-End-to-end: a questionnaire for a podcast (#85, slice 1).
+End-to-end: a questionnaire for a podcast (#85, slices 1 and 2).
 
 Creates a podcast, a questionnaire with a scale, a choice and a free-text question,
-edits it, checks the list and the refusals, and deletes both. Needs no language model
+edits it, answers it twice (the second answer replaces the first), changes the answered
+questions (a new version), checks the list and the refusals, and deletes both. Needs no language model
 and no upload:
 
     scripts/e2e.sh -k questionnaire
@@ -57,7 +58,25 @@ def test_questionnaire_lifecycle(client):  # noqa: F811
         assert stale.status_code == 409
         print(f"\nquestionnaire {qid}: {[h['summary'] for h in edited.json()['history']]}")
 
-        assert client.delete(f"/questionnaires/{qid}").status_code == 200
+        # answering (slice 2): one answer per person and version; answering again replaces it
+        current = edited.json()
+        answer = f"/questionnaires/{qid}/answer"
+        assert client.put(answer, json={"revision": current["revision"], "values": {}}).status_code == 400
+        first = client.put(answer, json={"revision": current["revision"], "values": {current["questions"][0]["question_id"]: 4}})
+        assert first.status_code == 200, first.text
+        second = client.put(answer, json={"revision": current["revision"], "values": {
+            current["questions"][0]["question_id"]: 5, current["questions"][1]["question_id"]: ["Sicherheit"]}})
+        assert second.status_code == 200 and second.json()["version"] == 1
+        assert client.get(f"/questionnaires/{qid}").json()["answers"] == {"1": 1}
+
+        # answered questions start a new version when changed
+        renewed = client.put(f"/questionnaires/{qid}", json={"revision": current["revision"], "questions": current["questions"][:1]})
+        assert renewed.status_code == 200 and renewed.json()["version"] == 2, renewed.text
+        assert client.get(answer).json()["answer"] is None  # version 2 is not answered yet
+        print(f"versions: {[v['version'] for v in renewed.json()['versions']]} + current {renewed.json()['version']}")
+
+        removed = client.delete(f"/questionnaires/{qid}")
+        assert removed.status_code == 200 and removed.json()["deleted_answers"] == 1
         qid = None
         assert client.get("/questionnaires", params={"podcast": podcast}).json()["questionnaires"] == []
     finally:

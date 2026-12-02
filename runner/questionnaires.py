@@ -6,8 +6,9 @@ may be limited to some of the podcast's episodes. It has a title, a description
 and questions of four kinds: free text, single choice, multiple choice and a 1-5
 scale.
 
-Questions stay editable until the first answer arrives (slice 2 counts answers per
-version in ``answers``). After that, changing them archives the answered questions
+Questions stay editable until the first answer arrives (the answers and their counts
+per version live in runner/questionnaire_answers.py and are filled into ``answers`` on
+every read). After that, changing them archives the answered questions
 under their version number and starts the next version, so every answer names the
 questions it answered.
 
@@ -21,7 +22,7 @@ from __future__ import annotations
 
 import copy
 import uuid
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from logger import logger
 from runner.analysis import utc_now
@@ -153,11 +154,21 @@ class Questionnaires:
     """Create, edit, version and delete questionnaires."""
 
     def __init__(self, client_factory: Callable[[], Any] = _default_client, *, index: str = QUESTIONNAIRE_INDEX,
-                 now: Callable[[], str] = utc_now) -> None:
+                 now: Callable[[], str] = utc_now,
+                 count_answers: Optional[Callable[[Iterable[str]], Dict[str, Dict[str, int]]]] = None) -> None:
+        """count_answers: answers per questionnaire and version; without it the stored ``answers`` count."""
         self.client_factory = client_factory
         self.index = index
         self.now = now
+        self.count_answers = count_answers
         self._index_ready = False
+
+    def _with_counts(self, docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        if self.count_answers is not None and docs:
+            counts = self.count_answers([d["questionnaire_id"] for d in docs])
+            for d in docs:
+                d["answers"] = counts.get(d["questionnaire_id"], {})
+        return docs
 
     def _client(self) -> Any:
         try:
@@ -189,8 +200,9 @@ class Questionnaires:
                 return []
             raise AdminUnavailableError(str(exc)) from exc
         docs = [h["_source"] for h in hits.get("hits", {}).get("hits", [])]
-        shown = [summary_of(d) for d in docs if is_visible(d.get("podcast_name"), visible_podcasts)
-                 and (not podcast_name or d.get("podcast_name") == podcast_name)]
+        docs = self._with_counts([d for d in docs if is_visible(d.get("podcast_name"), visible_podcasts)
+                                  and (not podcast_name or d.get("podcast_name") == podcast_name)])
+        shown = [summary_of(d) for d in docs]
         return sorted(shown, key=lambda d: d.get("updated_at") or "", reverse=True)
 
     def get(self, questionnaire_id: str, visible_podcasts: Optional[set] = None) -> Dict[str, Any]:
@@ -205,7 +217,7 @@ class Questionnaires:
             raise AdminUnavailableError(str(exc)) from exc
         if not is_visible(doc.get("podcast_name"), visible_podcasts):
             raise QuestionnaireNotFoundError(f"No questionnaire {questionnaire_id}.")
-        return doc
+        return self._with_counts([doc])[0]
 
     def version(self, questionnaire_id: str, number: int, visible_podcasts: Optional[set] = None) -> List[Dict[str, Any]]:
         """The questions of one version, current or archived."""
@@ -306,5 +318,7 @@ _store: Optional[Questionnaires] = None
 def get_questionnaires() -> Questionnaires:
     global _store
     if _store is None:
-        _store = Questionnaires()
+        from runner.questionnaire_answers import get_questionnaire_answers
+
+        _store = Questionnaires(count_answers=lambda ids: get_questionnaire_answers().counts(ids))
     return _store

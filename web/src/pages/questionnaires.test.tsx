@@ -70,3 +70,53 @@ describe("questionnaire views", () => {
     expect(items[1]).toBe("Welche Themen?Multiple choice: Datenschutz · Sicherheit");
   });
 });
+
+describe("answering (#85 slice 2)", () => {
+  it("asks for required questions and at least one answer", async () => {
+    const { answerProblems, answeredValues } = await import("@/lib/questionnaires");
+    expect(answerProblems(saved.questions, {})).toEqual(["Question 1 needs an answer."]);
+    expect(answerProblems(saved.questions, { q1: 3 })).toEqual([]);
+    const optional = saved.questions.map((q) => ({ ...q, required: false }));
+    expect(answerProblems(optional, { q2: [] })).toEqual(["Answer at least one question."]);
+    expect(answeredValues({ q1: 3, q2: [], q3: "  Mehr Gäste ", q4: " " })).toEqual({ q1: 3, q3: "Mehr Gäste" });
+  });
+
+  it("shows each question as its kind, with the person's earlier answer", async () => {
+    const { AnswerForm } = await import("@/pages/questionnaires");
+    const changes: unknown[] = [];
+    const host = render(
+      <AnswerForm
+        questionnaire={saved}
+        episodes={[]}
+        episode=""
+        onEpisode={() => undefined}
+        values={{ q1: 4, q2: ["Sicherheit"] }}
+        onChange={(v) => changes.push(v)}
+        answeredAt="2026-12-02T12:00:00+00:00"
+      />,
+    );
+    expect(host.querySelectorAll("input[type=radio][name=a-q1]")).toHaveLength(5);
+    expect((host.querySelector("#a-q1-4") as HTMLInputElement).checked).toBe(true);
+    expect(host.textContent).toContain("1 = gar nicht");
+    expect((host.querySelector("#a-q2-1") as HTMLInputElement).checked).toBe(true);
+    expect(host.textContent).toContain("Sending again replaces it.");
+    act(() => (host.querySelector("#a-q2-0") as HTMLInputElement).click());
+    expect(changes.at(-1)).toEqual({ q1: 4, q2: ["Sicherheit", "Datenschutz"] });
+  });
+
+  it("asks for the episode first when the questionnaire is about single episodes", async () => {
+    const { AnswerForm } = await import("@/pages/questionnaires");
+    const host = render(
+      <AnswerForm
+        questionnaire={{ ...saved, episode_ids: ["e1"] }}
+        episodes={[{ id: "e1", title: "Folge 1" }]}
+        episode=""
+        onEpisode={() => undefined}
+        values={{}}
+        onChange={() => undefined}
+      />,
+    );
+    expect(host.querySelector("#a-episode option[value=e1]")?.textContent).toBe("Folge 1");
+    expect(host.querySelector("input[type=radio]")).toBeNull();
+  });
+});
