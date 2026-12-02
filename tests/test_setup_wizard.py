@@ -30,11 +30,13 @@ def test_ryzen_ai_laptop_runs_german_and_the_language_model_on_the_npu():
     assert plan.llm.provider == "flm" and plan.llm.model == "gemma3:4b"
     assert plan.env == {"FLM_URL": "http://127.0.0.1:52625/v1", "LLM_BASE_URL": "http://127.0.0.1:52625/v1",
                         "LLM_MODEL": "gemma3:4b", "LLM_CONTEXT_TOKENS": "16384",
+                        "SUPPORT_CHECK_MODEL": "gemma3:12b", "SUPPORT_CHECK_URL": "http://localhost:11434/v1",
                         "FLM_SERVE_ARGS": "gemma3:4b --ctx-len 16384 --asr whisper-v3:turbo --host 127.0.0.1 --port 52625"}
     assert plan.flm_command == ["flm", "serve", "gemma3:4b", "--ctx-len", "16384", "--asr", "whisper-v3:turbo",
                                 "--host", "127.0.0.1", "--port", "52625"]
     assert any("gfx1152" in note and "not used" in note for note in plan.notes)
-    assert plan.compose_override == ""  # host mode with Ollama-free setup needs no override
+    # summaries on the NPU, the larger judge on Ollama (30 GB RAM): Ollama runs as a container
+    assert "  ollama:" in plan.compose_override and "driver: nvidia" not in plan.compose_override
 
 
 def test_docker_mode_binds_fastflowlm_to_the_docker_bridge_only():
@@ -201,4 +203,42 @@ def test_context_follows_memory_and_reaches_every_server():
     assert big.context == 16384
     assert 'OLLAMA_CONTEXT_LENGTH: "16384"' in big.compose_override  # host mode too: Ollama runs as a container
     npu = make_plan(machine(npu=READY_NPU), flm=flm_options())
-    assert "--ctx-len 16384" in npu.env["FLM_SERVE_ARGS"] and "ollama" not in npu.compose_override
+    assert "--ctx-len 16384" in npu.env["FLM_SERVE_ARGS"]
+
+
+# --- the support check's judge (#51) ------------------------------------------------
+
+
+def test_the_judge_is_gemma3_12b_where_memory_allows():
+    from setup_wizard.plan import ollama_models, uses_ollama
+
+    npu = make_plan(machine(npu=READY_NPU), flm=flm_options())  # 30 GB
+    assert (npu.judge, npu.judge_on_ollama) == ("gemma3:12b", True)
+    assert uses_ollama(npu) and ollama_models(npu) == ["gemma3:12b"]
+    assert "91 %" in npu.judge_why
+
+    docker = make_plan(machine(npu=READY_NPU), mode="docker", flm=flm_options())
+    assert docker.env["SUPPORT_CHECK_URL"] == "http://ollama:11434/v1"
+
+    ollama = make_plan(machine(), ollama=OLLAMA)
+    assert ollama.env["SUPPORT_CHECK_MODEL"] == "gemma3:12b" and "SUPPORT_CHECK_URL" not in ollama.env  # same server
+    assert ollama_models(ollama) == ["qwen2.5:7b", "gemma3:12b"]
+
+
+def test_small_machines_keep_the_4b_judge_on_the_summary_server():
+    from setup_wizard.plan import ollama_models, uses_ollama
+
+    small = Cpu("small", 8, False, 16.0)
+    npu = make_plan(machine(cpu=small, npu=READY_NPU), flm=flm_options())
+    assert (npu.judge, npu.judge_on_ollama) == ("gemma3:4b", False)
+    assert npu.env["SUPPORT_CHECK_MODEL"] == "gemma3:4b" and "SUPPORT_CHECK_URL" not in npu.env
+    assert not uses_ollama(npu) and npu.compose_override == ""
+    ollama = make_plan(machine(cpu=small), ollama=OLLAMA)
+    assert ollama_models(ollama) == ["qwen2.5:7b", "gemma3:4b"]
+
+
+def test_a_large_nvidia_gpu_runs_the_judge_there():
+    hw = machine(cpu=Cpu("desk", 8, False, 16.0), nvidia=[NvidiaGpu("RTX 4070", 12.0, "570.1")],
+                 tools=replace(TOOLS, nvidia_container=True))
+    plan = make_plan(hw, mode="docker", ollama=OLLAMA)
+    assert plan.judge == "gemma3:12b" and plan.judge_on_gpu and "NVIDIA GPU" in plan.judge_why
