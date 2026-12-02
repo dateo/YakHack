@@ -735,6 +735,20 @@ function RunDetail({
             name={`codings-${run.run_id}.csv`}
           />
         )}
+        {run.status === "done" && (
+          <Button
+            size="sm"
+            title="REFI-QDA project for MAXQDA, ATLAS.ti, NVivo or QualCoder: transcripts, codebook and the codings after review"
+            onClick={() =>
+              void analysisApi
+                .exportQdpx(project.project_id, run.run_id)
+                .then((b) => download(b, `yakhack-${project.project_id}-${run.run_id}.qdpx`))
+                .catch((err: unknown) => setError(message(err)))
+            }
+          >
+            For MAXQDA / ATLAS.ti (.qdpx)
+          </Button>
+        )}
         {can("editor") && (
           <div className="flex gap-2">
             {(run.status === "queued" || run.status === "running") && (

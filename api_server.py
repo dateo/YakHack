@@ -3936,6 +3936,36 @@ async def export_statements(project_id: str, delimiter: str = "comma", principal
     return _csv_response(text, f"statements-{project_id}.csv")
 
 
+@app.get("/analysis/projects/{project_id}/runs/{run_id}/export.qdpx")
+async def export_refi_qda(project_id: str, run_id: str, principal: Principal = require("viewer")):
+    """
+    The run as a REFI-QDA project (.qdpx) for MAXQDA, ATLAS.ti, NVivo or QualCoder: the
+    episodes as text sources, the codebook version, and the codings that count after review.
+    """
+    from runner.provenance import yakhack_version
+    from runner.refi_qda import qdpx
+
+    project, run = await _project_and_run(project_id, run_id, principal)
+    if run["status"] != "done":
+        raise HTTPException(status_code=409, detail=f"Run {run_id} is {run['status']}; export a finished run.")
+    version = await _admin_call(get_analysis_projects().version, project_id, run["version"],
+                                unavailable="The project could not be loaded.")
+    store = get_coding_runner().store
+    units = await _admin_call(store.all_units, run_id, unavailable="The codings could not be loaded.")
+    reviews = await _admin_call(store.reviews, run_id, unavailable="The reviews could not be loaded.")
+    listed = {e["episode_id"]: e for e in await _read_library(_corpus_episodes, project)}
+    episodes = {}
+    for episode_id in {u.get("episode_id") for u in units if u.get("status") == "coded"}:
+        detail = await _read_library(get_library_service().get_episode, episode_id)
+        meta = listed.get(episode_id, {})
+        episodes[episode_id] = {**detail, "podcast_name": meta.get("podcast_name") or detail.get("podcast_name"),
+                                "published_at": detail.get("published_at") or meta.get("published_at")}
+    data = await asyncio.to_thread(qdpx, project, run, version["categories"], units, reviews, episodes,
+                                   yakhack_version=yakhack_version(), now=_now_iso())
+    return Response(content=data, media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="yakhack-{project_id}-{run_id}.qdpx"'})
+
+
 # --- method appendix (#54 slice 2) -----------------------------------------------------
 
 

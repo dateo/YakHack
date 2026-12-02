@@ -233,6 +233,22 @@ def test_analysis_project_end_to_end(client):  # noqa: F811
         statements = client.get(f"{base}/statements.csv")
         assert statements.status_code == 200 and statements.text.lstrip("\ufeff").startswith("podcast,episode_id")
 
+        packed = client.get(f"{base}/runs/{run2['run_id']}/export.qdpx")
+        assert packed.status_code == 200, packed.text
+        import io
+        import zipfile
+
+        qde = zipfile.ZipFile(io.BytesIO(packed.content)).read("project.qde").decode("utf-8")
+        try:
+            import xmlschema
+        except ImportError:
+            xmlschema = None
+        if xmlschema:
+            schema = Path(__file__).resolve().parent.parent / "fixtures" / "refi_qda" / "Project-mrt2019.xsd"
+            xmlschema.XMLSchema(str(schema)).validate(qde)
+        print(f"qdpx: {len(packed.content)} bytes, {qde.count('<PlainTextSelection ')} coded selections, "
+              f"{'valid against the REFI-QDA schema' if xmlschema else 'schema not checked (pip install xmlschema)'}")
+
         appendix = client.get(f"{base}/appendix.md", params={"lang": "de"})
         assert appendix.status_code == 200 and appendix.text.startswith("# Methodenanhang")
         print("appendix: " + " / ".join(line for line in appendix.text.splitlines() if line.startswith("| Stabilität")
