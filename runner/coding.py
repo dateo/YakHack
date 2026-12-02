@@ -66,6 +66,7 @@ CODING_MAX_TOKENS = 400
 PASSAGE_WORDS = 120
 CONTEXT_CHARS = 1200  # per side
 UNIT_CHARS = 3000
+STOP_AFTER_FAILURES = 3  # the first units all failed: the model is likely unreachable, stop instead of failing every unit
 EXAMPLES_IN_PROMPT = 3  # per category and kind, the newest: enough to show the line, small enough for the context
 EXAMPLE_PROMPT_CHARS = 300
 ACTIVE = ("queued", "running")
@@ -512,6 +513,7 @@ class CodingRunner:
                 done = await asyncio.to_thread(self.store.coded_unit_ids, run["run_id"])
                 run["total_units"], run["done_units"] = len(units), len(done)
                 self.store.put(run["run_id"], run)
+                failures_in_a_row, coded_here = 0, 0
                 for unit in units:
                     if run["run_id"] in self._cancelled:
                         run.update(status="cancelled", finished_at=self.now())
@@ -522,6 +524,14 @@ class CodingRunner:
                     result = await asyncio.to_thread(self.code_unit, project, version, run, unit)
                     run["done_units"] += 1
                     run["failed_units"] += result["status"] == "failed"
+                    if result["status"] == "failed":
+                        failures_in_a_row += 1
+                        if failures_in_a_row >= STOP_AFTER_FAILURES and not coded_here:
+                            raise RuntimeError(
+                                f"The first {failures_in_a_row} units could not be coded, so the run stopped; resume it "
+                                f"once the language model answers again. Last error: {result.get('error')}")
+                    else:
+                        failures_in_a_row, coded_here = 0, coded_here + 1
                     if run["done_units"] % 10 == 0 or run["done_units"] == len(units):
                         self.store.put(run["run_id"], run)
                 run.update(status="done", finished_at=self.now())

@@ -287,3 +287,17 @@ def test_coding_runs_on_the_judges_server_and_model(monkeypatch):
     runner.ask("p", "mistral")
     assert [c["model"] for c in calls] == ["gemma3:12b", "mistral"] and calls[0]["temperature"] == 0.0
     assert runner.model_name(None) == "gemma3:12b"
+
+
+def test_a_run_stops_when_the_model_does_not_answer(runner):
+    def down(prompt, model):
+        raise RuntimeError("The language model at http://127.0.0.1:52625/v1 could not be reached")
+
+    runner.ask = down
+    run = runner.start(PROJECT, VERSION, "anna")
+    stopped = asyncio.run(runner.execute(PROJECT, VERSION, run))
+    assert stopped["status"] == "failed" and stopped["done_units"] == 3
+    assert "could not be reached" in stopped["error"] and "resume it" in stopped["error"]
+    runner.ask = judge  # the model is back: resuming codes every unit, the failed ones included
+    resumed = asyncio.run(runner.execute(PROJECT, VERSION, runner.resume(PROJECT, runner.runs("p1")[0])))
+    assert resumed["status"] == "done" and runner.store.units(run["run_id"])["total"] == 4
