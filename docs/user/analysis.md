@@ -1,0 +1,71 @@
+# Analysing podcasts for a thesis
+
+YakHack supports a qualitative content analysis (after Mayring or Kuckartz) of podcast episodes: you own the category system, the AI applies it and proposes new categories, and you decide. Everything the AI claims comes with the words it rests on, and everything you decide is recorded for your method chapter.
+
+This guide follows one project from the research question to the files you hand in. Open **Analysis** in the sidebar.
+
+## 1. Before you start
+
+- **Episodes:** the podcasts you analyse must be in YakHack and transcribed (Podcasts → upload). Check a few transcripts for speaker names and obvious recognition errors; you can correct segments on the episode page.
+- **Time:** coding takes the language model a few seconds per unit. As a rule of thumb, an hour-long episode coded by segment (about 700 units) takes about half an hour with Gemma 3 4B on the NPU and well over an hour with Gemma 3 12B on the processor. Plan runs overnight for a whole corpus.
+- **Which model codes:** YakHack codes with the model the setup wizard chose for checking (Gemma 3 12B where the computer has the memory). The 4B model codes noticeably worse and reacts strongly to small changes of wording; prefer 12B for a thesis.
+
+## 2. Create the project
+
+**New project:** a title, your **research question** (the AI reads it with every unit), the **podcasts**, optionally a **period**, and the **unit of analysis**:
+
+- *Segment:* one transcript segment, usually a sentence or two. Fine-grained; the default.
+- *Speaker turn:* everything one person says until someone else speaks.
+- *Passage:* about 120 words.
+
+**Context** is how many units before and after the AI reads to understand a unit (it never codes them). Choose the **citation style** for your exports on the project page: APA 7 or a German author-date style.
+
+## 3. Build the codebook
+
+In the **Codebook** tab, add your categories from theory (*deductive*). For each:
+
+- **Definition:** what the category means, in one or two sentences.
+- **Coding rule:** when it applies, and how to tell it from neighbouring categories. This is where most disagreements are settled.
+- **Anchor example:** a typical passage, word for word.
+
+**Save the draft**, then **freeze** it as version 1. A frozen version never changes; every coding names the version it used. Tick "Code the corpus with it right away" to start coding.
+
+The **Prompts** tab shows what the AI is told. You can add guidance (e.g. "code only explicit statements") and the language of its notes; the rules on evidence stay fixed.
+
+## 4. Let the AI code, and check it
+
+The **Coding** tab shows the run's progress and how many units each category got. Each coded unit shows the words the AI took as evidence (marked) and links to the moment in the episode. A code whose words are not in the unit is struck through: it does not count.
+
+Then **review** ("Review codings"): accept codes that fit, reject the ones that do not (say why), and add categories the AI missed. "Least certain first" puts the doubtful ones on top. Every decision is kept with your name and the time.
+
+**Learn from it:** turn an accepted code into an example, and a rejected one into a counter-example, with one click. They go into the codebook draft and, with the next frozen version, into what the AI is told.
+
+## 5. Let the material speak: new categories
+
+Under a finished run, **Suggest categories** reads what the AI noted as relevant but not covered by any category, and proposes new (*inductive*) categories with a definition and an anchor example from the transcript. Accept them (edit first if you like) or discard them with a reason. Then freeze a new version and code again.
+
+## 6. Measure agreement
+
+A thesis needs to show that the coding is reliable. Under a finished run, **draw a sample** (e.g. 50 units). Two people code it **without seeing the AI's codes**: in YakHack ("Code"), or in a spreadsheet ("Download CSV to fill in", mark with 1 or x, then import). YakHack shows **Cohen's kappa per category**, AI against each person and the people against each other, and flags categories below 0.7: sharpen their definition or rule, freeze a new version and code again.
+
+**Compare two runs** in the Coding tab to see what a new codebook version or prompt changed, and how stable the coding is with the same settings.
+
+## 7. Test hypotheses
+
+In the **Hypotheses** tab, enter a statement such as "Die Sprecher argumentieren eher mit Datenschutz als mit Sicherheit." YakHack searches about 100 passages, judges each (supports, contradicts, neutral) with the words that show it, counts them per episode and speaker, and summarises both sides with the passages cited. It gives no verdict: read the passages. Statements about what is *said* work better than statements about the conversation as a whole.
+
+## 8. Take it into your thesis
+
+- **Codings as CSV** (under a run): one row per coding with quote, speaker, time, review and a citation. "(Excel ;)" for Excel with German settings.
+- **Summary statements as CSV** (project page): the AI summaries' statements with their checks and reviews.
+- **For MAXQDA / ATLAS.ti (.qdpx):** the transcripts, codebook and codings after review, for further work in a QDA program.
+- **Method appendix** (English or German): models, prompt and codebook versions, runs, reviews, agreement figures and which quality targets were met. Paste it into your appendix or convert it: `pandoc method-appendix.md -o method-appendix.docx`.
+
+Check citation dates against the podcast's own listing: YakHack takes them from the audio file and may use the processing date instead.
+
+## What to write in the method chapter
+
+- That a language model applied your codebook and proposed categories, and **which model and versions** (from the method appendix).
+- That **people decided** every change to the codebook, and reviewed the codings (how many, with which results).
+- That the AI's codes needed **evidence from the unit** and were discarded otherwise.
+- The **agreement** between the AI and people per category (kappa), and how you handled categories below the target.
