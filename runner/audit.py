@@ -74,6 +74,9 @@ ACTIONS: Dict[tuple, tuple] = {
         "analysis.suggestion_accept", "Accepted a suggested category"),
     ("POST", "/analysis/projects/{project_id}/runs/{run_id}/suggestions/{suggestion_id}/discard"): (
         "analysis.suggestion_discard", "Discarded a suggested category"),
+    ("POST", "/analysis/projects/{project_id}/runs/{run_id}/samples"): ("analysis.sample", "Drew a sample for people to code"),
+    ("POST", "/analysis/projects/{project_id}/runs/{run_id}/samples/{sample_id}/import"): (
+        "analysis.sample_import", "Imported codings of a sample"),
     ("POST", "/chat"): ("chat.ask", "Asked a question"),
     ("POST", "/chat/stream"): ("chat.ask", "Asked a question"),
 }

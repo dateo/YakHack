@@ -1,4 +1,5 @@
 import { ApiError, request } from "@/lib/api";
+import { authHeaders, reportUnauthorized } from "@/lib/auth";
 
 /*
  * Analysis projects (#52): research question, corpus, a codebook draft frozen into
@@ -157,6 +158,72 @@ export interface SuggestionSet {
   suggestions: Suggestion[];
 }
 
+export interface Sample {
+  sample_id: string;
+  run_id: string;
+  version: number;
+  size: number;
+  seed: number;
+  unit_ids: string[];
+  created_at: string;
+  created_by: string;
+}
+
+export interface SampleUnit {
+  unit_id: string;
+  episode_id: string;
+  episode_title?: string;
+  speaker: string;
+  start: number;
+  text: string;
+}
+
+export interface SampleDetail extends Sample {
+  categories: Category[];
+  units: SampleUnit[];
+  my_codings: Record<string, string[]>;
+}
+
+export interface Comparison {
+  a: string;
+  b: string;
+  n: number;
+  kappa: number | null;
+  observed: number | null;
+  both: number;
+  only_a: number;
+  only_b: number;
+  neither: number;
+  strength: string;
+}
+
+export interface Agreement {
+  units: number;
+  coded_by: Record<string, number>;
+  categories: { category_id: string; name: string; comparisons: Comparison[] }[];
+}
+
+/** Fetch with sign-in but without JSON handling, for CSV download and upload. */
+async function raw(path: string, init?: RequestInit): Promise<Response> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, { ...init, headers: { ...authHeaders(), ...(init?.headers ?? {}) } });
+  } catch {
+    throw new ApiError(0, "The YakHack server could not be reached. Check that it is running.");
+  }
+  if (res.status === 401) reportUnauthorized();
+  if (!res.ok) {
+    let detail = "";
+    try {
+      detail = (await res.json())?.detail ?? "";
+    } catch {
+      /* not JSON */
+    }
+    throw new ApiError(res.status, detail || `The server answered ${res.status}.`);
+  }
+  return res;
+}
+
 const p = (id: string) => `/analysis/projects/${encodeURIComponent(id)}`;
 const post = <T,>(path: string, body: unknown = {}) => request<T>(path, { method: "POST", body: JSON.stringify(body) });
 
@@ -190,6 +257,27 @@ export const analysisApi = {
   suggest: (id: string, runId: string) => post<SuggestionSet>(`${p(id)}/runs/${runId}/suggestions`),
   accept: (id: string, runId: string, suggestionId: string, revision: number, edits: Partial<Category>) =>
     post<Project>(`${p(id)}/runs/${runId}/suggestions/${suggestionId}/accept`, { revision, ...edits }),
+  samples: (id: string, runId: string) => request<{ samples: Sample[] }>(`${p(id)}/runs/${runId}/samples`).then((r) => r.samples),
+  drawSample: (id: string, runId: string, size: number) => post<Sample>(`${p(id)}/runs/${runId}/samples`, { size }),
+  sample: (id: string, runId: string, sampleId: string) => request<SampleDetail>(`${p(id)}/runs/${runId}/samples/${sampleId}`),
+  codeUnit: (id: string, runId: string, sampleId: string, unitId: string, categoryIds: string[]) =>
+    request<unknown>(`${p(id)}/runs/${runId}/samples/${sampleId}/codings/${encodeURIComponent(unitId)}`, {
+      method: "PUT",
+      body: JSON.stringify({ category_ids: categoryIds }),
+    }),
+  exportCsv: async (id: string, runId: string, sampleId: string) =>
+    (await raw(`${p(id)}/runs/${runId}/samples/${sampleId}/export.csv`)).blob(),
+  importCsv: async (id: string, runId: string, sampleId: string, file: File, coder: string) => {
+    const form = new FormData();
+    form.append("file", file);
+    if (coder.trim()) form.append("coder", coder.trim());
+    return (await raw(`${p(id)}/runs/${runId}/samples/${sampleId}/import`, { method: "POST", body: form })).json() as Promise<{
+      coder: string;
+      units: number;
+    }>;
+  },
+  agreement: (id: string, runId: string, sampleId: string) =>
+    request<Agreement>(`${p(id)}/runs/${runId}/samples/${sampleId}/agreement`),
   discard: (id: string, runId: string, suggestionId: string, reason: string) =>
     post<SuggestionSet>(`${p(id)}/runs/${runId}/suggestions/${suggestionId}/discard`, { reason }),
 };
@@ -259,4 +347,11 @@ export function showValue(value: unknown): string {
 
 export function fieldLabel(field: string): string {
   return field.replace(/_/g, " ");
+}
+
+/** "0.62 (substantial)" / "not defined (no unit coded this way)". */
+export function kappaText(c: Comparison): string {
+  if (c.n === 0) return "no units coded by both";
+  if (c.kappa === null) return `not defined (agreement ${Math.round((c.observed ?? 0) * 100)} %)`;
+  return `${c.kappa.toFixed(2)} (${c.strength})`;
 }

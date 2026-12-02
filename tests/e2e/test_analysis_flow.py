@@ -169,6 +169,31 @@ def test_analysis_project_end_to_end(client):  # noqa: F811
         assert actions[:3] == ["project.create", "codebook.draft", "codebook.freeze"]
         assert actions[-1] == "codebook.freeze"
         assert ("suggestion.accept" in actions) or ("codebook.draft" in actions[3:])
+
+        # people code a sample: one in the web app's way, one by CSV; then kappa per category
+        sample = client.post(f"{base}/runs/{run2['run_id']}/samples", json={"size": 5, "seed": 1})
+        assert sample.status_code == 201, sample.text
+        sample = sample.json()
+        spath = f"{base}/runs/{run2['run_id']}/samples/{sample['sample_id']}"
+        shown = client.get(spath).raise_for_status().json()
+        assert len(shown["units"]) == sample["size"] and all("codes" not in u for u in shown["units"])
+        first_category = shown["categories"][0]["id"]
+        for i, unit in enumerate(shown["units"]):
+            client.put(f"{spath}/codings/{unit['unit_id']}",
+                       json={"category_ids": [first_category] if i % 2 == 0 else []}).raise_for_status()
+        csv_text = client.get(f"{spath}/export.csv").raise_for_status().text
+        imported = client.post(f"{spath}/import", files={"file": ("sample.csv", csv_text.encode("utf-8"))},
+                               data={"coder": "e2e-second"}).raise_for_status().json()
+        assert imported == {"coder": "e2e-second", "units": sample["size"]}
+        result = client.get(f"{spath}/agreement").raise_for_status().json()
+        print(f"agreement: coded by {result['coded_by']}")
+        for category in result["categories"]:
+            print("  " + category["name"] + ": " + "; ".join(
+                f"{r['a']}–{r['b']} kappa {r['kappa']} ({r['both']}/{r['only_a']}/{r['only_b']}/{r['neither']})"
+                for r in category["comparisons"]))
+        assert len(result["coded_by"]) == 2 and set(result["coded_by"].values()) == {sample["size"]}
+        between_people = [r for c in result["categories"] for r in c["comparisons"] if r["a"] != "AI"]
+        assert all(r["observed"] == 1.0 for r in between_people), "the CSV round trip must keep the codings"
     finally:
         if project_id:
             client.delete(f"/analysis/projects/{project_id}")

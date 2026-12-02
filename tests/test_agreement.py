@@ -1,0 +1,135 @@
+"""People code a sample; Cohen's kappa per category against the AI (#52, slice 5)."""
+import asyncio
+import json
+
+import pytest
+
+from runner.agreement import CsvError, agreement, cohens_kappa, draw_sample, export_csv, import_csv, strength
+from test_access import api, as_  # noqa: F401 - the signed-in API client fixture and its tokens
+from test_coding import CATEGORIES, PROJECT, runner  # noqa: F401 - the coding runner fixture
+
+T, F = True, False
+
+
+def test_kappa_with_its_counts():
+    k = cohens_kappa([T, T, F, F], [T, F, F, F])
+    assert (k["kappa"], k["observed"], k["both"], k["only_a"], k["only_b"], k["neither"]) == (0.5, 0.75, 1, 1, 0, 2)
+    assert cohens_kappa([T, F, T, F], [T, F, T, F])["kappa"] == 1.0
+    assert cohens_kappa([T, F], [F, T])["kappa"] == -1.0
+    nobody = cohens_kappa([F, F, F], [F, F, F])
+    assert nobody["kappa"] is None and nobody["observed"] == 1.0  # undefined, not perfect
+    assert cohens_kappa([], [])["n"] == 0
+
+
+def test_kappa_words():
+    assert [strength(k) for k in (None, -0.1, 0.15, 0.3, 0.5, 0.7, 0.9)] == [
+        "not defined", "poor", "slight", "fair", "moderate", "substantial", "almost perfect"]
+
+
+def test_samples_are_random_reproducible_and_in_order():
+    units = [f"ep:{i}" for i in range(100)]
+    first = draw_sample(units, 10, seed=7)
+    assert first == draw_sample(units, 10, seed=7) and first != draw_sample(units, 10, seed=8)
+    assert first == sorted(first, key=units.index) and len(set(first)) == 10
+    assert draw_sample(units[:3], 50, seed=1) == units[:3]
+
+
+UNITS = [{"unit_id": "ep1:1", "episode_title": "Folge 1", "start": 4.0, "speaker": "Ben", "text": "Das Vertrauen; liegt beim Staat."},
+         {"unit_id": "ep1:2", "episode_title": "Folge 1", "start": 9.0, "speaker": "Ben", "text": "Nicht bei Konzernen."}]
+
+
+def test_csv_round_trip_with_spreadsheet_habits():
+    text = export_csv(CATEGORIES, UNITS, {"ep1:2": {"c2"}})
+    assert text.splitlines()[0] == "unit_id,episode,time,speaker,text,Trust in the state,Distrust of companies"
+    assert import_csv(text, CATEGORIES, ["ep1:1", "ep1:2"]) == {"ep1:1": set(), "ep1:2": {"c2"}}
+    # saved again by a spreadsheet: semicolons, a byte order mark, "x" and "ja" as marks, a blank line
+    edited = ("﻿unit_id;episode;time;speaker;text;Trust in the state;Distrust of companies\n"
+              "ep1:1;Folge 1;0:04;Ben;\"Das Vertrauen; liegt beim Staat.\";x;\n\n"
+              "ep1:2;Folge 1;0:09;Ben;Nicht bei Konzernen.;;ja\n")
+    assert import_csv(edited, CATEGORIES, ["ep1:1", "ep1:2"]) == {"ep1:1": {"c1"}, "ep1:2": {"c2"}}
+
+
+@pytest.mark.parametrize("bad, message", [
+    ("unit_id,Trust in the state\nep9:9,1\n", "not in this sample"),
+    ("unit_id,Cost\nep1:1,1\n", "no category of this codebook"),
+    ("unit_id,Trust in the state\nep1:1,maybe\n", "neither a mark"),
+    ("id,Trust in the state\n", "unit_id column"),
+    ("unit_id,Trust in the state\n", "no coded rows"),
+])
+def test_csv_errors_import_nothing(bad, message):
+    with pytest.raises(CsvError, match=message):
+        import_csv(bad, CATEGORIES, ["ep1:1", "ep1:2"])
+
+
+def test_agreement_per_category_person_against_ai_and_people_against_each_other():
+    units = ["u1", "u2", "u3", "u4"]
+    ai = {"u1": {"c1"}, "u2": {"c1"}, "u3": set(), "u4": set()}
+    people = {"anna": {"u1": {"c1"}, "u2": set(), "u3": set(), "u4": set()},
+              "ben": {"u1": {"c1"}, "u2": {"c1"}}}  # ben coded half the sample so far
+    result = agreement(CATEGORIES, units, ai, people)
+    assert result["coded_by"] == {"anna": 4, "ben": 2}
+    trust = result["categories"][0]["comparisons"]
+    assert [(r["a"], r["b"], r["n"], r["kappa"]) for r in trust] == [
+        ("AI", "anna", 4, 0.5), ("AI", "ben", 2, None), ("anna", "ben", 2, 0.0)]
+    assert trust[0]["strength"] == "moderate"
+
+
+# --- API ---------------------------------------------------------------------------
+
+
+def test_api_sample_blind_coding_csv_and_agreement(monkeypatch, runner, api):  # noqa: F811
+    import api_server
+    from runner import analysis
+    from runner.analysis import AnalysisProjects
+    from test_analysis import FakeOpenSearch, NotFound as ProjectNotFound
+    from test_coding import NotFound
+
+    monkeypatch.setattr(analysis, "_is_missing", lambda exc: isinstance(exc, (ProjectNotFound, NotFound)))
+    client = FakeOpenSearch()
+    projects = AnalysisProjects(lambda: client)
+    launched = []
+    monkeypatch.setattr(api_server, "get_analysis_projects", lambda: projects)
+    monkeypatch.setattr(api_server, "get_coding_runner", lambda: runner)
+    monkeypatch.setattr(api_server, "_launch", launched.append)
+
+    pid = projects.create({"title": "E-ID", "research_question": "Why a state e-ID?", "corpus": PROJECT["corpus"],
+                           "categories": CATEGORIES}, "anna")["project_id"]
+    projects.freeze(pid, "", "anna")
+    base = f"/analysis/projects/{pid}/runs"
+    run_id = api.post(base, headers=as_("news-editor"), json={"version": 1}).json()["run_id"]
+    samples = f"{base}/{run_id}/samples"
+    assert api.post(samples, headers=as_("news-editor"), json={"size": 2}).status_code == 409  # run not done
+    asyncio.run(launched.pop())
+
+    assert api.post(samples, headers=as_("news-viewer"), json={"size": 2}).status_code == 403
+    sample = api.post(samples, headers=as_("news-editor"), json={"size": 10, "seed": 3}).json()
+    assert sample["size"] == 3  # the run coded 3 units (one failed); the sample cannot be larger
+    path = f"{samples}/{sample['sample_id']}"
+
+    shown = api.get(path, headers=as_("news-viewer")).json()
+    assert [c["id"] for c in shown["categories"]] == ["c1", "c2"] and shown["my_codings"] == {}
+    assert all("codes" not in u and "category_ids" not in u for u in shown["units"])  # blind
+    first, second, third = sample["unit_ids"]
+    assert api.put(f"{path}/codings/{first}", headers=as_("news-viewer"), json={"category_ids": []}).status_code == 403
+    assert api.put(f"{path}/codings/{first}", headers=as_("news-editor"), json={"category_ids": ["c9"]}).status_code == 400
+    assert api.put(f"{path}/codings/nope", headers=as_("news-editor"), json={"category_ids": []}).status_code == 404
+    ai = {u["unit_id"]: set(u["category_ids"]) for u in runner.store.all_units(run_id)}
+    for unit in sample["unit_ids"]:  # this person agrees with the AI everywhere
+        api.put(f"{path}/codings/{unit}", headers=as_("news-editor"), json={"category_ids": sorted(ai[unit])})
+    assert len(api.get(path, headers=as_("news-editor")).json()["my_codings"]) == 3
+
+    exported = api.get(f"{path}/export.csv", headers=as_("news-editor"))
+    assert exported.headers["content-type"].startswith("text/csv") and "Trust in the state" in exported.text
+    filled = exported.text.lstrip("﻿").replace(",1\n", ",\n").replace(",1,", ",,")  # Ben marks nothing
+    assert api.post(f"{path}/import", headers=as_("news-viewer"), files={"file": ("s.csv", filled)}).status_code == 403
+    imported = api.post(f"{path}/import", headers=as_("news-editor"), files={"file": ("s.csv", filled)},
+                        data={"coder": "Ben"})
+    assert imported.json() == {"coder": "Ben", "units": 3}
+
+    result = api.get(f"{path}/agreement", headers=as_("news-viewer")).json()
+    trust = next(c for c in result["categories"] if c["category_id"] == "c1")["comparisons"]
+    by_pair = {(r["a"], r["b"]): r for r in trust}
+    person = next(b for a, b in by_pair if a == "AI" and b != "Ben")
+    assert by_pair[("AI", person)]["observed"] == 1.0
+    assert by_pair[("AI", "Ben")]["only_a"] == 1  # the AI coded trust once, Ben never
+    assert "analysis.sample" in [r["action"] for r in api.fakes.audit]

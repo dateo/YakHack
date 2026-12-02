@@ -57,6 +57,17 @@ Material that fits no category leads to proposed categories (`runner/suggestions
 
 Asking again replaces the open suggestions of that run and keeps the decided ones. Suggestions use the coding model and server. Stored with the run in `yakhack-codings` (`doc_type` `suggestions`, prompt `suggest-1`).
 
+## Agreement with people
+
+How well the AI codes is measured against people (`runner/agreement.py`):
+
+1. **Sample:** from a finished run, an editor draws a simple random sample of its coded units (default 50). The seed is stored, so the same sample can be drawn again.
+2. **Blind coding:** reviewers and editors code the sample against the same codebook version, unit by unit, with each category's definition and coding rule beside the text, and without seeing the AI's codes. Several categories may apply; none is a valid answer. A sample can be coded in parts; the coding view continues where one stopped.
+3. **CSV:** the sample downloads as a CSV file to fill in (one row per unit, one column per category, `1` or `x` where it applies). Importing it stores the codings under one's own name; editors can import a colleague's file under their name. Every row in the file counts as coded. A file with units outside the sample, columns that are not categories, or unclear marks is refused as a whole.
+4. **Agreement:** per category, each person against the AI and, with several people, the people against each other, unit by unit as "applies / does not apply": Cohen's kappa with the counts behind it (both, only the first, only the second, neither) and Landis and Koch's words (above 0.6 substantial, above 0.8 almost perfect). Kappa is undefined when both say the same for every unit, e.g. a category nobody applied; few units with a category make it unstable. Units the AI could not code are left out of the comparisons with it.
+
+Reaching an agreed kappa is phase 4's gate (#53).
+
 ## API
 
 | Method and path | Role | Purpose |
@@ -80,6 +91,13 @@ Asking again replaces the open suggestions of that run and keeps the decided one
 | `GET /analysis/projects/{id}/runs/{run}/suggestions` | viewer | The suggestions and their status |
 | `POST …/suggestions/{s}/accept` | editor | Into the draft, optionally with edited `name`, `definition`, `anchor_example`, `coding_rule` |
 | `POST …/suggestions/{s}/discard` | editor | Leave out, with an optional `reason` |
+| `POST …/runs/{run}/samples` | editor | Draw a sample: `{"size": 50, "seed": …}` |
+| `GET …/runs/{run}/samples` | viewer | The run's samples |
+| `GET …/samples/{m}` | viewer | Units (without the AI's codes), codebook version, your codings |
+| `PUT …/samples/{m}/codings/{unit}` | reviewer | Your coding of one unit: `{"category_ids": […]}` |
+| `GET …/samples/{m}/export.csv` | viewer | The sample to fill in, with your codings |
+| `POST …/samples/{m}/import` | reviewer | A filled-in CSV (`file`; `coder` for someone else's, editor) |
+| `GET …/samples/{m}/agreement` | viewer | Kappa per category, person against AI and people against each other |
 
 Storage: OpenSearch index `yakhack-analysis`, one document per project (`runner/analysis.py`).
 

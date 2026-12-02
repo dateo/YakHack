@@ -50,6 +50,9 @@ CODINGS_INDEX_BODY = {
             "codes": {"type": "object", "enabled": False},
             "rejected": {"type": "object", "enabled": False},
             "suggestions": {"type": "object", "enabled": False},
+            "sample_id": {"type": "keyword"},
+            "coder": {"type": "keyword"},
+            "unit_ids": {"type": "keyword"},
         }
     }
 }
@@ -215,6 +218,12 @@ class CodingStore:
             if not self._ready:
                 if not client.indices.exists(index=self.index):
                     client.indices.create(index=self.index, body=CODINGS_INDEX_BODY)
+                else:  # an index from before the agreement fields (#52 slice 5): add them as keywords
+                    fields = {k: CODINGS_INDEX_BODY["mappings"]["properties"][k] for k in ("sample_id", "coder", "unit_ids")}
+                    try:
+                        client.indices.put_mapping(index=self.index, body={"properties": fields})
+                    except Exception as exc:  # noqa: BLE001 - dynamic mapping still works for new values
+                        logger.warning(f" [CODING] keyword mapping for agreement fields not added: {exc}")
                 self._ready = True
             return client
         except Exception as exc:
@@ -269,6 +278,28 @@ class CodingStore:
                 return 0
             raise AdminUnavailableError(str(exc)) from exc
         return int(result.get("deleted", 0))
+
+    # samples coded by people (#52 slice 5)
+
+    def samples(self, run_id: str) -> List[Dict[str, Any]]:
+        return self.search([{"term": {"doc_type": "sample"}}, {"term": {"run_id": run_id}}],
+                           sort=[{"created_at": {"order": "desc"}}], size=100)["docs"]
+
+    def human_codings(self, sample_id: str, coder: Optional[str] = None) -> List[Dict[str, Any]]:
+        filters = [{"term": {"doc_type": "human"}}, {"term": {"sample_id": sample_id}}]
+        if coder:
+            filters.append({"term": {"coder": coder}})
+        out, offset = [], 0
+        while True:
+            page = self.search(filters, size=PAGE, offset=offset)
+            out += page["docs"]
+            offset += PAGE
+            if offset >= page["total"] or not page["docs"]:
+                return out
+
+    def units_by_id(self, run_id: str, unit_ids: Sequence[str]) -> Dict[str, Dict[str, Any]]:
+        wanted = set(unit_ids)
+        return {u["unit_id"]: u for u in self.all_units(run_id) if u["unit_id"] in wanted}
 
     def all_units(self, run_id: str) -> List[Dict[str, Any]]:
         """Every coded unit of a run, in transcript order."""
