@@ -5,7 +5,7 @@ Files (both git-ignored, rewritten on every run; .env with its secrets is never 
   docker/setup.env           read by scripts/dev-api.sh (host mode) and shown to the user
   docker/setup.compose.yml   merged over docker-compose.local.yml (Docker mode, GPU Ollama)
 
-Processes the wizard starts itself (FastFlowLM, the host API, the web dev server)
+Processes the wizard starts itself (FastFlowLM, the host API, which also serves the built web app)
 run while it stays in the foreground; Ctrl-C stops them. Containers keep running.
 """
 
@@ -188,7 +188,13 @@ def _start(plan: Plan, web: bool, sup: Supervisor, say: Callable[[str], None]) -
         if not wait_for(f"http://{plan.flm_host}:{FLM_PORT}/v1/models", "FastFlowLM", 1800, flm, LOGS / "flm.log", say):
             return 1
 
-    say(f"\n3. YakHack API ({plan.mode})")
+    web_url = ""
+    if web and plan.mode == "host":
+        say("\n3. Web app (served by the API on the same port)")
+        if run(["scripts/build-web.sh"], say) and (ROOT / "web" / "dist" / "index.html").is_file():
+            web_url = "http://localhost:8000"
+
+    say(f"\n4. YakHack API ({plan.mode})")
     if plan.mode == "host":
         say("  $ scripts/dev-api.sh AUTH_MODE=off   (log: logs/api.log)")
         api = sup.start("the API", ["scripts/dev-api.sh", "AUTH_MODE=off"], LOGS / "api.log")
@@ -201,16 +207,10 @@ def _start(plan: Plan, web: bool, sup: Supervisor, say: Callable[[str], None]) -
             say("  docker compose -f docker/docker-compose.local.yml logs api   # shows why")
             return 1
 
-    web_url = ""
-    if web:
-        say("\n4. Web app")
-        say("  $ npm run dev   (in web/, log: logs/web.log)")
-        proc = sup.start("the web app", ["npm", "run", "dev"], LOGS / "web.log", cwd=ROOT / "web")
-        if wait_for("http://127.0.0.1:5173", "the web app", 120, proc, LOGS / "web.log", say):
-            web_url = "http://localhost:5173"
-
     say("\nYakHack is running.")
-    say(f"  API: http://localhost:8000/docs" + (f"   Web: {web_url}" if web_url else "   Web: cd web && npm install && npm run dev"))
+    say(f"  API: http://localhost:8000/docs" + (f"   Web: {web_url}" if web_url else
+                                                "   Web: not built (install Node.js, then scripts/build-web.sh)"))
+    say("  Next time, one command starts everything: scripts/yakhack.sh AUTH_MODE=off")
     if plan.mode == "docker":
         say("  Containers keep running after this wizard: docker compose -f docker/docker-compose.local.yml --profile api down")
     if not sup.children:

@@ -65,6 +65,26 @@ Soft failures may be reported through degraded health endpoints when the system 
 - `--no-llmfit`, `--no-web`: skip the language model search, or the web app.
 - `--json`: print the findings and plan as JSON.
 
+## Running YakHack: one command
+
+```
+scripts/yakhack.sh                  # sign-in as configured
+scripts/yakhack.sh AUTH_MODE=off    # no sign-in: local use and tests
+```
+
+then open **http://localhost:8000**. The script:
+
+1. starts the Docker services YakHack needs (OpenSearch, SeaweedFS, Keycloak; Ollama when the settings use it) unless they run, and waits for them (`YAKHACK_WAIT_FOR` lists other URLs to wait for, e.g. only OpenSearch when storage is on a NAS);
+2. builds the web app when its sources changed (`scripts/build-web.sh`; installs its packages on first use, needs Node.js 22+);
+3. starts FastFlowLM with the models in `docker/setup.env` (`FLM_SERVE_ARGS`, written by the setup wizard) unless it already answers, through `scripts/dev-api.sh`;
+4. runs the API, which also serves the web app on the same port: the app's calls go to `/api/…`, page loads get the app, and other clients keep using the API's paths as before (`runner/web_ui.py`). `YAKHACK_SERVE_WEB=off` serves the API alone.
+
+Ctrl-C stops the API and the FastFlowLM it started; the Docker services keep running. With YakHack running (`AUTH_MODE=off`), `scripts/e2e.sh` tests against it instead of starting its own.
+
+A FastFlowLM that was started by hand is used as it is. Started without its speech model (`--asr`), German transcription falls back to Whisper on the CPU; stop it and let the script start it with the right models.
+
+The setup wizard starts YakHack the same way. For work on the web app itself, `cd web && npm run dev` still gives a dev server with live reload on :5173.
+
 ## Local development stack
 
 The API itself runs on the host, in `venv` (Python 3.12, from `requirements.txt`), and needs the **`ffmpeg` program** on the `PATH`: YakHack converts uploads to WAV and reads audio for transcription with it (`sudo apt install ffmpeg`, `brew install ffmpeg`). Any recent version works. FFmpeg's shared libraries are not needed (see "torchcodec" under troubleshooting).
@@ -78,12 +98,13 @@ docker exec yakhack-ollama ollama pull mistral                           # once,
 
 scripts/dev-api.sh                       # API on :8000 with docker/local.env (+ docker/storage.env); overrides .env
 # the same by hand: set -a; . docker/local.env; set +a; venv/bin/python api_server.py
-cd web && npm run dev                    # web app on :5173
+scripts/build-web.sh                     # the API then serves the web app on :8000 too
+cd web && npm run dev                    # or: web dev server with live reload on :5173
 ```
 
 The local stack starts empty. Add podcasts and process episodes into it; data stays in Docker volumes until `docker compose -f docker/docker-compose.local.yml down -v`. The S3 keys in `docker/local/s3.json` and `docker/local.env` are fixed development values: never use this stack on a shared or reachable host.
 
-Sign in at http://localhost:5173 with one of the realm's test users:
+Sign in at http://localhost:8000 (or :5173 with the dev server) with one of the realm's test users. A Keycloak started before port 8000 was allowed keeps the old realm: allow `http://localhost:8000/*` for the `yakhack-web` client in its console, or recreate it (`docker compose -f docker/docker-compose.local.yml rm -sf keycloak`).
 
 | User | Password | Role | Team |
 |---|---|---|---|

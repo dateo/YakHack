@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run the end-to-end test in one step: start the API against the local stack
 # (scripts/dev-api.sh, sign-in off), wait until it answers, run tests/e2e, stop
-# the API. Its log goes to logs/e2e-api.log.
+# the API. Its log goes to logs/e2e-api.log. If YakHack already runs on the port
+# (scripts/yakhack.sh AUTH_MODE=off), the tests run against that one instead.
 #
 #   scripts/e2e.sh                     # with the question check (needs Ollama)
 #   YAKHACK_E2E_CHAT=0 scripts/e2e.sh  # transcription and speakers only
@@ -13,7 +14,13 @@ cd "$(dirname "$0")/.."
 
 PORT="${YAKHACK_E2E_PORT:-8000}"
 if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then
-  echo "Port $PORT is already in use, probably by another YakHack API. Stop it first:"
+  # A YakHack already running (scripts/yakhack.sh): test against it instead of starting one.
+  if curl -fs -m 5 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then
+    echo "Testing the YakHack already running on port $PORT (it must run with AUTH_MODE=off, or set YAKHACK_E2E_TOKEN)."
+    YAKHACK_E2E_API="http://127.0.0.1:$PORT" YAKHACK_E2E_CHAT="${YAKHACK_E2E_CHAT:-1}" \
+      exec venv/bin/python -m pytest -q tests/e2e -s "$@"
+  fi
+  echo "Port $PORT is in use by something that is not YakHack. Stop it first:"
   echo "  ss -ltnp 'sport = :$PORT'    then    kill <pid>"
   exit 1
 fi
