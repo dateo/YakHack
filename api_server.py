@@ -3715,6 +3715,36 @@ async def review_unit(project_id: str, run_id: str, unit_id: str, request: Revie
     return doc
 
 
+class LearnRequest(BaseModel):
+    category_id: str
+    kind: str  # "example" or "counter_example"
+
+
+@app.post("/analysis/projects/{project_id}/runs/{run_id}/review/{unit_id}/learn")
+async def learn_from_review(project_id: str, run_id: str, unit_id: str, request: LearnRequest,
+                            principal: Principal = require("editor")):
+    """
+    Turn a reviewed coding into an example (an accepted or added category) or a
+    counter-example (a rejected one, with its reason) of that category in the codebook
+    draft. It reaches the coding prompt with the next frozen version.
+    """
+    from runner.review import learning_example
+
+    _, run = await _project_and_run(project_id, run_id, principal)
+    store = get_coding_runner().store
+    unit = await _admin_call(store.get, f"{run_id}:{unit_id}", unavailable="The coding could not be loaded.")
+    review = await _admin_call(store.get, f"{run_id}:review:{unit_id}", unavailable="The review could not be loaded.")
+    if unit is None or review is None:
+        raise HTTPException(status_code=404, detail="Review this unit first; only reviewed codings become examples.")
+    try:
+        kind, example = learning_example(unit, review, request.category_id, request.kind)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    return await _admin_call(get_analysis_projects().add_example, project_id, request.category_id, kind, example,
+                             _actor(principal), await _visible_podcasts(principal),
+                             unavailable="The codebook could not be saved.")
+
+
 def main():
     """Main CLI interface for the API server."""
     parser = argparse.ArgumentParser(description="YakHack API Server")

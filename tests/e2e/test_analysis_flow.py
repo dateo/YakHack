@@ -206,6 +206,14 @@ def test_analysis_project_end_to_end(client):  # noqa: F811
         print(f"review: {after['total']} units decided; " + "; ".join(
             f"{c['name']} {c['accepted']}/{c['rejected']}/{c['added']}" for c in after["summary"]["categories"]))
         assert after["total"] == decided
+        # learning (#53): the first decision becomes an example or counter-example in the draft
+        first = after["units"][0]
+        decision = first["review"]["decisions"][0]
+        kind = "counter_example" if decision["verdict"] == "rejected" else "example"
+        learned = client.post(f"{base}/runs/{run2['run_id']}/review/{first['unit_id']}/learn",
+                              json={"category_id": decision["category_id"], "kind": kind})
+        assert learned.status_code == 200, learned.text
+        assert learned.json()["history"][-1]["action"] == f"codebook.{kind}"
 
         # people code a sample: one in the web app's way, one by CSV; then kappa per category
         sample = client.post(f"{base}/runs/{run2['run_id']}/samples", json={"size": 5, "seed": 1})

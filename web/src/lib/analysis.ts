@@ -10,6 +10,14 @@ import { authHeaders, reportUnauthorized } from "@/lib/auth";
 export type Unit = "segment" | "passage" | "turn";
 export type Origin = "deductive" | "inductive";
 
+export interface Example {
+  text: string;
+  reason?: string;
+  source?: { run_id?: string; unit_id?: string; episode_id?: string; start?: number; reviewer?: string };
+  added_by?: string;
+  added_at?: string;
+}
+
 export interface Category {
   id?: string;
   name: string;
@@ -17,6 +25,9 @@ export interface Category {
   anchor_example: string;
   coding_rule: string;
   origin: Origin;
+  /** from reviewed codings (#53): the newest few go into the coding prompt */
+  examples?: Example[];
+  counter_examples?: Example[];
 }
 
 export interface Corpus {
@@ -360,6 +371,8 @@ export const analysisApi = {
       method: "PUT",
       body: JSON.stringify({ decisions }),
     }),
+  learn: (id: string, runId: string, unitId: string, categoryId: string, kind: "example" | "counter_example") =>
+    post<Project>(`${p(id)}/runs/${runId}/review/${encodeURIComponent(unitId)}/learn`, { category_id: categoryId, kind }),
   compare: (id: string, a: string, b: string) =>
     request<RunComparison>(`${p(id)}/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`),
   agreement: (id: string, runId: string, sampleId: string) =>
@@ -419,7 +432,13 @@ export function isCategoryChange(c: FieldChange | CategoryChange): c is Category
 /** A value from the history, as one readable line. */
 export function showValue(value: unknown): string {
   if (value == null || value === "") return "–";
-  if (Array.isArray(value)) return value.length ? value.map(showValue).join(", ") : "–";
+  if (Array.isArray(value)) {
+    if (!value.length) return "–";
+    if (value.every((v) => v && typeof v === "object" && "text" in v)) {
+      return value.map((v) => `“${(v as Example).text}”${(v as Example).reason ? ` (${(v as Example).reason})` : ""}`).join("; ");
+    }
+    return value.map(showValue).join(", ");
+  }
   if (typeof value === "object") {
     const corpus = value as Corpus;
     if (Array.isArray(corpus.podcasts)) {

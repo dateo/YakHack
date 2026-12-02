@@ -45,6 +45,9 @@ describe("runs and values", () => {
     expect(showValue({ podcasts: ["A", "B"], from: "2019-01-01", to: null })).toBe("A, B (2019-01-01 to …)");
     expect(showValue(null)).toBe("–");
     expect(showValue("turn")).toBe("turn");
+    expect(showValue([{ text: "Das Vertrauen liegt beim Staat" }, { text: "Banken", reason: "nicht der Staat" }])).toBe(
+      "“Das Vertrauen liegt beim Staat”; “Banken” (nicht der Staat)",
+    );
   });
 });
 

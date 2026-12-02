@@ -176,7 +176,7 @@ def runner(monkeypatch):
 
 def test_a_run_codes_every_unit_and_keeps_absences(runner):
     run = runner.start(PROJECT, VERSION, "anna")
-    assert run["status"] == "queued" and run["model"] == "gemma3:4b" and run["prompt_version"] == "coding-2"
+    assert run["status"] == "queued" and run["model"] == "gemma3:4b" and run["prompt_version"] == "coding-3"
     done = asyncio.run(runner.execute(PROJECT, VERSION, run))
     assert (done["status"], done["total_units"], done["done_units"], done["failed_units"]) == ("done", 4, 4, 1)
     units = runner.store.units(run["run_id"])["docs"]

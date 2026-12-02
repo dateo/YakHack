@@ -121,3 +121,47 @@ def test_api_review_queue(monkeypatch, runner, api):  # noqa: F811
     c1 = next(c for c in after["summary"]["categories"] if c["category_id"] == "c1")
     assert c1["rejected"] == 1
     assert "analysis.review" in [r["action"] for r in api.fakes.audit]
+
+    # learning (#53 slice 3): the rejection becomes a counter-example, the addition an example
+    learn = f"{trust}/learn"
+    assert api.post(learn, headers=as_("news-viewer"), json={"category_id": "c1", "kind": "counter_example"}).status_code == 403
+    assert api.post(learn, headers=as_("news-editor"), json={"category_id": "c1", "kind": "example"}).status_code == 409
+    project = api.post(learn, headers=as_("news-editor"), json={"category_id": "c1", "kind": "counter_example"}).json()
+    counter = project["draft"]["categories"][0]["counter_examples"][0]
+    assert counter["reason"] == "Only describes the survey." and counter["text"] == "Das Vertrauen liegt beim Staat"
+    assert counter["source"]["unit_id"] == "ep1:1" and counter["added_by"]
+    assert project["history"][-1]["action"] == "codebook.counter_example"
+    assert api.post(learn, headers=as_("news-editor"), json={"category_id": "c1", "kind": "counter_example"}).status_code == 409
+    project = api.post(learn, headers=as_("news-editor"), json={"category_id": "c2", "kind": "example"}).json()
+    assert project["draft"]["categories"][1]["examples"][0]["text"] == "Das Vertrauen liegt beim Staat."  # the unit's words
+    assert api.post(f"{path}/ep1:2/learn", headers=as_("news-editor"), json={"category_id": "c2", "kind": "example"}
+                    ).status_code == 404  # not reviewed
+
+    # the next version carries them into the coding prompt
+    frozen = projects.freeze(pid, "with examples", "anna")
+    from runner.coding import coding_prompt
+
+    prompt = coding_prompt({"research_question": "Why?"}, frozen["versions"][-1]["categories"],
+                           {"speaker": "Ben", "text": "x"}, {})
+    assert 'NOT this category (rejected by a reviewer): "Das Vertrauen liegt beim Staat" (because: Only describes the survey.)' in prompt
+    assert 'Also this category (confirmed by a reviewer): "Das Vertrauen liegt beim Staat."' in prompt
+
+
+def test_only_the_newest_examples_reach_the_prompt():
+    from runner.coding import EXAMPLES_IN_PROMPT, category_block
+
+    examples = [{"text": f"example {i}"} for i in range(6)]
+    block = category_block({"id": "c1", "name": "Trust", "definition": "d", "examples": examples,
+                            "counter_examples": [{"text": "x " * 400, "reason": "too long"}]})
+    assert block.count("Also this category") == EXAMPLES_IN_PROMPT and "example 5" in block and "example 2" not in block
+    assert "…" in block  # long texts are cut
+    assert "Also this category" not in category_block({"id": "c2", "name": "Cost", "definition": "d"})
+
+
+def test_examples_are_validated():
+    from runner.analysis import AnalysisValidationError, validate_categories
+
+    with pytest.raises(AnalysisValidationError, match="needs its text"):
+        validate_categories([{"name": "Trust", "examples": [{"text": " "}]}])
+    kept = validate_categories([{"name": "Trust", "counter_examples": [{"text": "no", "reason": "why", "extra": 1}]}])
+    assert kept[0]["counter_examples"] == [{"text": "no", "reason": "why"}] and kept[0]["examples"] == []

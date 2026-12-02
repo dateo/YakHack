@@ -58,11 +58,13 @@ CODINGS_INDEX_BODY = {
         }
     }
 }
-CODING_PROMPT_VERSION = "coding-2"  # quotes must come from the unit; residual only for uncoded material
+CODING_PROMPT_VERSION = "coding-3"  # with examples and counter-examples from reviewed codings (#53)
 CODING_MAX_TOKENS = 400
 PASSAGE_WORDS = 120
 CONTEXT_CHARS = 1200  # per side
 UNIT_CHARS = 3000
+EXAMPLES_IN_PROMPT = 3  # per category and kind, the newest: enough to show the line, small enough for the context
+EXAMPLE_PROMPT_CHARS = 300
 ACTIVE = ("queued", "running")
 PAGE = 500
 
@@ -134,12 +136,26 @@ def in_period(published_at: Optional[str], corpus: Dict[str, Any]) -> bool:
 # --- prompt and answer -------------------------------------------------------------
 
 
+def _short(text: str) -> str:
+    text = " ".join(str(text or "").split())
+    return text if len(text) <= EXAMPLE_PROMPT_CHARS else text[:EXAMPLE_PROMPT_CHARS - 1] + "…"
+
+
+def category_block(c: Dict[str, Any]) -> str:
+    """One category for the prompt, with its newest reviewed examples and counter-examples (#53)."""
+    lines = [f"[{c['id']}] {c['name']}", f"  Definition: {c.get('definition') or '-'}",
+             f"  Anchor example: {c.get('anchor_example') or '-'}", f"  Coding rule: {c.get('coding_rule') or '-'}"]
+    for e in (c.get("examples") or [])[-EXAMPLES_IN_PROMPT:]:
+        lines.append(f'  Also this category (confirmed by a reviewer): "{_short(e["text"])}"')
+    for e in (c.get("counter_examples") or [])[-EXAMPLES_IN_PROMPT:]:
+        reason = f" (because: {_short(e['reason'])})" if e.get("reason") else ""
+        lines.append(f'  NOT this category (rejected by a reviewer): "{_short(e["text"])}"{reason}')
+    return "\n".join(lines)
+
+
 def coding_prompt(project: Dict[str, Any], categories: Sequence[Dict[str, Any]], unit: Dict[str, Any],
                   context: Dict[str, str]) -> str:
-    book = "\n\n".join(
-        f"[{c['id']}] {c['name']}\n  Definition: {c.get('definition') or '-'}\n"
-        f"  Anchor example: {c.get('anchor_example') or '-'}\n  Coding rule: {c.get('coding_rule') or '-'}"
-        for c in categories)
+    book = "\n\n".join(category_block(c) for c in categories)
     return (
         "You code a transcript excerpt for a qualitative content analysis. Apply the codebook exactly as "
         "written: a category applies only if the UNIT itself meets its definition and its coding rule; check the "
