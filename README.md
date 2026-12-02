@@ -13,14 +13,14 @@ Start with:
 - `docs/user/README.md`
 
 <div align="center">
-  <a href="https://github.com/noahzmr/YakHack">
+  <a href="https://github.com/dateo/YakHack">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo/yakhack-horizontal-by-dateo-dark.svg">
       <img src="docs/brand/logo/yakhack-horizontal-by-dateo-light.svg" alt="YakHack by dateo" width="360">
     </picture>
   </a>
     <br />
-    <a href="https://github.com/noahzmr/YakHack/issues/new" target="_blank"><strong>Report error »</strong></a>
+    <a href="https://github.com/dateo/YakHack/issues/new" target="_blank"><strong>Report error »</strong></a>
   <p align="center">
     Research platform for recorded speech: transcripts, speakers, and answers with their sources.
     <br />
@@ -224,7 +224,7 @@ Before using YakHack, ensure you have:
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/noahzmr/YakHack.git
+   git clone https://github.com/dateo/YakHack.git
    cd YakHack
    ```
 
