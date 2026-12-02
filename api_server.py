@@ -3652,6 +3652,69 @@ async def compare_coding_runs(project_id: str, a: str, b: str, principal: Princi
     return compare_runs(run_a, run_b, version_a["categories"], version_b["categories"], units_a, units_b)
 
 
+# --- review queue (#53 slice 2) ------------------------------------------------------
+
+
+class ReviewRequest(BaseModel):
+    decisions: List[Dict[str, Any]]
+
+
+@app.get("/analysis/projects/{project_id}/runs/{run_id}/review")
+async def review_queue(project_id: str, run_id: str, category_id: Optional[str] = None, episode_id: Optional[str] = None,
+                       state: Optional[str] = None, max_confidence: Optional[float] = None, include_uncoded: bool = False,
+                       size: int = 50, offset: int = 0, principal: Principal = require("viewer")):
+    """
+    The run's coded units with their codes and review decisions. Filters: category,
+    episode, state (open, reviewed, accepted, corrected, rejected), max_confidence
+    (least certain first), include_uncoded (to find missed categories).
+    """
+    from runner.review import ReviewError, queue, summary
+
+    _, run = await _project_and_run(project_id, run_id, principal)
+    version = await _admin_call(get_analysis_projects().version, project_id, run["version"],
+                                unavailable="The project could not be loaded.")
+    store = get_coding_runner().store
+    units = await _admin_call(store.all_units, run_id, unavailable="The codings could not be loaded.")
+    reviews = await _admin_call(store.reviews, run_id, unavailable="The reviews could not be loaded.")
+    try:
+        found = queue(units, reviews, category_id=category_id, episode_id=episode_id, state=state,
+                      max_confidence=max_confidence, include_uncoded=include_uncoded)
+    except ReviewError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    size, offset = max(1, min(size, 200)), max(0, offset)
+    episodes = sorted({(u.get("episode_id"), u.get("episode_title") or u.get("episode_id")) for u in units})
+    return {"total": len(found), "units": found[offset:offset + size], "summary": summary(units, reviews, version["categories"]),
+            "categories": version["categories"], "episodes": [{"episode_id": e, "title": t} for e, t in episodes]}
+
+
+@app.put("/analysis/projects/{project_id}/runs/{run_id}/review/{unit_id}")
+async def review_unit(project_id: str, run_id: str, unit_id: str, request: ReviewRequest,
+                      principal: Principal = require("reviewer")):
+    """
+    Decide on one unit's codes: accepted / rejected (with a reason) for the AI's codes,
+    added for a category it missed. Replaces an earlier decision, which stays in the history.
+    """
+    from runner.review import ReviewError, review_doc, validate_decisions
+
+    _, run = await _project_and_run(project_id, run_id, principal)
+    version = await _admin_call(get_analysis_projects().version, project_id, run["version"],
+                                unavailable="The project could not be loaded.")
+    store = get_coding_runner().store
+    unit = await _admin_call(store.get, f"{run_id}:{unit_id}", unavailable="The coding could not be loaded.")
+    if unit is None or unit.get("doc_type") != "unit":
+        raise HTTPException(status_code=404, detail=f"No coded unit {unit_id} in this run.")
+    if unit.get("status") != "coded":
+        raise HTTPException(status_code=409, detail="The AI could not code this unit; there is nothing to review.")
+    try:
+        decisions = validate_decisions(request.decisions, unit, [c["id"] for c in version["categories"]])
+    except ReviewError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    previous = await _admin_call(store.get, f"{run_id}:review:{unit_id}", unavailable="The review could not be loaded.")
+    doc = review_doc(unit, decisions, _actor(principal), _now_iso(), previous)
+    await _admin_call(store.put, f"{run_id}:review:{unit_id}", doc, unavailable="The review could not be saved.")
+    return doc
+
+
 def main():
     """Main CLI interface for the API server."""
     parser = argparse.ArgumentParser(description="YakHack API Server")

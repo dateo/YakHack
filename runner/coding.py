@@ -50,6 +50,8 @@ CODINGS_INDEX_BODY = {
             "codes": {"type": "object", "enabled": False},
             "rejected": {"type": "object", "enabled": False},
             "suggestions": {"type": "object", "enabled": False},
+            "decisions": {"type": "object", "enabled": False},
+            "history": {"type": "object", "enabled": False},
             "sample_id": {"type": "keyword"},
             "coder": {"type": "keyword"},
             "unit_ids": {"type": "keyword"},
@@ -293,6 +295,16 @@ class CodingStore:
         while True:
             page = self.search(filters, size=PAGE, offset=offset)
             out += page["docs"]
+            offset += PAGE
+            if offset >= page["total"] or not page["docs"]:
+                return out
+
+    def reviews(self, run_id: str) -> Dict[str, Dict[str, Any]]:
+        """The run's review decisions by unit id (#53)."""
+        out, offset = {}, 0
+        while True:
+            page = self.search([{"term": {"doc_type": "review"}}, {"term": {"run_id": run_id}}], size=PAGE, offset=offset)
+            out.update({d["unit_id"]: d for d in page["docs"]})
             offset += PAGE
             if offset >= page["total"] or not page["docs"]:
                 return out

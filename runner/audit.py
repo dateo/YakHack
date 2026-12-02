@@ -77,6 +77,7 @@ ACTIONS: Dict[tuple, tuple] = {
     ("POST", "/analysis/projects/{project_id}/runs/{run_id}/samples"): ("analysis.sample", "Drew a sample for people to code"),
     ("POST", "/analysis/projects/{project_id}/runs/{run_id}/samples/{sample_id}/import"): (
         "analysis.sample_import", "Imported codings of a sample"),
+    ("PUT", "/analysis/projects/{project_id}/runs/{run_id}/review/{unit_id}"): ("analysis.review", "Reviewed an AI coding"),
     ("POST", "/chat"): ("chat.ask", "Asked a question"),
     ("POST", "/chat/stream"): ("chat.ask", "Asked a question"),
 }

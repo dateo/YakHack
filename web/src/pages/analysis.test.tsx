@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
-import { freezeProblems, kappaText, runProgress, showValue, type Comparison, type HistoryEntry, type Run } from "@/lib/analysis";
+import { decisionsFrom, freezeProblems, kappaText, runProgress, showValue, type Comparison, type HistoryEntry, type Run } from "@/lib/analysis";
 import { AgreementTable, CategoryChanges, ComparisonView, HistoryList, MarkedText } from "@/pages/analysis";
 import { MemoryRouter } from "react-router-dom";
 
@@ -151,5 +151,18 @@ describe("run comparison and flags (#53)", () => {
     expect(rows[0]).toContain("below 0.8");
     expect(rows[1]).toContain("only in the second run's codebook");
     expect(host.querySelector("del")?.textContent).toBe("no category");
+  });
+});
+
+describe("review queue (#53 slice 2)", () => {
+  it("turns the form into decisions and asks for a reason on rejections", () => {
+    expect(decisionsFrom(["c1"], {}, {}, []).problem).toBe("Decide on at least one code, or add a category.");
+    expect(decisionsFrom(["c1"], { c1: "rejected" }, {}, []).problem).toBe("Say why a rejected code does not fit.");
+    const { decisions, problem } = decisionsFrom(["c1"], { c1: "rejected" }, { c1: " Only the survey. ", c2: "" }, ["c2"]);
+    expect(problem).toBe("");
+    expect(decisions).toEqual([
+      { category_id: "c1", verdict: "rejected", reason: "Only the survey." },
+      { category_id: "c2", verdict: "added", reason: "" },
+    ]);
   });
 });
