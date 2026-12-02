@@ -64,6 +64,7 @@ export interface CodebookVersion {
   frozen_by: string;
   note: string;
   categories: Category[];
+  prompt?: PromptSettings;
 }
 
 export interface ProjectSummary {
@@ -90,7 +91,7 @@ export interface Project {
   created_by: string;
   updated_at: string;
   revision: number;
-  draft: { categories: Category[] };
+  draft: { categories: Category[]; prompt?: PromptSettings };
   versions: CodebookVersion[];
   history: HistoryEntry[];
 }
@@ -284,6 +285,26 @@ export interface ReviewFilter {
   offset?: number;
 }
 
+export interface PromptSettings {
+  coding_guidance: string;
+  suggestion_guidance: string;
+  language: string;
+}
+
+export interface PromptPart {
+  kind: "fixed" | "guidance" | "material";
+  key?: string;
+  text: string;
+}
+
+export interface PromptsView {
+  version: string;
+  settings: PromptSettings;
+  coding: { prompt_version: string; parts: PromptPart[] };
+  suggestions: { prompt_version: string; parts: PromptPart[] };
+  read_only: { summary: { prompt_version: string; text: string }; support_check: { prompt_version: string; text: string }; note: string };
+}
+
 /** Fetch with sign-in but without JSON handling, for CSV download and upload. */
 async function raw(path: string, init?: RequestInit): Promise<Response> {
   let res: Response;
@@ -373,6 +394,9 @@ export const analysisApi = {
     }),
   learn: (id: string, runId: string, unitId: string, categoryId: string, kind: "example" | "counter_example") =>
     post<Project>(`${p(id)}/runs/${runId}/review/${encodeURIComponent(unitId)}/learn`, { category_id: categoryId, kind }),
+  prompts: (id: string, version: string) => request<PromptsView>(`${p(id)}/prompts?version=${encodeURIComponent(version)}`),
+  savePrompt: (id: string, revision: number, settings: PromptSettings) =>
+    request<Project>(`${p(id)}/prompt`, { method: "PUT", body: JSON.stringify({ revision, ...settings }) }),
   compare: (id: string, a: string, b: string) =>
     request<RunComparison>(`${p(id)}/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`),
   agreement: (id: string, runId: string, sampleId: string) =>

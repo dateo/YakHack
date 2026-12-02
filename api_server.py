@@ -3349,7 +3349,7 @@ async def _generate_suggestions(project: Dict[str, Any], version: Dict[str, Any]
     try:
         units = await asyncio.to_thread(store.all_units, run["run_id"])
         found = await asyncio.to_thread(suggest, project, project["draft"]["categories"] or version["categories"],
-                                        units, ask)
+                                        units, ask, project.get("draft", {}).get("prompt"))
         record.update(status="done", suggestions=kept + found, finished_at=_now_iso())
     except Exception as exc:  # noqa: BLE001 - the record says why
         logger.error(f" [SUGGEST] Run {run['run_id']}: {exc}")
@@ -3743,6 +3743,77 @@ async def learn_from_review(project_id: str, run_id: str, unit_id: str, request:
     return await _admin_call(get_analysis_projects().add_example, project_id, request.category_id, kind, example,
                              _actor(principal), await _visible_podcasts(principal),
                              unavailable="The codebook could not be saved.")
+
+
+# --- prompt templates (#53 slice 4) ----------------------------------------------------
+
+
+class PromptSettingsRequest(BaseModel):
+    revision: Optional[int] = None
+    coding_guidance: str = ""
+    suggestion_guidance: str = ""
+    language: str = ""
+
+
+@app.put("/analysis/projects/{project_id}/prompt")
+async def save_prompt_settings(project_id: str, request: PromptSettingsRequest, principal: Principal = require("editor")):
+    """
+    The adjustable parts of the project's prompts, in the codebook draft: guidance for
+    coding and for suggestions, and the language of the AI's notes. Frozen with the next
+    version; the evidence rules and the answer format stay fixed.
+    """
+    settings = request.model_dump(exclude={"revision"})
+    return await _admin_call(get_analysis_projects().put_prompt, project_id, settings, _actor(principal),
+                             request.revision, await _visible_podcasts(principal),
+                             unavailable="The prompt settings could not be saved.")
+
+
+@app.get("/analysis/projects/{project_id}/prompts")
+async def show_prompts(project_id: str, version: str = "draft", principal: Principal = require("viewer")):
+    """
+    The prompts as the AI receives them, in parts marked fixed, guidance (adjustable) or
+    material (the project's own): coding and suggestions for the draft or a frozen
+    version, with a placeholder unit; and, read-only, the per-episode summary and
+    fact-check prompts.
+    """
+    from runner.analysis import validate_prompt_settings
+    from runner.coding import CODING_PROMPT_VERSION, coding_prompt_parts
+    from runner.statements import SUPPORT_PROMPT_VERSION, support_prompt
+    from runner.suggestions import SUGGESTIONS_PROMPT_VERSION, suggest_prompt_parts
+    from summarization import SUMMARY_PROMPT_VERSION, build_podcast_summary_prompt
+
+    project = await _admin_call(get_analysis_projects().get, project_id, await _visible_podcasts(principal),
+                                unavailable="The project could not be loaded.")
+    if version == "draft":
+        categories, settings = project["draft"]["categories"], project["draft"].get("prompt")
+    else:
+        try:
+            number = int(version)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="version is a number or draft.")
+        frozen = next((v for v in project.get("versions", []) if v["version"] == number), None)
+        if frozen is None:
+            raise HTTPException(status_code=404, detail=f"No codebook version {number}.")
+        categories, settings = frozen["categories"], frozen.get("prompt")
+    unit = {"speaker": "<speaker>", "text": "<the unit to code>"}
+    context = {"before": "<the units before>", "after": "<the units after>"}
+    notes = [{"n": 1, "note": "<a note from the coding: what a unit said that no category covered>"}]
+    return {
+        "version": version, "settings": validate_prompt_settings(settings),
+        "coding": {"prompt_version": CODING_PROMPT_VERSION,
+                   "parts": coding_prompt_parts(project, categories, unit, context, settings)},
+        "suggestions": {"prompt_version": SUGGESTIONS_PROMPT_VERSION,
+                        "parts": suggest_prompt_parts(project, categories, notes, settings)},
+        "read_only": {
+            "summary": {"prompt_version": SUMMARY_PROMPT_VERSION,
+                        "text": build_podcast_summary_prompt("<podcast name, description, speakers>", "<episode metadata>",
+                                                             "[1] <speaker>: <passage> …", "de", True)},
+            "support_check": {"prompt_version": SUPPORT_PROMPT_VERSION,
+                              "text": support_prompt("<a sentence of the summary>", "<its cited passages>")},
+            "note": "Summaries and their fact check run per episode, not per project; their prompts are shown here "
+                    "but set per podcast.",
+        },
+    }
 
 
 def main():

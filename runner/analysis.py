@@ -202,6 +202,32 @@ def validate_categories(categories: Any) -> List[Dict[str, Any]]:
     return out
 
 
+PROMPT_FIELDS = ("coding_guidance", "suggestion_guidance", "language")
+PROMPT_CHARS = {"coding_guidance": 2000, "suggestion_guidance": 2000, "language": 40}
+
+
+def validate_prompt_settings(raw: Any) -> Dict[str, str]:
+    """
+    The adjustable parts of the project's prompts (#53): guidance the editors add to the
+    coding and suggestion prompts (focus, strictness), and the language the AI writes its
+    notes and suggestions in (empty: as it likes, usually the transcript's). The evidence
+    rules and the answer format are fixed and not part of these settings.
+    """
+    raw = raw or {}
+    if not isinstance(raw, dict):
+        raise AnalysisValidationError("prompt settings must be an object.")
+    unknown = [k for k in raw if k not in PROMPT_FIELDS]
+    if unknown:
+        raise AnalysisValidationError(f"Not adjustable: {', '.join(unknown)}. The evidence rules and the answer format are fixed.")
+    out = {}
+    for key in PROMPT_FIELDS:
+        value = str(raw.get(key) or "").strip()
+        if len(value) > PROMPT_CHARS[key]:
+            raise AnalysisValidationError(f"{key} is longer than {PROMPT_CHARS[key]} characters.")
+        out[key] = value
+    return out
+
+
 def freeze_problems(categories: Sequence[Dict[str, Any]]) -> List[str]:
     """Why a draft cannot become a version yet: every category needs a definition."""
     if not categories:
@@ -470,6 +496,21 @@ class AnalysisProjects:
         self._record(doc, actor, action, summary, changes or [])
         return self._save(doc)
 
+    def put_prompt(self, project_id: str, settings: Any, actor: str, revision: Optional[int] = None,
+                   visible_podcasts: Optional[set] = None) -> Dict[str, Any]:
+        """Set the draft's adjustable prompt parts; they are frozen with the next version."""
+        doc = self._edit(project_id, revision, visible_podcasts)
+        new = validate_prompt_settings(settings)
+        old = validate_prompt_settings(doc.get("draft", {}).get("prompt"))
+        changes = diff_fields(old, new, PROMPT_FIELDS)
+        if not changes:
+            return doc
+        doc["draft"]["prompt"] = new
+        self._record(doc, actor, "prompt.settings", "Changed the prompt settings: "
+                     + ", ".join(c["field"].replace("_", " ") for c in changes) + ".",
+                     [{**c, "field": f"prompt.{c['field']}"} for c in changes])
+        return self._save(doc)
+
     def freeze(self, project_id: str, note: str, actor: str, revision: Optional[int] = None,
                visible_podcasts: Optional[set] = None) -> Dict[str, Any]:
         """The draft becomes the next numbered version; it never changes afterwards."""
@@ -481,12 +522,15 @@ class AnalysisProjects:
         versions = doc.setdefault("versions", [])
         previous = versions[-1]["categories"] if versions else []
         changes = diff_categories(previous, categories)
+        prompt = validate_prompt_settings(doc.get("draft", {}).get("prompt"))
+        previous_prompt = validate_prompt_settings(versions[-1].get("prompt")) if versions else validate_prompt_settings({})
+        changes += [{**c, "field": f"prompt.{c['field']}"} for c in diff_fields(previous_prompt, prompt, PROMPT_FIELDS)]
         if versions and not changes:
             raise AnalysisConflictError(f"The draft is the same as version {versions[-1]['version']}.")
         number = len(versions) + 1
         note = _text({"note": note}, "note")
         versions.append({"version": number, "frozen_at": self.now(), "frozen_by": actor, "note": note,
-                         "categories": copy.deepcopy(categories)})
+                         "categories": copy.deepcopy(categories), "prompt": prompt})
         self._record(doc, actor, "codebook.freeze", f"Froze the codebook as version {number}."
                      + (f" {note}" if note else ""), changes)
         return self._save(doc)

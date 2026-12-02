@@ -152,6 +152,14 @@ def test_analysis_project_end_to_end(client):  # noqa: F811
                                                            "categories": [*project["draft"]["categories"], EXTRA]}
                                  ).raise_for_status().json()
 
+        # prompt settings (#53): guidance and language go into version 2
+        project = client.put(f"{base}/prompt", json={
+            "revision": project["revision"], "coding_guidance": "Nur eindeutige Fälle kodieren.",
+            "suggestion_guidance": "", "language": "Deutsch"}).raise_for_status().json()
+        shown = client.get(f"{base}/prompts").raise_for_status().json()
+        assert any(part["kind"] == "guidance" for part in shown["coding"]["parts"])
+        assert shown["coding"]["parts"][-1]["kind"] == "fixed"
+
         # version 2 and recoding
         frozen = client.post(f"{base}/versions", json={"revision": project["revision"], "note": "with a new category",
                                                        "start_run": True})
@@ -160,6 +168,7 @@ def test_analysis_project_end_to_end(client):  # noqa: F811
         run2 = wait_for_run(client, base, project["started_run"]["run_id"])
         print(f"run 2: {run2['status']}, counts {run2.get('category_counts')}")
         assert run2["status"] == "done" and run2["version"] == 2
+        assert run2["prompt_settings"]["language"] == "Deutsch"
         check_units(client, base, run2)
 
         diff = client.get(f"{base}/diff", params={"before": "1", "after": "2"}).raise_for_status().json()

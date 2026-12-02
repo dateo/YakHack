@@ -29,6 +29,8 @@ import {
   type Agreement,
   decisionsFrom,
   type Comparison,
+  type PromptPart,
+  type PromptSettings,
   type ReviewFilter,
   type ReviewItem,
   type ReviewState,
@@ -222,7 +224,7 @@ function NewProjectSheet({ open, onClose, onCreated }: { open: boolean; onClose:
 
 // --- project page ------------------------------------------------------------------
 
-type Tab = "codebook" | "coding" | "history";
+type Tab = "codebook" | "prompts" | "coding" | "history";
 
 export function AnalysisProjectPage() {
   const { projectId = "" } = useParams();
@@ -247,6 +249,7 @@ export function AnalysisProjectPage() {
   }
   const tabs: { key: Tab; label: string }[] = [
     { key: "codebook", label: "Codebook" },
+    { key: "prompts", label: "Prompts" },
     { key: "coding", label: "Coding" },
     { key: "history", label: `History (${project.history.length})` },
   ];
@@ -280,6 +283,7 @@ export function AnalysisProjectPage() {
         ))}
       </div>
       {tab === "codebook" && <CodebookTab project={project} onChange={setProject} reload={loaded.reload} />}
+      {tab === "prompts" && <PromptsTab project={project} onChange={setProject} />}
       {tab === "coding" && <CodingTab project={project} onChange={setProject} />}
       {tab === "history" && <HistoryList entries={project.history} />}
     </Page>
@@ -1708,5 +1712,105 @@ function LearnButtons({
       )}
       {error && <span className="text-danger">{error}</span>}
     </div>
+  );
+}
+
+// --- prompt templates (#53) --------------------------------------------------------
+
+const emptyPrompt: PromptSettings = { coding_guidance: "", suggestion_guidance: "", language: "" };
+
+function PromptsTab({ project, onChange }: { project: Project; onChange: (p: Project) => void }) {
+  const { can } = useAuth();
+  const saved = { ...emptyPrompt, ...(project.draft.prompt ?? {}) };
+  const [form, setForm] = useState<PromptSettings>(saved);
+  const [version, setVersion] = useState("draft");
+  const [error, setError] = useState("");
+  useEffect(() => setForm({ ...emptyPrompt, ...(project.draft.prompt ?? {}) }), [project.draft.prompt]);
+  const view = useAsync(() => analysisApi.prompts(project.project_id, version), [project.project_id, version, project.revision]);
+  const dirty = JSON.stringify(form) !== JSON.stringify(saved);
+
+  async function save() {
+    setError("");
+    try {
+      onChange(await analysisApi.savePrompt(project.project_id, project.revision, form));
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="max-w-prose text-muted-foreground">
+        What the AI is told, part by part. You can add guidance and choose the language of its notes; the rules on
+        evidence and the answer format stay fixed, so a change cannot switch the evidence off. Changes go into the
+        codebook draft and are frozen with the next version; each run records the settings it used.
+      </p>
+      {error && <Banner>{error}</Banner>}
+      <fieldset className="grid gap-3 md:grid-cols-2" disabled={!can("editor")}>
+        <Field id="pr-coding" label="Guidance for coding" help="E.g. how strict to be, what to watch for. Up to 2,000 characters.">
+          <Textarea id="pr-coding" value={form.coding_guidance} onChange={(e) => setForm({ ...form, coding_guidance: e.target.value })} />
+        </Field>
+        <Field id="pr-suggest" label="Guidance for suggested categories" help="E.g. which kind of categories you are looking for.">
+          <Textarea id="pr-suggest" value={form.suggestion_guidance} onChange={(e) => setForm({ ...form, suggestion_guidance: e.target.value })} />
+        </Field>
+        <Field id="pr-lang" label="Language of the AI's notes and suggestions" help="Empty: as the model likes. E.g. Deutsch.">
+          <Input id="pr-lang" value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })} />
+        </Field>
+        {can("editor") && (
+          <div className="flex items-end">
+            <Button variant="primary" disabled={!dirty} onClick={() => void save()}>
+              Save to the draft
+            </Button>
+          </div>
+        )}
+      </fieldset>
+      <div className="flex flex-wrap items-end gap-2">
+        <Field id="pr-version" label="Show the prompts of">
+          <Select id="pr-version" value={version} onChange={(e) => setVersion(e.target.value)}>
+            <option value="draft">the draft (saved settings)</option>
+            {[...project.versions].reverse().map((v) => (
+              <option key={v.version} value={String(v.version)}>
+                version {v.version}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+      {view.error && <Banner>{view.error.message}</Banner>}
+      {view.data && (
+        <>
+          <PromptPreview title={`Coding (${view.data.coding.prompt_version}), for each unit`} parts={view.data.coding.parts} />
+          <PromptPreview title={`Suggested categories (${view.data.suggestions.prompt_version})`} parts={view.data.suggestions.parts} />
+          <details>
+            <summary className="cursor-pointer type-label">Summary and fact check (per episode, read-only)</summary>
+            <p className="mt-1 type-caption text-muted-foreground">{view.data.read_only.note}</p>
+            <pre className="mt-2 whitespace-pre-wrap rounded-md bg-muted px-3 py-2 type-caption">{view.data.read_only.summary.text}</pre>
+            <pre className="mt-2 whitespace-pre-wrap rounded-md bg-muted px-3 py-2 type-caption">{view.data.read_only.support_check.text}</pre>
+          </details>
+        </>
+      )}
+    </div>
+  );
+}
+
+const partStyle: Record<PromptPart["kind"], { label: string; className: string }> = {
+  fixed: { label: "fixed", className: "border-border bg-muted" },
+  guidance: { label: "your guidance", className: "border-primary bg-primary-soft" },
+  material: { label: "from the project", className: "border-border bg-card" },
+};
+
+export function PromptPreview({ title, parts }: { title: string; parts: PromptPart[] }) {
+  return (
+    <section className="flex flex-col gap-1" aria-label={title}>
+      <h3 className="type-section-title">{title}</h3>
+      <ol className="flex flex-col gap-1">
+        {parts.map((part, i) => (
+          <li key={i} data-kind={part.kind} className={cn("rounded-md border px-3 py-2", partStyle[part.kind].className)}>
+            <span className="type-caption text-muted-foreground">{partStyle[part.kind].label}</span>
+            <pre className="mt-0.5 whitespace-pre-wrap font-sans type-caption">{part.text}</pre>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

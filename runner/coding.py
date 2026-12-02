@@ -58,7 +58,7 @@ CODINGS_INDEX_BODY = {
         }
     }
 }
-CODING_PROMPT_VERSION = "coding-3"  # with examples and counter-examples from reviewed codings (#53)
+CODING_PROMPT_VERSION = "coding-4"  # editors' guidance and language (#53); fixed rules last
 CODING_MAX_TOKENS = 400
 PASSAGE_WORDS = 120
 CONTEXT_CHARS = 1200  # per side
@@ -153,26 +153,45 @@ def category_block(c: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def coding_prompt_parts(project: Dict[str, Any], categories: Sequence[Dict[str, Any]], unit: Dict[str, Any],
+                        context: Dict[str, str], settings: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    """
+    The coding prompt in parts (#53): "fixed" ones say how to use evidence and answer,
+    "guidance" is what the project's editors added, the rest is the project's material.
+    The fixed rules come last, so the editors' guidance cannot switch them off.
+    """
+    settings = settings or {}
+    guidance = str(settings.get("coding_guidance") or "").strip()
+    language = str(settings.get("language") or "").strip()
+    parts = [{"kind": "fixed", "text": "You code a transcript excerpt for a qualitative content analysis."}]
+    if guidance:
+        parts.append({"kind": "guidance", "key": "coding_guidance",
+                      "text": f"Guidance from the project's editors:\n{guidance}"})
+    parts += [
+        {"kind": "material", "text": f"Research question: {project.get('research_question')}"},
+        {"kind": "material", "text": "Codebook:\n" + "\n\n".join(category_block(c) for c in categories)},
+        {"kind": "material", "text": f"Context before (not to be coded): {context.get('before') or '-'}"},
+        {"kind": "material", "text": f"UNIT TO CODE (speaker: {unit.get('speaker') or 'unknown'}):\n{str(unit.get('text') or '')[:UNIT_CHARS]}"},
+        {"kind": "material", "text": f"Context after (not to be coded): {context.get('after') or '-'}"},
+        {"kind": "fixed", "text": (
+            "Rules that always apply: apply the codebook exactly as written: a category applies only if the UNIT "
+            "itself meets its definition and its coding rule; check the coding rule before you apply a category. "
+            "Several categories may apply; often none does. Do not invent categories. The context and the anchor "
+            "examples only help you understand: never code what is said there, and never quote them.")},
+        {"kind": "fixed", "text": (
+            "Answer with JSON only:\n"
+            '{"codes": [{"category": "<id in brackets>", "quote": "<words copied exactly from the UNIT that show it>", '
+            '"confidence": <0 to 1>}], "residual": "<only if the UNIT says something that answers the research '
+            'question and fits none of the categories: what, in a few words'
+            + (f", written in {language}" if language else "")
+            + '. Empty when a category applies or the unit is not relevant. Never a summary of the unit.>"}')},
+    ]
+    return parts
+
+
 def coding_prompt(project: Dict[str, Any], categories: Sequence[Dict[str, Any]], unit: Dict[str, Any],
-                  context: Dict[str, str]) -> str:
-    book = "\n\n".join(category_block(c) for c in categories)
-    return (
-        "You code a transcript excerpt for a qualitative content analysis. Apply the codebook exactly as "
-        "written: a category applies only if the UNIT itself meets its definition and its coding rule; check the "
-        "coding rule before you apply a category. Several categories may apply; often none does. Do not invent "
-        "categories. The context and the anchor examples only help you understand: never code what is said "
-        "there, and never quote them.\n\n"
-        f"Research question: {project.get('research_question')}\n\n"
-        f"Codebook:\n{book}\n\n"
-        f"Context before (not to be coded): {context.get('before') or '-'}\n\n"
-        f"UNIT TO CODE (speaker: {unit.get('speaker') or 'unknown'}):\n{unit['text'][:UNIT_CHARS]}\n\n"
-        f"Context after (not to be coded): {context.get('after') or '-'}\n\n"
-        "Answer with JSON only:\n"
-        '{"codes": [{"category": "<id in brackets>", "quote": "<words copied exactly from the UNIT that show it>", '
-        '"confidence": <0 to 1>}], "residual": "<only if the UNIT says something that answers the research '
-        'question and fits none of the categories: what, in a few words. Empty when a category applies or the '
-        'unit is not relevant. Never a summary of the unit.>"}'
-    )
+                  context: Dict[str, str], settings: Optional[Dict[str, Any]] = None) -> str:
+    return "\n\n".join(p["text"] for p in coding_prompt_parts(project, categories, unit, context, settings))
 
 
 def _norm(text: str) -> str:
@@ -443,6 +462,7 @@ class CodingRunner:
             "version": version["version"], "status": "queued", "created_at": self.now(), "created_by": actor,
             "started_at": None, "finished_at": None, "total_units": None, "done_units": 0, "failed_units": 0,
             "error": None, "model": self.model_name(project.get("model")), "prompt_version": CODING_PROMPT_VERSION,
+            "prompt_settings": version.get("prompt") or {},
             "temperature": 0, "unit": project["unit"], "context_unit": project.get("context_unit", 1),
             "yakhack_version": yakhack_version(),
         }
@@ -510,7 +530,7 @@ class CodingRunner:
 
     def code_unit(self, project: Dict[str, Any], version: Dict[str, Any], run: Dict[str, Any],
                   unit: Dict[str, Any]) -> Dict[str, Any]:
-        prompt = coding_prompt(project, version["categories"], unit, unit.get("context", {}))
+        prompt = coding_prompt(project, version["categories"], unit, unit.get("context", {}), version.get("prompt"))
         try:
             reply = self.ask(prompt, project.get("model"))
             result = parse_coding(reply, version["categories"], unit["text"])

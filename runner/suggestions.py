@@ -32,7 +32,7 @@ import re
 import uuid
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
-SUGGESTIONS_PROMPT_VERSION = "suggest-1"
+SUGGESTIONS_PROMPT_VERSION = "suggest-2"  # editors' guidance and language (#53)
 SUGGESTIONS_MAX_TOKENS = 1200
 BATCH_CHARS = 6000
 MIN_SUPPORT = 2
@@ -73,20 +73,37 @@ ANSWER_FORMAT = (
 )
 
 
-def suggest_prompt(project: Dict[str, Any], categories: Sequence[Dict[str, Any]],
-                   notes: Sequence[Dict[str, Any]]) -> str:
+def suggest_prompt_parts(project: Dict[str, Any], categories: Sequence[Dict[str, Any]],
+                         notes: Sequence[Dict[str, Any]], settings: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    """The suggestion prompt in parts, as the coding prompt (#53): editors' guidance, then the fixed rules last."""
+    settings = settings or {}
+    guidance = str(settings.get("suggestion_guidance") or "").strip()
+    language = str(settings.get("language") or "").strip()
     listed = "\n".join(f"{n['n']}. {n['note']}" for n in notes)
-    return (
+    parts = [{"kind": "fixed", "text": (
         "You help build the category system of a qualitative content analysis inductively. Below are notes "
-        "on transcript passages that the existing categories did not cover. Group notes that are about the "
-        "same thing and propose one new category per group. Only propose categories that help answer the "
-        "research question; ignore notes about introductions, filler or the conversation itself. Do not "
-        f"repeat an existing category. At most {MAX_SUGGESTIONS} categories, each covering at least "
-        f"{MIN_SUPPORT} notes.\n\n"
-        f"Research question: {project.get('research_question')}\n\n"
-        f"Existing categories:\n{_codebook(categories)}\n\n"
-        f"Notes:\n{listed}\n\n{ANSWER_FORMAT}"
-    )
+        "on transcript passages that the existing categories did not cover.")}]
+    if guidance:
+        parts.append({"kind": "guidance", "key": "suggestion_guidance",
+                      "text": f"Guidance from the project's editors:\n{guidance}"})
+    parts += [
+        {"kind": "material", "text": f"Research question: {project.get('research_question')}"},
+        {"kind": "material", "text": f"Existing categories:\n{_codebook(categories)}"},
+        {"kind": "material", "text": f"Notes:\n{listed}"},
+        {"kind": "fixed", "text": (
+            "Rules that always apply: group notes that are about the same thing and propose one new category per "
+            "group. Only propose categories that help answer the research question; ignore notes about "
+            "introductions, filler or the conversation itself. Do not repeat an existing category. At most "
+            f"{MAX_SUGGESTIONS} categories, each covering at least {MIN_SUPPORT} notes."
+            + (f" Write names, definitions and coding rules in {language}." if language else ""))},
+        {"kind": "fixed", "text": ANSWER_FORMAT},
+    ]
+    return parts
+
+
+def suggest_prompt(project: Dict[str, Any], categories: Sequence[Dict[str, Any]],
+                   notes: Sequence[Dict[str, Any]], settings: Optional[Dict[str, Any]] = None) -> str:
+    return "\n\n".join(p["text"] for p in suggest_prompt_parts(project, categories, notes, settings))
 
 
 def merge_prompt(project: Dict[str, Any], categories: Sequence[Dict[str, Any]],
@@ -147,7 +164,7 @@ def anchor_text(unit: Dict[str, Any]) -> str:
 
 
 def suggest(project: Dict[str, Any], categories: Sequence[Dict[str, Any]], units: Sequence[Dict[str, Any]],
-            ask: Callable[[str], str]) -> List[Dict[str, Any]]:
+            ask: Callable[[str], str], settings: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
     """Proposed categories, each with the units behind it and an anchor example from the transcript."""
     notes = residual_notes(units)
     if not notes:
@@ -155,7 +172,7 @@ def suggest(project: Dict[str, Any], categories: Sequence[Dict[str, Any]], units
     by_n = {n["n"]: n for n in notes}
     proposals: List[Dict[str, Any]] = []
     for batch in batches(notes):
-        proposals += parse_proposals(ask(suggest_prompt(project, categories, batch)), {n["n"] for n in batch})
+        proposals += parse_proposals(ask(suggest_prompt(project, categories, batch, settings)), {n["n"] for n in batch})
     if len(batches(notes)) > 1 and len(proposals) > 1:
         merged = parse_proposals(ask(merge_prompt(project, categories, proposals)), set(by_n))
         proposals = merged or proposals
