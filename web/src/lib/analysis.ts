@@ -308,6 +308,43 @@ export interface PromptsView {
   read_only: { summary: { prompt_version: string; text: string }; support_check: { prompt_version: string; text: string }; note: string };
 }
 
+export type HypothesisVerdict = "supports" | "contradicts" | "neutral" | "irrelevant" | "no_evidence" | "failed";
+
+export interface JudgedPassage {
+  segment_id: string;
+  episode_id: string;
+  episode_title?: string;
+  podcast_name?: string;
+  speaker: string;
+  start: number;
+  text: string;
+  judgement: { verdict: HypothesisVerdict; quote: string; reason: string; claimed?: string };
+}
+
+export interface SideCounts {
+  supports: number;
+  contradicts: number;
+  neutral: number;
+}
+
+export interface HypothesisCheck {
+  hypothesis_id: string;
+  statement: string;
+  status: "running" | "done" | "failed";
+  step: string;
+  done: number;
+  total: number;
+  created_at: string;
+  created_by: string;
+  error: string | null;
+  model: string;
+  queries?: string[];
+  passages?: JudgedPassage[];
+  counts?: { total: SideCounts; episodes: (SideCounts & { episode_id: string; title?: string })[]; speakers: (SideCounts & { speaker: string })[] };
+  summary?: string;
+  summary_statements?: { text: string; status: string; evidence: { segment_id: string; start: number; speaker: string; quote: string }[] }[];
+}
+
 /** Fetch with sign-in but without JSON handling, for CSV download and upload. */
 async function raw(path: string, init?: RequestInit): Promise<Response> {
   let res: Response;
@@ -406,6 +443,9 @@ export const analysisApi = {
   methodAppendix: async (id: string, lang: "en" | "de") => (await raw(`${p(id)}/appendix.md?lang=${lang}`)).blob(),
   exportStatements: async (id: string, delimiter: "comma" | "semicolon") =>
     (await raw(`${p(id)}/statements.csv?delimiter=${delimiter}`)).blob(),
+  hypotheses: (id: string) => request<{ hypotheses: HypothesisCheck[] }>(`${p(id)}/hypotheses`).then((r) => r.hypotheses),
+  hypothesis: (id: string, hid: string) => request<HypothesisCheck>(`${p(id)}/hypotheses/${hid}`),
+  checkHypothesis: (id: string, statement: string) => post<HypothesisCheck>(`${p(id)}/hypotheses`, { statement }),
   compare: (id: string, a: string, b: string) =>
     request<RunComparison>(`${p(id)}/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`),
   agreement: (id: string, runId: string, sampleId: string) =>

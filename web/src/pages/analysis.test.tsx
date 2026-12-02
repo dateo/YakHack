@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
 import { decisionsFrom, freezeProblems, kappaText, runProgress, showValue, type Comparison, type HistoryEntry, type Run } from "@/lib/analysis";
-import { AgreementTable, CategoryChanges, ComparisonView, HistoryList, MarkedText, PromptPreview } from "@/pages/analysis";
+import { AgreementTable, CategoryChanges, ComparisonView, HistoryList, HypothesisResult, MarkedText, PromptPreview, sidesText } from "@/pages/analysis";
 import { MemoryRouter } from "react-router-dom";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -186,5 +186,34 @@ describe("prompt templates (#53 slice 4)", () => {
     expect(items.map((li) => li.getAttribute("data-kind"))).toEqual(["fixed", "guidance", "material"]);
     expect(items[1].textContent).toContain("your guidance");
     expect(items[1].textContent).toContain("Be strict.");
+  });
+});
+
+describe("hypothesis check (#54)", () => {
+  it("shows counts, the cited summary and the passages per side", () => {
+    const passage = (id: string, verdict: string, text: string) => ({
+      segment_id: id, episode_id: "ep1", episode_title: "Folge 1", speaker: "Ben", start: 4, text,
+      judgement: { verdict: verdict as "supports", quote: text.split(" ").slice(0, 2).join(" "), reason: "r" },
+    });
+    const host = render(
+      <MemoryRouter>
+        <HypothesisResult
+          check={{
+            hypothesis_id: "h1", statement: "s", status: "done", step: "done", done: 0, total: 0, created_at: "", created_by: "anna",
+            error: null, model: "gemma3:12b", queries: ["Vertrauen Staat"],
+            passages: [passage("s1", "supports", "Das Vertrauen liegt beim Staat."), passage("s2", "irrelevant", "Heute regnet es.")],
+            counts: { total: { supports: 1, contradicts: 0, neutral: 0 }, episodes: [{ episode_id: "ep1", title: "Folge 1", supports: 1, contradicts: 0, neutral: 0 }],
+                      speakers: [{ speaker: "Ben", supports: 1, contradicts: 0, neutral: 0 }] },
+            summary_statements: [{ text: "Ein Sprecher vertraut dem Staat.", status: "supported", evidence: [{ segment_id: "s1", start: 4, speaker: "Ben", quote: "" }] }],
+          }}
+        />
+      </MemoryRouter>,
+    );
+    expect(host.textContent).toContain("1 support, 0 contradict, 0 neutral");
+    expect(host.textContent).toContain("of 2 passages found; 1 irrelevant or without evidence");
+    expect(host.querySelector("section a")?.getAttribute("href")).toBe("/episodes/ep1?t=4");
+    expect(host.querySelector("details summary")?.textContent).toBe("Supports (1)");
+    expect(host.querySelector("mark")?.textContent).toBe("Das Vertrauen");
+    expect(sidesText({ supports: 2, contradicts: 1, neutral: 0 })).toBe("2 support, 1 contradict, 0 neutral");
   });
 });

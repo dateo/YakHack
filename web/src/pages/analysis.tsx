@@ -29,6 +29,8 @@ import {
   type Agreement,
   decisionsFrom,
   type Comparison,
+  type HypothesisCheck,
+  type JudgedPassage,
   type PromptPart,
   type PromptSettings,
   type ReviewFilter,
@@ -224,7 +226,7 @@ function NewProjectSheet({ open, onClose, onCreated }: { open: boolean; onClose:
 
 // --- project page ------------------------------------------------------------------
 
-type Tab = "codebook" | "prompts" | "coding" | "history";
+type Tab = "codebook" | "prompts" | "coding" | "hypotheses" | "history";
 
 export function AnalysisProjectPage() {
   const { projectId = "" } = useParams();
@@ -251,6 +253,7 @@ export function AnalysisProjectPage() {
     { key: "codebook", label: "Codebook" },
     { key: "prompts", label: "Prompts" },
     { key: "coding", label: "Coding" },
+    { key: "hypotheses", label: "Hypotheses" },
     { key: "history", label: `History (${project.history.length})` },
   ];
   return (
@@ -286,6 +289,7 @@ export function AnalysisProjectPage() {
       {tab === "codebook" && <CodebookTab project={project} onChange={setProject} reload={loaded.reload} />}
       {tab === "prompts" && <PromptsTab project={project} onChange={setProject} />}
       {tab === "coding" && <CodingTab project={project} onChange={setProject} />}
+      {tab === "hypotheses" && <HypothesesTab project={project} />}
       {tab === "history" && <HistoryList entries={project.history} />}
     </Page>
   );
@@ -1907,5 +1911,193 @@ function ProjectExports({ project, onChange }: { project: Project; onChange: (p:
       </span>
       {error && <span className="type-caption text-danger">{error}</span>}
     </div>
+  );
+}
+
+// --- hypothesis checks (#54) -------------------------------------------------------
+
+function HypothesesTab({ project }: { project: Project }) {
+  const { can } = useAuth();
+  const list = useAsync(() => analysisApi.hypotheses(project.project_id), [project.project_id]);
+  const [statement, setStatement] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const running = list.data?.some((h) => h.status === "running");
+  useEffect(() => {
+    if (!running) return;
+    const t = setInterval(list.reload, 3000);
+    return () => clearInterval(t);
+  }, [running, list.reload]);
+
+  async function check() {
+    setError("");
+    try {
+      const h = await analysisApi.checkHypothesis(project.project_id, statement);
+      setStatement("");
+      setOpen(h.hypothesis_id);
+      list.reload();
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="max-w-prose text-muted-foreground">
+        Test a statement against the corpus. YakHack searches about 100 passages, judges each one (supports, contradicts,
+        neutral) with the words that show it, counts them per episode and speaker, and summarises both sides with the
+        passages cited. It gives no verdict of its own: the passages are the result.
+      </p>
+      {error && <Banner>{error}</Banner>}
+      {list.error && <Banner>{list.error.message}</Banner>}
+      {can("editor") && (
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <Field id="hyp-statement" label="Statement" help="E.g. „Die Sprecher argumentieren eher mit Datenschutz als mit Sicherheit.“">
+              <Input id="hyp-statement" value={statement} onChange={(e) => setStatement(e.target.value)} />
+            </Field>
+          </div>
+          <Button variant="primary" disabled={statement.trim().length < 5} onClick={() => void check()}>
+            Check
+          </Button>
+        </div>
+      )}
+      <ul className="flex flex-col gap-2">
+        {list.data?.map((h) => (
+          <li key={h.hypothesis_id} className="rounded-md border border-border bg-card px-3 py-2">
+            <button type="button" className="w-full text-left" onClick={() => setOpen(open === h.hypothesis_id ? null : h.hypothesis_id)}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="type-label">{h.statement}</span>
+                <StatusBadge tone={h.status === "done" ? "success" : h.status === "failed" ? "danger" : "info"}>
+                  {h.status === "running" ? `${h.step}${h.total ? ` ${h.done}/${h.total}` : ""}` : h.status}
+                </StatusBadge>
+              </div>
+              <p className="type-caption text-muted-foreground">
+                {formatDate(h.created_at)} · {h.created_by} · {h.model}
+                {h.counts && ` · ${sidesText(h.counts.total)}`}
+              </p>
+            </button>
+            {open === h.hypothesis_id && h.status !== "running" && <HypothesisDetail projectId={project.project_id} id={h.hypothesis_id} />}
+            {h.error && <p className="type-caption text-danger">{h.error}</p>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function sidesText(c: { supports: number; contradicts: number; neutral: number }): string {
+  return `${c.supports} support, ${c.contradicts} contradict, ${c.neutral} neutral`;
+}
+
+const verdictLabel: Record<string, string> = { supports: "Supports", contradicts: "Contradicts", neutral: "Neutral" };
+const verdictTone = { supports: "success", contradicts: "danger", neutral: "neutral" } as const;
+
+function HypothesisDetail({ projectId, id }: { projectId: string; id: string }) {
+  const h = useAsync(() => analysisApi.hypothesis(projectId, id), [projectId, id]);
+  if (h.error) return <Banner>{h.error.message}</Banner>;
+  if (!h.data) return h.slow ? <Spinner label="Loading the passages" /> : null;
+  return <HypothesisResult check={h.data} />;
+}
+
+export function HypothesisResult({ check }: { check: HypothesisCheck }) {
+  const passages = check.passages ?? [];
+  const byId = Object.fromEntries(passages.map((p) => [p.segment_id, p]));
+  const sides = (["supports", "contradicts", "neutral"] as const).map((v) => ({ v, items: passages.filter((p) => p.judgement.verdict === v) }));
+  const dropped = passages.filter((p) => !["supports", "contradicts", "neutral"].includes(p.judgement.verdict)).length;
+  return (
+    <div className="mt-3 flex flex-col gap-3">
+      {check.counts && (
+        <p>
+          <span className="type-label">{sidesText(check.counts.total)}</span>{" "}
+          <span className="type-caption text-muted-foreground">
+            of {passages.length} passages found; {dropped} irrelevant or without evidence. Searched for: {check.queries?.join(" · ")}
+          </span>
+        </p>
+      )}
+      {check.summary_statements && check.summary_statements.length > 0 && (
+        <section>
+          <h3 className="type-section-title">Both sides, from the passages</h3>
+          <p className="mt-1 max-w-[70ch]">
+            {check.summary_statements.map((s, i) => (
+              <span key={i} data-status={s.status}>
+                {s.text}
+                {s.evidence.map((e) => {
+                  const p = byId[e.segment_id];
+                  return p ? (
+                    <Link
+                      key={e.segment_id}
+                      to={`/episodes/${encodeURIComponent(p.episode_id)}?t=${Math.floor(p.start)}`}
+                      className="ml-1 rounded-sm bg-muted px-1 type-caption tabular hover:underline"
+                      title={`${p.speaker}: “${p.text}”`}
+                    >
+                      {formatTimestamp(p.start)}
+                    </Link>
+                  ) : null;
+                })}{" "}
+              </span>
+            ))}
+          </p>
+        </section>
+      )}
+      {check.counts && check.counts.episodes.length > 0 && (
+        <div className="grid gap-3 md:grid-cols-2">
+          <SideTable title="Per episode" rows={check.counts.episodes.map((e) => ({ name: e.title ?? e.episode_id, ...e }))} />
+          <SideTable title="Per speaker" rows={check.counts.speakers.map((s) => ({ name: s.speaker, ...s }))} />
+        </div>
+      )}
+      {sides.map(({ v, items }) =>
+        items.length ? (
+          <details key={v}>
+            <summary className="cursor-pointer type-label">
+              {verdictLabel[v]} ({items.length})
+            </summary>
+            <ul className="mt-2 flex flex-col gap-2">
+              {items.map((p: JudgedPassage) => (
+                <li key={p.segment_id} className="rounded-md border border-border bg-card px-3 py-2">
+                  <div className="flex flex-wrap items-center gap-2 type-caption text-muted-foreground">
+                    <StatusBadge tone={verdictTone[v]}>{verdictLabel[v]}</StatusBadge>
+                    <Link to={`/episodes/${encodeURIComponent(p.episode_id)}?t=${Math.floor(p.start)}`} className="text-primary hover:underline">
+                      {p.episode_title ?? p.episode_id} · {formatTimestamp(p.start)}
+                    </Link>
+                    <span>{p.speaker}</span>
+                  </div>
+                  <p className="mt-1">
+                    <MarkedText text={p.text} quotes={[p.judgement.quote]} />
+                  </p>
+                  {p.judgement.reason && <p className="type-caption text-muted-foreground">{p.judgement.reason}</p>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null,
+      )}
+    </div>
+  );
+}
+
+function SideTable({ title, rows }: { title: string; rows: { name: string; supports: number; contradicts: number; neutral: number }[] }) {
+  return (
+    <table className="w-full text-left">
+      <caption className="text-left type-label">{title}</caption>
+      <thead>
+        <tr className="type-caption text-muted-foreground">
+          <th className="py-1 pr-2 font-medium" />
+          <th className="py-1 pr-2 font-medium">Supports</th>
+          <th className="py-1 pr-2 font-medium">Contradicts</th>
+          <th className="py-1 pr-2 font-medium">Neutral</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.name} className="border-t border-border tabular">
+            <td className="py-1 pr-2">{r.name}</td>
+            <td className="py-1 pr-2">{r.supports}</td>
+            <td className="py-1 pr-2">{r.contradicts}</td>
+            <td className="py-1 pr-2">{r.neutral}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

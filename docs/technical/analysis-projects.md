@@ -133,6 +133,17 @@ Two CSV files per project (`runner/export.py`), UTF-8 with a byte order mark; `d
 
 GUIDs are derived from YakHack's ids, so exporting again gives the same ones. The file is validated against the REFI-QDA project schema in the tests (`tests/fixtures/refi_qda/Project-mrt2019.xsd`, MIT). Opening it in MAXQDA or ATLAS.ti has not been tried yet; QualCoder (free, open source) also imports REFI-QDA projects.
 
+## Hypothesis checks
+
+The Hypotheses tab tests a statement against the project's corpus (`runner/hypothesis.py`). YakHack never answers from the model's own knowledge, only from passages:
+
+1. **Search:** the model writes up to five short search queries for both sides of the statement; the statement and each query search the corpus' segments (semantic search), and the results are pooled in turn (each search's best first) without duplicates, restricted to the project's episodes and period, up to 100 passages.
+2. **Judge:** each passage on its own: supports, contradicts, neutral (on the topic, no side) or irrelevant, with the exact words that show it and a short reason. A judgement whose words are not in the passage counts as `no_evidence` and is not counted.
+3. **Count:** supports / contradicts / neutral in all, per episode and per speaker.
+4. **Summarise:** both sides, every sentence citing its passages; the sentences are checked against their passages like a summary's statements. **No verdict**: the counts and passages are the result.
+
+Checks run in the background with the coding model and server, at temperature 0, prompt `hypothesis-1`. #54's target: the search finds at least 80 % of the passages people marked as relevant; passages the search does not return cannot be judged.
+
 ## Method appendix
 
 `GET …/appendix.md?lang=en|de` ("Method appendix" on the project page) generates the project's method appendix as Markdown, in English or German, from what YakHack recorded; no language model writes it (`runner/appendix.py`):
@@ -185,6 +196,9 @@ Paste it into the thesis or convert it, e.g. `pandoc method-appendix.md -o metho
 | `GET /analysis/projects/{id}/prompts?version=` | viewer | The prompts in parts: fixed, guidance, material; summary and check read-only |
 | `GET …/runs/{run}/export.csv?delimiter=comma|semicolon` | viewer | The run's codings with review and citation |
 | `GET /analysis/projects/{id}/statements.csv?delimiter=` | viewer | The corpus' summary statements with check, review and citation |
+| `POST /analysis/projects/{id}/hypotheses` | editor | Check `{"statement"}` against the corpus (202) |
+| `GET /analysis/projects/{id}/hypotheses` | viewer | The project's checks with their counts |
+| `GET /analysis/projects/{id}/hypotheses/{h}` | viewer | One check: queries, judged passages, counts, summary |
 | `GET …/runs/{run}/export.qdpx` | viewer | The run as a REFI-QDA project for MAXQDA, ATLAS.ti, NVivo, QualCoder |
 | `GET /analysis/projects/{id}/appendix.md?lang=en\|de` | viewer | The method appendix as Markdown |
 

@@ -4028,6 +4028,105 @@ async def method_appendix(project_id: str, lang: str = "en", principal: Principa
                     headers={"Content-Disposition": f'attachment; filename="method-appendix-{project_id}-{lang}.md"'})
 
 
+# --- hypothesis checks (#54 slice 4) ---------------------------------------------------
+
+
+class HypothesisRequest(BaseModel):
+    statement: str
+
+
+def _hypothesis_id(project_id: str, hypothesis_id: str) -> str:
+    return f"{project_id}:hypothesis:{hypothesis_id}"
+
+
+async def _run_hypothesis(project: Dict[str, Any], record: Dict[str, Any], allowed_ids: set) -> None:
+    from runner.chat_retrieval import SCOPE_GLOBAL
+    from runner.hypothesis import PER_QUERY, Checker
+    from runner.llm import get_judge_client
+    from runner.statements import judge_model
+
+    store = get_coding_runner().store
+    retriever = get_chat_service().retriever
+    podcasts = list(project["corpus"]["podcasts"])
+    model = project.get("model") or judge_model()
+
+    def search(query: str) -> List[Dict[str, Any]]:
+        return asyncio.run(retriever.retrieve(query, SCOPE_GLOBAL, top_n=PER_QUERY, podcast_names=podcasts))
+
+    def ask(prompt: str, max_tokens: int) -> str:
+        return get_judge_client().complete(prompt, model=model, temperature=0.0, max_tokens=max_tokens)
+
+    def progress(step: str, done: int, total: int) -> None:
+        record.update(step=step, done=done, total=total)
+        if step != "judging" or done % 10 == 0:
+            store.put(_hypothesis_id(project["project_id"], record["hypothesis_id"]), record)
+
+    checker = Checker(search, ask, lambda hit: hit.get("episode_id") in allowed_ids, progress)
+    try:
+        result = await asyncio.to_thread(checker.run, record["statement"], project.get("research_question") or "",
+                                         (project.get("draft", {}).get("prompt") or {}).get("language") or "")
+        record.update(status="done", finished_at=_now_iso(), step="done", **result)
+    except Exception as exc:  # noqa: BLE001 - the record says why
+        logger.error(f" [HYPOTHESIS] {record['hypothesis_id']} failed: {exc}")
+        record.update(status="failed", finished_at=_now_iso(), error=str(exc)[:500])
+    await asyncio.to_thread(store.put, _hypothesis_id(project["project_id"], record["hypothesis_id"]), record)
+
+
+@app.post("/analysis/projects/{project_id}/hypotheses", status_code=202)
+async def check_hypothesis(project_id: str, request: HypothesisRequest, principal: Principal = require("editor")):
+    """
+    Test a statement against the corpus in the background: search (about 100 passages),
+    judge each (supports / contradicts / neutral, with words from the passage), count per
+    episode and speaker, and summarise both sides with cited passages. No verdict.
+    """
+    import uuid
+
+    from runner.hypothesis import HYPOTHESIS_PROMPT_VERSION
+    from runner.statements import judge_model
+
+    statement = " ".join(request.statement.split())
+    if not 5 <= len(statement) <= 500:
+        raise HTTPException(status_code=400, detail="The statement needs 5 to 500 characters.")
+    project = await _admin_call(get_analysis_projects().get, project_id, await _visible_podcasts(principal),
+                                unavailable="The project could not be loaded.")
+    allowed_ids = {e["episode_id"] for e in await _read_library(_corpus_episodes, project)}
+    record = {"doc_type": "hypothesis", "project_id": project_id, "hypothesis_id": f"h{uuid.uuid4().hex[:10]}",
+              "statement": statement, "status": "running", "step": "queued", "done": 0, "total": 0,
+              "created_at": _now_iso(), "created_by": _actor(principal), "finished_at": None, "error": None,
+              "model": project.get("model") or judge_model(), "prompt_version": HYPOTHESIS_PROMPT_VERSION,
+              "corpus_episodes": len(allowed_ids)}
+    await _admin_call(get_coding_runner().store.put, _hypothesis_id(project_id, record["hypothesis_id"]), record,
+                      unavailable="The check could not be started.")
+    _launch(_run_hypothesis(project, record, allowed_ids))
+    return record
+
+
+@app.get("/analysis/projects/{project_id}/hypotheses")
+async def list_hypotheses(project_id: str, principal: Principal = require("viewer")):
+    """The project's hypothesis checks, newest first (without their passages)."""
+    await _admin_call(get_analysis_projects().get, project_id, await _visible_podcasts(principal),
+                      unavailable="The project could not be loaded.")
+    store = get_coding_runner().store
+    found = await _admin_call(store.search, [{"term": {"doc_type": "hypothesis"}}, {"term": {"project_id": project_id}}],
+                              sort=[{"created_at": {"order": "desc"}}], size=100,
+                              unavailable="The checks could not be loaded.")
+    keep = ("hypothesis_id", "statement", "status", "step", "done", "total", "created_at", "created_by", "finished_at",
+            "counts", "model", "error")
+    return {"hypotheses": [{k: h.get(k) for k in keep} for h in found["docs"]]}
+
+
+@app.get("/analysis/projects/{project_id}/hypotheses/{hypothesis_id}")
+async def get_hypothesis(project_id: str, hypothesis_id: str, principal: Principal = require("viewer")):
+    """One check with its queries, judged passages, counts and summary."""
+    await _admin_call(get_analysis_projects().get, project_id, await _visible_podcasts(principal),
+                      unavailable="The project could not be loaded.")
+    found = await _admin_call(get_coding_runner().store.get, _hypothesis_id(project_id, hypothesis_id),
+                              unavailable="The check could not be loaded.")
+    if not found or found.get("doc_type") != "hypothesis":
+        raise HTTPException(status_code=404, detail=f"No hypothesis check {hypothesis_id} in this project.")
+    return found
+
+
 def main():
     """Main CLI interface for the API server."""
     parser = argparse.ArgumentParser(description="YakHack API Server")
