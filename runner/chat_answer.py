@@ -129,7 +129,7 @@ class ChatAnswerer:
         ask = (lambda prompt: self.llm.chat([{"role": "user", "content": prompt}], model=judge, temperature=0.0,
                                             max_tokens=st.SUPPORT_MAX_TOKENS)) if enabled else None
         titles = {t for s in sources for t in (s.get("podcast_name"), s.get("episode_title")) if t}
-        found = st.build_statements(answer, list(sources), ask, titles=titles)
+        found = st.build_statements(answer, list(sources), ask, titles=titles, similarity=st.embedding_similarity)
         for statement in found:
             for item in statement["evidence"]:
                 item["passage"] = item["segment_index"] + 1  # the [n] the answer shows

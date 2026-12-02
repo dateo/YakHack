@@ -207,3 +207,64 @@ def test_the_check_runs_on_the_judge_model_not_the_summary_model(monkeypatch):
     summarization.summarize_episode_with_statements({"segments": SEGMENTS}, PodcastEntry(podcast_name="N"), None,
                                                     False, model="qwen3-it:4b")
     assert calls == [(False, "qwen3-it:4b"), (True, "gemma3:4b")]
+
+
+# --- citation snapping -------------------------------------------------------------
+
+SUBTITLES = [{"text": t} for t in [
+    "erarbeitet. Das Äquivalent in Deutschland wäre etwa der Ausschuss. Wir hatten auch",
+    "einige Unterstützer. Das sind Parlamentarier, die haben unsere Anliegen",
+    "nach einer staatlichen und nicht privaten E-ID unterstützt. Die Unterstützung war",
+    "allerdings zu knapp. Die Parlamentsmehrheit hat gesagt: Uns ist das",
+    "egal, wir wollen eine private Lösung mit diesem Swisser-Konsortium.",
+]]
+CLAIM = "Die Unterstützung war allerdings zu knapp [1, 2]."
+
+
+def test_a_near_miss_citation_is_found_and_read_by_the_check():
+    """The real case from the comparison: the model cited two passages too early."""
+    assert st.snap_candidates(st.strip_citations(CLAIM), [0, 1], SUBTITLES, st.lexical_similarity, 3) == [3]
+    ask, asked = run_with(["supports"])
+    statement = st.build_statements(CLAIM, SUBTITLES, ask)[0]
+    assert "[4] allerdings zu knapp" in asked[0]  # snapped, and [3] comes along as its neighbour
+    assert statement["status"] == "supported"
+    assert [(e["segment_index"], e.get("snapped", False)) for e in statement["evidence"]] == [(0, False), (1, False), (3, True)]
+
+
+def test_snapped_passages_stay_out_of_the_evidence_when_the_check_does_not_support():
+    ask, _ = run_with(["not_addressed"])
+    statement = st.build_statements(CLAIM, SUBTITLES, ask)[0]
+    assert [e["segment_index"] for e in statement["evidence"]] == [0, 1]
+
+
+def test_snapping_can_be_switched_off_and_needs_a_better_match():
+    ask, asked = run_with(["not_addressed"])
+    st.build_statements(CLAIM, SUBTITLES, ask, snap_window=0)
+    assert "[4] allerdings" not in asked[0]
+    assert st.snap_candidates("Völlig anderes Thema ohne Bezug.", [0], SUBTITLES, st.lexical_similarity, 3) == []
+    # a nearby passage that matches only as well as the cited one is no reason to look further
+    assert st.snap_candidates("Die Unterstützer [2].", [1], SUBTITLES, st.lexical_similarity, 3) == []
+
+
+def test_similarity_failures_mean_no_snapping():
+    def broken(statement, texts):
+        raise RuntimeError("no model")
+
+    assert st.snap_candidates("Unterstützung zu knapp.", [0], SUBTITLES, broken, 3) == []
+
+
+def test_embedding_similarity_falls_back_to_word_overlap(monkeypatch):
+    monkeypatch.setenv("SUPPORT_SNAP_EMBEDDINGS", "off")
+    texts = [s["text"] for s in SUBTITLES]
+    assert st.embedding_similarity("Die Unterstützung war knapp.", texts) == st.lexical_similarity("Die Unterstützung war knapp.", texts)
+
+
+def test_short_replies_are_never_snapped():
+    """AMI run: "'Kay", "Sure" and "A beagle" were added as sources because a short text scores by chance."""
+    replies = [{"text": "Okay uh we now need to discuss the project finance"}, {"text": "Sure"}, {"text": "'Kay"},
+               {"text": "Project finance means we sell it for twenty five Euro"}]
+    def chance(statement, texts):
+        return [0.9 if len(t.split()) < 3 else 0.2 for t in texts]
+
+    assert st.snap_candidates("The project finance is discussed.", [0], replies, chance, 3) == []
+    assert st.snap_candidates("The project finance is discussed.", [0], replies, st.lexical_similarity, 3) == []

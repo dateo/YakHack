@@ -92,8 +92,12 @@ export function SummaryStatements({ statements }: { statements: Statement[] }) {
                 <Link
                   key={e.segment_id}
                   to={`?t=${e.start}`}
-                  className="ml-1 rounded-sm bg-muted px-1 align-baseline type-caption tabular text-foreground hover:underline"
-                  title={`${e.speaker || "Unknown speaker"}: \u201c${e.quote}\u201d`}
+                  className={cn(
+                    "ml-1 rounded-sm bg-muted px-1 align-baseline type-caption tabular text-foreground hover:underline",
+                    e.snapped && "border border-dashed border-border",
+                  )}
+                  data-snapped={e.snapped || undefined}
+                  title={`${e.snapped ? "Found nearby (not cited by the model). " : ""}${e.speaker || "Unknown speaker"}: \u201c${e.quote}\u201d`}
                 >
                   {formatTimestamp(e.start)}
                 </Link>

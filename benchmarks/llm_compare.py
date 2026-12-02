@@ -9,6 +9,9 @@ OpenAI-compatible servers, and writes the answers side by side with numbers:
     swiss-full   the same talk in full (~6,700 words): does an hour-long episode
                  still fit the context? YakHack sends the whole transcript
     ami-10min    English meeting, 10 minutes (AMI, CC BY 4.0)
+    swiss-10min-asr, ami-10min-asr
+                 the same 10 minutes as YakHack transcribes them (realistic
+                 segments; benchmarks/transcribe_reference.py makes them)
 
 Each task runs as YakHack runs it (summarization.py): long transcripts are
 summarized in sections (runner/chunking.py), so a task may take several
@@ -90,6 +93,18 @@ def cases() -> List[Dict]:
         found.append({"name": "ami-10min", "language": "en", "text": " ".join(s["text"] for s in ref["segments"]),
                       "segments": [dict(s, speaker_name=s.get("speaker")) for s in ref["segments"]],
                       "podcast": "AMI Meeting Corpus", "title": "ES2002a: remote control design kick-off"})
+    # the same recordings as YakHack transcribes them (benchmarks/transcribe_reference.py): real segments, not subtitle cues
+    for name, file, podcast, title in [
+        ("swiss-10min-asr", "swiss-36c3.json", "Chaos Communication Congress",
+         "Schweiz: Netzpolitik zwischen Bodensee und Matterhorn (Ausschnitt)"),
+        ("ami-10min-asr", "ES2002a-first600s.json", "AMI Meeting Corpus", "ES2002a: remote control design kick-off"),
+    ]:
+        path = DATA / "yakhack" / file
+        if path.exists():
+            asr = json.loads(path.read_text(encoding="utf-8"))
+            found.append({"name": name, "language": asr["language"], "text": " ".join(s["text"] for s in asr["segments"]),
+                          "segments": [dict(s, speaker_name=s.get("speaker")) for s in asr["segments"]],
+                          "podcast": podcast, "title": title})
     return found
 
 
@@ -129,7 +144,8 @@ def statement_details(found: List[Dict]) -> str:
         for e in st["evidence"]:
             minutes, seconds = divmod(int(e["start"]), 60)
             quote = e["quote"] if len(e["quote"]) <= 220 else e["quote"][:217] + "…"
-            lines.append(f"    - [{e['segment_index'] + 1}] {minutes:02d}:{seconds:02d} {e['speaker'] or '?'} · \u201c{quote}\u201d")
+            nearby = " (found nearby)" if e.get("snapped") else ""
+            lines.append(f"    - [{e['segment_index'] + 1}]{nearby} {minutes:02d}:{seconds:02d} {e['speaker'] or '?'} · \u201c{quote}\u201d")
     return "\n".join(lines)
 
 

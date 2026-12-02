@@ -80,6 +80,22 @@ describe("summary statements (#51)", () => {
   });
 });
 
+describe("sources found nearby (#51)", () => {
+  it("marks a passage the check found next to the model's citation", () => {
+    const statement: Statement = {
+      text: "Die Unterstützung war zu knapp.", status: "supported", quote_check: { status: "none", missing: [] },
+      evidence: [
+        { segment_id: "ep1:1", speaker: "Anna", start: 10, end: 12, quote: "einige Unterstützer." },
+        { segment_id: "ep1:3", speaker: "Anna", start: 16, end: 18, quote: "allerdings zu knapp.", snapped: true },
+      ],
+    };
+    const links = render(<MemoryRouter><SummaryStatements statements={[statement]} /></MemoryRouter>).querySelectorAll("a");
+    expect(links[0].getAttribute("data-snapped")).toBeNull();
+    expect(links[1].getAttribute("data-snapped")).toBe("true");
+    expect(links[1].getAttribute("title")).toBe("Found nearby (not cited by the model). Anna: \u201callerdings zu knapp.\u201d");
+  });
+});
+
 describe("automatic check wording (#51)", () => {
   it("names the confidence where the check gave one and asks to verify", () => {
     const base = { text: "x", evidence: [], quote_check: { status: "none" as const, missing: [] } };

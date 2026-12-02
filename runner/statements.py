@@ -19,6 +19,13 @@ for the people who check it later (#53).
     SUPPORT_CHECK          "off" turns the support check off (default on)
     SUPPORT_CHECK_CHARS    at most this many characters of passages per check (default 3000)
     SUPPORT_CHECK_MODEL    the model that judges (default gemma3:4b, whatever writes the summary)
+    SUPPORT_SNAP_WINDOW    passages searched on each side of a citation for a better match (default 3, 0 = off)
+
+Citation snapping: models often cite one to three passages next to the right
+one. Within SUPPORT_SNAP_WINDOW of the cited passages, the (at most two)
+uncited passages at least as similar to the statement as the best cited one
+are read by the check too; when it finds the statement supported, they are
+added as evidence marked "snapped".
 
 The check looks at a statement's cited passages TOGETHER, in transcript order,
 with one neighbouring passage on each side as context: a sentence usually
@@ -34,7 +41,7 @@ import re
 import unicodedata
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
-SUPPORT_PROMPT_VERSION = "support-2"  # one check per statement over its passages together
+SUPPORT_PROMPT_VERSION = "support-3"  # one check per statement, passages together, with snapped near-misses
 SUPPORT_MAX_TOKENS = 80
 CITATION = re.compile(r"\s*\[(\d+(?:\s*[-–,]\s*\d+)*)\]")
 SENTENCE_END = re.compile(r"(?<=[.!?…])\s+(?=[A-ZÄÖÜ\"„»(0-9*-])")
@@ -132,6 +139,78 @@ def quote_check(statement: str, quotes: Iterable[str], titles: Iterable[str] = (
     haystack = " ".join(_norm(q) for q in quotes)
     missing = [q for q in quoted if _norm(q) not in haystack]
     return {"status": "failed" if missing else "passed", "missing": missing}
+
+
+SNAP_EXTRA = 2
+SNAP_MIN_WORDS = 5  # "Sure", "A beagle": too short to carry a statement, yet they score by chance
+SNAP_MARGIN = 0.05  # better than the cited passages by more than noise
+_STOP = {"der", "die", "das", "und", "oder", "aber", "nicht", "eine", "einen", "einem", "einer", "auch", "sich", "dass",
+         "wird", "werden", "wurde", "sind", "ist", "war", "diese", "dieser", "diesem", "diesen", "dieses", "the", "and", "that", "this", "with", "from", "have", "they"}
+
+
+def _stems(text: str) -> set:
+    """Content words, cut to 5 letters so that inflections meet (Unterstützung/Unterstützer)."""
+    return {w[:5] for w in _norm(text).split() if len(w) >= 4 and w not in _STOP}
+
+
+def lexical_similarity(statement: str, texts: Sequence[str]) -> List[float]:
+    """Share of the statement's content words found in each text: the fallback when no embeddings are at hand."""
+    words = _stems(statement)
+    return [len(words & _stems(t)) / len(words) if words else 0.0 for t in texts]
+
+
+_embeddings_failed = False
+
+
+def embedding_similarity(statement: str, texts: Sequence[str]) -> List[float]:
+    """
+    Embedding cosine (YakHack's search model) plus the word overlap, so either can
+    find the near-miss. Without embeddings (SUPPORT_SNAP_EMBEDDINGS=off, or the
+    model cannot load) the word overlap alone.
+    """
+    global _embeddings_failed
+    lexical = lexical_similarity(statement, texts)
+    if _embeddings_failed or (os.getenv("SUPPORT_SNAP_EMBEDDINGS") or "on").strip().lower() in ("off", "0", "false", "no"):
+        return lexical
+    try:
+        from runner.embedding import EmbeddingService
+
+        vectors = EmbeddingService().encode_texts([statement, *texts])
+    except Exception:  # noqa: BLE001 - snapping must never cost a summary
+        _embeddings_failed = True
+        return lexical
+    import math
+
+    def cos(a, b):
+        na, nb = math.sqrt(sum(x * x for x in a)), math.sqrt(sum(x * x for x in b))
+        return sum(x * y for x, y in zip(a, b)) / (na * nb) if na and nb else 0.0
+
+    return [cos(vectors[0], v) + w for v, w in zip(vectors[1:], lexical)]
+
+
+def snap_candidates(
+    statement: str,
+    cited: Sequence[int],
+    segments: Sequence[Dict[str, Any]],
+    similarity: Callable[[str, List[str]], List[float]],
+    window: int,
+) -> List[int]:
+    """Uncited passages of some length near the citations that match the statement clearly better than every cited one."""
+    if window <= 0 or not cited:
+        return []
+    cited_set = set(cited)
+    nearby = sorted({i + d for i in cited for d in range(-window, window + 1)} - cited_set)
+    nearby = [i for i in nearby if 0 <= i < len(segments) and len(segment_text(segments[i]).split()) >= SNAP_MIN_WORDS]
+    if not nearby:
+        return []
+    order = list(cited) + nearby
+    try:
+        scores = similarity(statement, [segment_text(segments[i]) for i in order])
+    except Exception:  # noqa: BLE001 - no similarity, no snapping
+        return []
+    best_cited = max(scores[: len(cited)], default=0.0)
+    ranked = sorted(zip(scores[len(cited):], nearby), reverse=True)
+    return [i for score, i in ranked[:SNAP_EXTRA] if score > 0 and score > best_cited + SNAP_MARGIN]
 
 
 def context_indices(cited: Sequence[int], count: int, neighbours: int = 1) -> List[int]:
@@ -238,6 +317,8 @@ def build_statements(
     ask: Optional[Callable[[str], str]] = None,
     titles: Iterable[str] = (),
     max_chars: Optional[int] = None,
+    similarity: Optional[Callable[[str, List[str]], List[float]]] = None,
+    snap_window: Optional[int] = None,
 ) -> List[Dict[str, Any]]:
     """
     Statements from a cited reply. ask(prompt) runs the support check (None: no check);
@@ -246,6 +327,9 @@ def build_statements(
     """
     if max_chars is None:
         max_chars = int(os.getenv("SUPPORT_CHECK_CHARS") or 3000)
+    if snap_window is None:
+        snap_window = int(os.getenv("SUPPORT_SNAP_WINDOW") or 3)
+    similarity = similarity or lexical_similarity
     titles = list(titles)
     statements = []
     for sentence, numbers in split_statements(text):
@@ -265,7 +349,8 @@ def build_statements(
             else:
                 invented.append(number)
         cited = [e["segment_index"] for e in evidence]
-        around = context_indices(cited, len(segments))
+        snapped = snap_candidates(sentence, cited, segments, similarity, snap_window) if ask is not None else []
+        around = context_indices(cited + snapped, len(segments))
         statement = {
             "text": sentence,
             "evidence": evidence,
@@ -278,6 +363,18 @@ def build_statements(
                 statement["support"] = parse_support(ask(support_prompt(sentence, passage_block(segments, around, max_chars))))
             except Exception:  # noqa: BLE001 - a failed check leaves the statement unchecked
                 statement["support"] = {"verdict": "unchecked", "confidence": None}
+            if snapped and statement["support"]["verdict"] == "supports":
+                for index in snapped:  # the check read them: show them as sources, marked
+                    segment = segments[index]
+                    evidence.append({
+                        "segment_index": index,
+                        "speaker": speaker_of(segment),
+                        "start": float(segment.get("start") or 0.0),
+                        "end": float(segment.get("end") or 0.0),
+                        "quote": segment_text(segment),
+                        "snapped": True,
+                    })
+                evidence.sort(key=lambda e: e["segment_index"])
         statement["status"] = overall(statement)
         statements.append(statement)
     return statements
