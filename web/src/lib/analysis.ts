@@ -346,7 +346,7 @@ export interface HypothesisCheck {
 }
 
 /** Fetch with sign-in but without JSON handling, for CSV download and upload. */
-async function raw(path: string, init?: RequestInit): Promise<Response> {
+export async function raw(path: string, init?: RequestInit): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, { ...init, headers: { ...authHeaders(), ...(init?.headers ?? {}) } });

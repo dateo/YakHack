@@ -19,7 +19,7 @@ const saved: Questionnaire = {
     { question_id: "q1", text: "Wie gefällt dir die Folge?", kind: "scale", required: true, low_label: "gar nicht", high_label: "sehr" },
     { question_id: "q2", text: "Welche Themen?", kind: "multiple", required: false, options: ["Datenschutz", "Sicherheit"] },
   ],
-  version: 1, versions: [], answers: {}, created_at: "", created_by: "anna", updated_at: "2026-12-02T11:00:00+00:00", revision: 1, history: [],
+  version: 1, versions: [], answers: {}, results_published: false, created_at: "", created_by: "anna", updated_at: "2026-12-02T11:00:00+00:00", revision: 1, history: [],
 };
 
 describe("questionnaire rules (#85)", () => {
@@ -53,7 +53,7 @@ describe("questionnaire views", () => {
     const host = render(
       <QuestionnaireList
         items={[{ questionnaire_id: "qn1", podcast_name: "Newsroom Daily", episode_ids: ["e1"], title: "Feedback", description: "",
-                  questions: 2, version: 2, answers: 1, updated_at: "2026-12-02T11:00:00+00:00", revision: 3 }]}
+                  questions: 2, version: 2, answers: 1, results_published: true, updated_at: "2026-12-02T11:00:00+00:00", revision: 3 }]}
         onOpen={() => undefined}
       />,
     );
@@ -118,5 +118,35 @@ describe("answering (#85 slice 2)", () => {
     );
     expect(host.querySelector("#a-episode option[value=e1]")?.textContent).toBe("Folge 1");
     expect(host.querySelector("input[type=radio]")).toBeNull();
+  });
+});
+
+describe("results (#85 slice 3)", () => {
+  it("shows shares, the scale mean and free-text answers", async () => {
+    const { ResultsView } = await import("@/pages/questionnaires");
+    const { share } = await import("@/lib/questionnaires");
+    expect(share(1, 4)).toBe("1 of 4 (25 %)");
+    expect(share(0, 0)).toBe("0");
+    const host = render(
+      <ResultsView
+        answers={4}
+        questions={[
+          { question_id: "q1", text: "Wie gefällt dir die Folge?", kind: "scale", answered: 4, mean: 3.5, low_label: "gar nicht", high_label: "sehr",
+            scale: [1, 2, 3, 4, 5].map((value) => ({ value, count: value === 3 || value === 4 ? 2 : 0 })) },
+          { question_id: "q2", text: "Themen?", kind: "multiple", answered: 3, options: [{ option: "Datenschutz", count: 3 }, { option: "Politik", count: 1 }] },
+          { question_id: "q3", text: "Was fehlt?", kind: "text", answered: 1, texts: ["Mehr Gäste"] },
+        ]}
+      />,
+    );
+    expect(host.textContent).toContain("4 answers");
+    expect(host.textContent).toContain("Mean 3.5 (1 = gar nicht, 5 = sehr)");
+    const rows = [...host.querySelectorAll("section[aria-label='Themen?'] tr")].map((tr) => tr.textContent);
+    expect(rows).toEqual(["Datenschutz3 of 3 (100 %)", "Politik1 of 3 (33 %)"]);
+    expect(host.querySelector("section[aria-label='Was fehlt?'] li")?.textContent).toBe("Mehr Gäste");
+  });
+
+  it("says when a version has no answers", async () => {
+    const { ResultsView } = await import("@/pages/questionnaires");
+    expect(render(<ResultsView answers={0} questions={[]} />).textContent).toBe("No answers to this version yet.");
   });
 });

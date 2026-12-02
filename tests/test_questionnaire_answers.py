@@ -13,6 +13,11 @@ class FakeAnswerSearch(FakeOpenSearch):
 
     def search(self, index, body):
         docs = list(self.docs.get(index, {}).values())
+        if "bool" in body.get("query", {}):  # answers_of: term filters, oldest first
+            terms = [f["term"] for f in body["query"]["bool"]["filter"]]
+            hits = [d for d in docs if all(d.get(k) == v for t in terms for k, v in t.items())]
+            hits.sort(key=lambda d: d["answered_at"])
+            return {"hits": {"hits": [{"_source": d} for d in hits]}}
         if "aggs" not in body:
             return super().search(index, body)
         wanted = set(body["query"]["terms"]["questionnaire_id"])

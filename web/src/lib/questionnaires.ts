@@ -1,4 +1,5 @@
 import { request } from "@/lib/api";
+import { raw } from "@/lib/analysis";
 
 /*
  * Questionnaires per podcast (#85). Types follow runner/questionnaires.py: questions
@@ -26,6 +27,7 @@ export interface QuestionnaireSummary {
   questions: number;
   version: number;
   answers: number;
+  results_published: boolean;
   updated_at: string;
   revision: number;
 }
@@ -40,6 +42,7 @@ export interface Questionnaire {
   version: number;
   versions: { version: number; questions: Question[]; until: string }[];
   answers: Record<string, number>;
+  results_published: boolean;
   created_at: string;
   created_by: string;
   updated_at: string;
@@ -140,6 +143,33 @@ export function answeredValues(values: AnswerValues): AnswerValues {
   );
 }
 
+export interface QuestionResult {
+  question_id: string;
+  text: string;
+  kind: QuestionKind;
+  answered: number;
+  options?: { option: string; count: number }[];
+  scale?: { value: number; count: number }[];
+  mean?: number | null;
+  low_label?: string;
+  high_label?: string;
+  texts?: string[];
+}
+
+export interface Results {
+  questionnaire_id: string;
+  version: number;
+  versions: number[];
+  episode_id: string | null;
+  answers: number;
+  questions: QuestionResult[];
+}
+
+/** "2 of 5 (40 %)" */
+export function share(count: number, of: number): string {
+  return of ? `${count} of ${of} (${Math.round((count / of) * 100)} %)` : `${count}`;
+}
+
 const path = (id: string) => `/questionnaires/${encodeURIComponent(id)}`;
 
 export const questionnaireApi = {
@@ -160,6 +190,16 @@ export const questionnaireApi = {
       method: "PUT",
       body: JSON.stringify({ revision, episode_id: episodeId, values: answeredValues(values) }),
     }),
+  results: (id: string, version?: number, episodeId?: string) => {
+    const q = new URLSearchParams();
+    if (version) q.set("version", String(version));
+    if (episodeId) q.set("episode_id", episodeId);
+    return request<Results>(`${path(id)}/results${q.size ? `?${q.toString()}` : ""}`);
+  },
+  publish: (id: string, revision: number, published: boolean) =>
+    request<Questionnaire>(path(id), { method: "PUT", body: JSON.stringify({ revision, results_published: published }) }),
+  exportCsv: async (id: string, version: number, delimiter: "comma" | "semicolon") =>
+    (await raw(`${path(id)}/answers.csv?version=${version}&delimiter=${delimiter}`)).blob(),
   withdraw: (id: string, episodeId?: string | null) =>
     request<{ withdrawn: boolean }>(`${path(id)}/answer${episodeId ? `?episode_id=${encodeURIComponent(episodeId)}` : ""}`, {
       method: "DELETE",

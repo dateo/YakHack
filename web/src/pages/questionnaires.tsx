@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, ClipboardList, PenLine, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, BarChart3, ClipboardList, Download, PenLine, Plus, Trash2, X } from "lucide-react";
 import { Page } from "@/components/app-shell";
 import { useAuth } from "@/components/auth";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import {
   kindLabel,
   questionnaireApi,
   questionnaireProblems,
+  share,
   startsNewVersion,
   withKind,
   type Answer,
@@ -25,6 +26,7 @@ import {
   type Questionnaire,
   type QuestionnaireFields,
   type QuestionnaireSummary,
+  type QuestionResult,
 } from "@/lib/questionnaires";
 import { useAsync } from "@/lib/use-async";
 
@@ -41,6 +43,7 @@ export function QuestionnairesPage() {
   const list = useAsync(() => questionnaireApi.list(podcast || undefined), [podcast]);
   const [open, setOpen] = useState<string | "new" | null>(null);
   const [answering, setAnswering] = useState<string | null>(null);
+  const [showing, setShowing] = useState<string | null>(null);
 
   return (
     <Page
@@ -82,7 +85,13 @@ export function QuestionnairesPage() {
           {can("editor") ? "Create one to ask listeners about a podcast." : "Editors can create one for a podcast."}
         </EmptyState>
       )}
-      <QuestionnaireList items={list.data ?? []} onOpen={setOpen} onAnswer={setAnswering} />
+      <QuestionnaireList
+        items={list.data ?? []}
+        onOpen={setOpen}
+        onAnswer={setAnswering}
+        onResults={(q) => (can("reviewer") || q.results_published ? setShowing : undefined)}
+      />
+      <ResultsSheet id={showing} onClose={() => setShowing(null)} onChanged={() => list.reload()} />
       <AnswerSheet id={answering} onClose={() => setAnswering(null)} onChanged={() => list.reload()} />
       <QuestionnaireSheet
         id={open}
@@ -100,10 +109,13 @@ export function QuestionnaireList({
   items,
   onOpen,
   onAnswer,
+  onResults,
 }: {
   items: QuestionnaireSummary[];
   onOpen: (id: string) => void;
   onAnswer?: (id: string) => void;
+  /** offered when the person may see the results (reviewers, or published) and there are answers */
+  onResults?: (q: QuestionnaireSummary) => ((id: string) => void) | undefined;
 }) {
   return (
     <ul className="flex flex-col gap-2">
@@ -125,15 +137,21 @@ export function QuestionnaireList({
               <Chip>{q.questions === 1 ? "1 question" : `${q.questions} questions`}</Chip>
               <Chip>version {q.version}</Chip>
               <Chip>{q.answers === 1 ? "1 answer" : `${q.answers} answers`}</Chip>
+              {q.results_published && <Chip>results published</Chip>}
             </div>
           </button>
-          {onAnswer && q.questions > 0 && (
-            <div className="flex items-center pr-3">
+          <div className="flex flex-col items-stretch justify-center gap-1 py-2 pr-3">
+            {onAnswer && q.questions > 0 && (
               <Button onClick={() => onAnswer(q.questionnaire_id)}>
                 <PenLine aria-hidden /> Answer
               </Button>
-            </div>
-          )}
+            )}
+            {q.answers > 0 && onResults?.(q) && (
+              <Button onClick={() => onResults(q)?.(q.questionnaire_id)}>
+                <BarChart3 aria-hidden /> Results
+              </Button>
+            )}
+          </div>
         </li>
       ))}
     </ul>
@@ -686,5 +704,181 @@ export function AnswerForm({
         })}
       <p className="type-caption text-muted-foreground">* needs an answer. Your answer is stored with your name and the time.</p>
     </div>
+  );
+}
+
+// --- results (#85, slice 3) ---------------------------------------------------------
+
+function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function ResultsSheet({ id, onClose, onChanged }: { id: string | null; onClose: () => void; onChanged: () => void }) {
+  const { can } = useAuth();
+  const questionnaire = useAsync(() => (id ? questionnaireApi.get(id) : Promise.resolve(undefined)), [id]);
+  const q = questionnaire.data?.questionnaire_id === id ? questionnaire.data : undefined;
+  const [version, setVersion] = useState<number | undefined>();
+  const [episode, setEpisode] = useState("");
+  useEffect(() => {
+    setVersion(undefined);
+    setEpisode("");
+  }, [id]);
+  const results = useAsync(
+    () => (id ? questionnaireApi.results(id, version, episode || undefined) : Promise.resolve(undefined)),
+    [id, version, episode],
+  );
+  const r = results.data?.questionnaire_id === id ? results.data : undefined;
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function publish(published: boolean) {
+    if (!q) return;
+    setBusy(true);
+    setError("");
+    try {
+      await questionnaireApi.publish(q.questionnaire_id, q.revision, published);
+      questionnaire.reload();
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function exportCsv(delimiter: "comma" | "semicolon") {
+    if (!q || !r) return;
+    try {
+      download(await questionnaireApi.exportCsv(q.questionnaire_id, r.version, delimiter), `questionnaire-${q.questionnaire_id}-v${r.version}.csv`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  return (
+    <SideSheet open={id !== null} onClose={onClose} title={q ? `Results: ${q.title}` : "Results"} description={q?.podcast_name}>
+      {(questionnaire.error || results.error) && <Banner>{(questionnaire.error ?? results.error)?.message}</Banner>}
+      {error && <Banner>{error}</Banner>}
+      {q && r && (
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-end gap-3">
+            {r.versions.length > 1 && (
+              <Field id="r-version" label="Version">
+                <Select id="r-version" value={r.version} onChange={(e) => setVersion(Number(e.target.value))}>
+                  {r.versions.map((v) => (
+                    <option key={v} value={v}>
+                      Version {v}
+                      {v === q.version ? " (current)" : ""}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
+            {q.episode_ids.length > 1 && (
+              <Field id="r-episode" label="Episode">
+                <Select id="r-episode" value={episode} onChange={(e) => setEpisode(e.target.value)}>
+                  <option value="">All episodes</option>
+                  {q.episode_ids.map((eid) => (
+                    <option key={eid} value={eid}>
+                      {eid}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
+          </div>
+          {can("reviewer") && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" onClick={() => exportCsv("comma")} disabled={!r.answers}>
+                <Download aria-hidden /> Answers as CSV
+              </Button>
+              <Button size="sm" onClick={() => exportCsv("semicolon")} disabled={!r.answers}>
+                <Download aria-hidden /> (Excel ;)
+              </Button>
+              <span className="type-caption text-muted-foreground">With who answered and when; for reviewers and editors only.</span>
+            </div>
+          )}
+          {can("editor") && (
+            <Checkbox
+              id="r-publish"
+              label="Viewers see these results"
+              help="Counts and free-text answers, without names. Reviewers and editors always see them."
+              checked={q.results_published}
+              disabled={busy}
+              onChange={(e) => publish(e.target.checked)}
+            />
+          )}
+          <ResultsView questions={r.questions} answers={r.answers} />
+        </div>
+      )}
+    </SideSheet>
+  );
+}
+
+export function ResultsView({ questions, answers }: { questions: QuestionResult[]; answers: number }) {
+  if (!answers) return <p className="text-muted-foreground">No answers to this version yet.</p>;
+  return (
+    <div className="flex flex-col gap-4">
+      <p>{answers === 1 ? "1 answer" : `${answers} answers`}</p>
+      {questions.map((question, i) => (
+        <section key={question.question_id} className="flex flex-col gap-1.5" aria-label={question.text}>
+          <h3 className="type-label">
+            {i + 1}. {question.text}
+          </h3>
+          <p className="type-caption text-muted-foreground">answered by {share(question.answered, answers)}</p>
+          {question.options && <Bars rows={question.options.map((o) => ({ label: o.option, count: o.count }))} of={question.answered} />}
+          {question.scale && (
+            <>
+              <p>
+                Mean {question.mean ?? "–"}
+                {(question.low_label || question.high_label) && (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    (1 = {question.low_label || "…"}, 5 = {question.high_label || "…"})
+                  </span>
+                )}
+              </p>
+              <Bars rows={question.scale.map((s) => ({ label: String(s.value), count: s.count }))} of={question.answered} />
+            </>
+          )}
+          {question.texts && (
+            <ul className="flex flex-col gap-1">
+              {question.texts.map((t, j) => (
+                <li key={j} className="whitespace-pre-line rounded-md bg-muted px-3 py-2">
+                  {t}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function Bars({ rows, of }: { rows: { label: string; count: number }[]; of: number }) {
+  return (
+    <table className="w-full type-body">
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.label}>
+            <th scope="row" className="w-1/3 py-0.5 pr-2 text-left font-normal">
+              {row.label}
+            </th>
+            <td className="py-0.5">
+              <div className="flex items-center gap-2">
+                <div className="h-3 rounded-sm bg-primary" style={{ width: `${of ? (row.count / of) * 100 : 0}%`, minWidth: row.count ? 4 : 0 }} aria-hidden />
+                <span className="type-caption text-muted-foreground">{share(row.count, of)}</span>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

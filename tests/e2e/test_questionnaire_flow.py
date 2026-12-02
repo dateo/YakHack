@@ -1,9 +1,10 @@
 """
-End-to-end: a questionnaire for a podcast (#85, slices 1 and 2).
+End-to-end: a questionnaire for a podcast (#85, slices 1 to 3).
 
 Creates a podcast, a questionnaire with a scale, a choice and a free-text question,
 edits it, answers it twice (the second answer replaces the first), changes the answered
-questions (a new version), checks the list and the refusals, and deletes both. Needs no language model
+questions (a new version), reads the results and the CSV, publishes the results, checks
+the list and the refusals, and deletes both. Needs no language model
 and no upload:
 
     scripts/e2e.sh -k questionnaire
@@ -71,6 +72,16 @@ def test_questionnaire_lifecycle(client):  # noqa: F811
             current["questions"][0]["question_id"]: 5, current["questions"][1]["question_id"]: ["Sicherheit"]}})
         assert second.status_code == 200 and second.json()["version"] == 1
         assert client.get(f"/questionnaires/{qid}").json()["answers"] == {"1": 1}
+
+        # results (slice 3): counts per question, the answers as CSV
+        res = client.get(f"/questionnaires/{qid}/results")
+        assert res.status_code == 200, res.text
+        assert res.json()["answers"] == 1 and res.json()["questions"][0]["mean"] == 5
+        exported = client.get(f"/questionnaires/{qid}/answers.csv", params={"delimiter": "semicolon"})
+        assert exported.status_code == 200 and exported.text.count("\n") == 2, exported.text
+        published = client.put(f"/questionnaires/{qid}", json={"revision": current["revision"], "results_published": True})
+        assert published.status_code == 200 and published.json()["results_published"] is True
+        current = published.json()
 
         # answered questions start a new version when changed
         renewed = client.put(f"/questionnaires/{qid}", json={"revision": current["revision"], "questions": current["questions"][:1]})
