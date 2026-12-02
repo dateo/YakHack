@@ -10,6 +10,7 @@ import { EpisodePage, EpisodesPage, PodcastsPage } from "@/pages/library";
 import { ProcessingPage } from "@/pages/processing";
 import { AccessLogPage } from "@/pages/access-log";
 import { AnalysisPage, AnalysisProjectPage, ReviewPage } from "@/pages/analysis";
+import { QuestionnairesPage } from "@/pages/questionnaires";
 
 // The theme is applied before React renders so the first frame is right.
 try {
@@ -31,6 +32,7 @@ const router = createBrowserRouter([
       { path: "analysis", element: <AnalysisPage /> },
       { path: "analysis/:projectId", element: <AnalysisProjectPage /> },
       { path: "analysis/:projectId/review/:runId", element: <ReviewPage /> },
+      { path: "questionnaires", element: <QuestionnairesPage /> },
       {
         path: "processing",
         element: (

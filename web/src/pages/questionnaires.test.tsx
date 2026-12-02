@@ -1,0 +1,72 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { describe, expect, it } from "vitest";
+import { emptyQuestion, questionnaireProblems, startsNewVersion, withKind, type Questionnaire } from "@/lib/questionnaires";
+import { QuestionnaireList, QuestionnaireView } from "@/pages/questionnaires";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+function render(node: React.ReactNode): HTMLElement {
+  const host = document.createElement("div");
+  act(() => createRoot(host).render(node));
+  return host;
+}
+
+const saved: Questionnaire = {
+  questionnaire_id: "qn1", podcast_name: "Newsroom Daily", episode_ids: [], title: "Feedback", description: "Sag uns, was du denkst.",
+  questions: [
+    { question_id: "q1", text: "Wie gefällt dir die Folge?", kind: "scale", required: true, low_label: "gar nicht", high_label: "sehr" },
+    { question_id: "q2", text: "Welche Themen?", kind: "multiple", required: false, options: ["Datenschutz", "Sicherheit"] },
+  ],
+  version: 1, versions: [], answers: {}, created_at: "", created_by: "anna", updated_at: "2026-12-02T11:00:00+00:00", revision: 1, history: [],
+};
+
+describe("questionnaire rules (#85)", () => {
+  it("names what keeps the form from being saved", () => {
+    expect(questionnaireProblems({ title: " ", description: "", episode_ids: [], questions: [] })).toEqual(["The questionnaire has no title."]);
+    expect(
+      questionnaireProblems({
+        title: "F", description: "", episode_ids: [],
+        questions: [emptyQuestion("single"), { ...emptyQuestion("multiple"), text: "x", options: ["Ja", "ja"] }],
+      }),
+    ).toEqual(["Question 1 has no text.", "Question 1 has an empty option.", "Question 2 has the same option twice."]);
+  });
+
+  it("keeps text and options when the kind changes", () => {
+    const choice = { question_id: "q2", text: "Welche?", kind: "single" as const, required: true, options: ["a", "b"] };
+    expect(withKind(choice, "multiple")).toEqual({ ...choice, kind: "multiple" });
+    expect(withKind(choice, "scale")).toEqual({ question_id: "q2", text: "Welche?", kind: "scale", required: true, low_label: "", high_label: "" });
+  });
+
+  it("warns only when answered questions change", () => {
+    const changed = [{ ...saved.questions[0], text: "Neu?" }];
+    expect(startsNewVersion(saved, changed)).toBe(false);
+    const answered = { ...saved, answers: { "1": 4 } };
+    expect(startsNewVersion(answered, saved.questions)).toBe(false);
+    expect(startsNewVersion(answered, changed)).toBe(true);
+  });
+});
+
+describe("questionnaire views", () => {
+  it("lists questionnaires with podcast, counts and version", () => {
+    const host = render(
+      <QuestionnaireList
+        items={[{ questionnaire_id: "qn1", podcast_name: "Newsroom Daily", episode_ids: ["e1"], title: "Feedback", description: "",
+                  questions: 2, version: 2, answers: 1, updated_at: "2026-12-02T11:00:00+00:00", revision: 3 }]}
+        onOpen={() => undefined}
+      />,
+    );
+    expect(host.textContent).toContain("Feedback");
+    expect([...host.querySelectorAll("li span")].map((s) => s.textContent)).toEqual(
+      expect.arrayContaining(["Newsroom Daily", "1 episode", "2 questions", "version 2", "1 answer"]),
+    );
+  });
+
+  it("shows the questions read-only with kind, options and scale labels", () => {
+    const host = render(<QuestionnaireView questionnaire={saved} />);
+    const items = [...host.querySelectorAll("li")].map((li) => li.textContent);
+    expect(items[0]).toBe("Wie gefällt dir die Folge? (required)Scale 1–5: 1 gar nicht, 5 sehr");
+    expect(items[1]).toBe("Welche Themen?Multiple choice: Datenschutz · Sicherheit");
+  });
+});

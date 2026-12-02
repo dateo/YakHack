@@ -15,4 +15,5 @@ The documents focus on how users interact with Groups, Episodes, transcripts, no
 - [search.md](./search.md)
 - [analysis.md](./analysis.md): analysing podcasts for a thesis (codebook, AI coding, review, agreement, hypotheses, exports)
 - [analysis-pilot.md](./analysis-pilot.md): what the student pilot needs to deliver
+- [questionnaires.md](./questionnaires.md): questionnaires per podcast
 - [troubleshooting.md](./troubleshooting.md)

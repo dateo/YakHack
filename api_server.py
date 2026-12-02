@@ -4127,6 +4127,95 @@ async def get_hypothesis(project_id: str, hypothesis_id: str, principal: Princip
     return found
 
 
+# --- questionnaires per podcast (#85) -------------------------------------------------
+
+
+def get_questionnaires():
+    from runner.questionnaires import get_questionnaires as factory
+
+    return factory()
+
+
+class QuestionnaireRequest(BaseModel):
+    podcast_name: Optional[str] = None  # on create only; a questionnaire does not move between podcasts
+    revision: Optional[int] = None
+    title: Optional[str] = None
+    description: Optional[str] = None
+    episode_ids: Optional[List[str]] = None
+    questions: Optional[List[Dict[str, Any]]] = None
+
+
+async def _episodes_of_podcast_or_400(episode_ids: Optional[List[str]], podcast_name: str) -> None:
+    """Every named episode must belong to the questionnaire's podcast."""
+    for episode_id in episode_ids or []:
+        try:
+            owner = await _admin_call(get_podcast_admin().episode_podcast, episode_id,
+                                      unavailable="The episodes could not be checked.")
+        except HTTPException as exc:
+            if exc.status_code == 404:
+                raise HTTPException(status_code=400, detail=f"No episode with id {episode_id}.")
+            raise
+        if owner.lower() != podcast_name.lower():
+            raise HTTPException(status_code=400, detail=f"Episode {episode_id} is not an episode of {podcast_name}.")
+
+
+@app.get("/questionnaires")
+async def list_questionnaires(podcast: Optional[str] = None, principal: Principal = require("viewer")):
+    """The questionnaires of the podcasts this person may see; podcast= limits them to one podcast."""
+    visible = await _visible_podcasts(principal)
+    if podcast:
+        _podcast_or_404(podcast, visible)
+    found = await _admin_call(get_questionnaires().list, podcast, visible,
+                              unavailable="The questionnaires could not be loaded.")
+    return {"questionnaires": found}
+
+
+@app.post("/questionnaires", status_code=201)
+async def create_questionnaire(request: QuestionnaireRequest, principal: Principal = require("editor")):
+    """A questionnaire for one podcast, optionally limited to some of its episodes."""
+    if not (request.podcast_name or "").strip():
+        raise HTTPException(status_code=400, detail="podcast_name is missing.")
+    _podcast_or_404(request.podcast_name, await _visible_podcasts(principal))
+    await _episodes_of_podcast_or_400(request.episode_ids, request.podcast_name)
+    data = request.model_dump(exclude={"podcast_name", "revision"})
+    return await _admin_call(get_questionnaires().create, request.podcast_name.strip(), data, _actor(principal),
+                             unavailable="The questionnaire could not be saved.")
+
+
+@app.get("/questionnaires/{questionnaire_id}")
+async def get_questionnaire(questionnaire_id: str, principal: Principal = require("viewer")):
+    """The questionnaire with its current questions, earlier versions and change history."""
+    return await _admin_call(get_questionnaires().get, questionnaire_id, await _visible_podcasts(principal),
+                             unavailable="The questionnaire could not be loaded.")
+
+
+@app.put("/questionnaires/{questionnaire_id}")
+async def update_questionnaire(questionnaire_id: str, request: QuestionnaireRequest,
+                               principal: Principal = require("editor")):
+    """
+    Change title, description, episodes or questions; fields left out stay. Changing the
+    questions of a version that has answers starts a new version. revision: the one you
+    started from; 409 when someone else saved in between.
+    """
+    visible = await _visible_podcasts(principal)
+    current = await _admin_call(get_questionnaires().get, questionnaire_id, visible,
+                                unavailable="The questionnaire could not be loaded.")
+    if request.podcast_name and request.podcast_name.strip().lower() != current["podcast_name"].lower():
+        raise HTTPException(status_code=400, detail="A questionnaire cannot move to another podcast.")
+    await _episodes_of_podcast_or_400(request.episode_ids, current["podcast_name"])
+    data = request.model_dump(exclude={"podcast_name", "revision"})
+    return await _admin_call(get_questionnaires().update, questionnaire_id, data, _actor(principal),
+                             request.revision, visible, unavailable="The questionnaire could not be saved.")
+
+
+@app.delete("/questionnaires/{questionnaire_id}")
+async def delete_questionnaire(questionnaire_id: str, principal: Principal = require("editor")):
+    """Delete a questionnaire."""
+    await _admin_call(get_questionnaires().delete, questionnaire_id, await _visible_podcasts(principal),
+                      unavailable="The questionnaire could not be deleted.")
+    return {"questionnaire_id": questionnaire_id, "deleted": True}
+
+
 def main():
     """Main CLI interface for the API server."""
     parser = argparse.ArgumentParser(description="YakHack API Server")
