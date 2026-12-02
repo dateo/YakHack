@@ -3457,6 +3457,13 @@ async def discard_suggestion(project_id: str, run_id: str, suggestion_id: str, r
     return record
 
 
+# Standalone: the API also serves the built web app (web/dist) on the same port, the API
+# under /api as the app expects. Without a build it is the API alone (runner/web_ui.py).
+from runner.web_ui import web_dist, with_web_ui  # noqa: E402
+
+server = with_web_ui(app)
+
+
 def main():
     """Main CLI interface for the API server."""
     parser = argparse.ArgumentParser(description="YakHack API Server")
@@ -3473,12 +3480,16 @@ def main():
     logger.info(f"   Debug: {args.debug}")
     logger.info(f"   Workers: {args.workers}")
     logger.info(f"")
+    if web_dist():
+        logger.info(f" Web app: http://{'localhost' if args.host in ('0.0.0.0', '127.0.0.1') else args.host}:{args.port}/")
+    else:
+        logger.info(" Web app: not built (cd web && npm ci && npm run build), so the API runs alone")
     logger.info(f" API Documentation: http://{args.host}:{args.port}/docs")
     logger.info(f" Health Check: http://{args.host}:{args.port}/health")
     logger.info(f"")
     
     uvicorn.run(
-        "api_server:app",
+        "api_server:server",
         host=args.host,
         port=args.port,
         reload=args.debug,

@@ -557,11 +557,16 @@ The YakHack API Server provides a RESTful interface for AI-powered podcast trans
 
 ### Quick Start
 
-#### Start the Server
+#### Start YakHack
 
 ```bash
-python api_server.py --host 0.0.0.0 --port 8000
+python3 scripts/setup.py              # once: detects the hardware and writes the settings
+scripts/yakhack.sh AUTH_MODE=off      # services, web app, FastFlowLM and API in one command
 ```
+
+Then open http://localhost:8000: the API serves the web app on the same port. See
+`docs/technical/deployment.md` ("Running YakHack: one command"). The API alone:
+`python api_server.py --host 0.0.0.0 --port 8000`.
 
 #### Check Health
 

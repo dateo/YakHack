@@ -111,7 +111,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--yes", action="store_true", help="take every recommendation without asking")
     parser.add_argument("--no-start", action="store_true", help="write the settings, start nothing")
     parser.add_argument("--no-llmfit", action="store_true", help="do not ask llmfit for language models")
-    parser.add_argument("--no-web", action="store_true", help="do not start the web dev server")
+    parser.add_argument("--no-web", action="store_true", help="do not build the web app (the API then runs alone)")
     parser.add_argument("--json", action="store_true", help="print findings and plan as JSON and exit")
     args = parser.parse_args(argv)
     interactive = not (args.yes or args.detect or args.json) and sys.stdin.isatty()
@@ -153,7 +153,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.no_start:
         print("Not started (--no-start).")
         return 0
-    web = not args.no_web and bool(hw.tools.node) and hw.tools.web_installed and 5173 not in hw.tools.busy_ports
-    if 5173 in hw.tools.busy_ports and not args.no_web:
-        print("The web app is not started: port 5173 is in use (a dev server already running?).")
+    web = not args.no_web and bool(hw.tools.node)
+    if not hw.tools.node and not args.no_web:
+        print("The web app is not built: npm is not installed (Node.js 22+). The API runs alone.")
     return applier.start(plan, web)
