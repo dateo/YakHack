@@ -3195,15 +3195,19 @@ _coding_tasks: set = set()
 def get_coding_runner():
     global _coding_runner
     if _coding_runner is None:
-        from config import LLM_MODEL
         from runner.coding import CODING_MAX_TOKENS, CodingRunner, CodingStore
-        from runner.llm import get_llm_client
+        from runner.llm import get_judge_client
+        from runner.statements import judge_model
 
+        # Coding is careful classification, like the support check: it runs where the judge runs
+        # (SUPPORT_CHECK_URL, else the summary server), with the judge's model unless the project names
+        # one. Of their codes in the check of 2026-12-02, about 11 of 15 were right with Gemma 3 12B, about 10 of 22 with 4B.
         def ask(prompt: str, model: Optional[str]) -> str:
-            return get_llm_client().complete(prompt, model=model, temperature=0.0, max_tokens=CODING_MAX_TOKENS)
+            return get_judge_client().complete(prompt, model=model or judge_model(), temperature=0.0,
+                                               max_tokens=CODING_MAX_TOKENS)
 
         _coding_runner = CodingRunner(CodingStore(), get_library_service(), ask,
-                                      model_name=lambda model: model or LLM_MODEL)
+                                      model_name=lambda model: model or judge_model())
     return _coding_runner
 
 

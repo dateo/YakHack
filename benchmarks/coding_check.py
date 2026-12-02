@@ -122,7 +122,8 @@ def main() -> int:
         codes = "; ".join(f"**{c['category_name']}** {c['confidence']} “{c['quote']}”"
                           for c in u["codes"]) or "-"
         if u.get("rejected"):
-            codes += " · rejected (quote not in unit): " + ", ".join(c["category_name"] for c in u["rejected"])
+            codes += " · rejected (quote not in unit): " + "; ".join(
+                f"{c['category_name']} \u201c{c['quote']}\u201d" for c in u["rejected"])
         lines.append(f"- {minutes:02d}:{secs:02d} {u['speaker'] or '?'} · {u['status']} · {codes}"
                      + (f" · residual: {u['residual']}" if u.get("residual") else ""))
         lines.append(f"    > {u['text'][:400]}")

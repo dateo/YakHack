@@ -250,3 +250,21 @@ def test_api_starts_runs_and_lists_codings(monkeypatch, runner, api):
     assert api.get(f"{path}/{run_id}", headers=as_("lab-editor")).status_code == 404
     assert api.get(f"{path}/nope", headers=as_("news-viewer")).status_code == 404
     assert "analysis.run" in [r["action"] for r in api.fakes.audit]
+
+
+def test_coding_runs_on_the_judges_server_and_model(monkeypatch):
+    import types
+
+    import api_server
+    from runner import llm, statements
+
+    calls = []
+    judge_client = types.SimpleNamespace(complete=lambda prompt, **kw: calls.append(kw) or "{}")
+    monkeypatch.setattr(llm, "get_judge_client", lambda: judge_client)
+    monkeypatch.setattr(statements, "judge_model", lambda: "gemma3:12b")
+    monkeypatch.setattr(api_server, "_coding_runner", None)
+    runner = api_server.get_coding_runner()
+    runner.ask("p", None)
+    runner.ask("p", "mistral")
+    assert [c["model"] for c in calls] == ["gemma3:12b", "mistral"] and calls[0]["temperature"] == 0.0
+    assert runner.model_name(None) == "gemma3:12b"

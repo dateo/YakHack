@@ -199,3 +199,22 @@ Negative control (5 true and 7 false statements):
 - **FastFlowLM is deterministic at temperature 0:** the two runs produced word-for-word identical summaries, now that the benchmark sends temperature 0. This corrects the earlier note.
 - **Summary checks (4B judge):** on the reference turns, 12 supported and 2 rejected with one neighbour; 12 supported and 2 rejected with 20 words, but different ones. On YakHack's transcript, 12 supported and 1 rejected in both runs. Too few to tell the settings apart.
 - **Decision:** `SUPPORT_CONTEXT_WORDS` defaults to 0 (one neighbour, as before); the setup wizard writes 20 when it picks the 12B judge.
+
+## AI coding against a codebook (#52), 2026-12-02
+
+`benchmarks/coding_check.py`: the Swiss talk as YakHack transcribed it (33 segments) coded with a four-category test codebook (security flaws of e-voting, civil society pressure, trust in the state for the e-ID, parliamentary decision). Every code was read against its unit. Reports: `2026-12-02-coding-check-*-coding-1.md` and `*-coding-2.md`.
+
+| Model · prompt | Codes counted | Right when read | Quote not in the unit | Units with a residual |
+|---|---|---|---|---|
+| Gemma 3 4B (NPU) · coding-1 | 61 | — | 36 (counted then) | 0 |
+| Gemma 3 12B (Ollama) · coding-1 | 22 | about 12 | 2 | 30 |
+| Gemma 3 4B (NPU) · coding-2 | 22 | about 10 | 18 (rejected) | 4 |
+| Gemma 3 12B (Ollama) · coding-2 | 15 | **about 11** | 2 (rejected) | 17 |
+
+- **coding-1** let the 4B model code the context and quote the codebook's anchor example as evidence; the 12B model wrote a residual for almost every unit, as a summary.
+- **coding-2** counts a code only with words from the unit (others are kept as "rejected"), forbids coding the context or the anchor examples, and limits the residual to material that fits no category.
+- **Gemma 3 12B is usable, 4B is not:** 12B's codes were mostly right (the Zero-Knowledge-Proof flaws, the pressure on the Federal Chancellery, the National Council's decision, the 87 % survey, the referendum). Its errors break coding rules: "we tried to make our voice heard in the committee" coded as a parliamentary decision, a failed e-ID project as an e-voting flaw. 4B over-applies "trust in the state" to anything about the e-ID (11 units, most wrong).
+- **Misses:** the e-voting moratorium initiative, the campaign after the referendum, and one unit each model could not answer readably (stored as failed).
+- **Residuals point at real gaps** in the test codebook, useful for the inductive suggestions: the e-ID as a login versus for political participation, the state handing an official task to a consortium, requirements (secure and trustworthy). Some are still noise ("introduction to a topic").
+- **Decision:** coding runs where the support check's judge runs, with its model, so the setup wizard's choice (12B where memory allows) applies to coding too.
+- One run on one talk with a codebook written for the test: indicative only. Agreement with people (slice 5) is the real measure.
