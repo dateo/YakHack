@@ -224,6 +224,15 @@ def test_analysis_project_end_to_end(client):  # noqa: F811
         assert learned.status_code == 200, learned.text
         assert learned.json()["history"][-1]["action"] == f"codebook.{kind}"
 
+        # CSV export of the codings (#54), with review states and citations
+        exported = client.get(f"{base}/runs/{run2['run_id']}/export.csv", params={"delimiter": "semicolon"})
+        assert exported.status_code == 200, exported.text
+        lines = exported.text.lstrip("\ufeff").splitlines()
+        assert lines[0].startswith("project;run_id;codebook_version")
+        print(f"export: {len(lines) - 1} coding rows; first: {lines[1][:160] if len(lines) > 1 else '-'}")
+        statements = client.get(f"{base}/statements.csv")
+        assert statements.status_code == 200 and statements.text.lstrip("\ufeff").startswith("podcast,episode_id")
+
         # people code a sample: one in the web app's way, one by CSV; then kappa per category
         sample = client.post(f"{base}/runs/{run2['run_id']}/samples", json={"size": 5, "seed": 1})
         assert sample.status_code == 201, sample.text

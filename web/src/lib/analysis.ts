@@ -87,6 +87,8 @@ export interface Project {
   unit: Unit;
   context_unit: number;
   model: string | null;
+  /** how quotes are cited in exports: APA 7 or a German author-date style (#54) */
+  citation_style?: "apa" | "de";
   created_at: string;
   created_by: string;
   updated_at: string;
@@ -103,6 +105,7 @@ export interface NewProject {
   unit: Unit;
   context_unit: number;
   model?: string | null;
+  citation_style?: "apa" | "de";
 }
 
 export type RunStatus = "queued" | "running" | "done" | "failed" | "cancelled" | "interrupted";
@@ -397,6 +400,10 @@ export const analysisApi = {
   prompts: (id: string, version: string) => request<PromptsView>(`${p(id)}/prompts?version=${encodeURIComponent(version)}`),
   savePrompt: (id: string, revision: number, settings: PromptSettings) =>
     request<Project>(`${p(id)}/prompt`, { method: "PUT", body: JSON.stringify({ revision, ...settings }) }),
+  exportCodings: async (id: string, runId: string, delimiter: "comma" | "semicolon") =>
+    (await raw(`${p(id)}/runs/${runId}/export.csv?delimiter=${delimiter}`)).blob(),
+  exportStatements: async (id: string, delimiter: "comma" | "semicolon") =>
+    (await raw(`${p(id)}/statements.csv?delimiter=${delimiter}`)).blob(),
   compare: (id: string, a: string, b: string) =>
     request<RunComparison>(`${p(id)}/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`),
   agreement: (id: string, runId: string, sampleId: string) =>

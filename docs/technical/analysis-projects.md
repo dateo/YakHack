@@ -7,6 +7,7 @@ Scientific analysis 3/5 (#52). An analysis project starts from a research questi
 | Field | Meaning |
 |---|---|
 | `title`, `research_question` | Required. |
+| `citation_style` | `apa` (APA 7, default) or `de` (German author-date), for exports. |
 | `corpus` | `podcasts` (at least one), optional `episode_ids`, optional period `from` / `to` (dates). |
 | `unit` | Unit of analysis: `segment` (a transcript segment), `passage` (a run of segments) or `turn` (one speaker's turn). |
 | `context_unit` | How many units around a unit the coder reads, 0–10 (default 1). |
@@ -112,6 +113,15 @@ Each decision is kept with who and when; a new one replaces it, the earlier stay
 `GET …/compare?a={run}&b={run}` puts two finished runs side by side: which settings differ (codebook version, model, prompt version, unit, context), kappa per category between them over the units both coded (categories matched by id; one added or removed between versions shows on one side only), the share of units coded identically, and the units whose codes changed. Two runs with the same settings measure how stable the coding is: #53's target is kappa ≥ 0.8 per category. The web app compares any two finished runs in the Coding tab.
 
 
+## Exports and citations
+
+Two CSV files per project (`runner/export.py`), UTF-8 with a byte order mark; `delimiter=semicolon` for Excel with German settings:
+
+- **Codings of a run** (`…/runs/{run}/export.csv`, "Codings as CSV" under a run): one row per coding with category, quote, speaker, episode, time, confidence, review state and reason, reviewer, whether it counts after review, codebook version, model, prompt version, and a citation. Categories a reviewer added are rows of their own (`origin` reviewer). Codes without evidence in their unit are left out, as they never counted.
+- **Summary statements** (`…/statements.csv`, on the project page): one row per statement of the corpus' episodes, with its automatic check, cited passages and quotes, its review, and a citation.
+
+**Citations** follow the project's `citation_style` (`runner/citations.py`): APA 7 (default; the podcast as author: "(Netzpolitik Podcast, 2019, 12:34)", reference "Netzpolitik Podcast. (2019, December 28). Title [Audio podcast episode].") or a German author-date style ("(Netzpolitik Podcast 2019, Min. 12:34)", "Netzpolitik Podcast (28.12.2019): Title. Podcast-Episode."). Without a date: "n.d." or "o. J.". The date comes from the audio file's tags, or else the processing date, so check citations against the podcast's own listing before submission.
+
 ## API
 
 | Method and path | Role | Purpose |
@@ -148,6 +158,8 @@ Each decision is kept with who and when; a new one replaces it, the earlier stay
 | `GET /analysis/projects/{id}/compare?a={run}&b={run}` | viewer | Two runs side by side |
 | `PUT /analysis/projects/{id}/prompt` | editor | `coding_guidance`, `suggestion_guidance`, `language` into the draft |
 | `GET /analysis/projects/{id}/prompts?version=` | viewer | The prompts in parts: fixed, guidance, material; summary and check read-only |
+| `GET …/runs/{run}/export.csv?delimiter=comma|semicolon` | viewer | The run's codings with review and citation |
+| `GET /analysis/projects/{id}/statements.csv?delimiter=` | viewer | The corpus' summary statements with check, review and citation |
 
 Storage: OpenSearch index `yakhack-analysis`, one document per project (`runner/analysis.py`).
 
