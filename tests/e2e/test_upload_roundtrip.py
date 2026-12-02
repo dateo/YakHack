@@ -65,7 +65,9 @@ def client():
         deadline = time.monotonic() + int(os.getenv("YAKHACK_E2E_WAIT", "180"))
         while True:
             try:
-                c.get("/health", timeout=10)
+                # /auth/config answers at once; /health checks every service and lists storage, which
+                # on a long-running YakHack with many files can take longer than this timeout
+                c.get("/auth/config", timeout=10).raise_for_status()
                 break
             except httpx.HTTPError as exc:
                 if time.monotonic() > deadline:
