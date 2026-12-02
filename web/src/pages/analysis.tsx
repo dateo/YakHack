@@ -1,0 +1,952 @@
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { FlaskConical, GitCompare, History, Lightbulb, Play, Plus, RotateCw, Snowflake, Square, Trash2 } from "lucide-react";
+import { Page } from "@/components/app-shell";
+import { useAuth } from "@/components/auth";
+import { Button } from "@/components/ui/button";
+import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
+import { SideSheet } from "@/components/ui/sheet";
+import { Banner, Chip, EmptyState, Skeleton, Spinner, StatusBadge } from "@/components/ui/status";
+import { api, ApiError } from "@/lib/api";
+import {
+  analysisApi,
+  emptyCategory,
+  fieldLabel,
+  freezeProblems,
+  isCategoryChange,
+  runProgress,
+  runTone,
+  showValue,
+  unitLabel,
+  type Category,
+  type CategoryChange,
+  type CodedUnit,
+  type FieldChange,
+  type HistoryEntry,
+  type Project,
+  type Run,
+  type Suggestion,
+  type SuggestionSet,
+  type Unit,
+} from "@/lib/analysis";
+import { formatDate, formatTimestamp } from "@/lib/format";
+import { useAsync } from "@/lib/use-async";
+import { cn } from "@/lib/utils";
+
+/*
+ * Analysis (#52): projects with a research question and a codebook the user owns.
+ * The AI codes the corpus against a frozen codebook version and proposes new
+ * categories; people edit the draft, freeze versions, and accept or discard.
+ */
+
+function message(err: unknown): string {
+  if (err instanceof ApiError && err.status === 409) return `${err.message}`;
+  return err instanceof Error ? err.message : String(err);
+}
+
+// --- project list ------------------------------------------------------------------
+
+export function AnalysisPage() {
+  const { can } = useAuth();
+  const navigate = useNavigate();
+  const projects = useAsync(() => analysisApi.projects(), []);
+  const [creating, setCreating] = useState(false);
+
+  return (
+    <Page
+      title="Analysis"
+      breadcrumb="Scientific text analysis"
+      actions={
+        can("editor") && (
+          <Button variant="primary" onClick={() => setCreating(true)}>
+            <Plus aria-hidden /> New project
+          </Button>
+        )
+      }
+    >
+      <p className="max-w-prose text-muted-foreground">
+        A project codes episodes against a category system you own: definitions, anchor examples and coding rules.
+        The AI applies the categories and proposes new ones; it never changes them on its own.
+      </p>
+      {projects.error && <Banner>{projects.error.message}</Banner>}
+      {projects.slow && !projects.data && <Skeleton className="h-24" />}
+      {projects.data && projects.data.length === 0 && (
+        <EmptyState icon={FlaskConical} title="No analysis projects yet">
+          Start one with a research question and the podcasts to analyse.
+        </EmptyState>
+      )}
+      <ul className="flex flex-col gap-2">
+        {projects.data?.map((p) => (
+          <li key={p.project_id}>
+            <Link
+              to={`/analysis/${p.project_id}`}
+              className="block rounded-md border border-border bg-card px-4 py-3 hover:bg-accent"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="type-object-title">{p.title}</span>
+                <span className="type-caption text-muted-foreground">changed {formatDate(p.updated_at)}</span>
+              </div>
+              <p className="mt-1 line-clamp-2 text-muted-foreground">{p.research_question}</p>
+              <div className="mt-2 flex flex-wrap gap-1">
+                {p.corpus.podcasts.map((name) => (
+                  <Chip key={name}>{name}</Chip>
+                ))}
+                <Chip>{p.categories} categories</Chip>
+                <Chip>{p.latest_version ? `codebook version ${p.latest_version}` : "draft only"}</Chip>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <NewProjectSheet
+        open={creating}
+        onClose={() => setCreating(false)}
+        onCreated={(p) => navigate(`/analysis/${p.project_id}`)}
+      />
+    </Page>
+  );
+}
+
+function NewProjectSheet({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (p: Project) => void }) {
+  const podcasts = useAsync(() => (open ? api.podcasts() : Promise.resolve([])), [open]);
+  const [title, setTitle] = useState("");
+  const [question, setQuestion] = useState("");
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [unit, setUnit] = useState<Unit>("segment");
+  const [context, setContext] = useState(1);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const ready = title.trim() && question.trim() && chosen.length > 0;
+
+  async function create() {
+    setBusy(true);
+    setError("");
+    try {
+      onCreated(
+        await analysisApi.create({
+          title,
+          research_question: question,
+          corpus: { podcasts: chosen, from: from || null, to: to || null },
+          unit,
+          context_unit: context,
+        }),
+      );
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <SideSheet
+      open={open}
+      onClose={onClose}
+      title="New analysis project"
+      description="The codebook comes next, on the project page."
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" disabled={!ready || busy} onClick={() => void create()}>
+            Create project
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {error && <Banner>{error}</Banner>}
+        <Field id="ap-title" label="Title">
+          <Input id="ap-title" value={title} onChange={(e) => setTitle(e.target.value)} />
+        </Field>
+        <Field id="ap-question" label="Research question" help="What the analysis should answer. The AI reads it with every unit.">
+          <Textarea id="ap-question" value={question} onChange={(e) => setQuestion(e.target.value)} />
+        </Field>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="type-label">Podcasts in the corpus</legend>
+          {podcasts.data?.map((pod) => (
+            <Checkbox
+              key={pod.podcast_name}
+              id={`ap-pod-${pod.podcast_name}`}
+              label={pod.podcast_name}
+              checked={chosen.includes(pod.podcast_name)}
+              onChange={(e) =>
+                setChosen((c) => (e.target.checked ? [...c, pod.podcast_name] : c.filter((n) => n !== pod.podcast_name)))
+              }
+            />
+          ))}
+          {podcasts.data?.length === 0 && <p className="text-muted-foreground">No podcasts you can see yet.</p>}
+        </fieldset>
+        <div className="grid grid-cols-2 gap-3">
+          <Field id="ap-from" label="Episodes from" help="Optional. Undated episodes then count as outside.">
+            <Input id="ap-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          </Field>
+          <Field id="ap-to" label="to">
+            <Input id="ap-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          </Field>
+        </div>
+        <Field id="ap-unit" label="Unit of analysis" help="What one coding decision is about.">
+          <Select id="ap-unit" value={unit} onChange={(e) => setUnit(e.target.value as Unit)}>
+            {(Object.keys(unitLabel) as Unit[]).map((u) => (
+              <option key={u} value={u}>
+                {unitLabel[u]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field id="ap-context" label="Context" help="Units before and after that the AI reads but does not code.">
+          <Input
+            id="ap-context"
+            type="number"
+            min={0}
+            max={10}
+            value={context}
+            onChange={(e) => setContext(Number(e.target.value))}
+          />
+        </Field>
+      </div>
+    </SideSheet>
+  );
+}
+
+// --- project page ------------------------------------------------------------------
+
+type Tab = "codebook" | "coding" | "history";
+
+export function AnalysisProjectPage() {
+  const { projectId = "" } = useParams();
+  const loaded = useAsync(() => analysisApi.project(projectId), [projectId]);
+  const [project, setProject] = useState<Project>();
+  const [tab, setTab] = useState<Tab>("codebook");
+  useEffect(() => setProject(loaded.data), [loaded.data]);
+
+  if (loaded.error) {
+    return (
+      <Page title="Analysis project" breadcrumb={<Link to="/analysis">Analysis</Link>}>
+        <Banner>{loaded.error.message}</Banner>
+      </Page>
+    );
+  }
+  if (!project) {
+    return (
+      <Page title="Analysis project" breadcrumb={<Link to="/analysis">Analysis</Link>}>
+        {loaded.slow && <Skeleton className="h-40" />}
+      </Page>
+    );
+  }
+  const tabs: { key: Tab; label: string }[] = [
+    { key: "codebook", label: "Codebook" },
+    { key: "coding", label: "Coding" },
+    { key: "history", label: `History (${project.history.length})` },
+  ];
+  return (
+    <Page title={project.title} breadcrumb={<Link to="/analysis">Analysis</Link>} wide>
+      <section className="rounded-md border border-border bg-card px-4 py-3">
+        <p className="type-label">Research question</p>
+        <p className="max-w-prose">{project.research_question}</p>
+        <div className="mt-2 flex flex-wrap gap-1">
+          <Chip>{showValue(project.corpus)}</Chip>
+          <Chip>unit: {project.unit}</Chip>
+          <Chip>context: {project.context_unit}</Chip>
+          {project.model && <Chip>model: {project.model}</Chip>}
+        </div>
+      </section>
+      <div role="tablist" aria-label="Project" className="flex gap-1 border-b border-border">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            role="tab"
+            type="button"
+            aria-selected={tab === t.key}
+            onClick={() => setTab(t.key)}
+            className={cn(
+              "-mb-px border-b-2 px-3 py-2 type-label",
+              tab === t.key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === "codebook" && <CodebookTab project={project} onChange={setProject} reload={loaded.reload} />}
+      {tab === "coding" && <CodingTab project={project} onChange={setProject} />}
+      {tab === "history" && <HistoryList entries={project.history} />}
+    </Page>
+  );
+}
+
+// --- codebook ----------------------------------------------------------------------
+
+function CodebookTab({ project, onChange, reload }: { project: Project; onChange: (p: Project) => void; reload: () => void }) {
+  const { can } = useAuth();
+  const editor = can("editor");
+  const [draft, setDraft] = useState<Category[]>(project.draft.categories);
+  const [note, setNote] = useState("");
+  const [recode, setRecode] = useState(true);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [compare, setCompare] = useState<number | null>(null);
+  useEffect(() => setDraft(project.draft.categories), [project.draft.categories]);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(project.draft.categories);
+  const problems = freezeProblems(draft);
+
+  async function act(run: () => Promise<Project>) {
+    setBusy(true);
+    setError("");
+    try {
+      onChange(await run());
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const update = (i: number, changes: Partial<Category>) => setDraft((d) => d.map((c, j) => (j === i ? { ...c, ...changes } : c)));
+
+  return (
+    <div className="flex flex-col gap-4">
+      {error && (
+        <Banner>
+          {error}{" "}
+          {error.includes("changed since") && (
+            <Button variant="link" onClick={reload}>
+              Reload the project
+            </Button>
+          )}
+        </Banner>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="type-section-title">Draft ({draft.length} categories)</h2>
+        {editor && (
+          <div className="flex gap-2">
+            <Button onClick={() => setDraft((d) => [...d, emptyCategory()])}>
+              <Plus aria-hidden /> Category
+            </Button>
+            <Button
+              variant="primary"
+              disabled={!dirty || busy}
+              onClick={() => void act(() => analysisApi.saveDraft(project.project_id, project.revision, draft))}
+            >
+              Save draft
+            </Button>
+          </div>
+        )}
+      </div>
+      {draft.length === 0 && (
+        <EmptyState title="No categories yet">
+          Add the categories you derive from theory (deductive). The AI can propose more from the material after a coding run.
+        </EmptyState>
+      )}
+      <ol className="flex flex-col gap-3">
+        {draft.map((c, i) => (
+          <li key={c.id ?? `new-${i}`}>
+            <CategoryEditor
+              category={c}
+              index={i}
+              readOnly={!editor}
+              onChange={(changes) => update(i, changes)}
+              onRemove={() => setDraft((d) => d.filter((_, j) => j !== i))}
+            />
+          </li>
+        ))}
+      </ol>
+      {editor && (
+        <section className="flex flex-col gap-2 rounded-md border border-border bg-muted px-4 py-3">
+          <h2 className="type-section-title">Freeze as version {project.versions.length + 1}</h2>
+          <p className="text-muted-foreground">
+            A frozen version never changes. Coding always names the version it used.
+          </p>
+          {dirty && <p className="type-caption text-warning">Save the draft first.</p>}
+          {!dirty && problems.length > 0 && <p className="type-caption text-warning">{problems.join(" ")}</p>}
+          <Field id="cb-note" label="Note" help="Optional: what changed and why, for the audit trail.">
+            <Input id="cb-note" value={note} onChange={(e) => setNote(e.target.value)} />
+          </Field>
+          <Checkbox
+            id="cb-recode"
+            label="Code the corpus with it right away"
+            checked={recode}
+            onChange={(e) => setRecode(e.target.checked)}
+          />
+          <div>
+            <Button
+              variant="primary"
+              disabled={dirty || problems.length > 0 || busy}
+              onClick={() =>
+                void act(async () => {
+                  const result = await analysisApi.freeze(project.project_id, project.revision, note, recode);
+                  setNote("");
+                  return result;
+                })
+              }
+            >
+              <Snowflake aria-hidden /> Freeze version {project.versions.length + 1}
+            </Button>
+          </div>
+        </section>
+      )}
+      <section className="flex flex-col gap-2">
+        <h2 className="type-section-title">Versions</h2>
+        {project.versions.length === 0 && <p className="text-muted-foreground">No version frozen yet.</p>}
+        <ul className="flex flex-col gap-1">
+          {[...project.versions].reverse().map((v) => (
+            <li key={v.version} className="flex flex-wrap items-center gap-2">
+              <span className="type-label">Version {v.version}</span>
+              <span className="type-caption text-muted-foreground">
+                {v.categories.length} categories · {formatDate(v.frozen_at)} · {v.frozen_by}
+                {v.note && ` · ${v.note}`}
+              </span>
+              <Button size="sm" variant="ghost" onClick={() => setCompare(compare === v.version ? null : v.version)}>
+                <GitCompare aria-hidden /> {v.version > 1 ? `Changes from version ${v.version - 1}` : "Contents"}
+              </Button>
+              {compare === v.version && (
+                <div className="w-full">
+                  <VersionDiff projectId={project.project_id} before={v.version > 1 ? String(v.version - 1) : null} after={v.version} />
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+        {project.versions.length > 0 && !dirty && (
+          <DraftChanges projectId={project.project_id} latest={project.versions[project.versions.length - 1].version} revision={project.revision} />
+        )}
+      </section>
+    </div>
+  );
+}
+
+function CategoryEditor({
+  category: c,
+  index,
+  readOnly,
+  onChange,
+  onRemove,
+}: {
+  category: Category;
+  index: number;
+  readOnly: boolean;
+  onChange: (changes: Partial<Category>) => void;
+  onRemove: () => void;
+}) {
+  const id = `cat-${index}`;
+  return (
+    <fieldset className="grid gap-3 rounded-md border border-border bg-card px-4 py-3 md:grid-cols-2" disabled={readOnly}>
+      <div className="flex items-end gap-2 md:col-span-2">
+        <div className="flex-1">
+          <Field id={`${id}-name`} label="Name">
+            <Input id={`${id}-name`} value={c.name} onChange={(e) => onChange({ name: e.target.value })} />
+          </Field>
+        </div>
+        <Field id={`${id}-origin`} label="Origin">
+          <Select id={`${id}-origin`} value={c.origin} onChange={(e) => onChange({ origin: e.target.value as Category["origin"] })}>
+            <option value="deductive">deductive (from theory)</option>
+            <option value="inductive">inductive (from the material)</option>
+          </Select>
+        </Field>
+        {!readOnly && (
+          <Button variant="ghost" size="icon" aria-label={`Remove ${c.name || "category"}`} title="Remove" onClick={onRemove}>
+            <Trash2 aria-hidden />
+          </Button>
+        )}
+      </div>
+      <Field id={`${id}-def`} label="Definition">
+        <Textarea id={`${id}-def`} value={c.definition} onChange={(e) => onChange({ definition: e.target.value })} />
+      </Field>
+      <Field id={`${id}-rule`} label="Coding rule" help="When to code it, and how to tell it from neighbouring categories.">
+        <Textarea id={`${id}-rule`} value={c.coding_rule} onChange={(e) => onChange({ coding_rule: e.target.value })} />
+      </Field>
+      <div className="md:col-span-2">
+        <Field id={`${id}-anchor`} label="Anchor example" help="A typical passage, word for word.">
+          <Textarea id={`${id}-anchor`} value={c.anchor_example} onChange={(e) => onChange({ anchor_example: e.target.value })} />
+        </Field>
+      </div>
+    </fieldset>
+  );
+}
+
+function VersionDiff({ projectId, before, after }: { projectId: string; before: string | null; after: number | "draft" }) {
+  const diff = useAsync(
+    () => analysisApi.diff(projectId, before ?? "draft", String(after)),
+    [projectId, before, after],
+  );
+  if (before === null) return null;
+  if (diff.error) return <Banner>{diff.error.message}</Banner>;
+  if (!diff.data) return diff.slow ? <Spinner label="Comparing" /> : null;
+  return <CategoryChanges changes={diff.data.changes} />;
+}
+
+function DraftChanges({ projectId, latest, revision }: { projectId: string; latest: number; revision: number }) {
+  const diff = useAsync(() => analysisApi.diff(projectId, String(latest), "draft"), [projectId, latest, revision]);
+  if (!diff.data || diff.data.changes.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="type-label">Draft changes since version {latest}</p>
+      <CategoryChanges changes={diff.data.changes} />
+    </div>
+  );
+}
+
+export function CategoryChanges({ changes }: { changes: CategoryChange[] }) {
+  if (!changes.length) return <p className="text-muted-foreground">No changes.</p>;
+  const tone = { added: "success", changed: "info", removed: "danger" } as const;
+  return (
+    <ul className="flex flex-col gap-2">
+      {changes.map((c) => (
+        <li key={`${c.category_id}-${c.change}`} className="rounded-md border border-border px-3 py-2">
+          <div className="flex items-center gap-2">
+            <StatusBadge tone={tone[c.change]}>{c.change}</StatusBadge>
+            <span className="type-label">{c.name}</span>
+          </div>
+          {c.change === "changed" && <FieldChanges changes={c.fields} />}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function FieldChanges({ changes }: { changes: FieldChange[] }) {
+  return (
+    <dl className="mt-1 grid gap-1">
+      {changes.map((f) => (
+        <div key={f.field} className="grid gap-x-3 md:grid-cols-[10rem_1fr]">
+          <dt className="type-caption text-muted-foreground">{fieldLabel(f.field)}</dt>
+          <dd>
+            <del className="text-danger">{showValue(f.before)}</del> → <ins className="text-success no-underline">{showValue(f.after)}</ins>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+// --- history -----------------------------------------------------------------------
+
+export function HistoryList({ entries }: { entries: HistoryEntry[] }) {
+  if (!entries.length) return <EmptyState icon={History} title="No changes yet" />;
+  return (
+    <ol className="flex flex-col gap-2">
+      {[...entries].reverse().map((e, i) => {
+        const categories = e.changes.filter(isCategoryChange);
+        const fields = e.changes.filter((c): c is FieldChange => !isCategoryChange(c) && c.field !== "categories");
+        return (
+          <li key={`${e.at}-${i}`} className="rounded-md border border-border bg-card px-4 py-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="type-label">{e.summary}</span>
+              <span className="type-caption text-muted-foreground">
+                {new Date(e.at).toLocaleString()} · {e.actor}
+              </span>
+            </div>
+            {(fields.length > 0 || categories.length > 0) && (
+              <details className="mt-1">
+                <summary className="cursor-pointer type-caption text-muted-foreground">Before and after</summary>
+                <div className="mt-2 flex flex-col gap-2">
+                  {fields.length > 0 && <FieldChanges changes={fields} />}
+                  {categories.length > 0 && <CategoryChanges changes={categories} />}
+                </div>
+              </details>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+// --- coding ------------------------------------------------------------------------
+
+function CodingTab({ project, onChange }: { project: Project; onChange: (p: Project) => void }) {
+  const { can } = useAuth();
+  const runs = useAsync(() => analysisApi.runs(project.project_id), [project.project_id, project.revision]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [version, setVersion] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  const latest = project.versions.length ? project.versions[project.versions.length - 1].version : null;
+  const active = runs.data?.some((r) => r.status === "queued" || r.status === "running");
+  useEffect(() => {
+    if (!active) return;
+    const t = setInterval(runs.reload, 3000);
+    return () => clearInterval(t);
+  }, [active, runs.reload]);
+  const current = runs.data?.find((r) => r.run_id === selected) ?? runs.data?.[0];
+
+  async function start() {
+    setError("");
+    try {
+      const run = await analysisApi.startRun(project.project_id, version ?? latest!);
+      setSelected(run.run_id);
+      runs.reload();
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {error && <Banner>{error}</Banner>}
+      {runs.error && <Banner>{runs.error.message}</Banner>}
+      {latest === null ? (
+        <EmptyState title="Freeze a codebook version first">The AI codes against a frozen version, never the draft.</EmptyState>
+      ) : (
+        can("editor") && (
+          <div className="flex flex-wrap items-end gap-2">
+            <Field id="run-version" label="Codebook version">
+              <Select id="run-version" value={version ?? latest} onChange={(e) => setVersion(Number(e.target.value))}>
+                {[...project.versions].reverse().map((v) => (
+                  <option key={v.version} value={v.version}>
+                    Version {v.version} ({v.categories.length} categories)
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Button variant="primary" disabled={!!active} onClick={() => void start()}>
+              <Play aria-hidden /> Code the corpus
+            </Button>
+          </div>
+        )
+      )}
+      {runs.data && runs.data.length > 0 && (
+        <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
+          <ul className="flex flex-col gap-1" aria-label="Coding runs">
+            {runs.data.map((r) => (
+              <li key={r.run_id}>
+                <button
+                  type="button"
+                  aria-current={current?.run_id === r.run_id}
+                  onClick={() => setSelected(r.run_id)}
+                  className={cn(
+                    "w-full rounded-md border px-3 py-2 text-left",
+                    current?.run_id === r.run_id ? "border-primary bg-primary-soft" : "border-border bg-card hover:bg-accent",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="type-label">Version {r.version}</span>
+                    <StatusBadge tone={runTone[r.status]}>{r.status}</StatusBadge>
+                  </div>
+                  <p className="type-caption text-muted-foreground">
+                    {formatDate(r.created_at)} · {runProgress(r)}
+                  </p>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {current && <RunDetail project={project} run={current} onRunChanged={runs.reload} onProject={onChange} />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RunDetail({
+  project,
+  run: listed,
+  onRunChanged,
+  onProject,
+}: {
+  project: Project;
+  run: Run;
+  onRunChanged: () => void;
+  onProject: (p: Project) => void;
+}) {
+  const { can } = useAuth();
+  const detail = useAsync(() => analysisApi.run(project.project_id, listed.run_id), [listed.run_id, listed.done_units, listed.status]);
+  const run = detail.data ?? listed;
+  const version = project.versions.find((v) => v.version === run.version);
+  const [category, setCategory] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const counts = run.category_counts ?? {};
+  const max = Math.max(1, ...Object.values(counts));
+
+  async function act(call: () => Promise<unknown>) {
+    setError("");
+    try {
+      await call();
+      onRunChanged();
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-3" aria-label={`Run of version ${run.version}`}>
+      {error && <Banner>{error}</Banner>}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p>
+          <span className="type-label">Version {run.version}</span>{" "}
+          <span className="text-muted-foreground">
+            · {runProgress(run)} · {run.model} · prompt {run.prompt_version}
+          </span>
+        </p>
+        {can("editor") && (
+          <div className="flex gap-2">
+            {(run.status === "queued" || run.status === "running") && (
+              <Button size="sm" onClick={() => void act(() => analysisApi.cancelRun(project.project_id, run.run_id))}>
+                <Square aria-hidden /> Cancel
+              </Button>
+            )}
+            {(run.status === "interrupted" || run.status === "failed") && (
+              <Button size="sm" onClick={() => void act(() => analysisApi.resumeRun(project.project_id, run.run_id))}>
+                <RotateCw aria-hidden /> Resume
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+      {run.error && <Banner>{run.error}</Banner>}
+      {run.total_units != null && (
+        <div
+          className="h-2 overflow-hidden rounded-full bg-muted"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={run.total_units}
+          aria-valuenow={run.done_units}
+          aria-label="Units coded"
+        >
+          <div className="h-full bg-primary" style={{ width: `${(100 * run.done_units) / Math.max(1, run.total_units)}%` }} />
+        </div>
+      )}
+      <ul className="flex flex-col gap-1" aria-label="Units per category">
+        {version?.categories.map((c) => (
+          <li key={c.id}>
+            <button
+              type="button"
+              aria-pressed={category === c.id}
+              onClick={() => setCategory(category === c.id ? null : c.id ?? null)}
+              className={cn("grid w-full grid-cols-[12rem_1fr_3rem] items-center gap-2 rounded-sm px-1 text-left hover:bg-accent", category === c.id && "bg-primary-soft")}
+            >
+              <span className="truncate">{c.name}</span>
+              <span className="h-2 rounded-full bg-muted">
+                <span className="block h-full rounded-full bg-primary" style={{ width: `${(100 * (counts[c.id!] ?? 0)) / max}%` }} />
+              </span>
+              <span className="text-right tabular">{counts[c.id!] ?? 0}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <UnitList projectId={project.project_id} runId={run.run_id} categoryId={category} key={`${run.run_id}-${category}-${run.done_units}`} />
+      {run.status === "done" && <SuggestionsPanel project={project} run={run} onProject={onProject} />}
+    </section>
+  );
+}
+
+/** The unit's text with the coded words marked. */
+export function MarkedText({ text, quotes }: { text: string; quotes: string[] }) {
+  const parts = useMemo(() => {
+    const spans: [number, number][] = [];
+    const lower = text.toLowerCase();
+    for (const q of quotes) {
+      const at = q ? lower.indexOf(q.toLowerCase()) : -1;
+      if (at >= 0) spans.push([at, at + q.length]);
+    }
+    spans.sort((a, b) => a[0] - b[0]);
+    const out: ReactNode[] = [];
+    let pos = 0;
+    spans.forEach(([s, e], i) => {
+      if (s < pos) return;
+      out.push(text.slice(pos, s), <mark key={i}>{text.slice(s, e)}</mark>);
+      pos = e;
+    });
+    out.push(text.slice(pos));
+    return out;
+  }, [text, quotes]);
+  return <>{parts}</>;
+}
+
+function UnitList({ projectId, runId, categoryId }: { projectId: string; runId: string; categoryId: string | null }) {
+  const [units, setUnits] = useState<CodedUnit[]>([]);
+  const [offset, setOffset] = useState(0);
+  const page = useAsync(() => analysisApi.units(projectId, runId, categoryId, offset), [projectId, runId, categoryId, offset]);
+  useEffect(() => {
+    if (page.data) setUnits((u) => (offset === 0 ? page.data!.docs : [...u, ...page.data!.docs]));
+  }, [page.data, offset]);
+  if (page.error) return <Banner>{page.error.message}</Banner>;
+  const total = page.data?.total ?? 0;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="type-caption text-muted-foreground">
+        {total} {categoryId ? "units in this category" : "coded units"}, in transcript order
+      </p>
+      <ul className="flex flex-col gap-2">
+        {units.map((u) => (
+          <li key={u.unit_id} className="rounded-md border border-border bg-card px-3 py-2">
+            <div className="flex flex-wrap items-center gap-2 type-caption text-muted-foreground">
+              <Link to={`/episodes/${encodeURIComponent(u.episode_id)}?t=${Math.floor(u.start)}`} className="text-primary hover:underline">
+                {u.episode_title ?? u.episode_id} · {formatTimestamp(u.start)}
+              </Link>
+              <span>{u.speaker || "Unknown speaker"}</span>
+              {u.status === "failed" && <StatusBadge tone="danger">not coded</StatusBadge>}
+            </div>
+            <p className="mt-1">
+              <MarkedText text={u.text} quotes={u.codes.map((c) => c.quote)} />
+            </p>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {u.codes.map((c) => (
+                <Chip key={c.category_id} className="bg-primary-soft text-primary">
+                  {c.category_name}
+                  {c.confidence != null && ` · ${Math.round(c.confidence * 100)} %`}
+                </Chip>
+              ))}
+              {u.rejected?.map((c) => (
+                <span key={`r-${c.category_id}`} title={`Not counted: the quoted words are not in this unit (“${c.quote}”)`}>
+                  <Chip className="line-through">{c.category_name}</Chip>
+                </span>
+              ))}
+            </div>
+            {u.residual && <p className="mt-1 type-caption text-muted-foreground">Not covered: {u.residual}</p>}
+          </li>
+        ))}
+      </ul>
+      {units.length < total && (
+        <Button onClick={() => setOffset(units.length)} disabled={page.loading}>
+          Load more
+        </Button>
+      )}
+    </div>
+  );
+}
+
+// --- suggestions -------------------------------------------------------------------
+
+function SuggestionsPanel({ project, run, onProject }: { project: Project; run: Run; onProject: (p: Project) => void }) {
+  const { can } = useAuth();
+  const found = useAsync(() => analysisApi.suggestions(project.project_id, run.run_id), [run.run_id]);
+  const [set, setSet] = useState<SuggestionSet | null>(null);
+  const [editing, setEditing] = useState<Suggestion | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => setSet(found.data ?? null), [found.data]);
+  useEffect(() => {
+    if (set?.status !== "generating") return;
+    const t = setInterval(found.reload, 3000);
+    return () => clearInterval(t);
+  }, [set?.status, found.reload]);
+
+  async function act(call: () => Promise<void>) {
+    setError("");
+    try {
+      await call();
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-2 border-t border-border pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="type-section-title">Suggested categories</h3>
+        {can("editor") && set?.status !== "generating" && (
+          <Button size="sm" onClick={() => void act(async () => setSet(await analysisApi.suggest(project.project_id, run.run_id)))}>
+            <Lightbulb aria-hidden /> {set ? "Suggest again" : "Suggest categories"}
+          </Button>
+        )}
+      </div>
+      <p className="type-caption text-muted-foreground">
+        From what this run found but no category covered. You decide: accept (and edit) or discard.
+      </p>
+      {error && <Banner>{error}</Banner>}
+      {set?.status === "generating" && <Spinner label="Reading the uncovered material" />}
+      {set?.status === "failed" && <Banner>{set.error}</Banner>}
+      {set?.status === "done" && set.suggestions.length === 0 && <p className="text-muted-foreground">No new categories suggested.</p>}
+      <ul className="flex flex-col gap-2">
+        {set?.suggestions.map((s) => (
+          <li key={s.suggestion_id} className="rounded-md border border-border bg-card px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="type-label">{s.name}</span>
+              {s.status === "open" ? (
+                can("editor") && (
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="primary" onClick={() => setEditing(s)}>
+                      Accept…
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        void act(async () => {
+                          const reason = window.prompt(`Why leave out “${s.name}”? (optional)`) ?? "";
+                          setSet(await analysisApi.discard(project.project_id, run.run_id, s.suggestion_id, reason));
+                        })
+                      }
+                    >
+                      Discard
+                    </Button>
+                  </div>
+                )
+              ) : (
+                <StatusBadge tone={s.status === "accepted" ? "success" : "neutral"}>{s.status}</StatusBadge>
+              )}
+            </div>
+            <p className="mt-1">{s.definition}</p>
+            {s.coding_rule && <p className="type-caption text-muted-foreground">Coding rule: {s.coding_rule}</p>}
+            <blockquote className="mt-1 border-l-2 border-border pl-2 italic">{s.anchor_example}</blockquote>
+            <details className="mt-1">
+              <summary className="cursor-pointer type-caption text-muted-foreground">{s.units.length} units behind it</summary>
+              <ul className="mt-1 flex flex-col gap-1">
+                {s.units.map((u) => (
+                  <li key={u.unit_id} className="type-caption">
+                    <Link to={`/episodes/${encodeURIComponent(u.episode_id)}?t=${Math.floor(u.start)}`} className="text-primary hover:underline">
+                      {formatTimestamp(u.start)}
+                    </Link>{" "}
+                    {u.note}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </li>
+        ))}
+      </ul>
+      {editing && (
+        <AcceptSheet
+          suggestion={editing}
+          onClose={() => setEditing(null)}
+          onAccept={(edits) =>
+            act(async () => {
+              const project2 = await analysisApi.accept(project.project_id, run.run_id, editing.suggestion_id, project.revision, edits);
+              onProject(project2);
+              setEditing(null);
+              found.reload();
+            })
+          }
+        />
+      )}
+    </section>
+  );
+}
+
+function AcceptSheet({
+  suggestion,
+  onClose,
+  onAccept,
+}: {
+  suggestion: Suggestion;
+  onClose: () => void;
+  onAccept: (edits: Partial<Category>) => Promise<void>;
+}) {
+  const [c, setC] = useState<Category>({
+    name: suggestion.name,
+    definition: suggestion.definition,
+    coding_rule: suggestion.coding_rule,
+    anchor_example: suggestion.anchor_example,
+    origin: "inductive",
+  });
+  const edits: Partial<Category> = {};
+  (["name", "definition", "coding_rule", "anchor_example"] as const).forEach((k) => {
+    if (c[k] !== suggestion[k]) edits[k] = c[k];
+  });
+  return (
+    <SideSheet
+      open
+      onClose={onClose}
+      title={`Accept “${suggestion.name}”`}
+      description="It goes into the codebook draft as an inductive category. Freeze a new version to code with it."
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" disabled={!c.name.trim() || !c.definition.trim()} onClick={() => void onAccept(edits)}>
+            Accept into the draft
+          </Button>
+        </>
+      }
+    >
+      <CategoryEditor category={c} index={999} readOnly={false} onChange={(ch) => setC((x) => ({ ...x, ...ch }))} onRemove={onClose} />
+    </SideSheet>
+  );
+}

@@ -1,0 +1,175 @@
+"""
+End-to-end: an analysis project through its whole life against a real API (#52).
+
+Uploads the German test conversation into its own podcast, then:
+create a project → codebook draft with two categories → freeze version 1 and
+code the corpus → wait for the run → ask for category suggestions → accept one
+(or, if none came, add a category by hand) and discard another → freeze version 2
+and recode → check the units, the diff between the versions and the history.
+At the end the project (with its codings) and the podcast are deleted, also when
+a check failed.
+
+Needs the language model (coding uses the judge's model and server, see
+docs/technical/analysis-projects.md), so it runs only with YAKHACK_E2E_ANALYSIS=1:
+
+    YAKHACK_E2E_ANALYSIS=1 scripts/e2e.sh -k analysis
+
+The checks are about the machinery, not the model's judgement: runs finish, every
+unit is stored, codes carry words from their unit, decisions land in the history.
+Each step prints what it saw, for reading.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+import uuid
+from pathlib import Path
+
+import httpx
+import pytest
+
+from test_upload_roundtrip import API, FIXTURES, client, wait_for_job  # noqa: F401 - the client fixture
+
+ANALYSIS = os.getenv("YAKHACK_E2E_ANALYSIS") == "1"
+RUN_TIMEOUT = int(os.getenv("YAKHACK_E2E_RUN_TIMEOUT", "1200"))
+REFERENCE = FIXTURES / "conversation-de.json"
+
+pytestmark = [
+    pytest.mark.e2e,
+    pytest.mark.skipif(not API, reason="set YAKHACK_E2E_API to a running YakHack API to run end-to-end tests"),
+    pytest.mark.skipif(not ANALYSIS, reason="set YAKHACK_E2E_ANALYSIS=1 (needs the language model)"),
+    pytest.mark.skipif(not REFERENCE.exists(), reason="no German test conversation in tests/fixtures/audio"),
+]
+
+QUESTION = "Worüber sprechen die Personen, und welche Fragen stellen sie?"
+CATEGORIES = [
+    {"name": "Frage", "origin": "deductive",
+     "definition": "Der Sprecher stellt eine Frage an jemanden.",
+     "coding_rule": "Nur echte Fragen, erkennbar an Satzbau oder Fragezeichen; keine Aussagen über Fragen.",
+     "anchor_example": "Kannst du das morgen erledigen?"},
+    {"name": "Ärger über Technik", "origin": "deductive",
+     "definition": "Der Sprecher äußert Unmut über Computer, Software oder Geräte.",
+     "coding_rule": "Ausdrücklicher Ärger oder Ablehnung; neutrale Erwähnung von Technik zählt nicht.",
+     "anchor_example": "Dieses Programm stürzt ständig ab."},
+]
+EXTRA = {"name": "Alltag", "origin": "inductive", "definition": "Alltägliche Handlungen oder Verabredungen.",
+         "coding_rule": "Konkrete Alltagssituationen, keine allgemeinen Aussagen.", "anchor_example": ""}
+
+
+def wait_for_run(client: httpx.Client, base: str, run_id: str) -> dict:
+    deadline = time.monotonic() + RUN_TIMEOUT
+    while time.monotonic() < deadline:
+        run = client.get(f"{base}/runs/{run_id}").raise_for_status().json()
+        if run["status"] not in ("queued", "running"):
+            return run
+        time.sleep(3)
+    pytest.fail(f"coding run {run_id} did not finish within {RUN_TIMEOUT} s")
+
+
+def wait_for_suggestions(client: httpx.Client, base: str, run_id: str) -> dict:
+    deadline = time.monotonic() + RUN_TIMEOUT
+    while time.monotonic() < deadline:
+        found = client.get(f"{base}/runs/{run_id}/suggestions").raise_for_status().json()
+        if found["status"] != "generating":
+            return found
+        time.sleep(3)
+    pytest.fail(f"suggestions for {run_id} did not finish within {RUN_TIMEOUT} s")
+
+
+def check_units(client: httpx.Client, base: str, run: dict) -> list:
+    units = client.get(f"{base}/runs/{run['run_id']}/units", params={"size": 500}).raise_for_status().json()
+    docs = units["docs"]
+    assert units["total"] == run["total_units"] == len(docs), "every unit is stored, coded or not"
+    assert run["failed_units"] <= len(docs) // 2, f"{run['failed_units']} of {len(docs)} units failed"
+    for unit in docs:
+        assert unit["version"] == run["version"] and unit["model"] == run["model"]
+        for code in unit["codes"]:
+            assert code["quote_found"], f"a counted code without words from its unit: {code}"
+        print(f"  {unit['start']:6.1f} {unit['speaker'] or '?':10} {[c['category_name'] for c in unit['codes']]} "
+              f"{unit['text'][:70]!r}" + (f" residual: {unit['residual']!r}" if unit.get("residual") else ""))
+    return docs
+
+
+def test_analysis_project_end_to_end(client):  # noqa: F811
+    ref = json.loads(REFERENCE.read_text(encoding="utf-8"))
+    podcast = f"e2e-analysis-{uuid.uuid4().hex[:6]}"
+    client.post("/podcasts", json={"podcast_name": podcast, "language": "de",
+                                   "description": "End-to-end test; safe to delete.", "default_speakers": []}
+                ).raise_for_status()
+    project_id = None
+    try:
+        audio: Path = FIXTURES / ref["audio"]
+        with open(audio, "rb") as fh:
+            resp = client.post(f"/podcasts/{podcast}/episodes", files={"file": (audio.name, fh, "audio/mpeg")},
+                               data={"name_speakers": "false", "with_ai_summary": "false"})
+        assert resp.status_code == 202, resp.text
+        job = wait_for_job(client, resp.json()["job"]["job_id"])
+        assert job["status"] == "done", f"processing failed: {job['error']}"
+
+        # project and codebook
+        created = client.post("/analysis/projects", json={
+            "title": "E2E analysis", "research_question": QUESTION, "corpus": {"podcasts": [podcast]},
+            "unit": "segment", "context_unit": 1}).raise_for_status().json()
+        project_id = created["project_id"]
+        base = f"/analysis/projects/{project_id}"
+        stale = client.put(f"{base}/codebook", json={"revision": created["revision"] - 1, "categories": CATEGORIES})
+        assert stale.status_code == 409, "a save on an old revision must be refused"
+        project = client.put(f"{base}/codebook", json={"revision": created["revision"], "categories": CATEGORIES}
+                             ).raise_for_status().json()
+        frozen = client.post(f"{base}/versions", json={"revision": project["revision"], "note": "first round",
+                                                       "start_run": True})
+        assert frozen.status_code == 201, frozen.text
+        project = frozen.json()
+        run1 = wait_for_run(client, base, project["started_run"]["run_id"])
+        print(f"\nrun 1: {run1['status']}, {run1['total_units']} units, {run1['failed_units']} failed, "
+              f"model {run1['model']}, counts {run1.get('category_counts')}")
+        assert run1["status"] == "done", run1.get("error")
+        assert run1["total_units"] >= 3
+        check_units(client, base, run1)
+
+        # inductive suggestions
+        started = client.post(f"{base}/runs/{run1['run_id']}/suggestions")
+        assert started.status_code == 202, started.text
+        found = wait_for_suggestions(client, base, run1["run_id"])
+        assert found["status"] == "done", found.get("error")
+        names = [s["name"] for s in found["suggestions"]]
+        print(f"suggestions: {names}")
+        project = client.get(base).raise_for_status().json()
+        if found["suggestions"]:
+            first = found["suggestions"][0]
+            project = client.post(f"{base}/runs/{run1['run_id']}/suggestions/{first['suggestion_id']}/accept",
+                                  json={"revision": project["revision"]}).raise_for_status().json()
+            assert project["draft"]["categories"][-1]["origin"] == "inductive"
+            if len(found["suggestions"]) > 1:
+                second = found["suggestions"][1]
+                client.post(f"{base}/runs/{run1['run_id']}/suggestions/{second['suggestion_id']}/discard",
+                            json={"reason": "e2e"}).raise_for_status()
+            project = client.get(base).raise_for_status().json()
+        else:  # nothing suggested on 35 seconds of material: add one by hand to test the recoding
+            project = client.put(f"{base}/codebook", json={"revision": project["revision"],
+                                                           "categories": [*project["draft"]["categories"], EXTRA]}
+                                 ).raise_for_status().json()
+
+        # version 2 and recoding
+        frozen = client.post(f"{base}/versions", json={"revision": project["revision"], "note": "with a new category",
+                                                       "start_run": True})
+        assert frozen.status_code == 201, frozen.text
+        project = frozen.json()
+        run2 = wait_for_run(client, base, project["started_run"]["run_id"])
+        print(f"run 2: {run2['status']}, counts {run2.get('category_counts')}")
+        assert run2["status"] == "done" and run2["version"] == 2
+        check_units(client, base, run2)
+
+        diff = client.get(f"{base}/diff", params={"before": "1", "after": "2"}).raise_for_status().json()
+        assert [c["change"] for c in diff["changes"]] == ["added"]
+        actions = [h["action"] for h in project["history"]]
+        print(f"history: {actions}")
+        assert actions[:3] == ["project.create", "codebook.draft", "codebook.freeze"]
+        assert actions[-1] == "codebook.freeze"
+        assert ("suggestion.accept" in actions) or ("codebook.draft" in actions[3:])
+    finally:
+        if project_id:
+            client.delete(f"/analysis/projects/{project_id}")
+        client.delete(f"/podcasts/{podcast}", params={"delete_audio": "true"})

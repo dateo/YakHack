@@ -64,6 +64,7 @@ Asking again replaces the open suggestions of that run and keeps the decided one
 | `GET /analysis/projects` | viewer | Visible projects, most recently changed first |
 | `POST /analysis/projects` | editor | Create (settings, optional first `categories`) |
 | `GET /analysis/projects/{id}` | viewer | Project with draft, versions and history |
+| `DELETE /analysis/projects/{id}` | editor | Delete the project with its runs, codings and suggestions (409 while a run is active) |
 | `PATCH /analysis/projects/{id}` | editor | Change settings (`revision` optional) |
 | `PUT /analysis/projects/{id}/codebook` | editor | Replace the draft's `categories` |
 | `POST /analysis/projects/{id}/versions` | editor | Freeze the draft (`note` optional; `start_run: true` recodes with it) |
@@ -81,5 +82,7 @@ Asking again replaces the open suggestions of that run and keeps the decided one
 | `POST …/suggestions/{s}/discard` | editor | Leave out, with an optional `reason` |
 
 Storage: OpenSearch index `yakhack-analysis`, one document per project (`runner/analysis.py`).
+
+End-to-end against the running stack and model: `YAKHACK_E2E_ANALYSIS=1 scripts/e2e.sh -k analysis` (`tests/e2e/test_analysis_flow.py`) uploads the German test conversation and takes a project through codebook, two coded versions, suggestions and history, then deletes it.
 
 Check with a real model, without the stack: `benchmarks/coding_check.py` codes the Swiss test talk with a small codebook and writes every unit's codes for reading.

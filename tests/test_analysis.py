@@ -46,6 +46,9 @@ class FakeOpenSearch:
 
         self.docs[index][id] = copy.deepcopy(body)
 
+    def delete(self, index, id, refresh=False):
+        self.docs[index].pop(id)
+
 
 @pytest.fixture
 def projects(monkeypatch):

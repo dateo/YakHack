@@ -3184,6 +3184,21 @@ async def freeze_codebook(project_id: str, request: CodebookFreezeRequest, princ
     return {**project, "started_run": run}
 
 
+@app.delete("/analysis/projects/{project_id}")
+async def delete_analysis_project(project_id: str, principal: Principal = require("editor")):
+    """Delete a project with its runs, codings and suggestions. 409 while a run is active (cancel it first)."""
+    visible = await _visible_podcasts(principal)
+    await _admin_call(get_analysis_projects().get, project_id, visible, unavailable="The project could not be loaded.")
+    runner = get_coding_runner()
+    runs = await _admin_call(runner.runs, project_id, unavailable="The coding runs could not be loaded.")
+    active = [r for r in runs if r["status"] in ("queued", "running")]
+    if active:
+        raise HTTPException(status_code=409, detail=f"Run {active[0]['run_id']} is still {active[0]['status']}; cancel it first.")
+    removed = await _admin_call(runner.store.delete_project, project_id, unavailable="The codings could not be deleted.")
+    await _admin_call(get_analysis_projects().delete, project_id, visible, unavailable="The project could not be deleted.")
+    return {"project_id": project_id, "deleted_coding_documents": removed}
+
+
 @app.get("/analysis/projects/{project_id}/versions/{version}")
 async def get_codebook_version(project_id: str, version: int, principal: Principal = require("viewer")):
     return await _admin_call(get_analysis_projects().version, project_id, version, await _visible_podcasts(principal),
