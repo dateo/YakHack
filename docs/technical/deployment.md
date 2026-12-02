@@ -239,3 +239,14 @@ YAKHACK_E2E_API=http://localhost:8000 YAKHACK_E2E_CHAT=1 venv/bin/python -m pyte
 ```
 
 Stop a locally started API first: the container publishes port 8000.
+
+## Troubleshooting the search index
+
+- **"cluster_block_exception … disk usage exceeded flood-stage watermark, index has read-only-allow-delete block"** (HTTP 429 when saving): the disk under Docker is almost full, and OpenSearch made its indices read-only. `docker/docker-compose.local.yml` sets the limits as free space (OpenSearch stops creating indices below 10 GB free and turns read-only below 5 GB) instead of the default percentages, which on a large disk stop it with tens of GB still free. Free some space (`docker system df`, `docker image prune`), then lift the block once:
+
+  ```
+  curl -X PUT localhost:9200/_all/_settings -H 'Content-Type: application/json' \
+    -d '{"index.blocks.read_only_allow_delete": null}'
+  ```
+
+  Limits set earlier through the cluster settings API take precedence over the compose file.
