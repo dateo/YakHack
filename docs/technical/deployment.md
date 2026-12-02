@@ -96,8 +96,8 @@ docker compose -f docker/docker-compose.local.yml up -d                  # OpenS
 docker compose -f docker/docker-compose.local.yml --profile llm up -d    # also Ollama
 docker exec yakhack-ollama ollama pull mistral                           # once, if you use the profile
 
-scripts/dev-api.sh                       # API on :8000 with docker/local.env (+ docker/storage.env); overrides .env
-# the same by hand: set -a; . docker/local.env; set +a; venv/bin/python api_server.py
+scripts/dev-api.sh                       # API on :8000; loads .env, docker/local.env, docker/setup.env, docker/storage.env (each overrides the one before)
+# roughly the same by hand: set -a; . .env; . docker/local.env; . docker/setup.env; . docker/storage.env; set +a; venv/bin/python api_server.py
 scripts/build-web.sh                     # the API then serves the web app on :8000 too
 cd web && npm run dev                    # or: web dev server with live reload on :5173
 ```
@@ -114,6 +114,8 @@ Sign in at http://localhost:8000 (or :5173 with the dev server) with one of the 
 | `viewer` | `viewer-local` | viewer | newsroom |
 | `newcomer` | `newcomer-local` | none (shows "no access yet") | – |
 
+There is no test user with the reviewer role. The realm has the `yakhack-reviewers` group, but nobody is in it. To try reviewer flows locally, add a user to that group and a team (e.g. `/teams/newsroom`) in the Keycloak console; the change is lost when Keycloak restarts.
+
 Keycloak's console is at http://localhost:8180/admin (`admin` / `keycloak-local`). Keycloak runs in dev mode with an in-memory database: the realm is imported again on every start, so changes made in the console are lost. To work without Keycloak, set `AUTH_MODE=off` before starting the API; every request then acts as an admin. See `authentication.md`.
 
 If SeaweedFS is not reachable, the API still starts: browsing transcripts and asking questions work, and uploads and audio playback fail until storage is back (Processing shows "Audio storage: Unavailable").
@@ -125,12 +127,11 @@ YakHack can keep episode audio on any S3-compatible server instead of SeaweedFS.
 1. **Run an S3 server on the NAS.** For a Synology, `docker/synology/` has a ready project: SeaweedFS with only its S3 API, the same version as the local stack, plus a step-by-step guide (key, Container Manager, HTTPS reverse proxy, backups).
 2. **Create a bucket for YakHack** (`yakhack`) and an access key that can only use that bucket.
 3. **Use HTTPS.** If the NAS has its own certificate, point `S3_CA_BUNDLE` at its CA file instead of turning the check off.
-4. **Configure YakHack.** Copy `docker/storage.env.example` to `docker/storage.env` (git-ignored), fill it in, and load it after `local.env`:
+4. **Configure YakHack.** Copy `docker/storage.env.example` to `docker/storage.env` (git-ignored) and fill it in. `scripts/dev-api.sh` loads it last, after `.env`, `docker/local.env` and `docker/setup.env`:
 
 ```
-set -a; . docker/local.env; . docker/storage.env; set +a
 docker compose -f docker/docker-compose.local.yml up -d opensearch keycloak   # local SeaweedFS not needed
-venv/bin/python api_server.py
+scripts/dev-api.sh
 ```
 
 | Variable | Default | Meaning |

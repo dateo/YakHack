@@ -21,7 +21,7 @@ Each category has a `name` (unique in the codebook), a `definition`, an `anchor_
 
 - **Draft:** freely editable. Each save replaces the draft's categories.
 - **Version:** freezing makes the draft the next numbered version (1, 2, …), with who froze it, when, and an optional note. Versions never change. Freezing needs at least one category, a definition for every category, and a change since the last version.
-- Codings (next slice) always name the version they used.
+- Codings always name the version they used.
 
 ## Change history and diffs
 
@@ -57,7 +57,7 @@ Material that fits no category leads to proposed categories (`runner/suggestions
 3. **Accept** puts the category into the codebook draft as `inductive`, as proposed or with edited fields. **Discard** keeps it out, with an optional reason. Both are recorded in the project's history (`suggestion.accept`, `suggestion.discard`), and an accepted suggestion names the category it became.
 4. **Recoding:** freezing a new version with `"start_run": true` codes the corpus again with it.
 
-Asking again replaces the open suggestions of that run and keeps the decided ones. Suggestions use the coding model and server. Stored with the run in `yakhack-codings` (`doc_type` `suggestions`, prompt `suggest-1`).
+Asking again replaces the open suggestions of that run and keeps the decided ones. Suggestions use the coding model and server. Stored with the run in `yakhack-codings` (`doc_type` `suggestions`, prompt `suggest-2`).
 
 ## Agreement with people
 
@@ -78,7 +78,7 @@ People decide on the AI's codings (`runner/review.py`; "Review codings" under a 
 - **rejected:** it is wrong; a reason is required (why the category does not fit);
 - **added:** the AI missed a category that applies; a reason helps.
 
-A correction to another category is one rejection plus one addition. Each decision is stored with who made it and when. A new decision on the same unit replaces it, and the earlier one stays in the unit's review history. The unit's final categories are the AI's minus the rejected plus the added ones. The queue filters by category, episode and state (not reviewed, reviewed, accepted, corrected, rejected). "Least certain first" sorts by the lowest code confidence, and "also units without codes" shows units where a category may have been missed. Reviewers and editors decide; viewers see the decisions. Accepted codes and rejections with their reasons feed the next codebook version (next slice).
+A correction to another category is one rejection plus one addition. Each decision is stored with who made it and when. A new decision on the same unit replaces it, and the earlier one stays in the unit's review history. The unit's final categories are the AI's minus the rejected plus the added ones. The queue filters by category, episode and state (not reviewed, reviewed, accepted, corrected, rejected). "Least certain first" sorts by the lowest code confidence, and "also units without codes" shows units where a category may have been missed. Reviewers and editors decide; viewers see the decisions. Accepted codes and rejections with their reasons feed the next codebook version (see below).
 
 ## Learning from decisions
 
@@ -87,7 +87,7 @@ A reviewed coding can teach the codebook (editors, in the review card: "use as e
 - an **accepted or added** category becomes an **example** of it: the AI's quote, or the unit's words when the AI did not code it;
 - a **rejected** category becomes a **counter-example**, with the reviewer's reason.
 
-Both go into the codebook draft (`examples`, `counter_examples` per category, with their source unit, reviewer and who added them; at most 50 each), are recorded in the history (`codebook.example`, `codebook.counter_example`), and can be removed in the codebook editor. Freezing the draft carries them into the version, and the coding prompt (`coding-3`) shows the newest three of each per category: "Also this category (confirmed by a reviewer)" and "NOT this category (rejected by a reviewer) … (because: …)". A unit is taken once per category and kind.
+Both go into the codebook draft (`examples`, `counter_examples` per category, with their source unit, reviewer and who added them; at most 50 each), are recorded in the history (`codebook.example`, `codebook.counter_example`), and can be removed in the codebook editor. Freezing the draft carries them into the version, and the coding prompt (`coding-4`) shows the newest three of each per category: "Also this category (confirmed by a reviewer)" and "NOT this category (rejected by a reviewer) … (because: …)". A unit is taken once per category and kind.
 
 ## Prompt templates
 

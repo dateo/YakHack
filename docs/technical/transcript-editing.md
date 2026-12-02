@@ -1,5 +1,7 @@
 # Transcript Editing
 
+> **Planned, not available yet.** Segments already carry `text_original` and `text_current` (`runner/models.py`), and `runner/transcript_updates.py` and `Pipeline.update_segment` (`runner/pipeline.py`) can change a segment's text while keeping the original. But the API has no route for it (`PATCH /transcripts/{id}` does not exist), does not call that code, and the web app cannot edit transcripts. The rest of this page is the planned design.
+
 ## Data Model
 
 Each transcript segment must preserve both original and edited content.

@@ -23,12 +23,7 @@ Runner authentication must remain independent and service-oriented:
 
 ## Authorization Model
 
-Access is group-based.
-
-- Users inside a group have access to that group's Episodes
-- Admin users can manage users, groups, permissions, and notification mappings
-- Default users can create groups, upload Episodes, edit transcripts, and comment
-- Read-only users can only view accessible content
+Access is team-based: a podcast belongs to teams (Keycloak groups below `/teams/`), and only their members see it, its episodes and its passages in answers. What a person may do depends on their role (viewer, reviewer, editor, admin); see the role table under Implementation. Admins see every podcast.
 
 ## Separation Rule
 
@@ -52,13 +47,13 @@ The role comes from the client roles of `yakhack-api` (`resource_access.yakhack-
 | Role | Can |
 |---|---|
 | viewer | read podcasts, episodes and transcripts; ask questions |
-| reviewer | viewer for now; comments and exports arrive with documents (v1.1) |
-| editor | create podcasts, upload, re-run and delete episodes, see Processing |
+| reviewer | viewer, plus: review summary statements; code agreement samples and import their CSV; decide in the coding review queue; see questionnaire results before they are published, every answer and the answers CSV |
+| editor | create podcasts, upload, re-run and delete episodes, see Processing; create and change analysis projects, codebooks, coding runs, samples and hypothesis checks; create, change and delete questionnaires |
 | admin | everything in every team: delete podcasts, change teams, speakers, logs, scans, `/config`, debug endpoints |
 
 A higher role includes every lower one. Assign roles to Keycloak groups (`yakhack-admins`, `yakhack-editors`, `yakhack-reviewers`, `yakhack-viewers`) and add people to groups. A signed-in person without a role sees a "You don't have access yet" screen.
 
-Every API route declares its role with `dependencies=[require("…")]`. `tests/test_auth.py` fails if a route outside the public list (`/`, `/health`, `/auth/config`, the API docs) has none. `GET /auth/me` returns the caller and their role.
+Every API route declares its role with `require("…")`, as a dependency (`dependencies=[require("…")]`) or as the principal parameter (`principal: Principal = require("…")`). `tests/test_auth.py` fails if a route outside the public list (`/`, `/health`, `/auth/config`, the API docs) has none. `GET /auth/me` returns the caller and their role.
 
 The web app hides actions the person's role does not allow. The API enforces them regardless.
 

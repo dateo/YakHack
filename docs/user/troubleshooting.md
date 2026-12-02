@@ -1,33 +1,31 @@
 # Troubleshooting
 
-## Processing Does Not Start
+## Start with Processing
 
-Check:
+Editors: open **Processing**. Its three cards say whether the search index, the language model and the audio storage answer, and what is wrong when one does not. See [Processing and the access log](processing-and-access-log.md).
 
-- the upload completed successfully
-- the backend is healthy
-- storage and indexing services are available
+## An upload is not processed
 
-## Transcript Looks Incorrect
+- Check the **Queue** on Processing: a job may still be waiting behind others (one episode is processed at a time), or have **Failed** with a reason.
+- **Audio storage** unavailable: uploads cannot be stored or read. Ask your administrator.
+- After a restart of YakHack the queue's history is gone. An upload that was still waiting is not lost: its audio stays in storage, and an admin can process it again.
 
-Check:
+## An episode has no summary
 
-- whether speaker assignment was enabled
-- whether the segment was manually edited
-- whether the source audio has poor quality or overlapping speakers
+- **Write a summary** was off when it was uploaded, or the **language model** was unavailable. Use **Process again** on the episode page once the language model answers.
 
-## Search Results Look Outdated
+## The transcript looks wrong
 
-Check:
+- Speakers mixed up or all one speaker: check **Several speakers** in the podcast's **Settings**, and that its regular speakers are entered. Then **Process again**.
+- Words misheard: try the other **Speech recognition** in Settings (Whisper is more accurate for German, Parakeet for English), then **Process again**. Poor audio and people talking over each other also cost accuracy.
 
-- whether transcript edits were saved
-- whether embeddings were regenerated after edits
-- whether indexing completed successfully
+## Ask does not find something
 
-## Notifications Are Missing
+- Check **About**: the question may be limited to one podcast or episode.
+- You only get passages from podcasts your teams may see.
+- Try other words, or ask about what was said rather than about the conversation as a whole.
+- An episode that is still processing is not searchable yet.
 
-Check:
+## A podcast is missing
 
-- whether the event should trigger a notification
-- whether channel mappings are configured
-- whether the destination channel is valid
+You see a podcast only if one of your teams is assigned to it. An admin can check its **Teams**.

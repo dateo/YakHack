@@ -1,5 +1,7 @@
 # Notifications
 
+> **Planned, not available yet.** `runner/notifications.py` has a `NotificationService` that maps events to channels and retries a sender, but no senders (WebPush, email, webhook) exist, there is no configuration for the mapping, and the API never creates the service: only `runner/pipeline.py` uses it, and the API does not run that pipeline. YakHack sends no notifications today. The rest of this page is the planned design.
+
 ## Purpose
 
 YakHack emits asynchronous notifications when important assignment or processing events occur.
