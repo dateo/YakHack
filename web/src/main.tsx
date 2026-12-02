@@ -9,6 +9,7 @@ const AskPage = lazy(() => import("@/pages/ask").then((m) => ({ default: m.AskPa
 import { EpisodePage, EpisodesPage, PodcastsPage } from "@/pages/library";
 import { ProcessingPage } from "@/pages/processing";
 import { AccessLogPage } from "@/pages/access-log";
+import { AnalysisPage, AnalysisProjectPage } from "@/pages/analysis";
 
 // The theme is applied before React renders so the first frame is right.
 try {
@@ -27,6 +28,8 @@ const router = createBrowserRouter([
       { path: "podcasts", element: <PodcastsPage /> },
       { path: "podcasts/:podcast", element: <EpisodesPage /> },
       { path: "episodes/:episodeId", element: <EpisodePage /> },
+      { path: "analysis", element: <AnalysisPage /> },
+      { path: "analysis/:projectId", element: <AnalysisProjectPage /> },
       {
         path: "processing",
         element: (
