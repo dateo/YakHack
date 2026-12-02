@@ -225,7 +225,7 @@ The check uses the configured language model. A larger model, or a stronger mach
 ## Dependencies
 
 - **`requirements.in`** lists the direct dependencies. **`requirements.txt`** pins the whole set for Python 3.12: the local venv and the Docker images (Ubuntu 24.04).
-- **Test tools:** `requirements-dev.in` and `requirements-dev.txt`.
+- **Test tools:** `requirements-dev.in` and `requirements-dev.txt`. Install them into the venv with `uv pip install --python venv/bin/python -r requirements-dev.txt` (a venv made by uv has no pip of its own).
 - **Updating:** resolve again with uv, accepting only releases at least two weeks old:
 
 ```

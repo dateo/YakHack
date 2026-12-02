@@ -1,3 +1,5 @@
+elementpath==5.1.4
+    # via xmlschema
 iniconfig==2.3.1
     # via pytest
 packaging==26.3
@@ -20,3 +22,5 @@ typing-extensions==4.16.0
     # via
     #   -c requirements.txt
     #   pytest-asyncio
+xmlschema==4.3.2
+    # via -r requirements-dev.in

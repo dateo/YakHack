@@ -122,6 +122,17 @@ Two CSV files per project (`runner/export.py`), UTF-8 with a byte order mark; `d
 
 **Citations** follow the project's `citation_style` (`runner/citations.py`): APA 7 (default; the podcast as author: "(Netzpolitik Podcast, 2019, 12:34)", reference "Netzpolitik Podcast. (2019, December 28). Title [Audio podcast episode].") or a German author-date style ("(Netzpolitik Podcast 2019, Min. 12:34)", "Netzpolitik Podcast (28.12.2019): Title. Podcast-Episode."). Without a date: "n.d." or "o. J.". The date comes from the audio file's tags, or else the processing date, so check citations against the podcast's own listing before submission.
 
+## REFI-QDA export
+
+`GET …/runs/{run}/export.qdpx` ("For MAXQDA / ATLAS.ti (.qdpx)" under a finished run) exports the run as a REFI-QDA project (QDA-XML 1.0, the exchange format of MAXQDA, ATLAS.ti, NVivo and QualCoder; `runner/refi_qda.py`):
+
+- one plain-text source per episode: a header with podcast and episode, then one line per segment, `[12:34] Speaker: text`;
+- the run's codebook version: one code per category, with definition, coding rule, anchor example and origin in its description;
+- one text selection per coded unit, spanning its segments' text, with one coding per category that **counts after review**: the AI's codes minus the rejected ones, plus the categories reviewers added. The selection's description keeps the AI's quotes and confidences;
+- the AI (with its model) and the reviewers as the users who made the codings; the research question, codebook version, run, model and prompt in the project description.
+
+GUIDs are derived from YakHack's ids, so exporting again gives the same ones. The file is validated against the REFI-QDA project schema in the tests (`tests/fixtures/refi_qda/Project-mrt2019.xsd`, MIT). Opening it in MAXQDA or ATLAS.ti has not been tried yet; QualCoder (free, open source) also imports REFI-QDA projects.
+
 ## Method appendix
 
 `GET …/appendix.md?lang=en|de` ("Method appendix" on the project page) generates the project's method appendix as Markdown, in English or German, from what YakHack recorded; no language model writes it (`runner/appendix.py`):
@@ -174,6 +185,7 @@ Paste it into the thesis or convert it, e.g. `pandoc method-appendix.md -o metho
 | `GET /analysis/projects/{id}/prompts?version=` | viewer | The prompts in parts: fixed, guidance, material; summary and check read-only |
 | `GET …/runs/{run}/export.csv?delimiter=comma|semicolon` | viewer | The run's codings with review and citation |
 | `GET /analysis/projects/{id}/statements.csv?delimiter=` | viewer | The corpus' summary statements with check, review and citation |
+| `GET …/runs/{run}/export.qdpx` | viewer | The run as a REFI-QDA project for MAXQDA, ATLAS.ti, NVivo, QualCoder |
 | `GET /analysis/projects/{id}/appendix.md?lang=en\|de` | viewer | The method appendix as Markdown |
 
 Storage: OpenSearch index `yakhack-analysis`, one document per project (`runner/analysis.py`).

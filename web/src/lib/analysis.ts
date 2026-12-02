@@ -402,6 +402,7 @@ export const analysisApi = {
     request<Project>(`${p(id)}/prompt`, { method: "PUT", body: JSON.stringify({ revision, ...settings }) }),
   exportCodings: async (id: string, runId: string, delimiter: "comma" | "semicolon") =>
     (await raw(`${p(id)}/runs/${runId}/export.csv?delimiter=${delimiter}`)).blob(),
+  exportQdpx: async (id: string, runId: string) => (await raw(`${p(id)}/runs/${runId}/export.qdpx`)).blob(),
   methodAppendix: async (id: string, lang: "en" | "de") => (await raw(`${p(id)}/appendix.md?lang=${lang}`)).blob(),
   exportStatements: async (id: string, delimiter: "comma" | "semicolon") =>
     (await raw(`${p(id)}/statements.csv?delimiter=${delimiter}`)).blob(),
