@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, ClipboardList, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ClipboardList, PenLine, Plus, Trash2, X } from "lucide-react";
 import { Page } from "@/components/app-shell";
 import { useAuth } from "@/components/auth";
 import { Button } from "@/components/ui/button";
@@ -10,12 +10,16 @@ import { Banner, Chip, EmptyState, Skeleton } from "@/components/ui/status";
 import { api } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import {
+  answerProblems,
   emptyQuestion,
   kindLabel,
   questionnaireApi,
   questionnaireProblems,
   startsNewVersion,
   withKind,
+  type Answer,
+  type AnswerValue,
+  type AnswerValues,
   type Question,
   type QuestionKind,
   type Questionnaire,
@@ -36,6 +40,7 @@ export function QuestionnairesPage() {
   const podcasts = useAsync(() => api.podcasts(), []);
   const list = useAsync(() => questionnaireApi.list(podcast || undefined), [podcast]);
   const [open, setOpen] = useState<string | "new" | null>(null);
+  const [answering, setAnswering] = useState<string | null>(null);
 
   return (
     <Page
@@ -50,8 +55,9 @@ export function QuestionnairesPage() {
       }
     >
       <p className="max-w-prose text-muted-foreground">
-        A questionnaire asks about one podcast, or some of its episodes. Questions can be changed freely until the first
-        answer arrives; after that a change starts a new version, so every answer keeps the questions it answered.
+        A questionnaire asks about one podcast, or some of its episodes. Everyone who may see the podcast can answer;
+        answering again replaces your answer. Questions can be changed freely until the first answer arrives; after that
+        a change starts a new version, so every answer keeps the questions it answered.
       </p>
       <div className="max-w-xs">
         <Field id="q-filter" label="Podcast">
@@ -76,7 +82,8 @@ export function QuestionnairesPage() {
           {can("editor") ? "Create one to ask listeners about a podcast." : "Editors can create one for a podcast."}
         </EmptyState>
       )}
-      <QuestionnaireList items={list.data ?? []} onOpen={setOpen} />
+      <QuestionnaireList items={list.data ?? []} onOpen={setOpen} onAnswer={setAnswering} />
+      <AnswerSheet id={answering} onClose={() => setAnswering(null)} onChanged={() => list.reload()} />
       <QuestionnaireSheet
         id={open}
         podcastChoices={podcasts.data?.map((p) => p.podcast_name) ?? []}
@@ -89,15 +96,23 @@ export function QuestionnairesPage() {
   );
 }
 
-export function QuestionnaireList({ items, onOpen }: { items: QuestionnaireSummary[]; onOpen: (id: string) => void }) {
+export function QuestionnaireList({
+  items,
+  onOpen,
+  onAnswer,
+}: {
+  items: QuestionnaireSummary[];
+  onOpen: (id: string) => void;
+  onAnswer?: (id: string) => void;
+}) {
   return (
     <ul className="flex flex-col gap-2">
       {items.map((q) => (
-        <li key={q.questionnaire_id}>
+        <li key={q.questionnaire_id} className="flex items-stretch gap-2 rounded-md border border-border bg-card">
           <button
             type="button"
             onClick={() => onOpen(q.questionnaire_id)}
-            className="block w-full rounded-md border border-border bg-card px-4 py-3 text-left hover:bg-accent"
+            className="block min-w-0 flex-1 rounded-l-md px-4 py-3 text-left hover:bg-accent"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="type-object-title">{q.title}</span>
@@ -112,6 +127,13 @@ export function QuestionnaireList({ items, onOpen }: { items: QuestionnaireSumma
               <Chip>{q.answers === 1 ? "1 answer" : `${q.answers} answers`}</Chip>
             </div>
           </button>
+          {onAnswer && q.questions > 0 && (
+            <div className="flex items-center pr-3">
+              <Button onClick={() => onAnswer(q.questionnaire_id)}>
+                <PenLine aria-hidden /> Answer
+              </Button>
+            </div>
+          )}
         </li>
       ))}
     </ul>
@@ -142,7 +164,7 @@ function QuestionnaireSheet({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const current: Questionnaire | undefined = isNew ? undefined : saved.data;
+  const current: Questionnaire | undefined = isNew || saved.data?.questionnaire_id !== id ? undefined : saved.data;
 
   useEffect(() => {
     setError("");
@@ -431,6 +453,238 @@ export function QuestionnaireView({ questionnaire }: { questionnaire: Questionna
           </li>
         ))}
       </ol>
+    </div>
+  );
+}
+
+// --- answering (#85, slice 2) -------------------------------------------------------
+
+function AnswerSheet({ id, onClose, onChanged }: { id: string | null; onClose: () => void; onChanged: () => void }) {
+  const questionnaire = useAsync(() => (id ? questionnaireApi.get(id) : Promise.resolve(undefined)), [id]);
+  // useAsync keeps the previous questionnaire while the next one loads: never show or answer that one
+  const q = questionnaire.data?.questionnaire_id === id ? questionnaire.data : undefined;
+  const episodeIds = q?.episode_ids ?? [];
+  const episodes = useAsync(
+    () => (q && episodeIds.length ? api.episodes(q.podcast_name) : Promise.resolve([])),
+    [q?.questionnaire_id, episodeIds.join(",")],
+  );
+  const [episode, setEpisode] = useState("");
+  const [values, setValues] = useState<AnswerValues>({});
+  const [existing, setExisting] = useState<Answer | null>(null);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setEpisode(episodeIds.length === 1 ? episodeIds[0] : "");
+    setDone("");
+    setError("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q?.questionnaire_id]);
+
+  const needsEpisode = episodeIds.length > 0;
+  useEffect(() => {
+    setValues({});
+    setExisting(null);
+    if (!q || (needsEpisode && !episode)) return;
+    let cancelled = false;
+    questionnaireApi
+      .ownAnswer(q.questionnaire_id, episode || undefined)
+      .then((a) => {
+        if (cancelled) return;
+        setExisting(a);
+        setValues(a?.values ?? {});
+      })
+      .catch((err: unknown) => !cancelled && setError(err instanceof Error ? err.message : String(err)));
+    return () => {
+      cancelled = true;
+    };
+  }, [q, episode, needsEpisode]);
+
+  const problems = q ? answerProblems(q.questions, values) : [];
+
+  async function send() {
+    if (!q) return;
+    setBusy(true);
+    setError("");
+    try {
+      const saved = await questionnaireApi.answer(q.questionnaire_id, q.revision, episode || null, values);
+      setExisting(saved);
+      setDone(existing ? "Your answer was replaced." : "Thank you, your answer was saved.");
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function withdraw() {
+    if (!q) return;
+    setBusy(true);
+    setError("");
+    try {
+      await questionnaireApi.withdraw(q.questionnaire_id, episode || null);
+      setExisting(null);
+      setValues({});
+      setDone("Your answer was withdrawn.");
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <SideSheet
+      open={id !== null}
+      onClose={onClose}
+      title={q ? q.title : "Answer"}
+      description={q ? `${q.podcast_name} · version ${q.version}` : undefined}
+      footer={
+        q && (
+          <>
+            {existing && (
+              <Button variant="danger-outline" className="mr-auto" onClick={withdraw} disabled={busy}>
+                Withdraw my answer
+              </Button>
+            )}
+            <Button onClick={onClose} disabled={busy}>
+              Close
+            </Button>
+            <Button variant="primary" onClick={send} disabled={busy || problems.length > 0 || (needsEpisode && !episode)}>
+              {existing ? "Replace my answer" : "Send answer"}
+            </Button>
+          </>
+        )
+      }
+    >
+      {questionnaire.error && <Banner>{questionnaire.error.message}</Banner>}
+      {error && <Banner>{error}</Banner>}
+      {done && <Banner tone="info">{done}</Banner>}
+      {q && (
+        <AnswerForm
+          questionnaire={q}
+          episodes={(episodes.data ?? []).filter((e) => episodeIds.includes(e.episode_id)).map((e) => ({ id: e.episode_id, title: e.title }))}
+          episode={episode}
+          onEpisode={setEpisode}
+          values={values}
+          onChange={setValues}
+          answeredAt={existing?.answered_at}
+        />
+      )}
+    </SideSheet>
+  );
+}
+
+export function AnswerForm({
+  questionnaire,
+  episodes,
+  episode,
+  onEpisode,
+  values,
+  onChange,
+  answeredAt,
+}: {
+  questionnaire: Questionnaire;
+  episodes: { id: string; title: string }[];
+  episode: string;
+  onEpisode: (id: string) => void;
+  values: AnswerValues;
+  onChange: (values: AnswerValues) => void;
+  answeredAt?: string;
+}) {
+  const set = (qid: string, value: AnswerValue | undefined) => {
+    const next = { ...values };
+    if (value === undefined) delete next[qid];
+    else next[qid] = value;
+    onChange(next);
+  };
+  const needsEpisode = questionnaire.episode_ids.length > 0;
+  return (
+    <div className="flex flex-col gap-4">
+      {questionnaire.description && <p className="whitespace-pre-line">{questionnaire.description}</p>}
+      {needsEpisode && (
+        <Field id="a-episode" label="Episode" help="This questionnaire asks about single episodes: answer for one at a time.">
+          <Select id="a-episode" value={episode} onChange={(e) => onEpisode(e.target.value)}>
+            <option value="">Choose an episode</option>
+            {questionnaire.episode_ids.map((eid) => (
+              <option key={eid} value={eid}>
+                {episodes.find((e) => e.id === eid)?.title ?? eid}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
+      {answeredAt && <p className="type-caption text-muted-foreground">You answered on {formatDate(answeredAt)}. Sending again replaces it.</p>}
+      {(!needsEpisode || episode) &&
+        questionnaire.questions.map((question, i) => {
+          const qid = question.question_id ?? String(i);
+          const value = values[qid];
+          const label = `${i + 1}. ${question.text}${question.required ? " *" : ""}`;
+          if (question.kind === "text")
+            return (
+              <Field key={qid} id={`a-${qid}`} label={label}>
+                <Textarea id={`a-${qid}`} maxLength={4000} value={typeof value === "string" ? value : ""} onChange={(e) => set(qid, e.target.value)} />
+              </Field>
+            );
+          if (question.kind === "single" || question.kind === "multiple") {
+            const chosen = Array.isArray(value) ? value : typeof value === "string" ? [value] : [];
+            return (
+              <fieldset key={qid} className="flex flex-col gap-1">
+                <legend className="type-label">{label}</legend>
+                {(question.options ?? []).map((option, j) => (
+                  <label key={option} className="flex items-center gap-2" htmlFor={`a-${qid}-${j}`}>
+                    <input
+                      id={`a-${qid}-${j}`}
+                      type={question.kind === "single" ? "radio" : "checkbox"}
+                      name={`a-${qid}`}
+                      className="size-4 accent-[var(--brand)]"
+                      checked={chosen.includes(option)}
+                      onChange={(e) =>
+                        question.kind === "single"
+                          ? set(qid, option)
+                          : set(qid, e.target.checked ? [...chosen, option] : chosen.filter((o) => o !== option))
+                      }
+                    />
+                    {option}
+                  </label>
+                ))}
+                {question.kind === "single" && !question.required && chosen.length > 0 && (
+                  <div>
+                    <Button size="sm" variant="ghost" onClick={() => set(qid, undefined)}>
+                      Clear
+                    </Button>
+                  </div>
+                )}
+              </fieldset>
+            );
+          }
+          return (
+            <fieldset key={qid} className="flex flex-col gap-1">
+              <legend className="type-label">{label}</legend>
+              <div className="flex flex-wrap items-center gap-3">
+                {question.low_label && <span className="type-caption text-muted-foreground">1 = {question.low_label}</span>}
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <label key={n} className="flex items-center gap-1" htmlFor={`a-${qid}-${n}`}>
+                    <input
+                      id={`a-${qid}-${n}`}
+                      type="radio"
+                      name={`a-${qid}`}
+                      className="size-4 accent-[var(--brand)]"
+                      checked={value === n}
+                      onChange={() => set(qid, n)}
+                    />
+                    {n}
+                  </label>
+                ))}
+                {question.high_label && <span className="type-caption text-muted-foreground">5 = {question.high_label}</span>}
+              </div>
+            </fieldset>
+          );
+        })}
+      <p className="type-caption text-muted-foreground">* needs an answer. Your answer is stored with your name and the time.</p>
     </div>
   );
 }

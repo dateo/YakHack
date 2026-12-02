@@ -104,6 +104,42 @@ export function startsNewVersion(saved: Questionnaire, questions: Question[]): b
   return clean(saved.questions) !== clean(questions);
 }
 
+export type AnswerValue = string | string[] | number;
+export type AnswerValues = Record<string, AnswerValue>;
+
+export interface Answer {
+  answer_id: string;
+  questionnaire_id: string;
+  version: number;
+  episode_id: string | null;
+  respondent: string;
+  answered_at: string;
+  values: AnswerValues;
+}
+
+function isEmpty(value: AnswerValue | undefined): boolean {
+  if (value === undefined || value === null) return true;
+  if (typeof value === "string") return !value.trim();
+  if (Array.isArray(value)) return value.length === 0;
+  return false;
+}
+
+/** What keeps an answer from being sent, in words; the server checks the same. */
+export function answerProblems(questions: Question[], values: AnswerValues): string[] {
+  const problems = questions.flatMap((q, i) => (q.required && isEmpty(values[q.question_id ?? ""]) ? [`Question ${i + 1} needs an answer.`] : []));
+  if (!problems.length && questions.every((q) => isEmpty(values[q.question_id ?? ""]))) problems.push("Answer at least one question.");
+  return problems;
+}
+
+/** Only the answered questions, as the server stores them. */
+export function answeredValues(values: AnswerValues): AnswerValues {
+  return Object.fromEntries(
+    Object.entries(values)
+      .filter(([, v]) => !isEmpty(v))
+      .map(([k, v]) => [k, typeof v === "string" ? v.trim() : v]),
+  );
+}
+
 const path = (id: string) => `/questionnaires/${encodeURIComponent(id)}`;
 
 export const questionnaireApi = {
@@ -117,4 +153,15 @@ export const questionnaireApi = {
   update: (id: string, revision: number, fields: QuestionnaireFields) =>
     request<Questionnaire>(path(id), { method: "PUT", body: JSON.stringify({ revision, ...fields }) }),
   remove: (id: string) => request<{ deleted: boolean }>(path(id), { method: "DELETE" }),
+  ownAnswer: (id: string, episodeId?: string) =>
+    request<{ answer: Answer | null }>(`${path(id)}/answer${episodeId ? `?episode_id=${encodeURIComponent(episodeId)}` : ""}`).then((r) => r.answer),
+  answer: (id: string, revision: number, episodeId: string | null, values: AnswerValues) =>
+    request<Answer>(`${path(id)}/answer`, {
+      method: "PUT",
+      body: JSON.stringify({ revision, episode_id: episodeId, values: answeredValues(values) }),
+    }),
+  withdraw: (id: string, episodeId?: string | null) =>
+    request<{ withdrawn: boolean }>(`${path(id)}/answer${episodeId ? `?episode_id=${encodeURIComponent(episodeId)}` : ""}`, {
+      method: "DELETE",
+    }),
 };

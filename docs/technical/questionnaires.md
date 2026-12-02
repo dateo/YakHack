@@ -12,7 +12,7 @@
 | `title`, `description` | Up to 200 and 4,000 characters |
 | `questions` | The current version's questions: `question_id`, `text`, `kind` (`text`, `single`, `multiple`, `scale`), `required`; `options` (2–20) for choices; `low_label` and `high_label` for the 1–5 scale |
 | `version`, `versions` | The current version number, and the earlier, answered versions with their questions |
-| `answers` | Answers per version (`{"1": 12}`). Slice 2 maintains these counts. |
+| `answers` | Answers per version (`{"1": 12}`), counted from the answer index on every read |
 | `revision`, `history` | Optimistic locking (409 on an outdated revision), plus who changed what and when |
 
 Changing the questions keeps the version number while the current version has no answers. Once it has answers, the old questions are archived in `versions` and `version` goes up by one. `question_id` survives edits, so answers stay attached to their question.
@@ -25,6 +25,25 @@ Changing the questions keeps the version number while the current version has no
 | `POST /questionnaires` | editor | `podcast_name`, `title`, `description`, `episode_ids`, `questions` |
 | `GET /questionnaires/{id}` | viewer | The whole document |
 | `PUT /questionnaires/{id}` | editor | Fields left out stay. `revision` is checked. `podcast_name` cannot change. |
-| `DELETE /questionnaires/{id}` | editor | |
+| `DELETE /questionnaires/{id}` | editor | Deletes its answers too |
+| `PUT /questionnaires/{id}/answer` | viewer | Your answer to the current version: `revision` (409 if the questionnaire changed since), `episode_id`, `values` |
+| `GET /questionnaires/{id}/answer?episode_id=` | viewer | Your answer to the current version, or `null` |
+| `DELETE /questionnaires/{id}/answer?episode_id=` | viewer | Withdraw your answer |
 
-Questionnaires of other teams' podcasts answer 404, the same as unknown ones. Changes are written to the access log as `questionnaire.create`, `questionnaire.update` and `questionnaire.delete`.
+Questionnaires of other teams' podcasts answer 404, the same as unknown ones. Changes are written to the access log as `questionnaire.create`, `.update`, `.delete`, `.answer` and `.withdraw`.
+
+## Answers (slice 2)
+
+`runner/questionnaire_answers.py` keeps answers in the index `yakhack-questionnaire-answers`. Only signed-in users who may see the podcast answer (decided 2026-12-02).
+
+- **Document:** `answer_id`, `questionnaire_id`, `podcast_name`, `version`, `episode_id`, `respondent` (username), `answered_at`, and `values` (question_id to answer).
+- **One answer per person, version and episode.** The `answer_id` is a hash of these four, so answering again replaces the earlier answer.
+- **Values are checked against the current version's questions:**
+  - text: up to 4,000 characters;
+  - single choice: one of the options;
+  - multiple choice: a subset, stored in the questionnaire's order;
+  - scale: an integer from 1 to 5.
+
+  Empty answers are left out, required questions must be answered, and an answer that is empty overall is refused.
+- **Episodes:** a questionnaire limited to episodes needs one of them; one about the whole podcast takes none.
+- **Counts:** a terms aggregation on `questionnaire_id` and `version`. `Questionnaires` fills them into `answers`, so a change to answered questions starts a new version.

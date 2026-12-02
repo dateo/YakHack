@@ -65,6 +65,8 @@ ACTIONS: Dict[tuple, tuple] = {
     ("POST", "/questionnaires"): ("questionnaire.create", "Created a questionnaire"),
     ("PUT", "/questionnaires/{questionnaire_id}"): ("questionnaire.update", "Changed a questionnaire"),
     ("DELETE", "/questionnaires/{questionnaire_id}"): ("questionnaire.delete", "Deleted a questionnaire"),
+    ("PUT", "/questionnaires/{questionnaire_id}/answer"): ("questionnaire.answer", "Answered a questionnaire"),
+    ("DELETE", "/questionnaires/{questionnaire_id}/answer"): ("questionnaire.withdraw", "Withdrew a questionnaire answer"),
     ("PATCH", "/analysis/projects/{project_id}"): ("analysis.settings", "Changed an analysis project"),
     ("DELETE", "/analysis/projects/{project_id}"): ("analysis.delete", "Deleted an analysis project"),
     ("PUT", "/analysis/projects/{project_id}/codebook"): ("analysis.codebook", "Edited a codebook draft"),

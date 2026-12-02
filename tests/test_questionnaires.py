@@ -89,6 +89,10 @@ def test_api_follows_teams_and_roles(monkeypatch, store, api):
     import api_server
 
     monkeypatch.setattr(api_server, "get_questionnaires", lambda: store)
+    import types
+
+    monkeypatch.setattr(api_server, "get_questionnaire_answers",
+                        lambda: types.SimpleNamespace(delete_questionnaire=lambda qid: 0))
     body = {"podcast_name": "Newsroom Daily", "title": "Feedback", "questions": QUESTIONS, "episode_ids": ["ep-news"]}
     assert api.post("/questionnaires", headers=as_("news-viewer"), json=body).status_code == 403
     assert api.post("/questionnaires", headers=as_("lab-editor"), json=body).status_code == 404

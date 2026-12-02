@@ -4210,10 +4210,73 @@ async def update_questionnaire(questionnaire_id: str, request: QuestionnaireRequ
 
 @app.delete("/questionnaires/{questionnaire_id}")
 async def delete_questionnaire(questionnaire_id: str, principal: Principal = require("editor")):
-    """Delete a questionnaire."""
-    await _admin_call(get_questionnaires().delete, questionnaire_id, await _visible_podcasts(principal),
+    """Delete a questionnaire with all its answers."""
+    visible = await _visible_podcasts(principal)
+    await _admin_call(get_questionnaires().get, questionnaire_id, visible, unavailable="The questionnaire could not be loaded.")
+    removed = await _admin_call(get_questionnaire_answers().delete_questionnaire, questionnaire_id,
+                                unavailable="The answers could not be deleted.")
+    await _admin_call(get_questionnaires().delete, questionnaire_id, visible,
                       unavailable="The questionnaire could not be deleted.")
-    return {"questionnaire_id": questionnaire_id, "deleted": True}
+    return {"questionnaire_id": questionnaire_id, "deleted": True, "deleted_answers": removed}
+
+
+# answering (#85, slice 2): signed-in people who may see the podcast, one answer per
+# person, version and episode
+
+
+def get_questionnaire_answers():
+    from runner.questionnaire_answers import get_questionnaire_answers as factory
+
+    return factory()
+
+
+class QuestionnaireAnswerRequest(BaseModel):
+    revision: int  # the questionnaire as the form showed it; 409 when it changed since
+    episode_id: Optional[str] = None
+    values: Dict[str, Any]
+
+
+def _respondent(principal: Principal) -> str:
+    return principal.username or principal.subject
+
+
+@app.put("/questionnaires/{questionnaire_id}/answer")
+async def answer_questionnaire(questionnaire_id: str, request: QuestionnaireAnswerRequest,
+                               principal: Principal = require("viewer")):
+    """
+    Answer the current version, or replace your answer to it. revision: the questionnaire
+    as you saw it; when it changed since, 409: reload it and answer again.
+    """
+    questionnaire = await _admin_call(get_questionnaires().get, questionnaire_id, await _visible_podcasts(principal),
+                                      unavailable="The questionnaire could not be loaded.")
+    if request.revision != questionnaire.get("revision", 0):
+        raise HTTPException(status_code=409, detail="The questionnaire changed since you opened it. Reload it and answer again.")
+    return await _admin_call(get_questionnaire_answers().save, questionnaire, _respondent(principal), request.episode_id,
+                             request.values, unavailable="The answer could not be saved.")
+
+
+@app.get("/questionnaires/{questionnaire_id}/answer")
+async def own_questionnaire_answer(questionnaire_id: str, episode_id: Optional[str] = None,
+                                   principal: Principal = require("viewer")):
+    """Your answer to the current version (and episode), or null."""
+    questionnaire = await _admin_call(get_questionnaires().get, questionnaire_id, await _visible_podcasts(principal),
+                                      unavailable="The questionnaire could not be loaded.")
+    found = await _admin_call(get_questionnaire_answers().own, questionnaire, _respondent(principal), episode_id,
+                              unavailable="The answer could not be loaded.")
+    return {"answer": found}
+
+
+@app.delete("/questionnaires/{questionnaire_id}/answer")
+async def withdraw_questionnaire_answer(questionnaire_id: str, episode_id: Optional[str] = None,
+                                        principal: Principal = require("viewer")):
+    """Withdraw your answer to the current version (and episode)."""
+    questionnaire = await _admin_call(get_questionnaires().get, questionnaire_id, await _visible_podcasts(principal),
+                                      unavailable="The questionnaire could not be loaded.")
+    withdrawn = await _admin_call(get_questionnaire_answers().withdraw, questionnaire, _respondent(principal), episode_id,
+                                  unavailable="The answer could not be withdrawn.")
+    if not withdrawn:
+        raise HTTPException(status_code=404, detail="You have not answered this version.")
+    return {"questionnaire_id": questionnaire_id, "withdrawn": True}
 
 
 def main():
