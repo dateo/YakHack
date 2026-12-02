@@ -12,6 +12,7 @@ and no upload:
 
 from __future__ import annotations
 
+import os
 import uuid
 
 import pytest
@@ -93,6 +94,36 @@ def test_questionnaire_lifecycle(client):  # noqa: F811
         assert removed.status_code == 200 and removed.json()["deleted_answers"] == 1
         qid = None
         assert client.get("/questionnaires", params={"podcast": podcast}).json()["questionnaires"] == []
+    finally:
+        if qid:
+            client.delete(f"/questionnaires/{qid}")
+        client.delete(f"/podcasts/{podcast}")
+
+
+@pytest.mark.skipif(os.getenv("YAKHACK_E2E_CHAT") != "1", reason="set YAKHACK_E2E_CHAT=1 (needs the language model)")
+def test_chat_finds_a_questionnaire_answer(client):  # noqa: F811
+    """Slice 4: a free-text answer is found by Ask in the podcast's scope and marked as a questionnaire answer."""
+    podcast = f"e2e-feedback-{uuid.uuid4().hex[:6]}"
+    client.post("/podcasts", json={"podcast_name": podcast, "language": "de",
+                                   "description": "End-to-end test; safe to delete.", "default_speakers": []}
+                ).raise_for_status()
+    qid = None
+    try:
+        q = client.post("/questionnaires", json={"podcast_name": podcast, "title": "Hörerumfrage", "questions": [
+            {"question_id": "wish", "text": "Welche Gäste wünschst du dir?", "kind": "text"}]}).raise_for_status().json()
+        qid = q["questionnaire_id"]
+        client.put(f"/questionnaires/{qid}/answer", json={
+            "revision": q["revision"], "values": {"wish": "Mehr Gäste aus der Feuerwehr und dem Rettungsdienst."}}
+        ).raise_for_status()
+        reply = client.post("/chat", json={"question": "Welche Gäste wünschen sich die Hörer?", "scope": "podcast",
+                                           "podcast_name": podcast})
+        assert reply.status_code == 200, reply.text
+        body = reply.json()
+        print(f"\nanswer: {body['answer'][:200]!r}")
+        kinds = [c.get("kind") for c in body["context"]]
+        assert "questionnaire_answer" in kinds, body["context"]
+        found = body["context"][kinds.index("questionnaire_answer")]
+        assert "Feuerwehr" in found["text"] and found["question"] == "Welche Gäste wünschst du dir?"
     finally:
         if qid:
             client.delete(f"/questionnaires/{qid}")

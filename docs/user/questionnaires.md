@@ -8,7 +8,7 @@ A questionnaire asks the people who work with a podcast about the podcast, or ab
 - **Everyone** who may see the podcast reads and answers the questionnaire. Only signed-in YakHack users answer; there is no public link.
 - **Reviewers, editors and admins** see the results and every single answer, and download the answers as CSV.
 - **Viewers** see the results once an editor has published them: counts and free-text answers, without names.
-- Using the answers in Ask follows in a later step (#85).
+- **Ask** uses free-text answers for the same people who may see the results (see below).
 
 ## Create a questionnaire
 
@@ -50,3 +50,9 @@ Each version has its own results; choose the version at the top. For a questionn
 **Answers as CSV** (reviewers and up) has one row per answer, with who answered, when, the episode, and one column per question. **(Excel ;)** is for Excel with German settings. An answer that a spreadsheet would run as a formula (one starting with `=`, for example) is written with a leading `'`, so it is shown as text.
 
 **Viewers see these results** (editors) publishes the results to everyone who may see the podcast. Free-text answers are shown to them too, so check that they name nobody before publishing.
+
+## Answers in Ask
+
+Ask also searches free-text answers to questionnaires about the podcasts you may see. It uses only questionnaires whose results you may see: for reviewers, editors and admins, every questionnaire; for viewers, only those with published results. The scope applies too: asked about one episode, Ask uses only answers about that episode.
+
+A passage from a questionnaire is shown as **Questionnaire answer**, with the questionnaire and the question, and without a name. It links to the questionnaires of the podcast, not into the audio. The answer is told to say so when it uses one, for example "according to a questionnaire answer". Choices and scales are not used in Ask; see them under Results.

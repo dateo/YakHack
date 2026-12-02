@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence
 
 DEFAULT_MAX_CONTEXT_CHARS = 6000
-CHAT_PROMPT_VERSION = "chat-1"  # recorded with every answer (runner/provenance.py, #50); bump when the prompt changes
+CHAT_PROMPT_VERSION = "chat-2"  # recorded with every answer (runner/provenance.py, #50); bump when the prompt changes
 MAX_HISTORY_TURNS = 3
 MAX_HISTORY_CHARS = 1200  # per question or answer
 MAX_FOLLOW_UPS = 3
@@ -24,7 +24,10 @@ SYSTEM_PROMPT = (
     "You answer questions about podcast episodes. Use only the numbered transcript "
     "passages you are given. After each statement, cite the passages it rests on, "
     "for example [1] or [2][3]. If the passages do not contain the answer, say so "
-    "plainly and do not guess. Answer in the language of the question. Be concise."
+    "plainly and do not guess. Answer in the language of the question. Be concise. "
+    "Passages headed \"Questionnaire answer\" are what someone wrote in a questionnaire "
+    "about the podcast, not something said in it: when you use one, say so, for example "
+    "\"according to a questionnaire answer\"."
 )
 
 
@@ -49,6 +52,10 @@ class ChatContext:
 
 
 def _header(number: int, segment: Dict[str, Any]) -> str:
+    if segment.get("kind") == "questionnaire_answer":  # #85: never presented as said in an episode
+        parts = ["Questionnaire answer", segment.get("podcast_name") or "", segment.get("questionnaire_title") or "",
+                 f"question: {segment.get('question') or ''}"]
+        return f"[{number}] " + " · ".join(p for p in parts if p)
     parts = [
         segment.get("podcast_name") or "",
         segment.get("episode_title") or "",
