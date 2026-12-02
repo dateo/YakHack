@@ -27,7 +27,11 @@ import {
   type Run,
   kappaText,
   type Agreement,
+  decisionsFrom,
   type Comparison,
+  type ReviewFilter,
+  type ReviewItem,
+  type ReviewState,
   type RunComparison,
   type Sample,
   type SampleDetail,
@@ -686,6 +690,11 @@ function RunDetail({
             · {runProgress(run)} · {run.model} · prompt {run.prompt_version}
           </span>
         </p>
+        {run.status === "done" && (
+          <Button size="sm" variant="primary" asChild>
+            <Link to={`/analysis/${project.project_id}/review/${run.run_id}`}>Review codings</Link>
+          </Button>
+        )}
         {can("editor") && (
           <div className="flex gap-2">
             {(run.status === "queued" || run.status === "running") && (
@@ -1366,5 +1375,259 @@ export function ComparisonView({ comparison: c }: { comparison: RunComparison })
         </details>
       )}
     </div>
+  );
+}
+
+// --- review queue (#53) ------------------------------------------------------------
+
+const stateLabel: Record<ReviewState, string> = {
+  open: "Not reviewed",
+  reviewed: "Reviewed",
+  accepted: "Accepted",
+  corrected: "Corrected",
+  rejected: "Rejected",
+};
+const stateTone = { open: "neutral", accepted: "success", corrected: "info", rejected: "danger" } as const;
+
+export function ReviewPage() {
+  const { projectId = "", runId = "" } = useParams();
+  const project = useAsync(() => analysisApi.project(projectId), [projectId]);
+  const [filter, setFilter] = useState<ReviewFilter>({ state: "open" });
+  const [tick, setTick] = useState(0);
+  const queue = useAsync(() => analysisApi.reviewQueue(projectId, runId, filter), [projectId, runId, JSON.stringify(filter), tick]);
+  const set = (changes: Partial<ReviewFilter>) => setFilter((f) => ({ ...f, offset: 0, ...changes }));
+  const q = queue.data;
+
+  return (
+    <Page
+      title="Review codings"
+      breadcrumb={
+        <>
+          <Link to="/analysis">Analysis</Link> / <Link to={`/analysis/${projectId}`}>{project.data?.title ?? "Project"}</Link>
+        </>
+      }
+      wide
+    >
+      <p className="max-w-prose text-muted-foreground">
+        Accept the AI&apos;s codes that fit, reject the ones that do not (say why), and add categories it missed. Every
+        decision is kept with who made it and when; accepted codes and rejections feed the next codebook version.
+      </p>
+      {queue.error && <Banner>{queue.error.message}</Banner>}
+      {q && (
+        <p>
+          {q.summary.reviewed} of {q.summary.coded_units} coded units reviewed.{" "}
+          <span className="type-caption text-muted-foreground">
+            {q.summary.categories
+              .filter((c) => c.accepted + c.rejected + c.added > 0)
+              .map((c) => `${c.name}: ${c.accepted} accepted, ${c.rejected} rejected, ${c.added} added`)
+              .join(" · ")}
+          </span>
+        </p>
+      )}
+      <div className="flex flex-wrap items-end gap-3">
+        <Field id="rv-state" label="Show">
+          <Select id="rv-state" value={filter.state ?? ""} onChange={(e) => set({ state: (e.target.value || undefined) as ReviewState })}>
+            <option value="">All</option>
+            {(Object.keys(stateLabel) as ReviewState[]).map((s) => (
+              <option key={s} value={s}>
+                {stateLabel[s]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field id="rv-cat" label="Category">
+          <Select id="rv-cat" value={filter.category_id ?? ""} onChange={(e) => set({ category_id: e.target.value || undefined })}>
+            <option value="">All</option>
+            {q?.categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field id="rv-ep" label="Episode">
+          <Select id="rv-ep" value={filter.episode_id ?? ""} onChange={(e) => set({ episode_id: e.target.value || undefined })}>
+            <option value="">All</option>
+            {q?.episodes.map((e) => (
+              <option key={e.episode_id} value={e.episode_id}>
+                {e.title}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Checkbox
+          id="rv-unsure"
+          label="Least certain first"
+          checked={filter.max_confidence != null}
+          onChange={(e) => set({ max_confidence: e.target.checked ? 1 : undefined })}
+        />
+        <Checkbox
+          id="rv-uncoded"
+          label="Also units without codes (find missed ones)"
+          checked={!!filter.include_uncoded}
+          onChange={(e) => set({ include_uncoded: e.target.checked })}
+        />
+      </div>
+      {q && q.total === 0 && <EmptyState title="Nothing to review here">Change the filters to see other units.</EmptyState>}
+      <ul className="flex flex-col gap-3">
+        {q?.units.map((item) => (
+          <li key={item.unit_id}>
+            <ReviewCard projectId={projectId} runId={runId} item={item} categories={q.categories} onSaved={() => setTick((t) => t + 1)} />
+          </li>
+        ))}
+      </ul>
+      {q && (filter.offset ?? 0) + q.units.length < q.total && (
+        <Button onClick={() => setFilter((f) => ({ ...f, offset: (f.offset ?? 0) + 50 }))}>Next 50</Button>
+      )}
+    </Page>
+  );
+}
+
+export function ReviewCard({
+  projectId,
+  runId,
+  item,
+  categories,
+  onSaved,
+}: {
+  projectId: string;
+  runId: string;
+  item: ReviewItem;
+  categories: Category[];
+  onSaved: () => void;
+}) {
+  const { can } = useAuth();
+  const aiCodes = item.codes.map((c) => c.category_id);
+  const prior = item.review?.decisions ?? [];
+  const [verdicts, setVerdicts] = useState<Record<string, "accepted" | "rejected" | undefined>>(() =>
+    Object.fromEntries(prior.filter((d) => d.verdict !== "added").map((d) => [d.category_id, d.verdict as "accepted" | "rejected"])),
+  );
+  const [reasons, setReasons] = useState<Record<string, string>>(() => Object.fromEntries(prior.map((d) => [d.category_id, d.reason])));
+  const [added, setAdded] = useState<string[]>(() => prior.filter((d) => d.verdict === "added").map((d) => d.category_id));
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const names = Object.fromEntries(categories.map((c) => [c.id, c.name]));
+  const addable = categories.filter((c) => !aiCodes.includes(c.id!) && !added.includes(c.id!));
+
+  async function save() {
+    const { decisions, problem } = decisionsFrom(aiCodes, verdicts, reasons, added);
+    if (problem) return setError(problem);
+    setError("");
+    try {
+      await analysisApi.review(projectId, runId, item.unit_id, decisions);
+      setSaved(true);
+      onSaved();
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+
+  const reasonField = (id: string, label: string) => (
+    <Input
+      aria-label={label}
+      placeholder={label}
+      value={reasons[id] ?? ""}
+      onChange={(e) => setReasons((r) => ({ ...r, [id]: e.target.value }))}
+      className="mt-1"
+    />
+  );
+
+  return (
+    <article className="rounded-md border border-border bg-card px-4 py-3" aria-label={`Unit ${item.unit_id}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2 type-caption text-muted-foreground">
+        <span>
+          <Link to={`/episodes/${encodeURIComponent(item.episode_id)}?t=${Math.floor(item.start)}`} className="text-primary hover:underline">
+            {item.episode_title ?? item.episode_id} · {formatTimestamp(item.start)}
+          </Link>{" "}
+          · {item.speaker || "Unknown speaker"}
+        </span>
+        <span className="flex items-center gap-2">
+          {item.review && (
+            <span>
+              {item.review.reviewer}, {new Date(item.review.reviewed_at).toLocaleString()}
+            </span>
+          )}
+          <StatusBadge tone={stateTone[item.state]}>{stateLabel[item.state]}</StatusBadge>
+        </span>
+      </div>
+      <p className="mt-1">
+        <MarkedText text={item.text} quotes={item.codes.map((c) => c.quote)} />
+      </p>
+      {item.residual && <p className="mt-1 type-caption text-muted-foreground">Not covered: {item.residual}</p>}
+      <fieldset className="mt-2 flex flex-col gap-2" disabled={!can("reviewer")}>
+        <legend className="sr-only">Decisions</legend>
+        {item.codes.map((c) => (
+          <div key={c.category_id} className="rounded-sm border border-border px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>
+                <span className="type-label">{c.category_name}</span>{" "}
+                <span className="type-caption text-muted-foreground">
+                  {c.confidence != null && `${Math.round(c.confidence * 100)} % · `}“{c.quote}”
+                </span>
+              </span>
+              <span className="flex gap-1" role="group" aria-label={`Decision on ${c.category_name}`}>
+                {(["accepted", "rejected"] as const).map((v) => (
+                  <Button
+                    key={v}
+                    size="sm"
+                    variant={verdicts[c.category_id] === v ? "primary" : "secondary"}
+                    aria-pressed={verdicts[c.category_id] === v}
+                    onClick={() => setVerdicts((x) => ({ ...x, [c.category_id]: x[c.category_id] === v ? undefined : v }))}
+                  >
+                    {v === "accepted" ? "Accept" : "Reject"}
+                  </Button>
+                ))}
+              </span>
+            </div>
+            {verdicts[c.category_id] === "rejected" && reasonField(c.category_id, "Why it does not fit")}
+          </div>
+        ))}
+        {added.map((id) => (
+          <div key={id} className="rounded-sm border border-dashed border-border px-3 py-2">
+            <div className="flex items-center justify-between gap-2">
+              <span>
+                <span className="type-label">{names[id]}</span> <span className="type-caption text-muted-foreground">added: the AI missed it</span>
+              </span>
+              <Button size="sm" variant="ghost" onClick={() => setAdded((a) => a.filter((x) => x !== id))}>
+                Remove
+              </Button>
+            </div>
+            {reasonField(id, "Why it applies (optional)")}
+          </div>
+        ))}
+        {can("reviewer") && (
+          <div className="flex flex-wrap items-end gap-2">
+            {addable.length > 0 && (
+              <Select
+                aria-label="Add a missed category"
+                value=""
+                onChange={(e) => e.target.value && setAdded((a) => [...a, e.target.value])}
+                className="w-auto"
+              >
+                <option value="">Add a missed category…</option>
+                {addable.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+            <Button variant="primary" size="sm" onClick={() => void save()}>
+              {item.review ? "Save new decision" : "Save decision"}
+            </Button>
+            {saved && <span className="type-caption text-success">Saved</span>}
+          </div>
+        )}
+        {error && <p className="type-caption text-danger">{error}</p>}
+      </fieldset>
+      {item.review && item.review.decisions.some((d) => d.reason) && (
+        <p className="mt-1 type-caption text-muted-foreground">
+          {item.review.decisions
+            .filter((d) => d.reason)
+            .map((d) => `${names[d.category_id] ?? d.category_id} ${d.verdict}: ${d.reason}`)
+            .join(" · ")}
+        </p>
+      )}
+    </article>
   );
 }

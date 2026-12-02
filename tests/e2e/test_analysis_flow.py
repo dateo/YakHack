@@ -183,6 +183,30 @@ def test_analysis_project_end_to_end(client):  # noqa: F811
         assert versions["settings_changed"] == ["version"]
         assert any(c["in"] == "b" for c in versions["categories"]), "the category added in version 2"
 
+        # review queue (#53): accept or reject the AI's codes, add a missed category
+        queue = client.get(f"{base}/runs/{run2['run_id']}/review", params={"include_uncoded": "true", "size": 200}
+                           ).raise_for_status().json()
+        assert queue["total"] >= 1 and queue["summary"]["reviewed"] == 0
+        decided = 0
+        for item in queue["units"]:
+            if item["codes"]:
+                code = item["codes"][0]["category_id"]
+                verdict = {"category_id": code, "verdict": "rejected", "reason": "e2e"} if decided % 2 else \
+                    {"category_id": code, "verdict": "accepted"}
+            else:
+                missing = next(c["id"] for c in queue["categories"])
+                verdict = {"category_id": missing, "verdict": "added", "reason": "e2e"}
+            review = client.put(f"{base}/runs/{run2['run_id']}/review/{item['unit_id']}", json={"decisions": [verdict]})
+            assert review.status_code == 200, review.text
+            decided += 1
+            if decided == 3:
+                break
+        after = client.get(f"{base}/runs/{run2['run_id']}/review", params={"state": "reviewed", "include_uncoded": "true"}
+                           ).raise_for_status().json()
+        print(f"review: {after['total']} units decided; " + "; ".join(
+            f"{c['name']} {c['accepted']}/{c['rejected']}/{c['added']}" for c in after["summary"]["categories"]))
+        assert after["total"] == decided
+
         # people code a sample: one in the web app's way, one by CSV; then kappa per category
         sample = client.post(f"{base}/runs/{run2['run_id']}/samples", json={"size": 5, "seed": 1})
         assert sample.status_code == 201, sample.text

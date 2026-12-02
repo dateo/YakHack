@@ -68,6 +68,16 @@ How well the AI codes is measured against people (`runner/agreement.py`):
 
 Categories whose kappa against any person is below **0.7** (#53's target) are flagged, with a note to sharpen the definition or coding rule, or add examples. Undefined kappas are not flagged. Reaching the target with the pilot project's people is phase 4's gate (#53).
 
+## Review queue
+
+People decide on the AI's codings (`runner/review.py`; "Review codings" under a finished run in the Coding tab). Per unit and category:
+
+- **accepted:** the AI's code is right;
+- **rejected:** it is wrong; a reason is required (why the category does not fit);
+- **added:** the AI missed a category that applies; a reason helps.
+
+A correction to another category is one rejection plus one addition. Each decision is stored with who made it and when. A new decision on the same unit replaces it, and the earlier one stays in the unit's review history. The unit's final categories are the AI's minus the rejected plus the added ones. The queue filters by category, episode and state (not reviewed, reviewed, accepted, corrected, rejected). "Least certain first" sorts by the lowest code confidence, and "also units without codes" shows units where a category may have been missed. Reviewers and editors decide; viewers see the decisions. Accepted codes and rejections with their reasons feed the next codebook version (next slice).
+
 ## Comparing runs
 
 `GET …/compare?a={run}&b={run}` puts two finished runs side by side: which settings differ (codebook version, model, prompt version, unit, context), kappa per category between them over the units both coded (categories matched by id; one added or removed between versions shows on one side only), the share of units coded identically, and the units whose codes changed. Two runs with the same settings measure how stable the coding is: #53's target is kappa ≥ 0.8 per category. The web app compares any two finished runs in the Coding tab.
@@ -103,6 +113,9 @@ Categories whose kappa against any person is below **0.7** (#53's target) are fl
 | `GET …/samples/{m}/export.csv` | viewer | The sample to fill in, with your codings |
 | `POST …/samples/{m}/import` | reviewer | A filled-in CSV (`file`; `coder` for someone else's, editor) |
 | `GET …/samples/{m}/agreement` | viewer | Kappa per category, person against AI and people against each other |
+| `GET …/runs/{run}/review?category_id=&episode_id=&state=&max_confidence=&include_uncoded=` | viewer | The review queue with decisions and a summary |
+| `PUT …/runs/{run}/review/{unit}` | reviewer | Decide: `{"decisions": [{"category_id", "verdict": "accepted"/"rejected"/"added", "reason"}]}` |
+| `GET /analysis/projects/{id}/compare?a={run}&b={run}` | viewer | Two runs side by side |
 
 Storage: OpenSearch index `yakhack-analysis`, one document per project (`runner/analysis.py`).
 

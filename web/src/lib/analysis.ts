@@ -227,6 +227,52 @@ export interface RunComparison {
   changed_total: number;
 }
 
+export type Verdict = "accepted" | "rejected" | "added";
+export type ReviewState = "open" | "reviewed" | "accepted" | "corrected" | "rejected";
+
+export interface Decision {
+  category_id: string;
+  verdict: Verdict;
+  reason: string;
+}
+
+export interface Review {
+  unit_id: string;
+  decisions: Decision[];
+  reviewer: string;
+  reviewed_at: string;
+  final_category_ids: string[];
+  history: { decisions: Decision[]; reviewer: string; reviewed_at: string; final_category_ids: string[] }[];
+}
+
+export interface ReviewItem extends CodedUnit {
+  review: Review | null;
+  state: Exclude<ReviewState, "reviewed">;
+  lowest_confidence: number | null;
+  category_ids: string[];
+}
+
+export interface ReviewQueue {
+  total: number;
+  units: ReviewItem[];
+  categories: Category[];
+  episodes: { episode_id: string; title: string }[];
+  summary: {
+    coded_units: number;
+    reviewed: number;
+    categories: { category_id: string; name: string; accepted: number; rejected: number; added: number }[];
+  };
+}
+
+export interface ReviewFilter {
+  category_id?: string;
+  episode_id?: string;
+  state?: ReviewState;
+  max_confidence?: number;
+  include_uncoded?: boolean;
+  offset?: number;
+}
+
 /** Fetch with sign-in but without JSON handling, for CSV download and upload. */
 async function raw(path: string, init?: RequestInit): Promise<Response> {
   let res: Response;
@@ -300,6 +346,20 @@ export const analysisApi = {
       units: number;
     }>;
   },
+  reviewQueue: (id: string, runId: string, f: ReviewFilter) => {
+    const q = new URLSearchParams({ size: "50", offset: String(f.offset ?? 0) });
+    if (f.category_id) q.set("category_id", f.category_id);
+    if (f.episode_id) q.set("episode_id", f.episode_id);
+    if (f.state) q.set("state", f.state);
+    if (f.max_confidence != null) q.set("max_confidence", String(f.max_confidence));
+    if (f.include_uncoded) q.set("include_uncoded", "true");
+    return request<ReviewQueue>(`${p(id)}/runs/${runId}/review?${q.toString()}`);
+  },
+  review: (id: string, runId: string, unitId: string, decisions: Decision[]) =>
+    request<Review>(`${p(id)}/runs/${runId}/review/${encodeURIComponent(unitId)}`, {
+      method: "PUT",
+      body: JSON.stringify({ decisions }),
+    }),
   compare: (id: string, a: string, b: string) =>
     request<RunComparison>(`${p(id)}/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`),
   agreement: (id: string, runId: string, sampleId: string) =>
@@ -380,4 +440,23 @@ export function kappaText(c: Comparison): string {
   if (c.n === 0) return "no units coded by both";
   if (c.kappa === null) return `not defined (agreement ${Math.round((c.observed ?? 0) * 100)} %)`;
   return `${c.kappa.toFixed(2)} (${c.strength})`;
+}
+
+/** The decisions a review form produces: per AI code accepted/rejected, plus added categories. */
+export function decisionsFrom(
+  aiCodes: string[],
+  verdicts: Record<string, "accepted" | "rejected" | undefined>,
+  reasons: Record<string, string>,
+  added: string[],
+): { decisions: Decision[]; problem: string } {
+  const decisions: Decision[] = [];
+  for (const id of aiCodes) {
+    const v = verdicts[id];
+    if (v) decisions.push({ category_id: id, verdict: v, reason: (reasons[id] ?? "").trim() });
+  }
+  for (const id of added) decisions.push({ category_id: id, verdict: "added", reason: (reasons[id] ?? "").trim() });
+  if (!decisions.length) return { decisions, problem: "Decide on at least one code, or add a category." };
+  const unreasoned = decisions.find((d) => d.verdict === "rejected" && !d.reason);
+  if (unreasoned) return { decisions, problem: "Say why a rejected code does not fit." };
+  return { decisions, problem: "" };
 }
