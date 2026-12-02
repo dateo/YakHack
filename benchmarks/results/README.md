@@ -198,3 +198,4 @@ Negative control (5 true and 7 false statements):
 - **English summaries work now** (#60): 98–99 % English function words on both AMI cases, against 6 % in the run before.
 - **FastFlowLM is deterministic at temperature 0:** the two runs produced word-for-word identical summaries, now that the benchmark sends temperature 0. This corrects the earlier note.
 - **Summary checks (4B judge):** on the reference turns, 12 supported and 2 rejected with one neighbour; 12 supported and 2 rejected with 20 words, but different ones. On YakHack's transcript, 12 supported and 1 rejected in both runs. Too few to tell the settings apart.
+- **Decision:** `SUPPORT_CONTEXT_WORDS` defaults to 0 (one neighbour, as before); the setup wizard writes 20 when it picks the 12B judge.

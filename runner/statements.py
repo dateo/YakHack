@@ -217,11 +217,15 @@ CONTEXT_MAX_STEPS = 6  # never more than this many passages on one side
 
 
 def context_words() -> int:
-    """SUPPORT_CONTEXT_WORDS: words of context the check reads on each side of a cited passage (default 20)."""
+    """
+    SUPPORT_CONTEXT_WORDS: words of context the check reads on each side of a cited
+    passage. Default 0 (one neighbouring passage): more text helped Gemma 3 12B but not
+    Gemma 3 4B (2026-12-02); the setup wizard writes 20 when it picks the 12B judge.
+    """
     try:
-        return max(0, int(os.getenv("SUPPORT_CONTEXT_WORDS", "20")))
+        return max(0, int(os.getenv("SUPPORT_CONTEXT_WORDS", "0")))
     except ValueError:
-        return 20
+        return 0
 
 
 def context_indices(

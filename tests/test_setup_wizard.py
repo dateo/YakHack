@@ -31,6 +31,7 @@ def test_ryzen_ai_laptop_runs_german_and_the_language_model_on_the_npu():
     assert plan.env == {"FLM_URL": "http://127.0.0.1:52625/v1", "LLM_BASE_URL": "http://127.0.0.1:52625/v1",
                         "LLM_MODEL": "gemma3:4b", "LLM_CONTEXT_TOKENS": "16384",
                         "SUPPORT_CHECK_MODEL": "gemma3:12b", "SUPPORT_CHECK_URL": "http://localhost:11434/v1",
+                        "SUPPORT_CONTEXT_WORDS": "20",
                         "FLM_SERVE_ARGS": "gemma3:4b --ctx-len 16384 --asr whisper-v3:turbo --host 127.0.0.1 --port 52625"}
     assert plan.flm_command == ["flm", "serve", "gemma3:4b", "--ctx-len", "16384", "--asr", "whisper-v3:turbo",
                                 "--host", "127.0.0.1", "--port", "52625"]
@@ -232,6 +233,7 @@ def test_small_machines_keep_the_4b_judge_on_the_summary_server():
     npu = make_plan(machine(cpu=small, npu=READY_NPU), flm=flm_options())
     assert (npu.judge, npu.judge_on_ollama) == ("gemma3:4b", False)
     assert npu.env["SUPPORT_CHECK_MODEL"] == "gemma3:4b" and "SUPPORT_CHECK_URL" not in npu.env
+    assert "SUPPORT_CONTEXT_WORDS" not in npu.env  # 4B keeps one neighbouring passage
     assert not uses_ollama(npu) and npu.compose_override == ""
     ollama = make_plan(machine(cpu=small), ollama=OLLAMA)
     assert ollama_models(ollama) == ["qwen2.5:7b", "gemma3:4b"]

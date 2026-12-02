@@ -287,14 +287,14 @@ PARAKEET = [{"text": t} for t in [
 
 def test_short_segments_get_context_until_enough_words(monkeypatch):
     """Parakeet split one sentence over three segments; one neighbour on each side missed 'fifty million'."""
-    monkeypatch.delenv("SUPPORT_CONTEXT_WORDS", raising=False)
+    monkeypatch.setenv("SUPPORT_CONTEXT_WORDS", "20")
     assert st.context_indices([2], len(PARAKEET)) == [1, 2, 3]  # without segments: neighbours only
     assert st.context_indices([2], len(PARAKEET), segments=PARAKEET) == [0, 1, 2, 3, 4, 5, 6]
     assert st.context_indices([2], len(PARAKEET), segments=PARAKEET, min_words=0) == [1, 2, 3]
 
 
 def test_long_segments_keep_one_neighbour(monkeypatch):
-    monkeypatch.delenv("SUPPORT_CONTEXT_WORDS", raising=False)
+    monkeypatch.setenv("SUPPORT_CONTEXT_WORDS", "20")
     long = [{"text": " ".join(["wort"] * 40)} for _ in range(7)]
     assert st.context_indices([3], 7, segments=long) == [2, 3, 4]
 
@@ -305,13 +305,20 @@ def test_context_never_reaches_further_than_six_passages(monkeypatch):
     assert st.context_indices([15], 30, segments=tiny) == list(range(9, 22))
 
 
-def test_the_check_reads_the_wider_context():
+def test_one_neighbour_by_default_and_wider_when_set(monkeypatch):
+    monkeypatch.delenv("SUPPORT_CONTEXT_WORDS", raising=False)
+    assert st.context_indices([2], len(PARAKEET), segments=PARAKEET) == [1, 2, 3]
+
+
+def test_the_check_reads_the_wider_context(monkeypatch):
+    monkeypatch.setenv("SUPPORT_CONTEXT_WORDS", "20")
     ask, asked = run_with(["supports"])
     st.build_statements("They aim to make fifty million euro [3].", PARAKEET, ask)
     assert "Fifte million euro." in asked[0]
 
 
-def test_chat_passages_are_not_read_as_one_transcript():
+def test_chat_passages_are_not_read_as_one_transcript(monkeypatch):
+    monkeypatch.setenv("SUPPORT_CONTEXT_WORDS", "20")
     ask, asked = run_with(["supports"])
     st.build_statements("They aim to make fifty million euro [3].", PARAKEET, ask, consecutive=False)
     assert "Fifte million euro." not in asked[0] and "Aiming to make" in asked[0]

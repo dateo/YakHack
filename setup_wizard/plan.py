@@ -31,6 +31,7 @@ SMALL_JUDGE = "gemma3:4b"
 LARGE_JUDGE = "gemma3:12b"
 LARGE_JUDGE_RAM_GB = 24.0
 LARGE_JUDGE_VRAM_GB = 12.0
+LARGE_JUDGE_CONTEXT_WORDS = 20  # more context helped 12B (split sentences in Parakeet's short segments), not 4B
 
 
 @dataclass
@@ -211,6 +212,8 @@ def runtime(hw: Hardware, plan: Plan) -> None:
     if plan.llm:
         env["LLM_CONTEXT_TOKENS"] = str(plan.context)
         env["SUPPORT_CHECK_MODEL"] = plan.judge
+        if plan.judge == LARGE_JUDGE:
+            env["SUPPORT_CONTEXT_WORDS"] = str(LARGE_JUDGE_CONTEXT_WORDS)
         if plan.judge_on_ollama and plan.llm.provider != "ollama":
             # summaries on the NPU, the judge on Ollama
             env["SUPPORT_CHECK_URL"] = f"{'http://ollama:11434' if plan.mode == 'docker' else 'http://localhost:11434'}/v1"
