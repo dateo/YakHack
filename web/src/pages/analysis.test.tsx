@@ -2,8 +2,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
-import { freezeProblems, runProgress, showValue, type HistoryEntry, type Run } from "@/lib/analysis";
-import { CategoryChanges, HistoryList, MarkedText } from "@/pages/analysis";
+import { freezeProblems, kappaText, runProgress, showValue, type Comparison, type HistoryEntry, type Run } from "@/lib/analysis";
+import { AgreementTable, CategoryChanges, HistoryList, MarkedText } from "@/pages/analysis";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -73,5 +73,40 @@ describe("coded words and history", () => {
 
   it("says when versions do not differ", () => {
     expect(render(<CategoryChanges changes={[]} />).textContent).toBe("No changes.");
+  });
+});
+
+describe("agreement with people (#52 slice 5)", () => {
+  const row = (over: Partial<Comparison>): Comparison => ({
+    a: "AI", b: "anna", n: 40, kappa: 0.62, observed: 0.9, both: 8, only_a: 2, only_b: 2, neither: 28,
+    strength: "substantial", ...over,
+  });
+
+  it("says kappa in numbers and words, and when it is undefined", () => {
+    expect(kappaText(row({}))).toBe("0.62 (substantial)");
+    expect(kappaText(row({ kappa: null, observed: 1, strength: "not defined" }))).toBe("not defined (agreement 100 %)");
+    expect(kappaText(row({ n: 0 }))).toBe("no units coded by both");
+  });
+
+  it("lists each category's comparisons with their counts", () => {
+    const host = render(
+      <AgreementTable
+        agreement={{
+          units: 40,
+          coded_by: { anna: 40, ben: 12 },
+          categories: [{ category_id: "c1", name: "Trust", comparisons: [row({}), row({ a: "anna", b: "ben", n: 12, kappa: 0.4, strength: "fair" })] }],
+        }}
+      />,
+    );
+    expect(host.textContent).toContain("anna 40 of 40 · ben 12 of 40");
+    const cells = [...host.querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
+    expect(cells[0]).toEqual(["Trust", "AI – anna", "0.62 (substantial)", "8 · 2 · 2 · 28"]);
+    expect(cells[1].slice(0, 3)).toEqual(["", "anna – ben", "0.40 (fair)"]);
+  });
+
+  it("says when nobody has coded yet", () => {
+    expect(render(<AgreementTable agreement={{ units: 40, coded_by: {}, categories: [] }} />).textContent).toBe(
+      "Nobody has coded this sample yet.",
+    );
   });
 });

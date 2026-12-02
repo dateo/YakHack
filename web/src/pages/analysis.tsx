@@ -25,6 +25,10 @@ import {
   type HistoryEntry,
   type Project,
   type Run,
+  kappaText,
+  type Agreement,
+  type Sample,
+  type SampleDetail,
   type Suggestion,
   type SuggestionSet,
   type Unit,
@@ -725,6 +729,7 @@ function RunDetail({
       </ul>
       <UnitList projectId={project.project_id} runId={run.run_id} categoryId={category} key={`${run.run_id}-${category}-${run.done_units}`} />
       {run.status === "done" && <SuggestionsPanel project={project} run={run} onProject={onProject} />}
+      {run.status === "done" && <SamplesPanel project={project} run={run} />}
     </section>
   );
 }
@@ -947,6 +952,265 @@ function AcceptSheet({
       }
     >
       <CategoryEditor category={c} index={999} readOnly={false} onChange={(ch) => setC((x) => ({ ...x, ...ch }))} onRemove={onClose} />
+    </SideSheet>
+  );
+}
+
+// --- agreement: people code a sample ------------------------------------------------
+
+function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function SamplesPanel({ project, run }: { project: Project; run: Run }) {
+  const { can } = useAuth();
+  const samples = useAsync(() => analysisApi.samples(project.project_id, run.run_id), [run.run_id]);
+  const [size, setSize] = useState(50);
+  const [open, setOpen] = useState<string | null>(null);
+  const [coding, setCoding] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  async function draw() {
+    setError("");
+    try {
+      const s = await analysisApi.drawSample(project.project_id, run.run_id, size);
+      samples.reload();
+      setOpen(s.sample_id);
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-2 border-t border-border pt-3">
+      <h3 className="type-section-title">Agreement with people</h3>
+      <p className="type-caption text-muted-foreground">
+        People code a random sample of this run&apos;s units without seeing the AI&apos;s codes, here or in a spreadsheet.
+        Cohen&apos;s kappa per category then says how well the AI agrees with them.
+      </p>
+      {error && <Banner>{error}</Banner>}
+      {can("editor") && (
+        <div className="flex flex-wrap items-end gap-2">
+          <Field id="sample-size" label="Sample size">
+            <Input id="sample-size" type="number" min={1} max={1000} value={size} onChange={(e) => setSize(Number(e.target.value))} className="w-28" />
+          </Field>
+          <Button onClick={() => void draw()}>Draw a sample</Button>
+        </div>
+      )}
+      <ul className="flex flex-col gap-2">
+        {samples.data?.map((s) => (
+          <li key={s.sample_id} className="rounded-md border border-border bg-card px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="type-label">
+                Sample of {s.size} units <span className="type-caption text-muted-foreground">· {formatDate(s.created_at)} · seed {s.seed}</span>
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {can("reviewer") && (
+                  <Button size="sm" variant="primary" onClick={() => setCoding(s.sample_id)}>
+                    Code
+                  </Button>
+                )}
+                <Button size="sm" onClick={() => setOpen(open === s.sample_id ? null : s.sample_id)}>
+                  {open === s.sample_id ? "Hide" : "Agreement and CSV"}
+                </Button>
+              </div>
+            </div>
+            {open === s.sample_id && <SampleDetails project={project} run={run} sample={s} />}
+          </li>
+        ))}
+      </ul>
+      {coding && <SampleCoder project={project} run={run} sampleId={coding} onClose={() => { setCoding(null); samples.reload(); }} />}
+    </section>
+  );
+}
+
+function SampleDetails({ project, run, sample }: { project: Project; run: Run; sample: Sample }) {
+  const { can } = useAuth();
+  const [tick, setTick] = useState(0);
+  const result = useAsync(() => analysisApi.agreement(project.project_id, run.run_id, sample.sample_id), [sample.sample_id, tick]);
+  const [coder, setCoder] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    setError("");
+    setNote("");
+    try {
+      const r = await analysisApi.importCsv(project.project_id, run.run_id, sample.sample_id, file, coder);
+      setNote(`Imported ${r.units} units coded by ${r.coder}.`);
+      setTick((t) => t + 1);
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+
+  return (
+    <div className="mt-2 flex flex-col gap-3">
+      {error && <Banner>{error}</Banner>}
+      {note && <Banner tone="info">{note}</Banner>}
+      <div className="flex flex-wrap items-end gap-2">
+        <Button
+          size="sm"
+          onClick={() =>
+            void analysisApi
+              .exportCsv(project.project_id, run.run_id, sample.sample_id)
+              .then((b) => download(b, `sample-${sample.sample_id}.csv`))
+              .catch((err: unknown) => setError(message(err)))
+          }
+        >
+          Download CSV to fill in
+        </Button>
+        {can("reviewer") && (
+          <>
+            {can("editor") && (
+              <Field id={`coder-${sample.sample_id}`} label="Coded by" help="Empty: you. Another name for a colleague's file.">
+                <Input id={`coder-${sample.sample_id}`} value={coder} onChange={(e) => setCoder(e.target.value)} className="w-40" />
+              </Field>
+            )}
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input bg-card px-2.5 py-1 type-label hover:bg-accent">
+              Import filled-in CSV
+              <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => void upload(e.target.files?.[0])} />
+            </label>
+          </>
+        )}
+      </div>
+      <p className="type-caption text-muted-foreground">
+        In the file, mark a category with 1 or x where it applies and leave it empty where it does not. Every row in the
+        file counts as coded: delete the rows you did not code.
+      </p>
+      {result.error && <Banner>{result.error.message}</Banner>}
+      {result.data && <AgreementTable agreement={result.data} />}
+    </div>
+  );
+}
+
+export function AgreementTable({ agreement }: { agreement: Agreement }) {
+  const coders = Object.entries(agreement.coded_by);
+  if (!coders.length) return <p className="text-muted-foreground">Nobody has coded this sample yet.</p>;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="type-caption text-muted-foreground">
+        Coded so far: {coders.map(([name, n]) => `${name} ${n} of ${agreement.units}`).join(" · ")}. Kappa per category:
+        above 0.6 substantial, above 0.8 almost perfect agreement (Landis and Koch). Few units with a category make it unstable.
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left">
+          <thead>
+            <tr className="type-caption text-muted-foreground">
+              <th className="py-1 pr-3 font-medium">Category</th>
+              <th className="py-1 pr-3 font-medium">Compared</th>
+              <th className="py-1 pr-3 font-medium">Kappa</th>
+              <th className="py-1 pr-3 font-medium">Units: both · only first · only second · neither</th>
+            </tr>
+          </thead>
+          <tbody>
+            {agreement.categories.flatMap((c) =>
+              c.comparisons.map((r, i) => (
+                <tr key={`${c.category_id}-${r.a}-${r.b}`} className="border-t border-border">
+                  <td className="py-1 pr-3">{i === 0 ? c.name : ""}</td>
+                  <td className="py-1 pr-3">
+                    {r.a} – {r.b}
+                  </td>
+                  <td className="py-1 pr-3 tabular" data-kappa={r.kappa ?? ""}>
+                    {kappaText(r)}
+                  </td>
+                  <td className="py-1 pr-3 tabular">
+                    {r.both} · {r.only_a} · {r.only_b} · {r.neither}
+                  </td>
+                </tr>
+              )),
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function SampleCoder({ project, run, sampleId, onClose }: { project: Project; run: Run; sampleId: string; onClose: () => void }) {
+  const detail = useAsync(() => analysisApi.sample(project.project_id, run.run_id, sampleId), [sampleId]);
+  const [index, setIndex] = useState<number | null>(null);
+  const [done, setDone] = useState<Record<string, string[]>>({});
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [error, setError] = useState("");
+  const d: SampleDetail | undefined = detail.data;
+  useEffect(() => {
+    if (!d) return;
+    setDone(d.my_codings);
+    // continue where you stopped
+    const next = d.units.findIndex((u) => !(u.unit_id in d.my_codings));
+    setIndex(next === -1 ? 0 : next);
+  }, [d]);
+  const unit = d && index !== null ? d.units[index] : undefined;
+  useEffect(() => setChosen(unit ? done[unit.unit_id] ?? [] : []), [unit?.unit_id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function save(next: number) {
+    if (!d || !unit) return;
+    setError("");
+    try {
+      await analysisApi.codeUnit(project.project_id, run.run_id, sampleId, unit.unit_id, chosen);
+      setDone((x) => ({ ...x, [unit.unit_id]: chosen }));
+      if (next >= d.units.length) onClose();
+      else setIndex(next);
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+
+  const coded = d ? d.units.filter((u) => u.unit_id in done).length : 0;
+  return (
+    <SideSheet
+      open
+      onClose={onClose}
+      title="Code the sample"
+      description={d ? `Unit ${index! + 1} of ${d.units.length} · ${coded} coded · codebook version ${d.version}` : undefined}
+      footer={
+        d &&
+        unit && (
+          <>
+            <Button disabled={index === 0} onClick={() => setIndex(index! - 1)}>
+              Back
+            </Button>
+            <Button variant="primary" onClick={() => void save(index! + 1)}>
+              {index! + 1 >= d.units.length ? "Save and finish" : "Save and next"}
+            </Button>
+          </>
+        )
+      }
+    >
+      {error && <Banner>{error}</Banner>}
+      {detail.error && <Banner>{detail.error.message}</Banner>}
+      {unit && d && (
+        <div className="flex flex-col gap-4">
+          <div>
+            <p className="type-caption text-muted-foreground">
+              {unit.episode_title ?? unit.episode_id} · {formatTimestamp(unit.start)} · {unit.speaker || "Unknown speaker"}
+            </p>
+            <p className="mt-1 text-pretty">{unit.text}</p>
+          </div>
+          <fieldset className="flex flex-col gap-3">
+            <legend className="type-label">Which categories apply? (none is a valid answer)</legend>
+            {d.categories.map((c) => (
+              <div key={c.id} className="rounded-md border border-border px-3 py-2">
+                <Checkbox
+                  id={`code-${c.id}`}
+                  label={c.name}
+                  checked={chosen.includes(c.id!)}
+                  onChange={(e) => setChosen((x) => (e.target.checked ? [...x, c.id!] : x.filter((y) => y !== c.id)))}
+                />
+                <p className="mt-1 type-caption text-muted-foreground">{c.definition}</p>
+                {c.coding_rule && <p className="type-caption text-muted-foreground">Rule: {c.coding_rule}</p>}
+              </div>
+            ))}
+          </fieldset>
+        </div>
+      )}
     </SideSheet>
   );
 }

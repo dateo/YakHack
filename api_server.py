@@ -67,7 +67,7 @@ from config import OLLAMA_ENDPOINT
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, BackgroundTasks, Query, UploadFile, File, Form
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 import uvicorn
@@ -3462,6 +3462,169 @@ async def discard_suggestion(project_id: str, run_id: str, suggestion_id: str, r
 from runner.web_ui import web_dist, with_web_ui  # noqa: E402
 
 server = with_web_ui(app)
+
+
+# --- agreement: people code a sample (#52 slice 5) -------------------------------------
+
+
+class SampleRequest(BaseModel):
+    size: int = 50
+    seed: Optional[int] = None
+
+
+class HumanCodingRequest(BaseModel):
+    category_ids: List[str]
+
+
+async def _sample(project_id: str, run_id: str, sample_id: str, principal: Principal):
+    project, run = await _project_and_run(project_id, run_id, principal)
+    store = get_coding_runner().store
+    sample = await _admin_call(store.get, f"{run_id}:sample:{sample_id}", unavailable="The sample could not be loaded.")
+    if sample is None:
+        raise HTTPException(status_code=404, detail=f"No sample {sample_id} for this run.")
+    version = await _admin_call(get_analysis_projects().version, project_id, run["version"],
+                                unavailable="The project could not be loaded.")
+    return project, run, version, sample
+
+
+def _blind(unit: Dict[str, Any]) -> Dict[str, Any]:
+    """What a person coding the sample sees: the unit, never the AI's codes."""
+    return {k: unit.get(k) for k in ("unit_id", "episode_id", "episode_title", "podcast_name", "speaker", "start",
+                                      "end", "text")}
+
+
+@app.post("/analysis/projects/{project_id}/runs/{run_id}/samples", status_code=201)
+async def create_sample(project_id: str, run_id: str, request: SampleRequest, principal: Principal = require("editor")):
+    """
+    Draw a random sample of the run's units for people to code (blind to the AI's codes).
+    The seed is stored, so the sample can be drawn again. 409 unless the run is done.
+    """
+    import random as _random
+    import uuid
+
+    from runner.agreement import draw_sample
+
+    _, run = await _project_and_run(project_id, run_id, principal)
+    if run["status"] != "done":
+        raise HTTPException(status_code=409, detail=f"Run {run_id} is {run['status']}; a sample needs a finished run.")
+    store = get_coding_runner().store
+    units = await _admin_call(store.all_units, run_id, unavailable="The codings could not be loaded.")
+    coded = [u["unit_id"] for u in units if u.get("status") == "coded"]
+    if not coded:
+        raise HTTPException(status_code=409, detail="The run has no coded units to sample.")
+    seed = request.seed if request.seed is not None else _random.randrange(1, 10**9)
+    sample = {"doc_type": "sample", "sample_id": f"m{uuid.uuid4().hex[:10]}", "project_id": project_id,
+              "run_id": run_id, "version": run["version"], "seed": seed, "created_at": _now_iso(),
+              "created_by": _actor(principal), "unit_ids": draw_sample(coded, request.size, seed)}
+    sample["size"] = len(sample["unit_ids"])
+    await _admin_call(store.put, f"{run_id}:sample:{sample['sample_id']}", sample,
+                      unavailable="The sample could not be saved.")
+    return sample
+
+
+@app.get("/analysis/projects/{project_id}/runs/{run_id}/samples")
+async def list_samples(project_id: str, run_id: str, principal: Principal = require("viewer")):
+    await _project_and_run(project_id, run_id, principal)
+    return {"samples": await _admin_call(get_coding_runner().store.samples, run_id,
+                                         unavailable="The samples could not be loaded.")}
+
+
+@app.get("/analysis/projects/{project_id}/runs/{run_id}/samples/{sample_id}")
+async def get_sample(project_id: str, run_id: str, sample_id: str, principal: Principal = require("viewer")):
+    """The sample's units (without the AI's codes), the codebook version, and your own codings so far."""
+    _, _, version, sample = await _sample(project_id, run_id, sample_id, principal)
+    store = get_coding_runner().store
+    units = await _admin_call(store.units_by_id, run_id, sample["unit_ids"], unavailable="The codings could not be loaded.")
+    mine = await _admin_call(store.human_codings, sample_id, _actor(principal), unavailable="The codings could not be loaded.")
+    return {**sample, "categories": version["categories"],
+            "units": [_blind(units[u]) for u in sample["unit_ids"] if u in units],
+            "my_codings": {c["unit_id"]: c["category_ids"] for c in mine}}
+
+
+@app.put("/analysis/projects/{project_id}/runs/{run_id}/samples/{sample_id}/codings/{unit_id}")
+async def code_sample_unit(project_id: str, run_id: str, sample_id: str, unit_id: str, request: HumanCodingRequest,
+                           principal: Principal = require("reviewer")):
+    """Your coding of one unit: the categories that apply (an empty list: none applies)."""
+    _, _, version, sample = await _sample(project_id, run_id, sample_id, principal)
+    if unit_id not in sample["unit_ids"]:
+        raise HTTPException(status_code=404, detail=f"Unit {unit_id} is not in this sample.")
+    known = {c["id"] for c in version["categories"]}
+    unknown = [c for c in request.category_ids if c not in known]
+    if unknown:
+        raise HTTPException(status_code=400, detail=f"Not categories of codebook version {version['version']}: {', '.join(unknown)}.")
+    coder = _actor(principal)
+    doc = {"doc_type": "human", "project_id": project_id, "run_id": run_id, "sample_id": sample_id, "coder": coder,
+           "unit_id": unit_id, "category_ids": sorted(set(request.category_ids)), "coded_at": _now_iso(), "source": "web"}
+    await _admin_call(get_coding_runner().store.put, f"{sample_id}:{coder}:{unit_id}", doc,
+                      unavailable="The coding could not be saved.")
+    return doc
+
+
+@app.get("/analysis/projects/{project_id}/runs/{run_id}/samples/{sample_id}/export.csv")
+async def export_sample(project_id: str, run_id: str, sample_id: str, principal: Principal = require("viewer")):
+    """The sample as CSV to fill in: one row per unit, one column per category; your own codings filled in."""
+    from runner.agreement import export_csv
+
+    _, _, version, sample = await _sample(project_id, run_id, sample_id, principal)
+    store = get_coding_runner().store
+    units = await _admin_call(store.units_by_id, run_id, sample["unit_ids"], unavailable="The codings could not be loaded.")
+    mine = await _admin_call(store.human_codings, sample_id, _actor(principal), unavailable="The codings could not be loaded.")
+    text = export_csv(version["categories"], [_blind(units[u]) for u in sample["unit_ids"] if u in units],
+                      {c["unit_id"]: set(c["category_ids"]) for c in mine})
+    return Response(content="\ufeff" + text, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="sample-{sample_id}.csv"'})
+
+
+@app.post("/analysis/projects/{project_id}/runs/{run_id}/samples/{sample_id}/import")
+async def import_sample(project_id: str, run_id: str, sample_id: str, file: UploadFile = File(...),
+                        coder: Optional[str] = Form(None), principal: Principal = require("reviewer")):
+    """
+    Codings from a filled-in CSV (as exported). Every row in the file counts as coded:
+    remove rows you did not code. coder: whose codings these are (default: you); naming
+    someone else needs the editor role, e.g. for a colleague's file.
+    """
+    from runner.agreement import CsvError, import_csv
+
+    _, _, version, sample = await _sample(project_id, run_id, sample_id, principal)
+    name = (coder or "").strip()[:120] or _actor(principal)
+    if name != _actor(principal) and not principal.has("editor"):
+        raise HTTPException(status_code=403, detail="Importing another person's codings needs the editor role.")
+    raw = await file.read()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        text = raw.decode("latin-1")
+    try:
+        codings = import_csv(text, version["categories"], sample["unit_ids"])
+    except CsvError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    store = get_coding_runner().store
+    now = _now_iso()
+    for unit_id, categories in codings.items():
+        await _admin_call(store.put, f"{sample_id}:{name}:{unit_id}",
+                          {"doc_type": "human", "project_id": project_id, "run_id": run_id, "sample_id": sample_id,
+                           "coder": name, "unit_id": unit_id, "category_ids": sorted(categories), "coded_at": now,
+                           "source": "csv", "imported_by": _actor(principal)},
+                          unavailable="The codings could not be saved.")
+    return {"coder": name, "units": len(codings)}
+
+
+@app.get("/analysis/projects/{project_id}/runs/{run_id}/samples/{sample_id}/agreement")
+async def sample_agreement(project_id: str, run_id: str, sample_id: str, principal: Principal = require("viewer")):
+    """Cohen's kappa per category: each person against the AI, and people against each other."""
+    from runner.agreement import agreement
+
+    _, _, version, sample = await _sample(project_id, run_id, sample_id, principal)
+    store = get_coding_runner().store
+    units = await _admin_call(store.units_by_id, run_id, sample["unit_ids"], unavailable="The codings could not be loaded.")
+    humans = await _admin_call(store.human_codings, sample_id, unavailable="The codings could not be loaded.")
+    ai = {u: set(units[u].get("category_ids") or []) for u in sample["unit_ids"]
+          if u in units and units[u].get("status") == "coded"}
+    people: Dict[str, Dict[str, set]] = {}
+    for h in humans:
+        people.setdefault(h["coder"], {})[h["unit_id"]] = set(h["category_ids"])
+    return {"sample_id": sample_id, "version": sample["version"],
+            **agreement(version["categories"], sample["unit_ids"], ai, people)}
 
 
 def main():
