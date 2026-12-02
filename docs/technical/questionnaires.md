@@ -13,6 +13,7 @@
 | `questions` | The current version's questions: `question_id`, `text`, `kind` (`text`, `single`, `multiple`, `scale`), `required`; `options` (2–20) for choices; `low_label` and `high_label` for the 1–5 scale |
 | `version`, `versions` | The current version number, and the earlier, answered versions with their questions |
 | `answers` | Answers per version (`{"1": 12}`), counted from the answer index on every read |
+| `results_published` | Viewers see the results only when this is true; editors set it with `PUT` |
 | `revision`, `history` | Optimistic locking (409 on an outdated revision), plus who changed what and when |
 
 Changing the questions keeps the version number while the current version has no answers. Once it has answers, the old questions are archived in `versions` and `version` goes up by one. `question_id` survives edits, so answers stay attached to their question.
@@ -29,6 +30,9 @@ Changing the questions keeps the version number while the current version has no
 | `PUT /questionnaires/{id}/answer` | viewer | Your answer to the current version: `revision` (409 if the questionnaire changed since), `episode_id`, `values` |
 | `GET /questionnaires/{id}/answer?episode_id=` | viewer | Your answer to the current version, or `null` |
 | `DELETE /questionnaires/{id}/answer?episode_id=` | viewer | Withdraw your answer |
+| `GET /questionnaires/{id}/results?version=&episode_id=` | viewer (once published), reviewer | Counts per question for one version (default: current); names nobody |
+| `GET /questionnaires/{id}/answers?version=&episode_id=` | reviewer | Every answer with respondent and time |
+| `GET /questionnaires/{id}/answers.csv?version=&episode_id=&delimiter=` | reviewer | One row per answer, one column per question; `comma` or `semicolon` |
 
 Questionnaires of other teams' podcasts answer 404, the same as unknown ones. Changes are written to the access log as `questionnaire.create`, `.update`, `.delete`, `.answer` and `.withdraw`.
 
@@ -47,3 +51,10 @@ Questionnaires of other teams' podcasts answer 404, the same as unknown ones. Ch
   Empty answers are left out, required questions must be answered, and an answer that is empty overall is refused.
 - **Episodes:** a questionnaire limited to episodes needs one of them; one about the whole podcast takes none.
 - **Counts:** a terms aggregation on `questionnaire_id` and `version`. `Questionnaires` fills them into `answers`, so a change to answered questions starts a new version.
+
+## Results (slice 3)
+
+`runner/questionnaire_results.py` builds both outputs from the answers of one version, which `QuestionnaireAnswers.answers_of` reads (at most 10,000 per request):
+
+- **`results()`:** for each question, how many answered it, plus option counts, the scale distribution and mean, or the free texts. It names nobody.
+- **`answers_csv()`:** UTF-8 with a byte order mark. A cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'` (CSV formula injection), because answers come from other people.

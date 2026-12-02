@@ -38,6 +38,7 @@ ANSWER_INDEX_BODY = {
 }
 MAX_ANSWER_TEXT = 4000
 MAX_COUNTED = 10000  # questionnaires per counting request
+MAX_ANSWERS = 10000  # answers read for results and exports
 
 
 def validate_values(questions: List[Dict[str, Any]], raw: Any) -> Dict[str, Any]:
@@ -179,6 +180,21 @@ class QuestionnaireAnswers:
                 return False
             raise AdminUnavailableError(str(exc)) from exc
         return True
+
+    def answers_of(self, questionnaire_id: str, version: int, episode_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Every answer to one version (optionally one episode), oldest first."""
+        filters: List[Dict[str, Any]] = [{"term": {"questionnaire_id": questionnaire_id}}, {"term": {"version": version}}]
+        if episode_id:
+            filters.append({"term": {"episode_id": episode_id}})
+        body = {"size": MAX_ANSWERS, "query": {"bool": {"filter": filters}}, "sort": [{"answered_at": "asc"}]}
+        client = self._client()
+        try:
+            result = client.search(index=self.index, body=body)
+        except Exception as exc:
+            if _is_missing(exc):
+                return []
+            raise AdminUnavailableError(str(exc)) from exc
+        return [h["_source"] for h in result.get("hits", {}).get("hits", [])]
 
     def counts(self, questionnaire_ids: Iterable[str]) -> Dict[str, Dict[str, int]]:
         """Answers per questionnaire and version: {"qn…": {"1": 12, "2": 3}}."""

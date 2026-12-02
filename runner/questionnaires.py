@@ -146,6 +146,7 @@ def summary_of(doc: Dict[str, Any]) -> Dict[str, Any]:
         "episode_ids": doc.get("episode_ids", []), "title": doc.get("title"),
         "description": doc.get("description", ""), "questions": len(doc.get("questions", [])),
         "version": doc.get("version", 1), "answers": sum((doc.get("answers") or {}).values()),
+        "results_published": bool(doc.get("results_published")),
         "updated_at": doc.get("updated_at"), "revision": doc.get("revision", 0),
     }
 
@@ -255,7 +256,7 @@ class Questionnaires:
             "title": _text(data.get("title"), "title", "title", required=True),
             "description": _text(data.get("description"), "description", "description"),
             "questions": validate_questions(data.get("questions") or []),
-            "version": 1, "versions": [], "answers": {},
+            "version": 1, "versions": [], "answers": {}, "results_published": False,
             "created_at": now, "created_by": actor,
         }
         self._record(doc, actor, "questionnaire.create", f"Created the questionnaire {doc['title']}.")
@@ -279,6 +280,10 @@ class Questionnaires:
                 if value != doc.get(field):
                     doc[field] = value
                     said.append(field)
+        if data.get("results_published") is not None and bool(data["results_published"]) != bool(doc.get("results_published")):
+            doc["results_published"] = bool(data["results_published"])
+            said.append("published the results to everyone who may see the podcast" if doc["results_published"]
+                        else "withdrew the results from viewers")
         if data.get("episode_ids") is not None:
             episodes = validate_episode_ids(data["episode_ids"])
             if episodes != doc.get("episode_ids", []):
@@ -298,7 +303,10 @@ class Questionnaires:
                 doc["questions"] = questions
         if not said:
             return doc
-        self._record(doc, actor, "questionnaire.update", "Changed " + ", ".join(said) + ".")
+        changed = [x for x in said if not x.startswith(("published", "withdrew"))]
+        sentence = "; ".join(([f"Changed {', '.join(changed)}"] if changed else [])
+                             + [x[0].upper() + x[1:] for x in said if x.startswith(("published", "withdrew"))])
+        self._record(doc, actor, "questionnaire.update", sentence + ".")
         return self._save(doc)
 
     def delete(self, questionnaire_id: str, visible_podcasts: Optional[set] = None) -> None:

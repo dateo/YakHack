@@ -99,6 +99,7 @@ def _claims(role, teams):
 
 TOKENS = {
     "news-viewer": _claims("viewer", ["newsroom"]),
+    "news-reviewer": _claims("reviewer", ["newsroom"]),
     "news-editor": _claims("editor", ["newsroom"]),
     "lab-editor": _claims("editor", ["research"]),
     "admin": _claims("admin", []),

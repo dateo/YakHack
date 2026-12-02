@@ -4143,6 +4143,7 @@ class QuestionnaireRequest(BaseModel):
     description: Optional[str] = None
     episode_ids: Optional[List[str]] = None
     questions: Optional[List[Dict[str, Any]]] = None
+    results_published: Optional[bool] = None  # viewers see the results once published (#85, slice 3)
 
 
 async def _episodes_of_podcast_or_400(episode_ids: Optional[List[str]], podcast_name: str) -> None:
@@ -4277,6 +4278,73 @@ async def withdraw_questionnaire_answer(questionnaire_id: str, episode_id: Optio
     if not withdrawn:
         raise HTTPException(status_code=404, detail="You have not answered this version.")
     return {"questionnaire_id": questionnaire_id, "withdrawn": True}
+
+
+# results (#85, slice 3): counts for everyone once published, single answers and CSV
+# for reviewers and above
+
+
+def _questions_of_version(questionnaire: Dict[str, Any], version: Optional[int]) -> tuple:
+    current = questionnaire.get("version", 1)
+    number = current if version is None else version
+    if number == current:
+        return number, questionnaire.get("questions", [])
+    for v in questionnaire.get("versions", []):
+        if v["version"] == number:
+            return number, v["questions"]
+    raise HTTPException(status_code=404, detail=f"The questionnaire has no version {number}.")
+
+
+async def _answers_for(questionnaire_id: str, version: Optional[int], episode_id: Optional[str], principal: Principal):
+    questionnaire = await _admin_call(get_questionnaires().get, questionnaire_id, await _visible_podcasts(principal),
+                                      unavailable="The questionnaire could not be loaded.")
+    number, questions = _questions_of_version(questionnaire, version)
+    answers = await _admin_call(get_questionnaire_answers().answers_of, questionnaire_id, number, episode_id,
+                                unavailable="The answers could not be loaded.")
+    return questionnaire, number, questions, answers
+
+
+@app.get("/questionnaires/{questionnaire_id}/results")
+async def questionnaire_results(questionnaire_id: str, version: Optional[int] = None, episode_id: Optional[str] = None,
+                                principal: Principal = require("viewer")):
+    """Counts per question for one version (default: the current one); viewers only once published."""
+    from runner.questionnaire_results import results
+
+    questionnaire, number, questions, answers = await _answers_for(questionnaire_id, version, episode_id, principal)
+    if not principal.has("reviewer") and not questionnaire.get("results_published"):
+        raise HTTPException(status_code=403, detail="The editors have not published the results of this questionnaire yet.")
+    versions = sorted({v["version"] for v in questionnaire.get("versions", [])} | {questionnaire.get("version", 1)})
+    return {"questionnaire_id": questionnaire_id, "version": number, "versions": versions, "episode_id": episode_id,
+            **results(questions, answers)}
+
+
+@app.get("/questionnaires/{questionnaire_id}/answers")
+async def questionnaire_answers(questionnaire_id: str, version: Optional[int] = None, episode_id: Optional[str] = None,
+                                principal: Principal = require("reviewer")):
+    """Every answer to one version, with who answered and when."""
+    _, number, _, answers = await _answers_for(questionnaire_id, version, episode_id, principal)
+    return {"questionnaire_id": questionnaire_id, "version": number, "answers": answers}
+
+
+@app.get("/questionnaires/{questionnaire_id}/answers.csv")
+async def export_questionnaire_answers(questionnaire_id: str, version: Optional[int] = None,
+                                       episode_id: Optional[str] = None, delimiter: str = "comma",
+                                       principal: Principal = require("reviewer")):
+    """One row per answer, one column per question; for spreadsheets (comma, or semicolon for a German Excel)."""
+    from runner.questionnaire_results import answers_csv
+
+    sep = _delimiter(delimiter)
+    questionnaire, number, questions, answers = await _answers_for(questionnaire_id, version, episode_id, principal)
+    titles: Dict[str, str] = {}
+    if questionnaire.get("episode_ids"):
+        try:
+            listed = await asyncio.to_thread(get_library_service().list_episodes, questionnaire["podcast_name"])
+            titles = {e["episode_id"]: e.get("title") or "" for e in listed.get("episodes", [])}
+        except Exception as exc:  # titles are a convenience; the ids are in the file anyway
+            logger.warning(f" Episode titles for the questionnaire export could not be loaded: {exc}")
+    text = answers_csv(questionnaire, number, questions, answers, titles, sep)
+    return Response(content=text, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="questionnaire-{questionnaire_id}-v{number}.csv"'})
 
 
 def main():

@@ -6,7 +6,9 @@ A questionnaire asks the people who work with a podcast about the podcast, or ab
 
 - **Editors and admins** create, change and delete questionnaires for the podcasts of their teams.
 - **Everyone** who may see the podcast reads and answers the questionnaire. Only signed-in YakHack users answer; there is no public link.
-- Results and the use of answers in Ask follow in later steps (#85).
+- **Reviewers, editors and admins** see the results and every single answer, and download the answers as CSV.
+- **Viewers** see the results once an editor has published them: counts and free-text answers, without names.
+- Using the answers in Ask follows in a later step (#85).
 
 ## Create a questionnaire
 
@@ -34,3 +36,17 @@ Click **Answer** next to a questionnaire. If it asks about single episodes, choo
 - You have **one answer per version** (and per episode). Sending again replaces it; **Withdraw my answer** deletes it.
 - Your answer is stored with your name, the time and the version of the questions you answered.
 - If an editor changes the questionnaire while you answer, sending is refused: reload it and answer again.
+
+## Results
+
+Click **Results** next to a questionnaire that has answers. For each question you see how many answered it, and:
+
+- for choices: how often each option was chosen;
+- for the scale: the mean and how often each value from 1 to 5 was chosen;
+- for free text: every answer, without the name.
+
+Each version has its own results; choose the version at the top. For a questionnaire about single episodes, you can show one episode at a time.
+
+**Answers as CSV** (reviewers and up) has one row per answer, with who answered, when, the episode, and one column per question. **(Excel ;)** is for Excel with German settings. An answer that a spreadsheet would run as a formula (one starting with `=`, for example) is written with a leading `'`, so it is shown as text.
+
+**Viewers see these results** (editors) publishes the results to everyone who may see the podcast. Free-text answers are shown to them too, so check that they name nobody before publishing.
