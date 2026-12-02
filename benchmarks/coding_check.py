@@ -112,13 +112,17 @@ def main() -> int:
     counts = {c["name"]: sum(c["id"] in u["category_ids"] for u in units) for c in CODEBOOK}
     lines = [f"# AI coding check, {date.today()} ({label}, unit {args.unit})", "",
              f"`benchmarks/coding_check.py`: {len(units)} units of the Swiss 36C3 talk (YakHack transcript), "
-             f"{run['failed_units']} failed, {seconds:.0f} s.", "",
+             f"{run['failed_units']} failed, {seconds:.0f} s, prompt {run['prompt_version']}. "
+             f"{sum(len(u.get('rejected') or []) for u in units)} codes rejected because their quote is not in the "
+             f"unit; {sum(bool(u.get('residual')) for u in units)} units with a residual.", "",
              "| Category | Units |", "|---|---|", *[f"| {k} | {v} |" for k, v in counts.items()], "",
              f"Research question: {QUESTION}", ""]
     for u in units:
         minutes, secs = divmod(int(u["start"]), 60)
         codes = "; ".join(f"**{c['category_name']}** {c['confidence']} “{c['quote']}”"
-                          + ("" if c["quote_found"] else " (quote not in unit)") for c in u["codes"]) or "-"
+                          for c in u["codes"]) or "-"
+        if u.get("rejected"):
+            codes += " · rejected (quote not in unit): " + ", ".join(c["category_name"] for c in u["rejected"])
         lines.append(f"- {minutes:02d}:{secs:02d} {u['speaker'] or '?'} · {u['status']} · {codes}"
                      + (f" · residual: {u['residual']}" if u.get("residual") else ""))
         lines.append(f"    > {u['text'][:400]}")

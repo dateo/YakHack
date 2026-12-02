@@ -57,13 +57,15 @@ def test_parse_keeps_known_categories_once_and_checks_quotes():
             ' "confidence": 2}, {"category": "c9"}], "residual": "Kosten"}'
     result = parse_coding(reply, CATEGORIES, "Das Vertrauen liegt beim Staat. Nicht bei Konzernen.")
     assert result["status"] == "coded" and result["residual"] == "Kosten"
-    assert [(c["category_id"], c["quote_found"], c["confidence"]) for c in result["codes"]] == [
-        ("c1", True, 0.9), ("c2", False, 1.0)]
+    assert [(c["category_id"], c["confidence"]) for c in result["codes"]] == [("c1", 0.9)]
+    # "bei Banken" is not in the unit: no evidence, so it does not count, but it stays visible
+    assert [(c["category_id"], c["quote_found"], c["confidence"]) for c in result["rejected"]] == [("c2", False, 1.0)]
 
 
 def test_an_unreadable_answer_is_a_failure_not_an_absence():
     assert parse_coding("I cannot help.", CATEGORIES, "x")["status"] == "failed"
-    assert parse_coding('{"codes": []}', CATEGORIES, "x") == {"status": "coded", "codes": [], "residual": ""}
+    assert parse_coding('{"codes": []}', CATEGORIES, "x") == {"status": "coded", "codes": [], "rejected": [],
+                                                             "residual": ""}
 
 
 def test_the_prompt_carries_question_codebook_unit_and_context():
@@ -162,7 +164,7 @@ def runner(monkeypatch):
 
 def test_a_run_codes_every_unit_and_keeps_absences(runner):
     run = runner.start(PROJECT, VERSION, "anna")
-    assert run["status"] == "queued" and run["model"] == "gemma3:4b" and run["prompt_version"] == "coding-1"
+    assert run["status"] == "queued" and run["model"] == "gemma3:4b" and run["prompt_version"] == "coding-2"
     done = asyncio.run(runner.execute(PROJECT, VERSION, run))
     assert (done["status"], done["total_units"], done["done_units"], done["failed_units"]) == ("done", 4, 4, 1)
     units = runner.store.units(run["run_id"])["docs"]

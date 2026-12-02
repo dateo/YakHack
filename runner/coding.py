@@ -51,7 +51,7 @@ CODINGS_INDEX_BODY = {
         }
     }
 }
-CODING_PROMPT_VERSION = "coding-1"
+CODING_PROMPT_VERSION = "coding-2"  # quotes must come from the unit; residual only for uncoded material
 CODING_MAX_TOKENS = 400
 PASSAGE_WORDS = 120
 CONTEXT_CHARS = 1200  # per side
@@ -135,17 +135,20 @@ def coding_prompt(project: Dict[str, Any], categories: Sequence[Dict[str, Any]],
         for c in categories)
     return (
         "You code a transcript excerpt for a qualitative content analysis. Apply the codebook exactly as "
-        "written: a category applies only if the unit meets its definition and coding rule. Several categories "
-        "may apply; often none does. Do not invent categories.\n\n"
+        "written: a category applies only if the UNIT itself meets its definition and its coding rule; check the "
+        "coding rule before you apply a category. Several categories may apply; often none does. Do not invent "
+        "categories. The context and the anchor examples only help you understand: never code what is said "
+        "there, and never quote them.\n\n"
         f"Research question: {project.get('research_question')}\n\n"
         f"Codebook:\n{book}\n\n"
         f"Context before (not to be coded): {context.get('before') or '-'}\n\n"
         f"UNIT TO CODE (speaker: {unit.get('speaker') or 'unknown'}):\n{unit['text'][:UNIT_CHARS]}\n\n"
         f"Context after (not to be coded): {context.get('after') or '-'}\n\n"
         "Answer with JSON only:\n"
-        '{"codes": [{"category": "<id in brackets>", "quote": "<exact words from the UNIT that show it>", '
-        '"confidence": <0 to 1>}], "residual": "<if the unit has material relevant to the research question '
-        'that fits no category: what it is about, in a few words; else empty>"}'
+        '{"codes": [{"category": "<id in brackets>", "quote": "<words copied exactly from the UNIT that show it>", '
+        '"confidence": <0 to 1>}], "residual": "<only if the UNIT says something that answers the research '
+        'question and fits none of the categories: what, in a few words. Empty when a category applies or the '
+        'unit is not relevant. Never a summary of the unit.>"}'
     )
 
 
@@ -157,9 +160,11 @@ def _norm(text: str) -> str:
 
 def parse_coding(reply: str, categories: Sequence[Dict[str, Any]], unit_text: str) -> Dict[str, Any]:
     """
-    Valid codes only: known category ids, each once. A quote that is not in the unit
-    is kept but marked (quote_found false), as the statements' quote check does.
-    An unreadable reply counts as failed, not as "no category applies".
+    Valid codes only: known category ids, each once, with words that are in the unit.
+    A code whose quote is not in the unit has no evidence: the model coded the context
+    or the anchor example (36 of 61 codes with Gemma 3 4B, 2026-12-02). It is kept
+    under "rejected" for transparency but does not count. An unreadable reply counts
+    as failed, not as "no category applies".
     """
     known = {c["id"]: c for c in categories}
     by_name = {c["name"].casefold(): c for c in categories}
@@ -169,8 +174,8 @@ def parse_coding(reply: str, categories: Sequence[Dict[str, Any]], unit_text: st
     except ValueError:
         data = None
     if not isinstance(data, dict) or not isinstance(data.get("codes", []), list):
-        return {"status": "failed", "codes": [], "residual": "", "error": "unreadable answer"}
-    codes, seen, unit_norm = [], set(), _norm(unit_text)
+        return {"status": "failed", "codes": [], "rejected": [], "residual": "", "error": "unreadable answer"}
+    codes, rejected, seen, unit_norm = [], [], set(), _norm(unit_text)
     for item in data.get("codes") or []:
         if not isinstance(item, dict):
             continue
@@ -184,9 +189,11 @@ def parse_coding(reply: str, categories: Sequence[Dict[str, Any]], unit_text: st
             confidence = max(0.0, min(1.0, float(item.get("confidence"))))
         except (TypeError, ValueError):
             confidence = None
-        codes.append({"category_id": category["id"], "category_name": category["name"], "quote": quote,
-                      "quote_found": bool(quote) and _norm(quote) in unit_norm, "confidence": confidence})
-    return {"status": "coded", "codes": codes, "residual": str(data.get("residual") or "").strip()[:500]}
+        code = {"category_id": category["id"], "category_name": category["name"], "quote": quote,
+                "quote_found": bool(quote) and _norm(quote) in unit_norm, "confidence": confidence}
+        (codes if code["quote_found"] else rejected).append(code)
+    return {"status": "coded", "codes": codes, "rejected": rejected,
+            "residual": str(data.get("residual") or "").strip()[:500]}
 
 
 # --- store and runner --------------------------------------------------------------
@@ -414,7 +421,7 @@ class CodingRunner:
             reply = self.ask(prompt, project.get("model"))
             result = parse_coding(reply, version["categories"], unit["text"])
         except Exception as exc:  # noqa: BLE001 - one unit's failure is recorded, the run goes on
-            result = {"status": "failed", "codes": [], "residual": "", "error": str(exc)[:300]}
+            result = {"status": "failed", "codes": [], "rejected": [], "residual": "", "error": str(exc)[:300]}
         doc = {
             "doc_type": "unit", "run_id": run["run_id"], "project_id": project["project_id"],
             "version": version["version"], "unit_id": unit["unit_id"], "episode_id": unit["episode_id"],
