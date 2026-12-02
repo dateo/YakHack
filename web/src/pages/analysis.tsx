@@ -1873,6 +1873,24 @@ function ProjectExports({ project, onChange }: { project: Project; onChange: (p:
         load={(d) => analysisApi.exportStatements(project.project_id, d)}
         name={`statements-${project.project_id}.csv`}
       />
+      <span className="inline-flex flex-wrap items-center gap-1">
+        {(["en", "de"] as const).map((lang) => (
+          <Button
+            key={lang}
+            size="sm"
+            variant={lang === "en" ? "secondary" : "ghost"}
+            title="Models, prompt and codebook versions, settings, agreement figures and quality targets, as Markdown"
+            onClick={() =>
+              void analysisApi
+                .methodAppendix(project.project_id, lang)
+                .then((b) => download(b, `method-appendix-${project.project_id}-${lang}.md`))
+                .catch((err: unknown) => setError(message(err)))
+            }
+          >
+            {lang === "en" ? "Method appendix" : "(Deutsch)"}
+          </Button>
+        ))}
+      </span>
       {error && <span className="type-caption text-danger">{error}</span>}
     </div>
   );

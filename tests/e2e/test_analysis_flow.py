@@ -233,6 +233,11 @@ def test_analysis_project_end_to_end(client):  # noqa: F811
         statements = client.get(f"{base}/statements.csv")
         assert statements.status_code == 200 and statements.text.lstrip("\ufeff").startswith("podcast,episode_id")
 
+        appendix = client.get(f"{base}/appendix.md", params={"lang": "de"})
+        assert appendix.status_code == 200 and appendix.text.startswith("# Methodenanhang")
+        print("appendix: " + " / ".join(line for line in appendix.text.splitlines() if line.startswith("| Stabilität")
+                                         or line.startswith("| Übereinstimmung")))
+
         # people code a sample: one in the web app's way, one by CSV; then kappa per category
         sample = client.post(f"{base}/runs/{run2['run_id']}/samples", json={"size": 5, "seed": 1})
         assert sample.status_code == 201, sample.text

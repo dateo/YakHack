@@ -122,6 +122,20 @@ Two CSV files per project (`runner/export.py`), UTF-8 with a byte order mark; `d
 
 **Citations** follow the project's `citation_style` (`runner/citations.py`): APA 7 (default; the podcast as author: "(Netzpolitik Podcast, 2019, 12:34)", reference "Netzpolitik Podcast. (2019, December 28). Title [Audio podcast episode].") or a German author-date style ("(Netzpolitik Podcast 2019, Min. 12:34)", "Netzpolitik Podcast (28.12.2019): Title. Podcast-Episode."). Without a date: "n.d." or "o. J.". The date comes from the audio file's tags, or else the processing date, so check citations against the podcast's own listing before submission.
 
+## Method appendix
+
+`GET …/appendix.md?lang=en|de` ("Method appendix" on the project page) generates the project's method appendix as Markdown, in English or German, from what YakHack recorded; no language model writes it (`runner/appendix.py`):
+
+- research question, corpus (podcasts, episodes, period), unit and context, and the approach (qualitative content analysis, evidence rule);
+- every codebook version (date, who froze it, note) and the categories of the latest with definition, coding rule, anchor example and the number of examples and counter-examples from reviews, plus its prompt settings;
+- every coding run with model, prompt version, units, failed units, date and YakHack version (all at temperature 0);
+- the reviews per run and category (accepted, rejected, added);
+- the agreement with people per sample and category (kappa with counts), and the stability between the two newest runs with the same settings;
+- the quality targets (kappa ≥ 0.7 with people, ≥ 0.8 between runs, evidence for every code) as met, missed (naming the categories) or not measured;
+- references (Cohen 1960, Kuckartz 2018, Landis & Koch 1977, Mayring 2015).
+
+Paste it into the thesis or convert it, e.g. `pandoc method-appendix.md -o method-appendix.docx`.
+
 ## API
 
 | Method and path | Role | Purpose |
@@ -160,6 +174,7 @@ Two CSV files per project (`runner/export.py`), UTF-8 with a byte order mark; `d
 | `GET /analysis/projects/{id}/prompts?version=` | viewer | The prompts in parts: fixed, guidance, material; summary and check read-only |
 | `GET …/runs/{run}/export.csv?delimiter=comma|semicolon` | viewer | The run's codings with review and citation |
 | `GET /analysis/projects/{id}/statements.csv?delimiter=` | viewer | The corpus' summary statements with check, review and citation |
+| `GET /analysis/projects/{id}/appendix.md?lang=en\|de` | viewer | The method appendix as Markdown |
 
 Storage: OpenSearch index `yakhack-analysis`, one document per project (`runner/analysis.py`).
 
