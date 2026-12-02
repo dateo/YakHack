@@ -146,6 +146,7 @@ Two engines transcribe episodes. Each podcast chooses one under **Settings** on 
 - **FastFlowLM:** the `.deb` from https://github.com/ROCm/FastFlowLM/releases; `flm validate` must find the NPU. Runtime MIT; NPU binaries free for commercial use, redistributed unmodified.
 - **Server:** `flm serve --asr whisper-v3:turbo` (port 52625), then `FLM_URL=http://127.0.0.1:52625/v1` for the API. From the Docker API, use the host's address instead of 127.0.0.1.
 - `FLM_ASR_MODEL` (default `whisper-v3`) and `FLM_TIMEOUT` (seconds per episode, default 3600) are optional. Parakeet runs on the CPU with int8 weights (`PARAKEET_QUANTIZATION=fp32` for full precision); speaker diarization then runs on the CPU too. `ASR_ENGINE=whisper` or `parakeet` overrides every podcast, for example while testing. Each transcript records the engine used in `asr_engine`. The Parakeet model (about 700 MB) is downloaded from Hugging Face on first use.
+- **Memory:** each engine frees the models the others loaded before it runs: Parakeet frees Whisper and its alignment model, Whisper frees Parakeet, and only the current language's alignment model stays. Keeping them all got a 10-minute English recording killed after a German one on a 30 GB machine (#59); Parakeet alone peaks at about 2.5 GB on 10 minutes. Switching engines then costs a reload (seconds from the local model cache). `ASR_KEEP_MODELS=on` keeps every loaded model where memory is plentiful.
 
 ## Long episodes and the language model's context
 

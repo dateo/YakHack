@@ -143,6 +143,9 @@ def test_one_model_for_all_languages_but_each_call_gets_its_language(monkeypatch
             keys.append(key)
             return RecordingModel()
 
+        def release(self, *prefixes, keep=""):
+            return []
+
     class FakeWhisperX:
         @staticmethod
         def load_audio(path):

@@ -24,7 +24,7 @@ the app):
     venv/bin/python benchmarks/transcribe_reference.py --only swiss-36c3 --engine whisper
     venv/bin/python benchmarks/llm_compare.py --only swiss-10min swiss-10min-asr ami-10min ami-10min-asr
 
-Prints numbers only: engine, time, segments, words per segment, speakers.
+Prints numbers only: engine, time, segments, words per segment, speakers, peak memory.
 """
 
 from __future__ import annotations
@@ -74,8 +74,12 @@ def transcribe(reference_path: Path, engine: str | None) -> dict:
 def describe(found: dict) -> str:
     words = [len(s["text"].split()) for s in found["segments"]] or [0]
     speakers = {s["speaker"] for s in found["segments"] if s["speaker"]}
+    import resource
+
+    peak_gb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 / 1024  # kB on Linux
     return (f"{found['name']}: engine {found['asr_engine']}, {found['seconds']} s, {len(found['segments'])} segments, "
-            f"words per segment median {statistics.median(words):.0f} (max {max(words)}), {len(speakers)} speakers")
+            f"words per segment median {statistics.median(words):.0f} (max {max(words)}), {len(speakers)} speakers, "
+            f"peak memory of this process so far {peak_gb:.1f} GB")
 
 
 def main() -> int:

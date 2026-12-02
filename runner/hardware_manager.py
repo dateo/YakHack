@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from dataclasses import replace
 import os
+import sys
 import threading
-from typing import Any, Callable, Dict, Optional, TypeVar
+from typing import Any, Callable, Dict, List, Optional, TypeVar
 
 from runner.models import HardwareConfig
 
@@ -175,6 +176,29 @@ class HardwareManager:
             if key not in self._cache:
                 self._cache[key] = loader()
             return self._cache[key]
+
+    def release(self, *prefixes: str, keep: str = "") -> List[str]:
+        """
+        Drop cached models whose key starts with one of the prefixes (except `keep`), so
+        their memory can be returned. Speech engines cache several GB each; keeping
+        Whisper, its alignment model and Parakeet all at once got the process killed
+        on a 30 GB machine (#59). ASR_KEEP_MODELS=on keeps everything (faster switching
+        where memory is plentiful).
+        """
+        if (os.getenv("ASR_KEEP_MODELS") or "").strip().lower() in ("1", "on", "true", "yes"):
+            return []
+        with self._lock:
+            gone = [k for k in self._cache if k != keep and any(k.startswith(p) for p in prefixes)]
+            for key in gone:
+                del self._cache[key]
+        if gone:
+            import gc
+
+            gc.collect()
+            torch = sys.modules.get("torch")
+            if torch is not None and getattr(torch, "cuda", None) is not None and torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        return gone
 
     def clear_cache(self) -> None:
         with self._lock:

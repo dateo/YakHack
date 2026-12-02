@@ -90,6 +90,10 @@ class FakeHardwareManager:
         self.keys.append(key)
         return loader()
 
+    def release(self, *prefixes, keep=""):
+        self.released = getattr(self, "released", []) + list(prefixes)
+        return []
+
 
 def test_runtranscribe_uses_parakeet_for_english(monkeypatch, tmp_path):
     from runner import transcription_service
