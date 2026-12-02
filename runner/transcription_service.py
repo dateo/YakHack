@@ -135,9 +135,24 @@ def _load_transcription_model(config: HardwareConfig, language: str):
     )
 
 
+# what each engine does not need: freed before it runs (#59)
+_NOT_NEEDED_BY = {
+    "parakeet": ("whisperx:model:", "whisperx:align:"),
+    "whisper-npu": ("parakeet:", "whisperx:model:"),
+    "whisper": ("parakeet:",),
+}
+
+
+def _free_other_engines(engine: str) -> None:
+    gone = hardware_manager.release(*_NOT_NEEDED_BY[engine])
+    if gone:
+        logger.info("Freed speech models not needed by %s: %s", engine, ", ".join(gone))
+
+
 def _load_alignment_model(language: str, device: str):
     whisperx = _load_whisperx()
     key = f"whisperx:align:{language}:{device}"
+    hardware_manager.release("whisperx:align:", keep=key)  # one alignment model at a time (about 1 GB each)
     return hardware_manager.get_or_load(
         key,
         lambda: whisperx.load_align_model(language_code=language, device=device),
@@ -268,17 +283,20 @@ def transcribe(
 ) -> Tuple[Any, Dict[str, Any], HardwareConfig]:
     language = normalize_language(language)
     if engine == "parakeet":
+        _free_other_engines("parakeet")
         return _transcribe_parakeet(audio_file, language)
     whisperx = _load_whisperx()
     audio = whisperx.load_audio(audio_file)
     result = None
     if engine == "whisper-npu":
+        _free_other_engines("whisper-npu")
         result = _transcribe_npu(audio, language)
     if result is not None:
         engine_used = "whisper-npu"
         selected_config = HardwareConfig(device="cpu", batch_size=1, compute_type="npu")
     else:
         engine_used = "whisper"
+        _free_other_engines("whisper")
         update_transcription_progress("loading_model", 15, "Loading WhisperX model")
         model, selected_config = _select_transcription_model(hw, language)
         update_transcription_progress(
