@@ -52,10 +52,18 @@ trap 'kill "$API_PID" 2>/dev/null; wait "$API_PID" 2>/dev/null || true' EXIT
 
 echo "Starting the API (log: logs/e2e-api.log) …"
 for _ in $(seq 1 90); do
-  if curl -fs "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then break; fi
+  # Ours must still run: if another YakHack (still starting when the port was checked)
+  # took the port, ours stops and /health would answer from the other one.
   if ! kill -0 "$API_PID" 2>/dev/null; then
-    echo "The API stopped while starting; last lines of logs/e2e-api.log:"; tail -20 logs/e2e-api.log; exit 1
+    if grep -q "address already in use" logs/e2e-api.log; then
+      echo "Port $PORT was taken while the test API started, probably by a YakHack that was still starting."
+      echo "Wait until it answers (curl http://127.0.0.1:$PORT/auth/config), then run this again: the tests use it."
+    else
+      echo "The API stopped while starting; last lines of logs/e2e-api.log:"; tail -20 logs/e2e-api.log
+    fi
+    exit 1
   fi
+  if curl -fs "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then break; fi
   sleep 2
 done
 sed -n 1p logs/e2e-api.log
