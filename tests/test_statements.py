@@ -141,6 +141,7 @@ def test_summary_comes_back_readable_with_checked_statements(monkeypatch):
 
     monkeypatch.setattr(summarization, "get_llm_client", lambda: SimpleNamespace(complete=complete))
     monkeypatch.delenv("SUPPORT_CHECK", raising=False)
+    monkeypatch.setenv("SUPPORT_CONTEXT_WORDS", "0")  # the fake judge decides by what one neighbour shows
     text, found = summarization.summarize_episode_with_statements(
         {"segments": SEGMENTS}, PodcastEntry(podcast_name="Netzpolitik"), None, True, language="deutsch")
 
@@ -237,7 +238,8 @@ def test_snapped_passages_stay_out_of_the_evidence_when_the_check_does_not_suppo
     assert [e["segment_index"] for e in statement["evidence"]] == [0, 1]
 
 
-def test_snapping_can_be_switched_off_and_needs_a_better_match():
+def test_snapping_can_be_switched_off_and_needs_a_better_match(monkeypatch):
+    monkeypatch.setenv("SUPPORT_CONTEXT_WORDS", "0")  # the wider context would show [4] anyway
     ask, asked = run_with(["not_addressed"])
     st.build_statements(CLAIM, SUBTITLES, ask, snap_window=0)
     assert "[4] allerdings" not in asked[0]
@@ -268,3 +270,55 @@ def test_short_replies_are_never_snapped():
 
     assert st.snap_candidates("The project finance is discussed.", [0], replies, chance, 3) == []
     assert st.snap_candidates("The project finance is discussed.", [0], replies, st.lexical_similarity, 3) == []
+
+
+# --- context by length -------------------------------------------------------------
+
+PARAKEET = [{"text": t} for t in [
+    "Okay, uh we now need to discuss the project finance.",
+    "Um",
+    "So according to the brief, um we're gonna be selling this remote control for twenty five euro. Um and we're",
+    "Aiming to make",
+    "Fifte million euro.",
+    "Um so we're gonna be So in this one and international scale.",
+    "And uh we don't want it to cost any more than uh twelve fifty euros.",
+]]
+
+
+def test_short_segments_get_context_until_enough_words(monkeypatch):
+    """Parakeet split one sentence over three segments; one neighbour on each side missed 'fifty million'."""
+    monkeypatch.setenv("SUPPORT_CONTEXT_WORDS", "20")
+    assert st.context_indices([2], len(PARAKEET)) == [1, 2, 3]  # without segments: neighbours only
+    assert st.context_indices([2], len(PARAKEET), segments=PARAKEET) == [0, 1, 2, 3, 4, 5, 6]
+    assert st.context_indices([2], len(PARAKEET), segments=PARAKEET, min_words=0) == [1, 2, 3]
+
+
+def test_long_segments_keep_one_neighbour(monkeypatch):
+    monkeypatch.setenv("SUPPORT_CONTEXT_WORDS", "20")
+    long = [{"text": " ".join(["wort"] * 40)} for _ in range(7)]
+    assert st.context_indices([3], 7, segments=long) == [2, 3, 4]
+
+
+def test_context_never_reaches_further_than_six_passages(monkeypatch):
+    monkeypatch.setenv("SUPPORT_CONTEXT_WORDS", "1000")
+    tiny = [{"text": "ja"} for _ in range(30)]
+    assert st.context_indices([15], 30, segments=tiny) == list(range(9, 22))
+
+
+def test_one_neighbour_by_default_and_wider_when_set(monkeypatch):
+    monkeypatch.delenv("SUPPORT_CONTEXT_WORDS", raising=False)
+    assert st.context_indices([2], len(PARAKEET), segments=PARAKEET) == [1, 2, 3]
+
+
+def test_the_check_reads_the_wider_context(monkeypatch):
+    monkeypatch.setenv("SUPPORT_CONTEXT_WORDS", "20")
+    ask, asked = run_with(["supports"])
+    st.build_statements("They aim to make fifty million euro [3].", PARAKEET, ask)
+    assert "Fifte million euro." in asked[0]
+
+
+def test_chat_passages_are_not_read_as_one_transcript(monkeypatch):
+    monkeypatch.setenv("SUPPORT_CONTEXT_WORDS", "20")
+    ask, asked = run_with(["supports"])
+    st.build_statements("They aim to make fifty million euro [3].", PARAKEET, ask, consecutive=False)
+    assert "Fifte million euro." not in asked[0] and "Aiming to make" in asked[0]

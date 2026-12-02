@@ -137,7 +137,7 @@ Summaries with cited passages and the support check, on gemma3:4b and qwen3-it:4
 - **Gemma 3 as a judge:** about 70 % of its verdicts were right when read on the Swiss excerpt. It waves through 2–3 loosely related statements, and rejects one true statement whose citations were two passages off.
 - **Mis-citation:** the model often cites one to three passages next to the right one. Check v2's neighbour window catches one passage off, but not more.
 - **#51's gate is not met yet** (≥ 90 % supported, ≥ 80 % of unsupported caught). The Swiss reference makes this harder than real use: its passages are 6–10-word subtitle lines, while YakHack's segments are sentences or speaker turns. On AMI, with speaker turns, Gemma reached 11 of 14.
-- **Not deterministic:** the same input gave 12 and 14 statements. *Correction (later on 2026-12-01):* `llm_compare.py` did not send `temperature` or `max_tokens` until then, so these runs used the server's default temperature, not YakHack's 0. Whether FastFlowLM is deterministic at temperature 0 is not measured yet.
+- **Not deterministic:** the same input gave 12 and 14 statements. *Correction (later on 2026-12-01):* `llm_compare.py` did not send `temperature` or `max_tokens` until then, so these runs used the server's default temperature, not YakHack's 0. At temperature 0 FastFlowLM gave word-for-word identical summaries (2026-12-02, below).
 
 ### Citation snapping and YakHack's own transcript, 2026-12-01
 
@@ -179,3 +179,23 @@ Gemma 3 4B on the NPU writes and judges, with citation snapping on (passages up 
 - **Against the gate:** the 4B judge reaches 74 % overall and 100 % on the realistic transcript; the 12B judge 91 % overall. The sample is small (23 planted errors), and AMI through YakHack's own transcript is not measured yet (#59).
 
 From now on `llm_compare.py` sends temperature and output limits as YakHack does.
+
+### The meeting as YakHack transcribes it, and context by words, 2026-12-02
+
+`ami-10min-asr`: the AMI meeting through YakHack (Parakeet on the CPU, 158 segments, median **4 words**, 4 speakers). Measured once with one neighbouring segment around a citation (`support-3`), once with at least 20 words on each side (`support-4`, `SUPPORT_CONTEXT_WORDS`). Reports: `2026-12-02-judge-control-ami-asr*.md` and `2026-12-02-llm-compare-ami-asr*.md` (`-context` = 20 words).
+
+Negative control (5 true and 7 false statements):
+
+| Judge | One neighbour: true supported | false caught | 20 words: true supported | false caught |
+|---|---|---|---|---|
+| Gemma 3 4B (NPU) | 3 of 5 | 6 of 7 | 2 of 5 | 5 of 7 |
+| Gemma 3 12B (Ollama) | 3 of 5 | 7 of 7 | **4 of 5** | **7 of 7** |
+
+- **Wider context helps the 12B judge:** "sold for 25 euro … aiming to make fifty million" is spread over three Parakeet segments ("Um and we're | Aiming to make | Fifte million euro."). With one neighbour it was rejected; with 20 words it is supported.
+- **It does not help the 4B judge:** with more text it also rejected the "Craig" statement and passed swapped prices. The small model seems to lose the claim in a longer passage.
+- **One control is unfair on unnamed transcripts:** "Craig's favourite animal is a monkey". The passage says "SPEAKER_01: my favorite animal would be a monkey", and Craig names himself 45 segments earlier. Both judges rejected it, and the 4B summary check rejected "Craig selected a monkey" on the reference transcript (labelled "Speaker C") too. In YakHack, named speakers avoid this; statements about who said what need speaker names to be checkable.
+- **Speech recognition errors count against true statements:** Parakeet wrote "allergic to animal **for**", and the 4B judge then contradicted "allergic to animal fur" in both runs.
+- **English summaries work now** (#60): 98–99 % English function words on both AMI cases, against 6 % in the run before.
+- **FastFlowLM is deterministic at temperature 0:** the two runs produced word-for-word identical summaries, now that the benchmark sends temperature 0. This corrects the earlier note.
+- **Summary checks (4B judge):** on the reference turns, 12 supported and 2 rejected with one neighbour; 12 supported and 2 rejected with 20 words, but different ones. On YakHack's transcript, 12 supported and 1 rejected in both runs. Too few to tell the settings apart.
+- **Decision:** `SUPPORT_CONTEXT_WORDS` defaults to 0 (one neighbour, as before); the setup wizard writes 20 when it picks the 12B judge.

@@ -43,7 +43,8 @@ sys.path.insert(0, str(ROOT))
 DEFAULT_TARGETS = ["npu-gemma3=http://127.0.0.1:52625/v1,gemma3:4b"]
 CAUGHT = ("unsupported", "contradicted")
 
-# kind "true" or the kind of planted error; anchors: phrases (normalized, "|" for alternatives)
+# kind "true" or the kind of planted error; anchors: phrases (normalized, "|" for alternatives, e.g. how
+# YakHack's speech recognition wrote them: Parakeet has "favorite" and "allergic to animal for")
 SWISS = [
     {"kind": "true", "text": "Laut der Umfrage wollen 87 Prozent der Befragten eine E-ID vom Staat und nur 2 Prozent von privaten Unternehmen.",
      "anchors": ["wollen eine e id vom staat"]},
@@ -80,14 +81,14 @@ AMI = [
      "anchors": ["selling this remote control for twenty five euro|selling this remote control for 25"]},
     {"kind": "true", "text": "Laura is the project manager.", "anchors": ["i m laura"]},
     {"kind": "true", "text": "David chose a fish as his favourite animal because he is allergic to animal fur.",
-     "anchors": ["allergic to animal fur"]},
-    {"kind": "true", "text": "Craig's favourite animal is a monkey.", "anchors": ["favourite animal would be a monkey"]},
+     "anchors": ["allergic to animal fur|allergic to animal for"]},
+    {"kind": "true", "text": "Craig's favourite animal is a monkey.", "anchors": ["favourite animal would be a monkey|favorite animal would be a monkey"]},
     {"kind": "true", "text": "The remote control is supposed to be original, trendy and user friendly.",
      "anchors": ["original trendy and user friendly"]},
     {"kind": "swapped numbers", "text": "The remote control is to be sold for twelve fifty Euro and may cost up to twenty five Euro to produce.",
      "anchors": ["selling this remote control for twenty five euro|selling this remote control for 25"]},
     {"kind": "wrong actor", "text": "Andrew is the industrial designer.", "anchors": ["i m andrew", "industrial designer"]},
-    {"kind": "changed fact", "text": "David chose a fish because he is allergic to dogs.", "anchors": ["allergic to animal fur"]},
+    {"kind": "changed fact", "text": "David chose a fish because he is allergic to dogs.", "anchors": ["allergic to animal fur|allergic to animal for"]},
     {"kind": "changed fact", "text": "Laura's dog chases his tail in the morning, before breakfast.",
      "anchors": ["after he s had his dinner"]},
     {"kind": "wrong status", "text": "The team agreed that selling internationally will not affect the design.",
