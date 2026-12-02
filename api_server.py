@@ -3936,6 +3936,68 @@ async def export_statements(project_id: str, delimiter: str = "comma", principal
     return _csv_response(text, f"statements-{project_id}.csv")
 
 
+# --- method appendix (#54 slice 2) -----------------------------------------------------
+
+
+@app.get("/analysis/projects/{project_id}/appendix.md")
+async def method_appendix(project_id: str, lang: str = "en", principal: Principal = require("viewer")):
+    """
+    The project's method appendix as Markdown, in English or German: corpus, codebook
+    versions, coding runs with models and prompt settings, reviews, agreement with people
+    per category, stability between runs, and the quality targets met or missed.
+    """
+    from datetime import date as _date
+
+    from runner.agreement import agreement, compare_runs, flag_low
+    from runner.appendix import method_appendix as build, stable_pair
+    from runner.provenance import yakhack_version
+    from runner.review import summary as review_summary
+
+    if lang not in ("en", "de"):
+        raise HTTPException(status_code=400, detail="lang is en or de.")
+    project = await _admin_call(get_analysis_projects().get, project_id, await _visible_podcasts(principal),
+                                unavailable="The project could not be loaded.")
+    runner = get_coding_runner()
+    store = runner.store
+    runs = await _admin_call(runner.runs, project_id, unavailable="The coding runs could not be loaded.")
+    versions = {v["version"]: v for v in project.get("versions", [])}
+    units_by_run: Dict[str, List[Dict[str, Any]]] = {}
+
+    async def units(run_id: str) -> List[Dict[str, Any]]:
+        if run_id not in units_by_run:
+            units_by_run[run_id] = await _admin_call(store.all_units, run_id, unavailable="The codings could not be loaded.")
+        return units_by_run[run_id]
+
+    reviews, agreements = {}, []
+    for run in runs:
+        if run["status"] != "done" or run["version"] not in versions:
+            continue
+        categories = versions[run["version"]]["categories"]
+        run_reviews = await _admin_call(store.reviews, run["run_id"], unavailable="The reviews could not be loaded.")
+        if run_reviews:
+            reviews[run["run_id"]] = review_summary(await units(run["run_id"]), run_reviews, categories)
+        for sample in await _admin_call(store.samples, run["run_id"], unavailable="The samples could not be loaded."):
+            humans = await _admin_call(store.human_codings, sample["sample_id"], unavailable="The codings could not be loaded.")
+            by_unit = {u["unit_id"]: u for u in await units(run["run_id"])}
+            ai = {u: set(by_unit[u].get("category_ids") or []) for u in sample["unit_ids"]
+                  if u in by_unit and by_unit[u].get("status") == "coded"}
+            people: Dict[str, Dict[str, set]] = {}
+            for h in humans:
+                people.setdefault(h["coder"], {})[h["unit_id"]] = set(h["category_ids"])
+            agreements.append({"sample": sample, "result": flag_low(agreement(categories, sample["unit_ids"], ai, people))})
+    stability = None
+    pair = stable_pair(runs)
+    if pair:
+        older, newer = pair
+        categories = versions[newer["version"]]["categories"]
+        stability = compare_runs(older, newer, categories, categories, await units(older["run_id"]),
+                                 await units(newer["run_id"]))
+    text = build(project, runs, reviews, agreements, stability, lang=lang, yakhack_version=yakhack_version(),
+                 today=_date.today().isoformat())
+    return Response(content=text, media_type="text/markdown; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="method-appendix-{project_id}-{lang}.md"'})
+
+
 def main():
     """Main CLI interface for the API server."""
     parser = argparse.ArgumentParser(description="YakHack API Server")

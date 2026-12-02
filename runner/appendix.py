@@ -1,0 +1,243 @@
+"""
+Method appendix of an analysis project (#54, slice 2): how the results came about,
+for the appendix of a thesis or a report.
+
+Generated from what YakHack recorded, never written by a language model: the
+research question and corpus, every codebook version with its categories, every
+coding run with model, prompt version and prompt settings, the reviews, the
+agreement with people per category, the stability between runs, and which quality
+targets were met, missed or not measured yet. In English or German (`lang`).
+Markdown, so it can be pasted into a thesis or converted with pandoc.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional, Sequence
+
+from runner.agreement import AGREEMENT_TARGET, STABILITY_TARGET
+
+T = {
+    "en": {
+        "title": "Method appendix", "question": "Research question", "corpus": "Corpus", "podcasts": "Podcasts",
+        "episodes": "Selected episodes", "all": "all", "period": "Period", "any": "any", "unit": "Unit of analysis",
+        "context": "Context", "context_n": "{n} unit(s) before and after, read but not coded",
+        "units": {"segment": "one transcript segment", "turn": "one speaker's turn", "passage": "a passage of about 120 words"},
+        "approach": "Approach",
+        "approach_text": ("Qualitative content analysis with a category system owned by the researchers (Mayring; Kuckartz). "
+                          "A language model applied a frozen codebook version to every unit and proposed new categories; "
+                          "people decided on every change to the codebook. A code counted only with words from its unit "
+                          "as evidence; codes whose quoted words were not in the unit were discarded automatically."),
+        "codebook": "Codebook", "versions": "Versions", "version": "Version", "frozen": "frozen", "by": "by",
+        "categories_of": "Categories of version {n}", "name": "Category", "origin": "Origin", "definition": "Definition",
+        "rule": "Coding rule", "anchor": "Anchor example", "examples": "Examples / counter-examples from reviews",
+        "deductive": "deductive", "inductive": "inductive", "no_version": "No version frozen yet.",
+        "prompt": "Prompt settings of version {n}", "guidance_coding": "Guidance for coding",
+        "guidance_suggestions": "Guidance for suggestions", "language": "Language of notes", "none": "none",
+        "runs": "AI coding runs", "run_cols": "Run | Version | Model | Prompt | Units | Failed | Started | YakHack",
+        "no_runs": "No coding run yet.", "temperature": ("All runs at temperature 0. The coding prompt and its versions "
+                                                         "are listed in YakHack's documentation (docs/technical/analysis-projects.md)."),
+        "review": "Review by people", "review_line": "Run {run}: {reviewed} of {coded} coded units reviewed.",
+        "review_cols": "Category | Accepted | Rejected | Added", "no_review": "No codings reviewed yet.",
+        "agreement": "Agreement between the AI and people",
+        "agreement_text": ("Per category, Cohen's kappa over a random sample of units coded by people without seeing the "
+                           "AI's codes (blind), as \"applies / does not apply\". Words after Landis and Koch (1977). "
+                           "Target: kappa ≥ {target} per category."),
+        "sample_line": "Sample of {size} units from run {run} (seed {seed}), coded by {coders}.",
+        "kappa_cols": "Category | Compared | n | Kappa | Both / only first / only second / neither",
+        "no_agreement": "No sample coded by people yet.",
+        "stability": "Stability between runs",
+        "stability_text": "Two runs with the same settings (version {version}, {model}, {prompt}): {identical} of the units coded identically. Target: kappa ≥ {target} per category.",
+        "no_stability": "Not measured: no two finished runs with the same settings.",
+        "targets": "Quality targets", "target_cols": "Target | Result", "met": "met", "missed": "missed",
+        "not_measured": "not measured", "t_agree": "Agreement with people, kappa ≥ {t} per category",
+        "t_stab": "Stability between runs, kappa ≥ {t} per category", "t_evidence": "Every counted code has evidence from its unit",
+        "always": "enforced by YakHack", "below": "below the target: {names}", "undefined": "not defined",
+        "references": "References",
+        "refs": ["Cohen, J. (1960). A coefficient of agreement for nominal scales. Educational and Psychological Measurement, 20(1), 37–46.",
+                 "Kuckartz, U. (2018). Qualitative Inhaltsanalyse. Methoden, Praxis, Computerunterstützung (4th ed.). Beltz Juventa.",
+                 "Landis, J. R., & Koch, G. G. (1977). The measurement of observer agreement for categorical data. Biometrics, 33(1), 159–174.",
+                 "Mayring, P. (2015). Qualitative Inhaltsanalyse. Grundlagen und Techniken (12th ed.). Beltz."],
+        "generated": "Generated by YakHack {version} on {date} from the project's records.",
+    },
+    "de": {
+        "title": "Methodenanhang", "question": "Forschungsfrage", "corpus": "Korpus", "podcasts": "Podcasts",
+        "episodes": "Ausgewählte Episoden", "all": "alle", "period": "Zeitraum", "any": "beliebig", "unit": "Analyseeinheit",
+        "context": "Kontext", "context_n": "{n} Einheit(en) davor und danach, gelesen, aber nicht kodiert",
+        "units": {"segment": "ein Transkriptsegment", "turn": "ein Redebeitrag einer Person", "passage": "eine Passage von etwa 120 Wörtern"},
+        "approach": "Vorgehen",
+        "approach_text": ("Qualitative Inhaltsanalyse mit einem Kategoriensystem in der Hand der Forschenden (Mayring; Kuckartz). "
+                          "Ein Sprachmodell wandte eine eingefrorene Codebuch-Version auf jede Einheit an und schlug neue "
+                          "Kategorien vor; über jede Änderung am Codebuch entschieden Menschen. Ein Code zählte nur mit "
+                          "Wörtern aus seiner Einheit als Beleg; Codes, deren zitierte Wörter nicht in der Einheit standen, "
+                          "wurden automatisch verworfen."),
+        "codebook": "Codebuch", "versions": "Versionen", "version": "Version", "frozen": "eingefroren", "by": "von",
+        "categories_of": "Kategorien der Version {n}", "name": "Kategorie", "origin": "Herkunft", "definition": "Definition",
+        "rule": "Kodierregel", "anchor": "Ankerbeispiel", "examples": "Beispiele / Gegenbeispiele aus Reviews",
+        "deductive": "deduktiv", "inductive": "induktiv", "no_version": "Noch keine Version eingefroren.",
+        "prompt": "Prompt-Einstellungen der Version {n}", "guidance_coding": "Hinweise zum Kodieren",
+        "guidance_suggestions": "Hinweise zu Vorschlägen", "language": "Sprache der Notizen", "none": "keine",
+        "runs": "KI-Kodierläufe", "run_cols": "Lauf | Version | Modell | Prompt | Einheiten | Fehlgeschlagen | Gestartet | YakHack",
+        "no_runs": "Noch kein Kodierlauf.", "temperature": ("Alle Läufe mit Temperatur 0. Der Kodier-Prompt und seine Versionen "
+                                                            "sind in der Dokumentation von YakHack beschrieben (docs/technical/analysis-projects.md)."),
+        "review": "Prüfung durch Menschen", "review_line": "Lauf {run}: {reviewed} von {coded} kodierten Einheiten geprüft.",
+        "review_cols": "Kategorie | Bestätigt | Verworfen | Ergänzt", "no_review": "Noch keine Kodierungen geprüft.",
+        "agreement": "Übereinstimmung zwischen KI und Menschen",
+        "agreement_text": ("Je Kategorie Cohens Kappa über eine Zufallsstichprobe von Einheiten, die Menschen ohne Kenntnis der "
+                           "KI-Codes (blind) kodierten, als \"trifft zu / trifft nicht zu\". Bezeichnungen nach Landis und Koch "
+                           "(1977). Ziel: Kappa ≥ {target} je Kategorie."),
+        "sample_line": "Stichprobe von {size} Einheiten aus Lauf {run} (Seed {seed}), kodiert von {coders}.",
+        "kappa_cols": "Kategorie | Verglichen | n | Kappa | Beide / nur erste / nur zweite / keine",
+        "no_agreement": "Noch keine von Menschen kodierte Stichprobe.",
+        "stability": "Stabilität zwischen Läufen",
+        "stability_text": "Zwei Läufe mit gleichen Einstellungen (Version {version}, {model}, {prompt}): {identical} der Einheiten gleich kodiert. Ziel: Kappa ≥ {target} je Kategorie.",
+        "no_stability": "Nicht gemessen: keine zwei abgeschlossenen Läufe mit gleichen Einstellungen.",
+        "targets": "Qualitätsziele", "target_cols": "Ziel | Ergebnis", "met": "erreicht", "missed": "verfehlt",
+        "not_measured": "nicht gemessen", "t_agree": "Übereinstimmung mit Menschen, Kappa ≥ {t} je Kategorie",
+        "t_stab": "Stabilität zwischen Läufen, Kappa ≥ {t} je Kategorie", "t_evidence": "Jeder gezählte Code hat einen Beleg aus seiner Einheit",
+        "always": "von YakHack erzwungen", "below": "unter dem Ziel: {names}", "undefined": "nicht definiert",
+        "references": "Literatur",
+        "refs": ["Cohen, J. (1960). A coefficient of agreement for nominal scales. Educational and Psychological Measurement, 20(1), 37–46.",
+                 "Kuckartz, U. (2018). Qualitative Inhaltsanalyse. Methoden, Praxis, Computerunterstützung (4. Aufl.). Beltz Juventa.",
+                 "Landis, J. R., & Koch, G. G. (1977). The measurement of observer agreement for categorical data. Biometrics, 33(1), 159–174.",
+                 "Mayring, P. (2015). Qualitative Inhaltsanalyse. Grundlagen und Techniken (12. Aufl.). Beltz."],
+        "generated": "Erzeugt von YakHack {version} am {date} aus den Aufzeichnungen des Projekts.",
+    },
+}
+
+
+def _cell(text: Any) -> str:
+    return " ".join(str(text if text is not None else "").split()).replace("|", "\\|")
+
+
+def _kappa(value: Optional[float], t: Dict[str, Any]) -> str:
+    return t["undefined"] if value is None else f"{value:.2f}"
+
+
+def method_appendix(project: Dict[str, Any], runs: Sequence[Dict[str, Any]], reviews: Dict[str, Dict[str, Any]],
+                    agreements: Sequence[Dict[str, Any]], stability: Optional[Dict[str, Any]], *, lang: str = "en",
+                    yakhack_version: str = "", today: str = "") -> str:
+    """
+    reviews: run id -> review summary (runner/review.summary); agreements: per coded
+    sample {sample, result} (runner/agreement.agreement + flag_low); stability: a
+    run comparison (runner/agreement.compare_runs) of two runs with the same settings.
+    """
+    t = T.get(lang, T["en"])
+    corpus = project.get("corpus") or {}
+    out: List[str] = [f"# {t['title']}: {project.get('title')}", ""]
+
+    out += [f"## {t['question']}", "", str(project.get("research_question") or ""), ""]
+    period = (f"{corpus.get('from') or '…'} – {corpus.get('to') or '…'}" if corpus.get("from") or corpus.get("to")
+              else t["any"])
+    out += [f"## {t['corpus']}", "",
+            f"- {t['podcasts']}: {', '.join(corpus.get('podcasts') or [])}",
+            f"- {t['episodes']}: {', '.join(corpus.get('episode_ids') or []) or t['all']}",
+            f"- {t['period']}: {period}",
+            f"- {t['unit']}: {t['units'].get(project.get('unit'), project.get('unit'))}",
+            f"- {t['context']}: {t['context_n'].format(n=project.get('context_unit', 1))}", ""]
+    out += [f"## {t['approach']}", "", t["approach_text"], ""]
+
+    versions = project.get("versions") or []
+    out += [f"## {t['codebook']}", ""]
+    if not versions:
+        out += [t["no_version"], ""]
+    else:
+        out += [f"### {t['versions']}", ""]
+        for v in versions:
+            note = f": {v['note']}" if v.get("note") else ""
+            out.append(f"- {t['version']} {v['version']}, {t['frozen']} {str(v.get('frozen_at'))[:10]} {t['by']} "
+                       f"{v.get('frozen_by')}, {len(v.get('categories') or [])} {t['name'].lower()}{'' if lang == 'de' else '(s)'}{note}")
+        latest = versions[-1]
+        out += ["", f"### {t['categories_of'].format(n=latest['version'])}", "",
+                f"| {t['name']} | {t['origin']} | {t['definition']} | {t['rule']} | {t['anchor']} | {t['examples']} |",
+                "|---|---|---|---|---|---|"]
+        for c in latest.get("categories") or []:
+            out.append(f"| {_cell(c.get('name'))} | {t.get(c.get('origin'), c.get('origin'))} | {_cell(c.get('definition'))} | "
+                       f"{_cell(c.get('coding_rule'))} | {_cell(c.get('anchor_example'))} | "
+                       f"{len(c.get('examples') or [])} / {len(c.get('counter_examples') or [])} |")
+        prompt = latest.get("prompt") or {}
+        out += ["", f"### {t['prompt'].format(n=latest['version'])}", "",
+                f"- {t['guidance_coding']}: {_cell(prompt.get('coding_guidance')) or t['none']}",
+                f"- {t['guidance_suggestions']}: {_cell(prompt.get('suggestion_guidance')) or t['none']}",
+                f"- {t['language']}: {_cell(prompt.get('language')) or t['none']}", ""]
+
+    out += [f"## {t['runs']}", ""]
+    done = [r for r in runs if r.get("status") == "done"]
+    if not runs:
+        out += [t["no_runs"], ""]
+    else:
+        out += [f"| {t['run_cols']} |", "|" + "---|" * len(t["run_cols"].split("|"))]
+        for r in sorted(runs, key=lambda r: r.get("created_at") or ""):
+            out.append(f"| {r['run_id']} ({r.get('status')}) | {r.get('version')} | {_cell(r.get('model'))} | "
+                       f"{_cell(r.get('prompt_version'))} | {r.get('total_units') or 0} | {r.get('failed_units') or 0} | "
+                       f"{str(r.get('started_at') or r.get('created_at') or '')[:10]} | {_cell(r.get('yakhack_version'))} |")
+        out += ["", t["temperature"], ""]
+
+    out += [f"## {t['review']}", ""]
+    reviewed = [(run_id, s) for run_id, s in reviews.items() if s.get("reviewed")]
+    if not reviewed:
+        out += [t["no_review"], ""]
+    for run_id, s in reviewed:
+        out += [t["review_line"].format(run=run_id, reviewed=s["reviewed"], coded=s["coded_units"]), "",
+                f"| {t['review_cols']} |", "|---|---|---|---|"]
+        out += [f"| {_cell(c['name'])} | {c['accepted']} | {c['rejected']} | {c['added']} |" for c in s["categories"]]
+        out.append("")
+
+    out += [f"## {t['agreement']}", "", t["agreement_text"].format(target=AGREEMENT_TARGET), ""]
+    coded = [a for a in agreements if a["result"].get("coded_by")]
+    if not coded:
+        out += [t["no_agreement"], ""]
+    below_people: List[str] = []
+    for a in coded:
+        sample, result = a["sample"], a["result"]
+        coders = ", ".join(f"{name} ({n})" for name, n in result["coded_by"].items())
+        out += [t["sample_line"].format(size=sample.get("size"), run=sample.get("run_id"), seed=sample.get("seed"),
+                                        coders=coders), "", f"| {t['kappa_cols']} |", "|---|---|---|---|---|"]
+        for c in result["categories"]:
+            for i, r in enumerate(c["comparisons"]):
+                out.append(f"| {_cell(c['name']) if i == 0 else ''} | {r['a']} – {r['b']} | {r['n']} | "
+                           f"{_kappa(r['kappa'], t)} | {r['both']} / {r['only_a']} / {r['only_b']} / {r['neither']} |")
+            if c.get("below_target"):
+                below_people.append(c["name"])
+        out.append("")
+
+    out += [f"## {t['stability']}", ""]
+    below_runs: List[str] = []
+    if stability:
+        identical = stability.get("identical")
+        out += [t["stability_text"].format(version=stability["a"].get("version"), model=stability["a"].get("model"),
+                                           prompt=stability["a"].get("prompt_version"), target=STABILITY_TARGET,
+                                           identical="–" if identical is None else f"{identical:.0%}"), "",
+                f"| {t['name']} | {t['kappa_cols'].split('|')[3].strip()} |", "|---|---|"]
+        for c in stability["categories"]:
+            if c.get("in") == "both":
+                out.append(f"| {_cell(c['name'])} | {_kappa(c.get('kappa'), t)} |")
+                if c.get("below_target"):
+                    below_runs.append(c["name"])
+        out.append("")
+    else:
+        out += [t["no_stability"], ""]
+
+    def result(measured: bool, below: List[str]) -> str:
+        if not measured:
+            return t["not_measured"]
+        return t["met"] if not below else f"{t['missed']} ({t['below'].format(names=', '.join(below))})"
+
+    out += [f"## {t['targets']}", "", f"| {t['target_cols']} |", "|---|---|",
+            f"| {t['t_agree'].format(t=AGREEMENT_TARGET)} | {result(bool(coded), below_people)} |",
+            f"| {t['t_stab'].format(t=STABILITY_TARGET)} | {result(bool(stability), below_runs)} |",
+            f"| {t['t_evidence']} | {t['always'] if done else t['not_measured']} |", ""]
+    out += [f"## {t['references']}", "", *[f"- {r}" for r in t["refs"]], "",
+            "---", "", t["generated"].format(version=yakhack_version or "?", date=today or "?"), ""]
+    return "\n".join(out)
+
+
+def stable_pair(runs: Sequence[Dict[str, Any]]) -> Optional[tuple]:
+    """The two newest finished runs with the same settings, if any (for the stability section)."""
+    from runner.agreement import SETTINGS
+
+    done = sorted((r for r in runs if r.get("status") == "done"), key=lambda r: r.get("created_at") or "", reverse=True)
+    for i, newer in enumerate(done):
+        for older in done[i + 1:]:
+            if all(newer.get(k) == older.get(k) for k in SETTINGS) and newer.get("prompt_settings") == older.get("prompt_settings"):
+                return older, newer
+    return None
