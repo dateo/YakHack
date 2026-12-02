@@ -3,7 +3,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
 import { freezeProblems, kappaText, runProgress, showValue, type Comparison, type HistoryEntry, type Run } from "@/lib/analysis";
-import { AgreementTable, CategoryChanges, HistoryList, MarkedText } from "@/pages/analysis";
+import { AgreementTable, CategoryChanges, ComparisonView, HistoryList, MarkedText } from "@/pages/analysis";
+import { MemoryRouter } from "react-router-dom";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -108,5 +109,47 @@ describe("agreement with people (#52 slice 5)", () => {
     expect(render(<AgreementTable agreement={{ units: 40, coded_by: {}, categories: [] }} />).textContent).toBe(
       "Nobody has coded this sample yet.",
     );
+  });
+});
+
+describe("run comparison and flags (#53)", () => {
+  it("flags categories below the target with a reason", () => {
+    const host = render(
+      <AgreementTable
+        agreement={{
+          units: 10, coded_by: { anna: 10 }, target: 0.7,
+          categories: [{ category_id: "c1", name: "Trust", below_target: true, note: "Kappa against anna below 0.7: sharpen the definition.",
+                         comparisons: [{ a: "AI", b: "anna", n: 10, kappa: 0.4, observed: 0.8, both: 2, only_a: 1, only_b: 1, neither: 6, strength: "fair" }] }],
+        }}
+      />,
+    );
+    expect(host.querySelector("[role=alert]")?.textContent).toContain("Trust: kappa against people below 0.7");
+    expect(host.querySelector("td span[title]")?.getAttribute("title")).toContain("sharpen the definition");
+  });
+
+  it("shows what changed between two runs", () => {
+    const settings = { run_id: "r1", version: 1, model: "gemma3:12b", prompt_version: "coding-2", unit: "segment", context_unit: 1 };
+    const host = render(
+      <MemoryRouter>
+        <ComparisonView
+          comparison={{
+            a: settings, b: { ...settings, run_id: "r2", version: 2 }, settings_changed: ["version"],
+            common_units: 4, only_a: 0, only_b: 1, identical: 0.5, target: 0.8, changed_total: 1,
+            categories: [
+              { category_id: "c1", name: "Trust", in: "both", n: 4, kappa: 0.5, observed: 0.75, both: 1, only_a: 0, only_b: 1, neither: 2, strength: "moderate", below_target: true },
+              { category_id: "c3", name: "Cost", in: "b" },
+            ],
+            changed: [{ unit_id: "u4", episode_id: "ep1", start: 12, speaker: "Ben", text: "Das kostet.", a: [], b: ["Trust"] }],
+          }}
+        />
+      </MemoryRouter>,
+    );
+    expect(host.textContent).toContain("Changed between the runs: version (1 → 2).");
+    expect(host.textContent).toContain("50 % of the 4 units coded in both have the same codes.");
+    const rows = [...host.querySelectorAll("tbody tr")].map((tr) => tr.textContent);
+    expect(rows[0]).toContain("0.50 (moderate)");
+    expect(rows[0]).toContain("below 0.8");
+    expect(rows[1]).toContain("only in the second run's codebook");
+    expect(host.querySelector("del")?.textContent).toBe("no category");
   });
 });

@@ -170,6 +170,19 @@ def test_analysis_project_end_to_end(client):  # noqa: F811
         assert actions[-1] == "codebook.freeze"
         assert ("suggestion.accept" in actions) or ("codebook.draft" in actions[3:])
 
+        # stability (#53): the same version coded again, compared with run 2; and run 1 against run 2
+        rerun = client.post(f"{base}/runs", json={"version": 2})
+        assert rerun.status_code == 202, rerun.text
+        run3 = wait_for_run(client, base, rerun.json()["run_id"])
+        assert run3["status"] == "done", run3.get("error")
+        same = client.get(f"{base}/compare", params={"a": run2["run_id"], "b": run3["run_id"]}).raise_for_status().json()
+        print(f"stability (same settings): {same['identical']} of units identical; " + "; ".join(
+            f"{c['name']} kappa {c.get('kappa')}" for c in same["categories"]))
+        assert same["settings_changed"] == [] and same["common_units"] > 0
+        versions = client.get(f"{base}/compare", params={"a": run1["run_id"], "b": run2["run_id"]}).raise_for_status().json()
+        assert versions["settings_changed"] == ["version"]
+        assert any(c["in"] == "b" for c in versions["categories"]), "the category added in version 2"
+
         # people code a sample: one in the web app's way, one by CSV; then kappa per category
         sample = client.post(f"{base}/runs/{run2['run_id']}/samples", json={"size": 5, "seed": 1})
         assert sample.status_code == 201, sample.text

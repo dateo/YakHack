@@ -183,3 +183,73 @@ def import_csv(text: str, categories: Sequence[Dict[str, Any]], unit_ids: Iterab
     if not out:
         raise CsvError("The file has no coded rows.")
     return out
+
+
+# --- targets and run comparison (#53) -----------------------------------------------
+
+AGREEMENT_TARGET = 0.7  # kappa per category against people (#53 "done when")
+STABILITY_TARGET = 0.8  # kappa per category between two runs with unchanged settings
+MAX_CHANGED = 200
+
+
+def flag_low(result: Dict[str, Any], target: float = AGREEMENT_TARGET) -> Dict[str, Any]:
+    """
+    Mark categories whose kappa against the AI is below the target for any person:
+    their definition or coding rule likely needs sharpening. Undefined kappas are not
+    flagged (nothing to judge), but stay visible as such.
+    """
+    for category in result["categories"]:
+        low = [r for r in category["comparisons"]
+               if r["a"] == "AI" and r["kappa"] is not None and r["kappa"] < target]
+        category["below_target"] = bool(low)
+        category["note"] = (f"Kappa against {', '.join(r['b'] for r in low)} below {target}: sharpen the definition "
+                            "or the coding rule, or add examples.") if low else ""
+    result["target"] = target
+    return result
+
+
+SETTINGS = ("version", "model", "prompt_version", "unit", "context_unit")
+
+
+def compare_runs(run_a: Dict[str, Any], run_b: Dict[str, Any], categories_a: Sequence[Dict[str, Any]],
+                 categories_b: Sequence[Dict[str, Any]], units_a: Sequence[Dict[str, Any]],
+                 units_b: Sequence[Dict[str, Any]], target: float = STABILITY_TARGET) -> Dict[str, Any]:
+    """
+    Two coding runs of the same project side by side: their settings, kappa per
+    category over the units both coded (categories matched by id, so ones added or
+    removed between versions appear on one side only), the share of units coded
+    identically, and the units whose codes changed.
+    """
+    a = {u["unit_id"]: u for u in units_a if u.get("status") == "coded"}
+    b = {u["unit_id"]: u for u in units_b if u.get("status") == "coded"}
+    common = [u for u in a if u in b]
+    ids_a = {c["id"]: c["name"] for c in categories_a}
+    ids_b = {c["id"]: c["name"] for c in categories_b}
+    categories = []
+    for cid in list(dict.fromkeys([*ids_a, *ids_b])):
+        name = ids_b.get(cid) or ids_a[cid]
+        if cid not in ids_a or cid not in ids_b:
+            categories.append({"category_id": cid, "name": name, "in": "b" if cid in ids_b else "a"})
+            continue
+        k = cohens_kappa([cid in (a[u].get("category_ids") or []) for u in common],
+                         [cid in (b[u].get("category_ids") or []) for u in common])
+        categories.append({"category_id": cid, "name": name, "in": "both", **k, "strength": strength(k["kappa"]),
+                           "below_target": k["kappa"] is not None and k["kappa"] < target})
+    names = {**ids_a, **ids_b}
+    changed = []
+    for u in common:
+        before, after = set(a[u].get("category_ids") or []), set(b[u].get("category_ids") or [])
+        if before != after:
+            unit = b[u]
+            changed.append({"unit_id": u, "episode_id": unit.get("episode_id"), "episode_title": unit.get("episode_title"),
+                            "start": unit.get("start"), "speaker": unit.get("speaker"), "text": unit.get("text"),
+                            "a": sorted(names.get(c, c) for c in before), "b": sorted(names.get(c, c) for c in after)})
+    return {
+        "a": {k: run_a.get(k) for k in ("run_id", *SETTINGS)},
+        "b": {k: run_b.get(k) for k in ("run_id", *SETTINGS)},
+        "settings_changed": [k for k in SETTINGS if run_a.get(k) != run_b.get(k)],
+        "common_units": len(common), "only_a": len(set(a) - set(b)), "only_b": len(set(b) - set(a)),
+        "identical": round(1 - len(changed) / len(common), 3) if common else None,
+        "categories": categories, "target": target,
+        "changed": changed[:MAX_CHANGED], "changed_total": len(changed),
+    }

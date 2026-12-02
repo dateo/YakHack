@@ -200,7 +200,31 @@ export interface Comparison {
 export interface Agreement {
   units: number;
   coded_by: Record<string, number>;
-  categories: { category_id: string; name: string; comparisons: Comparison[] }[];
+  target?: number;
+  categories: { category_id: string; name: string; comparisons: Comparison[]; below_target?: boolean; note?: string }[];
+}
+
+export interface RunSettings {
+  run_id: string;
+  version: number;
+  model: string;
+  prompt_version: string;
+  unit: string;
+  context_unit: number;
+}
+
+export interface RunComparison {
+  a: RunSettings;
+  b: RunSettings;
+  settings_changed: string[];
+  common_units: number;
+  only_a: number;
+  only_b: number;
+  identical: number | null;
+  target: number;
+  categories: ({ category_id: string; name: string; in: "both" | "a" | "b"; below_target?: boolean } & Partial<Comparison>)[];
+  changed: { unit_id: string; episode_id: string; episode_title?: string; start: number; speaker: string; text: string; a: string[]; b: string[] }[];
+  changed_total: number;
 }
 
 /** Fetch with sign-in but without JSON handling, for CSV download and upload. */
@@ -276,6 +300,8 @@ export const analysisApi = {
       units: number;
     }>;
   },
+  compare: (id: string, a: string, b: string) =>
+    request<RunComparison>(`${p(id)}/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`),
   agreement: (id: string, runId: string, sampleId: string) =>
     request<Agreement>(`${p(id)}/runs/${runId}/samples/${sampleId}/agreement`),
   discard: (id: string, runId: string, suggestionId: string, reason: string) =>

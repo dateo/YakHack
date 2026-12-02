@@ -27,6 +27,8 @@ import {
   type Run,
   kappaText,
   type Agreement,
+  type Comparison,
+  type RunComparison,
   type Sample,
   type SampleDetail,
   type Suggestion,
@@ -637,6 +639,9 @@ function CodingTab({ project, onChange }: { project: Project; onChange: (p: Proj
           {current && <RunDetail project={project} run={current} onRunChanged={runs.reload} onProject={onChange} />}
         </div>
       )}
+      {runs.data && runs.data.filter((r) => r.status === "done").length >= 2 && (
+        <CompareRuns project={project} runs={runs.data.filter((r) => r.status === "done")} />
+      )}
     </div>
   );
 }
@@ -1099,6 +1104,12 @@ export function AgreementTable({ agreement }: { agreement: Agreement }) {
         Coded so far: {coders.map(([name, n]) => `${name} ${n} of ${agreement.units}`).join(" · ")}. Kappa per category:
         above 0.6 substantial, above 0.8 almost perfect agreement (Landis and Koch). Few units with a category make it unstable.
       </p>
+      {agreement.categories.some((c) => c.below_target) && (
+        <Banner tone="warning">
+          {agreement.categories.filter((c) => c.below_target).map((c) => c.name).join(", ")}: kappa against people below{" "}
+          {agreement.target ?? 0.7}. Sharpen the definition or the coding rule, or add examples, then freeze a new version.
+        </Banner>
+      )}
       <div className="overflow-x-auto">
         <table className="w-full text-left">
           <thead>
@@ -1113,7 +1124,18 @@ export function AgreementTable({ agreement }: { agreement: Agreement }) {
             {agreement.categories.flatMap((c) =>
               c.comparisons.map((r, i) => (
                 <tr key={`${c.category_id}-${r.a}-${r.b}`} className="border-t border-border">
-                  <td className="py-1 pr-3">{i === 0 ? c.name : ""}</td>
+                  <td className="py-1 pr-3">
+                    {i === 0 && (
+                      <>
+                        {c.name}
+                        {c.below_target && (
+                          <span className="ml-1 align-middle" title={c.note}>
+                            <StatusBadge tone="warning">below {agreement.target ?? 0.7}</StatusBadge>
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </td>
                   <td className="py-1 pr-3">
                     {r.a} – {r.b}
                   </td>
@@ -1212,5 +1234,137 @@ function SampleCoder({ project, run, sampleId, onClose }: { project: Project; ru
         </div>
       )}
     </SideSheet>
+  );
+}
+
+// --- run comparison (#53) ----------------------------------------------------------
+
+function runLabel(r: Run): string {
+  return `Version ${r.version} · ${formatDate(r.created_at)} · ${r.model}`;
+}
+
+function CompareRuns({ project, runs }: { project: Project; runs: Run[] }) {
+  const [a, setA] = useState(runs[1].run_id);
+  const [b, setB] = useState(runs[0].run_id);
+  const [shown, setShown] = useState<RunComparison | null>(null);
+  const [error, setError] = useState("");
+
+  async function compare() {
+    setError("");
+    try {
+      setShown(await analysisApi.compare(project.project_id, a, b));
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-3 border-t border-border pt-3" aria-label="Compare runs">
+      <h2 className="type-section-title">Compare two runs</h2>
+      <p className="type-caption text-muted-foreground">
+        Same settings twice shows how stable the coding is (target: kappa at least 0.8 per category); another version,
+        model or prompt shows what the change did.
+      </p>
+      {error && <Banner>{error}</Banner>}
+      <div className="flex flex-wrap items-end gap-2">
+        <Field id="cmp-a" label="First run">
+          <Select id="cmp-a" value={a} onChange={(e) => setA(e.target.value)}>
+            {runs.map((r) => (
+              <option key={r.run_id} value={r.run_id}>
+                {runLabel(r)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field id="cmp-b" label="Second run">
+          <Select id="cmp-b" value={b} onChange={(e) => setB(e.target.value)}>
+            {runs.map((r) => (
+              <option key={r.run_id} value={r.run_id}>
+                {runLabel(r)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Button disabled={a === b} onClick={() => void compare()}>
+          <GitCompare aria-hidden /> Compare
+        </Button>
+      </div>
+      {shown && <ComparisonView comparison={shown} />}
+    </section>
+  );
+}
+
+export function ComparisonView({ comparison: c }: { comparison: RunComparison }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <p>
+        {c.settings_changed.length ? (
+          <>Changed between the runs: {c.settings_changed.map((s) => `${fieldLabel(s)} (${String(c.a[s as keyof typeof c.a])} → ${String(c.b[s as keyof typeof c.b])})`).join(", ")}.</>
+        ) : (
+          <>Same settings in both runs.</>
+        )}{" "}
+        {c.identical === null
+          ? "No unit was coded in both."
+          : `${Math.round(c.identical * 100)} % of the ${c.common_units} units coded in both have the same codes.`}
+        {(c.only_a > 0 || c.only_b > 0) && ` ${c.only_a} units only in the first run, ${c.only_b} only in the second.`}
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left">
+          <thead>
+            <tr className="type-caption text-muted-foreground">
+              <th className="py-1 pr-3 font-medium">Category</th>
+              <th className="py-1 pr-3 font-medium">Kappa between the runs</th>
+              <th className="py-1 pr-3 font-medium">Units: both · only first · only second · neither</th>
+            </tr>
+          </thead>
+          <tbody>
+            {c.categories.map((cat) => (
+              <tr key={cat.category_id} className="border-t border-border">
+                <td className="py-1 pr-3">{cat.name}</td>
+                <td className="py-1 pr-3 tabular">
+                  {cat.in !== "both" ? (
+                    `only in the ${cat.in === "a" ? "first" : "second"} run's codebook`
+                  ) : (
+                    <>
+                      {kappaText(cat as Comparison)}
+                      {cat.below_target && (
+                        <span className="ml-1 align-middle">
+                          <StatusBadge tone="warning">below {c.target}</StatusBadge>
+                        </span>
+                      )}
+                    </>
+                  )}
+                </td>
+                <td className="py-1 pr-3 tabular">{cat.in === "both" ? `${cat.both} · ${cat.only_a} · ${cat.only_b} · ${cat.neither}` : "–"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {c.changed_total > 0 && (
+        <details>
+          <summary className="cursor-pointer type-label">
+            {c.changed_total} units with changed codes{c.changed_total > c.changed.length && ` (first ${c.changed.length} shown)`}
+          </summary>
+          <ul className="mt-2 flex flex-col gap-2">
+            {c.changed.map((u) => (
+              <li key={u.unit_id} className="rounded-md border border-border bg-card px-3 py-2">
+                <div className="type-caption text-muted-foreground">
+                  <Link to={`/episodes/${encodeURIComponent(u.episode_id)}?t=${Math.floor(u.start)}`} className="text-primary hover:underline">
+                    {u.episode_title ?? u.episode_id} · {formatTimestamp(u.start)}
+                  </Link>{" "}
+                  · {u.speaker || "Unknown speaker"}
+                </div>
+                <p className="mt-1">{u.text}</p>
+                <p className="mt-1 type-caption">
+                  <del className="text-danger">{u.a.join(", ") || "no category"}</del> →{" "}
+                  <ins className="text-success no-underline">{u.b.join(", ") || "no category"}</ins>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
   );
 }

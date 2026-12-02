@@ -3623,8 +3623,33 @@ async def sample_agreement(project_id: str, run_id: str, sample_id: str, princip
     people: Dict[str, Dict[str, set]] = {}
     for h in humans:
         people.setdefault(h["coder"], {})[h["unit_id"]] = set(h["category_ids"])
+    from runner.agreement import flag_low
+
     return {"sample_id": sample_id, "version": sample["version"],
-            **agreement(version["categories"], sample["unit_ids"], ai, people)}
+            **flag_low(agreement(version["categories"], sample["unit_ids"], ai, people))}
+
+
+@app.get("/analysis/projects/{project_id}/compare")
+async def compare_coding_runs(project_id: str, a: str, b: str, principal: Principal = require("viewer")):
+    """
+    Two finished runs side by side: settings, kappa per category between them over the
+    units both coded, the share coded identically, and the units whose codes changed.
+    With unchanged settings the target is kappa >= 0.8 per category (#53).
+    """
+    from runner.agreement import compare_runs
+
+    _, run_a = await _project_and_run(project_id, a, principal)
+    _, run_b = await _project_and_run(project_id, b, principal)
+    for run in (run_a, run_b):
+        if run["status"] != "done":
+            raise HTTPException(status_code=409, detail=f"Run {run['run_id']} is {run['status']}; compare finished runs.")
+    projects = get_analysis_projects()
+    version_a = await _admin_call(projects.version, project_id, run_a["version"], unavailable="The project could not be loaded.")
+    version_b = await _admin_call(projects.version, project_id, run_b["version"], unavailable="The project could not be loaded.")
+    store = get_coding_runner().store
+    units_a = await _admin_call(store.all_units, a, unavailable="The codings could not be loaded.")
+    units_b = await _admin_call(store.all_units, b, unavailable="The codings could not be loaded.")
+    return compare_runs(run_a, run_b, version_a["categories"], version_b["categories"], units_a, units_b)
 
 
 def main():
