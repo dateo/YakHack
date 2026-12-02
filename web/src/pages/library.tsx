@@ -5,6 +5,8 @@ import { CreatePodcastSheet, DeletePodcastAction, EpisodeActions, PodcastSetting
 import { Page } from "@/components/app-shell";
 import { RequireRole, useAuth } from "@/components/auth";
 import { Button } from "@/components/ui/button";
+import { Checkbox, Field, Input, Textarea } from "@/components/ui/form";
+import { SideSheet } from "@/components/ui/sheet";
 import { Banner, Chip, EmptyState, Skeleton } from "@/components/ui/status";
 import { api, type ProvenanceRecord, type Segment, type Statement } from "@/lib/api";
 import { formatCount, formatDate, formatDuration, formatTimestamp } from "@/lib/format";
@@ -72,22 +74,73 @@ export function statementCounts(statements: Statement[]): string {
 }
 
 /** The summary sentence by sentence, each with its sources; doubtful sentences are marked (#51). */
-export function SummaryStatements({ statements }: { statements: Statement[] }) {
+/** A person's decision on a statement, in words (#53). */
+export function reviewText(r: NonNullable<Statement["review"]>): string {
+  const who = `${r.reviewer}, ${formatDate(r.reviewed_at)}`;
+  const base =
+    r.verdict === "accepted"
+      ? `Accepted by ${who}`
+      : r.verdict === "corrected"
+        ? `Corrected by ${who}: other passages show it. ${r.reason}`
+        : `Rejected by ${who}: ${r.reason}`;
+  return r.outdated ? `${base} (for an earlier wording of the summary)` : base;
+}
+
+export function SummaryStatements({
+  statements,
+  review,
+}: {
+  statements: Statement[];
+  /** with it, reviewers can decide on each statement (#53) */
+  review?: { episodeId: string; segments: Segment[]; onReviewed: () => void };
+}) {
+  const [reviewing, setReviewing] = useState<number | null>(null);
+  const rejected = statements.filter((s) => s.review?.verdict === "rejected" && !s.review.outdated).length;
   return (
     <div className="mt-1 max-w-[70ch]">
-      <p className="type-caption text-subtle-foreground">{statementCounts(statements)}</p>
+      <p className="type-caption text-subtle-foreground">
+        {statementCounts(statements)}
+        {rejected > 0 && ` · ${rejected} rejected by a reviewer`}
+      </p>
       <p className="mt-1 text-muted-foreground">
         {statements.map((s, i) => {
           const flag = flagTitle(s);
+          const r = s.review && !s.review.outdated ? s.review : null;
           return (
             <span key={i}>
               <span
                 data-status={s.status}
-                className={cn(flag && "rounded-sm bg-warning-soft text-foreground underline decoration-warning decoration-wavy")}
-                title={flag}
+                data-review={r?.verdict}
+                className={cn(
+                  flag && !r && "rounded-sm bg-warning-soft text-foreground underline decoration-warning decoration-wavy",
+                  r?.verdict === "rejected" && "text-danger line-through decoration-danger",
+                )}
+                title={s.review ? reviewText(s.review) : flag}
               >
                 {s.text}
               </span>
+              {r?.verdict === "accepted" && (
+                <span className="ml-1 type-caption text-success" title={reviewText(r)}>
+                  ✓
+                </span>
+              )}
+              {r?.verdict === "rejected" && (
+                <span className="ml-1 rounded-sm bg-danger-soft px-1 type-caption text-danger" title={reviewText(r)}>
+                  rejected
+                </span>
+              )}
+              {r?.verdict === "corrected" &&
+                r.passages?.map((p) => (
+                  <Link
+                    key={`c-${p.segment_id}`}
+                    to={`?t=${p.start}`}
+                    className="ml-1 rounded-sm border border-success px-1 align-baseline type-caption tabular text-foreground hover:underline"
+                    title={`Named by ${r.reviewer}: ${p.speaker || "Unknown speaker"}: \u201c${p.text}\u201d`}
+                    data-corrected
+                  >
+                    {formatTimestamp(p.start)}
+                  </Link>
+                ))}
               {s.evidence.map((e) => (
                 <Link
                   key={e.segment_id}
@@ -101,12 +154,145 @@ export function SummaryStatements({ statements }: { statements: Statement[] }) {
                 >
                   {formatTimestamp(e.start)}
                 </Link>
-              ))}{" "}
+              ))}
+              {review && (
+                <ReviewStatementButton onClick={() => setReviewing(i)} label={`Review: ${s.text}`} />
+              )}{" "}
             </span>
           );
         })}
       </p>
+      {review && reviewing !== null && (
+        <StatementReviewSheet
+          episodeId={review.episodeId}
+          index={reviewing}
+          statement={statements[reviewing]}
+          segments={review.segments}
+          onClose={() => setReviewing(null)}
+          onSaved={() => {
+            setReviewing(null);
+            review.onReviewed();
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+function ReviewStatementButton({ onClick, label }: { onClick: () => void; label: string }) {
+  const { can } = useAuth();
+  if (!can("reviewer")) return null;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title="Accept, correct or reject this statement"
+      className="ml-1 rounded-sm px-1 align-baseline type-caption text-subtle-foreground hover:bg-accent hover:text-foreground"
+    >
+      review
+    </button>
+  );
+}
+
+function StatementReviewSheet({
+  episodeId,
+  index,
+  statement,
+  segments,
+  onClose,
+  onSaved,
+}: {
+  episodeId: string;
+  index: number;
+  statement: Statement;
+  segments: Segment[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const prior = statement.review && !statement.review.outdated ? statement.review : null;
+  const [verdict, setVerdict] = useState<"accepted" | "corrected" | "rejected">(prior?.verdict ?? "accepted");
+  const [reason, setReason] = useState(prior?.reason ?? "");
+  const [chosen, setChosen] = useState<number[]>(prior?.segment_indices ?? []);
+  const [search, setSearch] = useState("");
+  const [error, setError] = useState("");
+  const matches = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return segments
+      .map((s, i) => ({ s, i }))
+      .filter(({ s, i }) => chosen.includes(i) || (q.length >= 2 && s.text.toLowerCase().includes(q)))
+      .slice(0, 30);
+  }, [segments, search, chosen]);
+
+  async function save() {
+    setError("");
+    try {
+      await api.reviewStatement(episodeId, index, { verdict, reason, segment_indices: verdict === "corrected" ? chosen : [] });
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  return (
+    <SideSheet
+      open
+      onClose={onClose}
+      title="Review this statement"
+      description="Your decision is kept with your name and the time. A rejected statement stays in the summary, marked."
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" onClick={() => void save()}>
+            Save decision
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <blockquote className="border-l-2 border-border pl-2">{statement.text}</blockquote>
+        {error && <Banner>{error}</Banner>}
+        <fieldset className="flex flex-col gap-2">
+          <legend className="type-label">Decision</legend>
+          {(
+            [
+              ["accepted", "Accept: its passages say this"],
+              ["corrected", "Correct: right, but other passages show it"],
+              ["rejected", "Reject: wrong or not supported"],
+            ] as const
+          ).map(([value, label]) => (
+            <label key={value} className="flex items-center gap-2">
+              <input type="radio" name="verdict" value={value} checked={verdict === value} onChange={() => setVerdict(value)} />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+        {verdict !== "accepted" && (
+          <Field id="sr-reason" label="Why" help={verdict === "rejected" ? "Required: what is wrong with it." : "Required: what the other passages show."}>
+            <Textarea id="sr-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+        )}
+        {verdict === "corrected" && (
+          <div className="flex flex-col gap-2">
+            <Field id="sr-search" label="Find the passages that show it" help="Type a few words from the transcript; pick up to 10.">
+              <Input id="sr-search" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </Field>
+            <ul className="flex flex-col gap-1">
+              {matches.map(({ s, i }) => (
+                <li key={s.segment_id}>
+                  <Checkbox
+                    id={`sr-seg-${i}`}
+                    label={`${formatTimestamp(s.start)} ${s.speaker || ""}: ${s.text}`}
+                    checked={chosen.includes(i)}
+                    onChange={(e) => setChosen((c) => (e.target.checked ? [...c, i] : c.filter((x) => x !== i)))}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </SideSheet>
   );
 }
 
@@ -457,7 +643,10 @@ export function EpisodePage() {
               <div className="min-w-0">
                 <h2 className="type-section-title">Summary</h2>
                 {data.summary_statements?.length ? (
-                  <SummaryStatements statements={data.summary_statements} />
+                  <SummaryStatements
+                    statements={data.summary_statements}
+                    review={{ episodeId, segments: data.segments, onReviewed: reload }}
+                  />
                 ) : (
                   <p className="mt-1 max-w-[70ch] whitespace-pre-wrap text-muted-foreground">{data.summary || "No summary yet."}</p>
                 )}

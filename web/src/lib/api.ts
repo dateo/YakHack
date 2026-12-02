@@ -75,7 +75,21 @@ export interface ProvenanceRecord {
 export type StatementStatus = "supported" | "unsupported" | "contradicted" | "quote_failed" | "uncited" | "unchecked";
 
 /** A sentence of the summary with the passages it rests on and the result of its checks (#51). */
+/** A person's decision on a summary statement (#53); rejected statements stay, marked. */
+export interface StatementReview {
+  verdict: "accepted" | "corrected" | "rejected";
+  reason: string;
+  segment_indices: number[];
+  reviewer: string;
+  reviewed_at: string;
+  /** reviewed for an earlier wording of the summary */
+  outdated?: boolean;
+  /** the passages a correction names */
+  passages?: { segment_index: number; segment_id: string; start: number; speaker: string; text: string }[];
+}
+
 export interface Statement {
+  review?: StatementReview | null;
   text: string;
   status: StatementStatus;
   evidence: {
@@ -300,6 +314,11 @@ export const api = {
       `/podcasts/${encodeURIComponent(podcast)}/episodes`,
     ).then((r) => r.episodes),
   episode: (id: string) => request<EpisodeDetail>(`/episodes/${encodeURIComponent(id)}`),
+  reviewStatement: (episodeId: string, index: number, body: { verdict: StatementReview["verdict"]; reason: string; segment_indices: number[] }) =>
+    request<StatementReview>(`/episodes/${encodeURIComponent(episodeId)}/statements/${index}/review`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
   chat: (body: { question: string; scope: Scope; podcast_name?: string; episode_id?: string; top_n?: number }) =>
     request<ChatResponse>("/chat", { method: "POST", body: JSON.stringify(body) }),
   status: () => request<ProcessingStatus>("/status"),
