@@ -257,6 +257,19 @@ class CodingStore:
                 return None
             raise AdminUnavailableError(str(exc)) from exc
 
+    def delete_project(self, project_id: str) -> int:
+        """Remove every run, unit and suggestion of a project; the number of documents removed."""
+        try:
+            result = self._client().delete_by_query(index=self.index, body={"query": {"term": {"project_id": project_id}}},
+                                                    refresh=True)
+        except AdminUnavailableError:
+            raise
+        except Exception as exc:
+            if _is_missing(exc):
+                return 0
+            raise AdminUnavailableError(str(exc)) from exc
+        return int(result.get("deleted", 0))
+
     def all_units(self, run_id: str) -> List[Dict[str, Any]]:
         """Every coded unit of a run, in transcript order."""
         out, offset = [], 0

@@ -387,6 +387,16 @@ class AnalysisProjects:
         self._record(doc, actor, "codebook.draft", summary, changes)
         return self._save(doc)
 
+    def delete(self, project_id: str, visible_podcasts: Optional[set] = None) -> None:
+        """Remove the project document (its codings are removed by the coding store)."""
+        self.get(project_id, visible_podcasts)
+        client = self._client()
+        try:
+            client.delete(index=self.index, id=project_id, refresh=True)
+        except Exception as exc:
+            if not _is_missing(exc):
+                raise AdminUnavailableError(str(exc)) from exc
+
     def add_category(self, project_id: str, category: Dict[str, Any], actor: str, *, action: str, summary: str,
                      revision: Optional[int] = None, visible_podcasts: Optional[set] = None) -> Dict[str, Any]:
         """Append one category to the draft (an accepted suggestion), recorded under its own action."""

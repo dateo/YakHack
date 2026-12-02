@@ -105,6 +105,13 @@ class FakeSearch:
     def index(self, index, id, body, refresh=False):
         self.docs[id] = copy.deepcopy(body)
 
+    def delete_by_query(self, index, body, refresh=False):
+        (field, value), = body["query"]["term"].items()
+        gone = [k for k, d in self.docs.items() if d.get(field) == value]
+        for k in gone:
+            del self.docs[k]
+        return {"deleted": len(gone)}
+
     def get(self, index, id):
         if id not in self.docs:
             raise NotFound("not_found")
@@ -255,6 +262,13 @@ def test_api_starts_runs_and_lists_codings(monkeypatch, runner, api):
     assert api.get(f"{path}/{run_id}", headers=as_("lab-editor")).status_code == 404
     assert api.get(f"{path}/nope", headers=as_("news-viewer")).status_code == 404
     assert "analysis.run" in [r["action"] for r in api.fakes.audit]
+
+    # deleting the project removes its runs and codings too
+    assert api.delete(f"/analysis/projects/{pid}", headers=as_("lab-editor")).status_code == 404
+    deleted = api.delete(f"/analysis/projects/{pid}", headers=as_("news-editor"))
+    assert deleted.status_code == 200 and deleted.json()["deleted_coding_documents"] == 5  # the run and its 4 units
+    assert api.get(f"/analysis/projects/{pid}", headers=as_("news-viewer")).status_code == 404
+    assert runner.store.runs(pid) == []
 
 
 def test_coding_runs_on_the_judges_server_and_model(monkeypatch):
