@@ -81,6 +81,16 @@ def test_text_without_segments_is_an_error(flm_server):
         flm_client.transcribe([0.0] * 100, "de", env=flm_server.env)
 
 
+def test_an_empty_answer_is_an_error_so_cpu_whisper_takes_over(flm_server):
+    """FastFlowLM without a speech model (started without --asr) answered null; that crashed the job."""
+    flm_server.answer = None
+    with pytest.raises(flm_client.FlmError, match="started with --asr"):
+        flm_client.transcribe([0.0] * 100, "de", env=flm_server.env)
+    flm_server.answer = {"segments": [None, {"start": 0.0, "end": 1.0, "text": "Hallo"}]}
+    assert flm_client.transcribe([0.0] * 100, "de", env=flm_server.env)["segments"] == [
+        {"start": 0.0, "end": 1.0, "text": "Hallo"}]
+
+
 def test_http_errors_and_unreachable_servers_raise(flm_server):
     flm_server.status, flm_server.answer = 500, {"error": "boom"}
     with pytest.raises(flm_client.FlmError, match="HTTP 500"):
