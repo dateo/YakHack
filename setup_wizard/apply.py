@@ -24,10 +24,9 @@ from pathlib import Path
 from typing import Callable, List, Optional
 
 from setup_wizard.detect import ROOT
-from setup_wizard.plan import FLM_PORT, Plan
+from setup_wizard.plan import FLM_PORT, Plan, ollama_models, uses_ollama
 
 SETUP_ENV = ROOT / "docker" / "setup.env"
-JUDGE_MODEL = "gemma3:4b"  # runner/statements.py DEFAULT_JUDGE; the wizard runs without the venv, so not imported
 SETUP_COMPOSE = ROOT / "docker" / "setup.compose.yml"
 LOGS = ROOT / "logs"
 
@@ -162,7 +161,7 @@ def start(plan: Plan, web: bool, say: Callable[[str], None] = print) -> int:
 
 
 def _start(plan: Plan, web: bool, sup: Supervisor, say: Callable[[str], None]) -> int:
-    ollama = plan.llm is not None and plan.llm.provider == "ollama"
+    ollama = uses_ollama(plan)
     profiles = ["--profile", "llm"] if ollama else []
 
     say("\n1. Stack (OpenSearch, SeaweedFS, Keycloak" + (", Ollama" if ollama else "") + ")")
@@ -176,7 +175,7 @@ def _start(plan: Plan, web: bool, sup: Supervisor, say: Callable[[str], None]) -
     if ollama:
         if not wait_for("http://localhost:11434", "Ollama", 120, say=say):
             return 1
-        for model in dict.fromkeys([plan.llm.model, JUDGE_MODEL]):  # Gemma 3 judges the statements (#51)
+        for model in ollama_models(plan):  # the summary model and the judge (#51), where they run on Ollama
             say(f"  downloading {model} once (several GB the first time) …")
             if not run(["docker", "exec", "yakhack-ollama", "ollama", "pull", model], say):
                 return 1

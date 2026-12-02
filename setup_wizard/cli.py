@@ -60,6 +60,7 @@ def show_plan(plan: Plan) -> None:
         where = "on the NPU (FastFlowLM)" if plan.llm.provider == "flm" else \
             f"with Ollama on the {'NVIDIA GPU' if plan.llm_on_gpu else 'CPU'}"
         print(f"  Summaries and chat: {plan.llm.model} {where}: {plan.llm.why}")
+        print(f"  Check    statements are checked by {plan.judge_why}")
         print(f"  Context  {plan.context} tokens" + (" (an hour-long episode fits one request; longer ones are summarized in sections)"
                                                       if plan.context >= 16384 else " (longer episodes are summarized in sections)"))
     for note in plan.notes:

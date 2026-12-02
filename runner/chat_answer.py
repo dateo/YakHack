@@ -95,6 +95,12 @@ class ChatAnswerer:
     def llm(self) -> LLMClient:
         return self._llm or get_llm_client()
 
+    def judge_llm(self) -> LLMClient:
+        """The support check's server: SUPPORT_CHECK_URL when set, else the one that wrote the answer."""
+        from runner.llm import get_judge_client
+
+        return get_judge_client() if (os.getenv("SUPPORT_CHECK_URL") or "").strip() else self.llm
+
     def answer(
         self, question: str, segments: Sequence[Dict[str, Any]], history: Optional[Sequence[Dict[str, str]]] = None
     ) -> ChatAnswer:
@@ -126,7 +132,8 @@ class ChatAnswerer:
 
         enabled = st.support_enabled() and st.support_enabled({"SUPPORT_CHECK": os.getenv("CHAT_SUPPORT_CHECK", "on")})
         judge = st.judge_model()
-        ask = (lambda prompt: self.llm.chat([{"role": "user", "content": prompt}], model=judge, temperature=0.0,
+        judge_llm = self.judge_llm()
+        ask = (lambda prompt: judge_llm.chat([{"role": "user", "content": prompt}], model=judge, temperature=0.0,
                                             max_tokens=st.SUPPORT_MAX_TOKENS)) if enabled else None
         titles = {t for s in sources for t in (s.get("podcast_name"), s.get("episode_title")) if t}
         found = st.build_statements(answer, list(sources), ask, titles=titles, similarity=st.embedding_similarity)

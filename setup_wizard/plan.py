@@ -24,6 +24,13 @@ from setup_wizard.llm_choice import FALLBACK_OLLAMA, LlmOption, context_for
 
 FLM_PORT = 52625
 MIN_NVIDIA_VRAM_GB = 8.0
+# The support check's judge (#51). With planted false statements Gemma 3 4B caught 74 %, Gemma 3 12B 91 %, and
+# neither rejected a true one (benchmarks/results/README.md). 12B needs about 9 GB while it judges (Ollama
+# unloads it when idle) and took about 10 s per statement on the CPU.
+SMALL_JUDGE = "gemma3:4b"
+LARGE_JUDGE = "gemma3:12b"
+LARGE_JUDGE_RAM_GB = 24.0
+LARGE_JUDGE_VRAM_GB = 12.0
 
 
 @dataclass
@@ -42,6 +49,10 @@ class Plan:
     npu_speech: bool = False
     llm: Optional[LlmOption] = None
     llm_on_gpu: bool = False
+    judge: str = SMALL_JUDGE                 # SUPPORT_CHECK_MODEL
+    judge_on_ollama: bool = False            # the judge runs on Ollama
+    judge_on_gpu: bool = False
+    judge_why: str = ""
     flm_host: str = "127.0.0.1"
     context: int = 8192                      # language model context, tokens
     env: Dict[str, str] = field(default_factory=dict)   # docker/setup.env
@@ -97,6 +108,22 @@ def llm_plan(hw: Hardware, plan: Plan, ollama: List[LlmOption], flm: List[LlmOpt
     if plan.llm and plan.llm.provider == "ollama" and hw.discrete_amd and not hw.nvidia:
         plan.notes.append("A dedicated AMD GPU is there: Ollama's ROCm image could run the language model on it "
                           "(docker image ollama/ollama:rocm); the wizard keeps Ollama on the CPU.")
+
+
+def judge_plan(hw: Hardware, plan: Plan) -> None:
+    """The model that checks summary and chat statements against their passages (#51)."""
+    if plan.llm is None:
+        return
+    if hw.nvidia_vram_gb >= LARGE_JUDGE_VRAM_GB or hw.cpu.ram_gb >= LARGE_JUDGE_RAM_GB:
+        plan.judge, plan.judge_on_ollama = LARGE_JUDGE, True
+        plan.judge_on_gpu = hw.nvidia_vram_gb >= LARGE_JUDGE_VRAM_GB
+        where = "the NVIDIA GPU" if hw.nvidia_vram_gb >= LARGE_JUDGE_VRAM_GB else f"the CPU ({hw.cpu.ram_gb:g} GB RAM)"
+        plan.judge_why = (f"Gemma 3 12B with Ollama on {where}: caught 91 % of planted false statements against 74 % "
+                          f"for 4B; about 10 s per statement on a CPU")
+    else:
+        plan.judge, plan.judge_on_ollama = SMALL_JUDGE, plan.llm.provider == "ollama"
+        plan.judge_why = (f"Gemma 3 4B {'on the NPU' if plan.llm.provider == 'flm' else 'with Ollama'}: "
+                          f"{LARGE_JUDGE} catches more false statements but needs {LARGE_JUDGE_RAM_GB:g} GB RAM")
 
 
 def fixes(hw: Hardware, plan: Plan) -> None:
@@ -183,6 +210,10 @@ def runtime(hw: Hardware, plan: Plan) -> None:
         env["LLM_MODEL"] = plan.llm.model
     if plan.llm:
         env["LLM_CONTEXT_TOKENS"] = str(plan.context)
+        env["SUPPORT_CHECK_MODEL"] = plan.judge
+        if plan.judge_on_ollama and plan.llm.provider != "ollama":
+            # summaries on the NPU, the judge on Ollama
+            env["SUPPORT_CHECK_URL"] = f"{'http://ollama:11434' if plan.mode == 'docker' else 'http://localhost:11434'}/v1"
     plan.env = env
     if flm_needed(plan):
         cmd = ["flm", "serve"]
@@ -205,13 +236,19 @@ def compose_override(plan: Plan) -> str:
         lines += _api_service(plan)
     if uses_ollama(plan):
         lines += ["  ollama:", "    environment:", f"      OLLAMA_CONTEXT_LENGTH: \"{plan.context}\""]
-        if plan.llm_on_gpu:
+        if plan.llm_on_gpu or plan.judge_on_gpu:
             lines += _nvidia_devices("    ")
     return "\n".join(lines) + "\n"
 
 
 def uses_ollama(plan: Plan) -> bool:
-    return plan.llm is not None and plan.llm.provider == "ollama"
+    return plan.llm is not None and (plan.llm.provider == "ollama" or plan.judge_on_ollama)
+
+
+def ollama_models(plan: Plan) -> List[str]:
+    """What the wizard downloads into Ollama: the summary model if it runs there, and the judge if it does."""
+    models = [plan.llm.model] if plan.llm and plan.llm.provider == "ollama" else []
+    return list(dict.fromkeys(models + ([plan.judge] if plan.judge_on_ollama else [])))
 
 
 def _api_service(plan: Plan) -> List[str]:
@@ -237,6 +274,7 @@ def make_plan(hw: Hardware, mode: Optional[str] = None, ollama: Optional[List[Ll
     plan = Plan(mode=mode or recommend_mode(hw), context=context_for(hw.cpu.ram_gb))
     speech_plan(hw, plan)
     llm_plan(hw, plan, ollama or [], flm or [], llm_choice)
+    judge_plan(hw, plan)
     fixes(hw, plan)
     runtime(hw, plan)
     return plan

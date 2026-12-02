@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+import os
 import re
 from typing import Any, AsyncIterator, Dict, List, Optional, Sequence
 
@@ -256,6 +257,29 @@ def get_llm_client() -> LLMClient:
     return _default_client
 
 
+_judge_client: Optional["LLMClient"] = None
+
+
+def judge_base_url() -> str:
+    """Where the support check (#51) runs: SUPPORT_CHECK_URL, else the configured language model server."""
+    return (os.getenv("SUPPORT_CHECK_URL") or "").strip() or LLM_BASE_URL
+
+
+def get_judge_client() -> "LLMClient":
+    """
+    The client for the support check. Usually the summary's server; SUPPORT_CHECK_URL
+    names another, e.g. Ollama with a larger judge while summaries run on the NPU.
+    """
+    global _judge_client
+    url = judge_base_url()
+    if url == LLM_BASE_URL:
+        return get_llm_client()
+    if _judge_client is None or _judge_client.settings.base_url != url:
+        # the summary server's API key is not sent to another server
+        _judge_client = LLMClient(LLMSettings(base_url=url, api_key=os.getenv("SUPPORT_CHECK_API_KEY") or None))
+    return _judge_client
+
+
 def check_llm_connection() -> tuple[bool, str]:
     try:
         models = get_llm_client().list_models()
@@ -264,4 +288,5 @@ def check_llm_connection() -> tuple[bool, str]:
         return False, str(exc)
 
 
-__all__ = ["LLMClient", "LLMError", "LLMSettings", "get_llm_client", "check_llm_connection"]
+__all__ = ["LLMClient", "LLMError", "LLMSettings", "get_llm_client", "get_judge_client", "judge_base_url",
+           "check_llm_connection"]

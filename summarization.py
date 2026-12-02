@@ -1,6 +1,7 @@
 from typing import Dict, Any, List, Optional, Tuple, Union, Set
 from typesavtey import PodcastEntry, Metadata 
 import json
+import os
 import time
 from opensearch import init_open_search
 from speakerMerger import apply_final_transcript_cleanup
@@ -10,7 +11,7 @@ from runner.provenance import ANALYSIS_TEMPERATURE
 from runner import statements as statements_mod
 from runner.languages import output_language
 from runner.public_persons import clean_public_persons
-from runner.llm import get_llm_client
+from runner.llm import get_judge_client, get_llm_client
 from logger import logger
 
 # Output caps: a reply that does not stop (seen once in 4.6 minutes) must not hold up the episode
@@ -705,7 +706,9 @@ def quotable_titles(podcast: PodcastEntry, metadata: Any) -> List[str]:
 
 
 def _support(prompt: str, model: Optional[str]) -> str:
-    return get_llm_client().complete(prompt, model=model, max_tokens=statements_mod.SUPPORT_MAX_TOKENS,
+    # SUPPORT_CHECK_URL: the judge on its own server; otherwise the summary's
+    client = get_judge_client() if (os.getenv("SUPPORT_CHECK_URL") or "").strip() else get_llm_client()
+    return client.complete(prompt, model=model, max_tokens=statements_mod.SUPPORT_MAX_TOKENS,
                                      temperature=ANALYSIS_TEMPERATURE)
 
 
