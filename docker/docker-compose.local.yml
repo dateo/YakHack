@@ -29,6 +29,11 @@ services:
       - DISABLE_SECURITY_PLUGIN=true
       - DISABLE_INSTALL_DEMO_CONFIG=true
       - http.max_content_length=500mb
+      # Disk limits as free space, not percent: on a large disk the default 85/90/95 % stop
+      # OpenSearch with tens of GB still free (indices turn read-only at the last one)
+      - cluster.routing.allocation.disk.watermark.low=20gb
+      - cluster.routing.allocation.disk.watermark.high=10gb
+      - cluster.routing.allocation.disk.watermark.flood_stage=5gb
     ulimits:
       memlock: { soft: -1, hard: -1 }
       nofile: { soft: 65536, hard: 65536 }
