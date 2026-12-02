@@ -3067,6 +3067,123 @@ async def debug_single_file_processing(file_path: str, with_speaker_assignment: 
         processing_status["current_file"] = None
 
 
+# --- analysis projects (#52) ------------------------------------------------------------
+
+
+class AnalysisProjectRequest(BaseModel):
+    title: str
+    research_question: str
+    corpus: Dict[str, Any]
+    unit: str = "segment"
+    context_unit: int = 1
+    model: Optional[str] = None
+    categories: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class AnalysisSettingsRequest(BaseModel):
+    revision: Optional[int] = None
+    title: Optional[str] = None
+    research_question: Optional[str] = None
+    corpus: Optional[Dict[str, Any]] = None
+    unit: Optional[str] = None
+    context_unit: Optional[int] = None
+    model: Optional[str] = None
+
+
+class CodebookDraftRequest(BaseModel):
+    revision: Optional[int] = None
+    categories: List[Dict[str, Any]]
+
+
+class CodebookFreezeRequest(BaseModel):
+    revision: Optional[int] = None
+    note: str = ""
+
+
+def get_analysis_projects():
+    from runner.analysis import get_analysis_projects as factory
+
+    return factory()
+
+
+def _actor(principal: Principal) -> str:
+    return principal.username or principal.name or principal.subject
+
+
+async def _corpus_visible_or_404(corpus: Optional[Dict[str, Any]], visible: Optional[set]) -> None:
+    """Every podcast of a corpus must be one this person may see; others answer like unknown ones."""
+    for name in (corpus or {}).get("podcasts") or []:
+        _podcast_or_404(str(name).strip(), visible)
+
+
+@app.get("/analysis/projects")
+async def list_analysis_projects(principal: Principal = require("viewer")):
+    """The analysis projects whose whole corpus this person may see, most recently changed first."""
+    visible = await _visible_podcasts(principal)
+    projects = await _admin_call(get_analysis_projects().list_projects, visible,
+                                 unavailable="The analysis projects could not be loaded.")
+    return {"projects": projects}
+
+
+@app.post("/analysis/projects", status_code=201)
+async def create_analysis_project(request: AnalysisProjectRequest, principal: Principal = require("editor")):
+    """A project with research question, corpus, unit of analysis and an optional first codebook draft."""
+    await _corpus_visible_or_404(request.corpus, await _visible_podcasts(principal))
+    return await _admin_call(get_analysis_projects().create, request.model_dump(), _actor(principal),
+                             unavailable="The project could not be saved.")
+
+
+@app.get("/analysis/projects/{project_id}")
+async def get_analysis_project(project_id: str, principal: Principal = require("viewer")):
+    """The project with its codebook draft, every frozen version and its change history."""
+    return await _admin_call(get_analysis_projects().get, project_id, await _visible_podcasts(principal),
+                             unavailable="The project could not be loaded.")
+
+
+@app.patch("/analysis/projects/{project_id}")
+async def update_analysis_project(project_id: str, request: AnalysisSettingsRequest,
+                                  principal: Principal = require("editor")):
+    """
+    Change the project's settings; fields left out stay. revision: the one you started
+    from; 409 when someone else saved in between.
+    """
+    visible = await _visible_podcasts(principal)
+    changes = request.model_dump(exclude_none=True, exclude={"revision"})
+    if "corpus" in changes:
+        await _corpus_visible_or_404(changes["corpus"], visible)
+    return await _admin_call(get_analysis_projects().update_settings, project_id, changes, _actor(principal),
+                             request.revision, visible, unavailable="The project could not be saved.")
+
+
+@app.put("/analysis/projects/{project_id}/codebook")
+async def save_codebook_draft(project_id: str, request: CodebookDraftRequest, principal: Principal = require("editor")):
+    """Replace the codebook draft. Categories keep their id; new ones get one. Frozen versions stay as they are."""
+    return await _admin_call(get_analysis_projects().put_draft, project_id, request.categories, _actor(principal),
+                             request.revision, await _visible_podcasts(principal),
+                             unavailable="The codebook could not be saved.")
+
+
+@app.post("/analysis/projects/{project_id}/versions", status_code=201)
+async def freeze_codebook(project_id: str, request: CodebookFreezeRequest, principal: Principal = require("editor")):
+    """Freeze the draft as the next codebook version. 400 if a category has no definition, 409 if nothing changed."""
+    return await _admin_call(get_analysis_projects().freeze, project_id, request.note, _actor(principal),
+                             request.revision, await _visible_podcasts(principal),
+                             unavailable="The codebook could not be saved.")
+
+
+@app.get("/analysis/projects/{project_id}/versions/{version}")
+async def get_codebook_version(project_id: str, version: int, principal: Principal = require("viewer")):
+    return await _admin_call(get_analysis_projects().version, project_id, version, await _visible_podcasts(principal),
+                             unavailable="The project could not be loaded.")
+
+
+@app.get("/analysis/projects/{project_id}/diff")
+async def diff_codebook(project_id: str, before: str, after: str = "draft", principal: Principal = require("viewer")):
+    """What changed between two codebook states (version numbers or "draft"), category by category."""
+    return await _admin_call(get_analysis_projects().diff, project_id, before, after,
+                             await _visible_podcasts(principal), unavailable="The project could not be loaded.")
+
+
 def main():
     """Main CLI interface for the API server."""
     parser = argparse.ArgumentParser(description="YakHack API Server")

@@ -46,7 +46,8 @@ AUDIT_INDEX_BODY = {
             "status": {"type": "integer"},
             "method": {"type": "keyword"},
             "route": {"type": "keyword"},
-            "target": {"properties": {"podcast": {"type": "keyword"}, "episode_id": {"type": "keyword"}}},
+            "target": {"properties": {"podcast": {"type": "keyword"}, "episode_id": {"type": "keyword"},
+                                      "project_id": {"type": "keyword"}}},
             "ip": {"type": "keyword"},
         }
     }
@@ -60,6 +61,10 @@ ACTIONS: Dict[tuple, tuple] = {
     ("POST", "/podcasts/{podcast_name:path}/episodes"): ("episode.upload", "Uploaded an episode"),
     ("DELETE", "/episodes/{episode_id}"): ("episode.delete", "Deleted an episode"),
     ("POST", "/episodes/{episode_id}/reprocess"): ("episode.reprocess", "Re-ran an episode"),
+    ("POST", "/analysis/projects"): ("analysis.create", "Created an analysis project"),
+    ("PATCH", "/analysis/projects/{project_id}"): ("analysis.settings", "Changed an analysis project"),
+    ("PUT", "/analysis/projects/{project_id}/codebook"): ("analysis.codebook", "Edited a codebook draft"),
+    ("POST", "/analysis/projects/{project_id}/versions"): ("analysis.freeze", "Froze a codebook version"),
     ("POST", "/chat"): ("chat.ask", "Asked a question"),
     ("POST", "/chat/stream"): ("chat.ask", "Asked a question"),
 }
@@ -116,7 +121,8 @@ def build_record(scope: Dict[str, Any], status: int, now: Optional[datetime] = N
         return None
     action, summary = describe(method, route)
     params = scope.get("path_params") or {}
-    target = {k: v for k, v in (("podcast", params.get("podcast_name")), ("episode_id", params.get("episode_id"))) if v}
+    target = {k: v for k, v in (("podcast", params.get("podcast_name")), ("episode_id", params.get("episode_id")),
+                                ("project_id", params.get("project_id"))) if v}
     client = scope.get("client") or ("", 0)
     return {
         "timestamp": (now or datetime.now(timezone.utc)).isoformat(),
