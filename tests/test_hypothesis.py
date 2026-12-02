@@ -138,3 +138,10 @@ def test_api_runs_a_check(monkeypatch, runner, api):  # noqa: F811
     assert api.get(f"{path}/{hid}", headers=as_("lab-editor")).status_code == 404
     assert api.get(f"{path}/nope", headers=as_("news-viewer")).status_code == 404
     assert "analysis.hypothesis" in [r["action"] for r in api.fakes.audit]
+
+
+def test_the_summary_prompt_forbids_a_preamble():
+    from runner.hypothesis import summary_prompt
+
+    prompt = summary_prompt("s", [{**PASSAGES["s1"], "judgement": {"verdict": "supports"}}])
+    assert "no introduction" in prompt and "[1] (supports; Ben, Folge 1)" in prompt

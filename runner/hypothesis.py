@@ -27,7 +27,7 @@ import json
 import re
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
-HYPOTHESIS_PROMPT_VERSION = "hypothesis-1"
+HYPOTHESIS_PROMPT_VERSION = "hypothesis-2"  # no preamble in the summary
 MAX_CANDIDATES = 100
 PER_QUERY = 40
 MAX_QUERIES = 5
@@ -149,7 +149,8 @@ def summary_prompt(statement: str, cited: Sequence[Dict[str, Any]], language: st
         "Summarise what the passages below say about the statement, fairly and from both sides: first what "
         "supports it, then what contradicts it, then what is undecided. Use only these passages. After every "
         "sentence, cite the passages it rests on in square brackets, e.g. [2] or [2, 5]. Do not give a verdict "
-        "on whether the statement is true; say how the passages are distributed. 100 to 250 words."
+        "on whether the statement is true; say how the passages are distributed. 100 to 250 words. Answer only "
+        "with the summary itself: no introduction such as \"Here is a summary\" or \"Okay, …\", no closing remarks."
         + (f" Write in {language}." if language else "")
         + f"\n\nStatement: {statement}\n\nPassages:\n{listed}"
     )

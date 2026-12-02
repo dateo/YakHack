@@ -143,7 +143,7 @@ The Hypotheses tab tests a statement against the project's corpus (`runner/hypot
 3. **Count:** supports / contradicts / neutral in all, per episode and per speaker.
 4. **Summarise:** both sides, every sentence citing its passages; the sentences are checked against their passages like a summary's statements. **No verdict**: the counts and passages are the result.
 
-Checks run in the background with the coding model and server, at temperature 0, prompt `hypothesis-1`. #54's target: the search finds at least 80 % of the passages people marked as relevant; passages the search does not return cannot be judged.
+Checks run in the background with the coding model and server, at temperature 0, prompt `hypothesis-2`. #54's target: the search finds at least 80 % of the passages people marked as relevant; passages the search does not return cannot be judged.
 
 ## Method appendix
 
