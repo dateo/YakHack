@@ -4239,6 +4239,15 @@ async def delete_questionnaire(questionnaire_id: str, principal: Principal = req
     return {"questionnaire_id": questionnaire_id, "deleted": True, "deleted_answers": removed}
 
 
+@app.post("/questionnaires/feedback/rebuild", dependencies=[require("admin")])
+async def rebuild_questionnaire_feedback():
+    """Index every free-text answer for the chat again (answers stored before slice 4, or a lost index)."""
+    from runner.questionnaire_feedback import rebuild
+
+    return await _admin_call(rebuild, get_questionnaires(), get_questionnaire_answers(), get_questionnaire_feedback(),
+                             unavailable="The chat index for questionnaire answers could not be rebuilt.")
+
+
 # answering (#85, slice 2): signed-in people who may see the podcast, one answer per
 # person, version and episode
 

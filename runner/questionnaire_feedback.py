@@ -205,6 +205,32 @@ class QuestionnaireFeedback:
         return [as_passage(h) for h in response.get("hits", {}).get("hits", [])]
 
 
+def rebuild(questionnaires: Any, answers: Any, feedback: QuestionnaireFeedback) -> Dict[str, int]:
+    """
+    Index the free-text answers of every questionnaire again, each with the questions of
+    the version it answered. For answers stored before the chat used them (slice 4), and
+    after the index was lost. Replaces what is there; safe to run more than once.
+    """
+    done = {"questionnaires": 0, "answers": 0, "indexed": 0}
+    for summary in questionnaires.list():
+        questionnaire = questionnaires.get(summary["questionnaire_id"])
+        versions = {questionnaire.get("version", 1): questionnaire.get("questions", []),
+                    **{v["version"]: v["questions"] for v in questionnaire.get("versions", [])}}
+        counted = False
+        for number, count in sorted((questionnaire.get("answers") or {}).items()):
+            questions = versions.get(int(number))
+            if not count or questions is None:
+                continue
+            as_answered = {**questionnaire, "questions": questions}
+            for answer in answers.answers_of(questionnaire["questionnaire_id"], int(number)):
+                done["indexed"] += feedback.put(as_answered, answer)
+                done["answers"] += 1
+                counted = True
+        done["questionnaires"] += counted
+    logger.info(f" [QUESTIONNAIRES] Chat index rebuilt: {done}")
+    return done
+
+
 _store: Optional[QuestionnaireFeedback] = None
 
 
