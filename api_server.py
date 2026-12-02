@@ -1202,7 +1202,53 @@ async def get_episode(episode_id: str, principal: Principal = require("viewer"))
     episode = await _read_library(get_library_service().get_episode, episode_id)
     if not is_visible(episode.get("podcast_name"), visible):
         raise HTTPException(status_code=404, detail=f"No episode with id {episode_id}.")
+    if episode.get("summary_statements"):
+        from runner.statement_review import attach, get_statement_reviews
+
+        try:
+            reviews = await asyncio.to_thread(get_statement_reviews().for_episode, episode_id)
+        except Exception as exc:  # noqa: BLE001 - the episode is still worth showing without its reviews
+            logger.warning(f" [REVIEW] Statement reviews of {episode_id} not loaded: {exc}")
+            reviews = {}
+        episode["summary_statements"] = attach(episode["summary_statements"], reviews, episode.get("segments") or [])
     return episode
+
+
+class StatementReviewRequest(BaseModel):
+    verdict: str
+    reason: str = ""
+    segment_indices: List[int] = Field(default_factory=list)
+
+
+@app.put("/episodes/{episode_id}/statements/{index}/review")
+async def review_statement(episode_id: str, index: int, request: StatementReviewRequest,
+                           principal: Principal = require("reviewer")):
+    """
+    Decide on one summary statement (#53): accepted, corrected (other passages show it;
+    segment_indices name them) or rejected (a reason is required). Replaces an earlier
+    decision, which stays in the history. Rejected statements stay in the summary, marked.
+    """
+    from runner.statement_review import StatementReviewError, get_statement_reviews, review_doc, validate
+
+    visible = await _visible_podcasts(principal)
+    episode = await _read_library(get_library_service().get_episode, episode_id)
+    if not is_visible(episode.get("podcast_name"), visible):
+        raise HTTPException(status_code=404, detail=f"No episode with id {episode_id}.")
+    statements = episode.get("summary_statements") or []
+    if not 0 <= index < len(statements):
+        raise HTTPException(status_code=404, detail=f"The summary has no statement {index}.")
+    try:
+        decision = validate(request.verdict, request.reason, request.segment_indices, len(episode.get("segments") or []))
+    except StatementReviewError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    reviews = get_statement_reviews()
+    try:
+        previous = (await asyncio.to_thread(reviews.for_episode, episode_id)).get(index)
+        doc = review_doc(episode_id, index, statements[index].get("text", ""), decision, _actor(principal), _now_iso(), previous)
+        await asyncio.to_thread(reviews.put, doc)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=503, detail=f"The review could not be saved. {exc}")
+    return doc
 
 
 # --- podcast administration and the processing queue -------------------------

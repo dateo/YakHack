@@ -97,6 +97,16 @@ The Prompts tab shows what the AI is told, part by part: **fixed** (the rules on
 
 The editors' guidance comes before the fixed rules, which close the prompt, so guidance cannot switch the evidence rules off; other fields are refused. The settings live in the codebook draft (`PUT …/prompt`), are recorded in the history (`prompt.settings`), are frozen with the next version (a prompt change alone is reason enough for a new version), and every run records the settings it used (`prompt_settings`, with prompt versions `coding-4`, `suggest-2`). `GET …/prompts?version=draft|n` returns the parts. The summary and fact-check prompts run per episode, not per project; they are shown read-only.
 
+## Review of summary statements
+
+The statements of an episode's AI summary (#51) can be reviewed on the episode page by reviewers and editors ("review" after each statement; `runner/statement_review.py`):
+
+- **accepted:** its passages say this (a ✓ after the statement);
+- **corrected:** right, but other passages show it: the reviewer picks 1–10 passages, which appear as green time chips;
+- **rejected:** wrong or not supported, with a required reason. It **stays in the summary**, struck through and marked "rejected", so the record stays visible.
+
+Each decision is kept with who and when; a new one replaces it, the earlier stays in the history. Each review stores the statement's wording: when the summary is written again, a review of an earlier wording is shown as such and marks nothing. API: `PUT /episodes/{episode}/statements/{n}/review` with `verdict`, `reason`, `segment_indices`; `GET /episodes/{episode}` returns each statement's `review`. Stored in the OpenSearch index `yakhack-statement-reviews`.
+
 ## Comparing runs
 
 `GET …/compare?a={run}&b={run}` puts two finished runs side by side: which settings differ (codebook version, model, prompt version, unit, context), kappa per category between them over the units both coded (categories matched by id; one added or removed between versions shows on one side only), the share of units coded identically, and the units whose codes changed. Two runs with the same settings measure how stable the coding is: #53's target is kappa ≥ 0.8 per category. The web app compares any two finished runs in the Coding tab.

@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import type { Segment, Statement } from "@/lib/api";
-import { ProvenancePanel, SegmentText, SummaryStatements, flagTitle, provenanceLine, statementCounts } from "@/pages/library";
+import { ProvenancePanel, SegmentText, SummaryStatements, flagTitle, provenanceLine, reviewText, statementCounts } from "@/pages/library";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -104,5 +104,38 @@ describe("automatic check wording (#51)", () => {
     );
     expect(flagTitle({ ...base, status: "supported" })).toBeUndefined();
     expect(flagTitle({ ...base, status: "uncited" })).toBe("No source given: verify it before relying on it.");
+  });
+});
+
+describe("reviewed statements (#53)", () => {
+  const base = { status: "supported" as const, evidence: [], quote_check: { status: "none" as const, missing: [] } };
+  const review = (over: object) => ({ verdict: "accepted" as const, reason: "", segment_indices: [], reviewer: "anna", reviewed_at: "2026-12-02T10:00:00Z", ...over });
+
+  it("keeps rejected statements, marked, and shows corrections and acceptances", () => {
+    const host = render(
+      <MemoryRouter>
+        <SummaryStatements
+          statements={[
+            { ...base, text: "Die Mehrheit will eine staatliche E-ID.", review: review({}) },
+            { ...base, text: "Das Parlament stimmte dafür.", review: review({ verdict: "rejected", reason: "Es stimmte dagegen." }) },
+            { ...base, text: "87 Prozent wollen sie vom Staat.", review: review({ verdict: "corrected", reason: "Siehe Umfrage.", segment_indices: [3],
+              passages: [{ segment_index: 3, segment_id: "ep:3", start: 431, speaker: "Simon", text: "87% der Befragten" }] }) },
+            { ...base, text: "Neu formuliert.", review: review({ verdict: "rejected", reason: "alt", outdated: true }) },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    expect(host.textContent).toContain("1 rejected by a reviewer");
+    const rejected = host.querySelector("[data-review='rejected']");
+    expect(rejected?.textContent).toBe("Das Parlament stimmte dafür.");  // still there
+    expect(rejected?.getAttribute("title")).toContain("Rejected by anna");
+    expect(rejected?.getAttribute("title")).toContain("Es stimmte dagegen.");
+    expect(host.querySelector("a[data-corrected]")?.getAttribute("href")).toBe("/?t=431");
+    expect(host.querySelectorAll("[data-review]")).toHaveLength(3);  // the outdated review marks nothing
+    expect(host.querySelectorAll("button")).toHaveLength(0);  // no review buttons without the review prop
+  });
+
+  it("says who decided what, and when a review is for an earlier wording", () => {
+    expect(reviewText(review({ verdict: "rejected", reason: "Falsch.", outdated: true }))).toMatch(/^Rejected by anna, .*: Falsch\. \(for an earlier wording of the summary\)$/);
   });
 });
