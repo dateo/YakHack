@@ -1,0 +1,66 @@
+"""
+End-to-end: a questionnaire for a podcast (#85, slice 1).
+
+Creates a podcast, a questionnaire with a scale, a choice and a free-text question,
+edits it, checks the list and the refusals, and deletes both. Needs no language model
+and no upload:
+
+    scripts/e2e.sh -k questionnaire
+"""
+
+from __future__ import annotations
+
+import uuid
+
+import pytest
+
+from test_upload_roundtrip import API, client  # noqa: F401 - the client fixture
+
+pytestmark = [
+    pytest.mark.e2e,
+    pytest.mark.skipif(not API, reason="set YAKHACK_E2E_API to a running YakHack API to run end-to-end tests"),
+]
+
+QUESTIONS = [
+    {"text": "Wie gefällt dir die Folge?", "kind": "scale", "low_label": "gar nicht", "high_label": "sehr", "required": True},
+    {"text": "Welche Themen willst du hören?", "kind": "multiple", "options": ["Datenschutz", "Sicherheit"]},
+    {"text": "Was fehlt dir?", "kind": "text"},
+]
+
+
+def test_questionnaire_lifecycle(client):  # noqa: F811
+    podcast = f"e2e-questionnaire-{uuid.uuid4().hex[:6]}"
+    client.post("/podcasts", json={"podcast_name": podcast, "language": "de",
+                                   "description": "End-to-end test; safe to delete.", "default_speakers": []}
+                ).raise_for_status()
+    qid = None
+    try:
+        bad = client.post("/questionnaires", json={"podcast_name": podcast, "title": "x", "questions": [{"kind": "essay"}]})
+        assert bad.status_code == 400, bad.text
+        unknown = client.post("/questionnaires", json={"podcast_name": podcast, "title": "x", "episode_ids": ["nope"]})
+        assert unknown.status_code == 400, unknown.text
+
+        created = client.post("/questionnaires", json={"podcast_name": podcast, "title": "Feedback", "questions": QUESTIONS})
+        assert created.status_code == 201, created.text
+        doc = created.json()
+        qid = doc["questionnaire_id"]
+        assert [q["kind"] for q in doc["questions"]] == ["scale", "multiple", "text"] and doc["version"] == 1
+
+        listed = client.get("/questionnaires", params={"podcast": podcast}).raise_for_status().json()["questionnaires"]
+        assert [(q["questionnaire_id"], q["questions"], q["answers"]) for q in listed] == [(qid, 3, 0)]
+
+        edited = client.put(f"/questionnaires/{qid}", json={"revision": doc["revision"], "title": "Hörerumfrage",
+                                                            "questions": doc["questions"][:2]})
+        assert edited.status_code == 200, edited.text
+        assert edited.json()["version"] == 1 and len(edited.json()["questions"]) == 2  # no answers yet: changed in place
+        stale = client.put(f"/questionnaires/{qid}", json={"revision": doc["revision"], "title": "Alt"})
+        assert stale.status_code == 409
+        print(f"\nquestionnaire {qid}: {[h['summary'] for h in edited.json()['history']]}")
+
+        assert client.delete(f"/questionnaires/{qid}").status_code == 200
+        qid = None
+        assert client.get("/questionnaires", params={"podcast": podcast}).json()["questionnaires"] == []
+    finally:
+        if qid:
+            client.delete(f"/questionnaires/{qid}")
+        client.delete(f"/podcasts/{podcast}")
