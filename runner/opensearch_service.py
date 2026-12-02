@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 from datetime import datetime
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -13,6 +15,14 @@ from config import (
 )
 from runner.hardware_manager import hardware_manager
 from runner.models import Episode, TranscriptSegment, dataclass_to_dict
+
+
+def pool_size() -> int:
+    """OPENSEARCH_POOL_SIZE: connections the client keeps open (default 16)."""
+    try:
+        return max(1, int(os.getenv("OPENSEARCH_POOL_SIZE", "16")))
+    except ValueError:
+        return 16
 
 
 class OpenSearchService:
@@ -30,6 +40,10 @@ class OpenSearchService:
                 use_ssl=OPENSEARCH_USE_SSL,
                 verify_certs=False,
                 http_auth=(OPENSEARCH_USER, OPENSEARCH_INITIAL_ADMIN_PASSWORD),
+                # urllib3's default is one connection per host: with requests and background work
+                # (coding runs, exports) in parallel threads, every extra connection was discarded
+                # ("Connection pool is full ... Connection pool size: 1").
+                pool_maxsize=pool_size(),
             ),
         )
 
