@@ -387,6 +387,24 @@ class AnalysisProjects:
         self._record(doc, actor, "codebook.draft", summary, changes)
         return self._save(doc)
 
+    def add_category(self, project_id: str, category: Dict[str, Any], actor: str, *, action: str, summary: str,
+                     revision: Optional[int] = None, visible_podcasts: Optional[set] = None) -> Dict[str, Any]:
+        """Append one category to the draft (an accepted suggestion), recorded under its own action."""
+        doc = self._edit(project_id, revision, visible_podcasts)
+        before = doc.get("draft", {}).get("categories", [])
+        new = validate_categories([*before, {k: v for k, v in category.items() if k != "id"}])
+        doc["draft"]["categories"] = new
+        self._record(doc, actor, action, summary, diff_categories(before, new))
+        return self._save(doc)
+
+    def record_event(self, project_id: str, actor: str, action: str, summary: str,
+                     changes: Optional[List[Dict[str, Any]]] = None,
+                     visible_podcasts: Optional[set] = None) -> Dict[str, Any]:
+        """A history entry without a change to the project itself (e.g. a discarded suggestion)."""
+        doc = self._edit(project_id, None, visible_podcasts)
+        self._record(doc, actor, action, summary, changes or [])
+        return self._save(doc)
+
     def freeze(self, project_id: str, note: str, actor: str, revision: Optional[int] = None,
                visible_podcasts: Optional[set] = None) -> Dict[str, Any]:
         """The draft becomes the next numbered version; it never changes afterwards."""

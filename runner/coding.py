@@ -48,6 +48,8 @@ CODINGS_INDEX_BODY = {
             "start": {"type": "float"},
             "created_at": {"type": "date"},
             "codes": {"type": "object", "enabled": False},
+            "rejected": {"type": "object", "enabled": False},
+            "suggestions": {"type": "object", "enabled": False},
         }
     }
 }
@@ -244,6 +246,26 @@ class CodingStore:
         total = hits.get("total", 0)
         return {"total": total.get("value", 0) if isinstance(total, dict) else total,
                 "docs": [h["_source"] for h in hits.get("hits", [])]}
+
+    def get(self, doc_id: str) -> Optional[Dict[str, Any]]:
+        try:
+            return self._client().get(index=self.index, id=doc_id)["_source"]
+        except AdminUnavailableError:
+            raise
+        except Exception as exc:
+            if _is_missing(exc):
+                return None
+            raise AdminUnavailableError(str(exc)) from exc
+
+    def all_units(self, run_id: str) -> List[Dict[str, Any]]:
+        """Every coded unit of a run, in transcript order."""
+        out, offset = [], 0
+        while True:
+            page = self.units(run_id, size=PAGE, offset=offset)
+            out += page["docs"]
+            offset += PAGE
+            if offset >= page["total"] or not page["docs"]:
+                return out
 
     def runs(self, project_id: str) -> List[Dict[str, Any]]:
         found = self.search([{"term": {"doc_type": "run"}}, {"term": {"project_id": project_id}}],

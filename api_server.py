@@ -3098,6 +3098,7 @@ class CodebookDraftRequest(BaseModel):
 class CodebookFreezeRequest(BaseModel):
     revision: Optional[int] = None
     note: str = ""
+    start_run: bool = False  # recode the corpus with the new version right away
 
 
 def get_analysis_projects():
@@ -3165,10 +3166,22 @@ async def save_codebook_draft(project_id: str, request: CodebookDraftRequest, pr
 
 @app.post("/analysis/projects/{project_id}/versions", status_code=201)
 async def freeze_codebook(project_id: str, request: CodebookFreezeRequest, principal: Principal = require("editor")):
-    """Freeze the draft as the next codebook version. 400 if a category has no definition, 409 if nothing changed."""
-    return await _admin_call(get_analysis_projects().freeze, project_id, request.note, _actor(principal),
-                             request.revision, await _visible_podcasts(principal),
-                             unavailable="The codebook could not be saved.")
+    """
+    Freeze the draft as the next codebook version. 400 if a category has no definition,
+    409 if nothing changed. start_run: also code the corpus with the new version
+    (the recoding after accepted suggestions); the run is returned as started_run.
+    """
+    visible = await _visible_podcasts(principal)
+    project = await _admin_call(get_analysis_projects().freeze, project_id, request.note, _actor(principal),
+                                request.revision, visible, unavailable="The codebook could not be saved.")
+    if not request.start_run:
+        return project
+    version = project["versions"][-1]
+    runner = get_coding_runner()
+    run = await _admin_call(runner.start, project, version, _actor(principal),
+                            unavailable="The coding run could not be started.")
+    _launch(runner.execute(project, version, run))
+    return {**project, "started_run": run}
 
 
 @app.get("/analysis/projects/{project_id}/versions/{version}")
@@ -3287,6 +3300,146 @@ async def resume_coding_run(project_id: str, run_id: str, principal: Principal =
     run = await _admin_call(runner.resume, project, run, unavailable="The coding run could not be changed.")
     _launch(runner.execute(project, version, run))
     return run
+
+
+class SuggestionAcceptRequest(BaseModel):
+    revision: Optional[int] = None
+    name: Optional[str] = None
+    definition: Optional[str] = None
+    anchor_example: Optional[str] = None
+    coding_rule: Optional[str] = None
+
+
+class SuggestionDiscardRequest(BaseModel):
+    reason: str = ""
+
+
+def _suggestions_id(run_id: str) -> str:
+    return f"{run_id}:suggestions"
+
+
+async def _generate_suggestions(project: Dict[str, Any], version: Dict[str, Any], run: Dict[str, Any],
+                                record: Dict[str, Any], kept: List[Dict[str, Any]]) -> None:
+    """Make the suggestions and store them after the decided ones kept from before."""
+    from runner.llm import get_judge_client
+    from runner.statements import judge_model
+    from runner.suggestions import SUGGESTIONS_MAX_TOKENS, suggest
+
+    store = get_coding_runner().store
+
+    def ask(prompt: str) -> str:
+        return get_judge_client().complete(prompt, model=project.get("model") or judge_model(), temperature=0.0,
+                                           max_tokens=SUGGESTIONS_MAX_TOKENS)
+
+    try:
+        units = await asyncio.to_thread(store.all_units, run["run_id"])
+        found = await asyncio.to_thread(suggest, project, project["draft"]["categories"] or version["categories"],
+                                        units, ask)
+        record.update(status="done", suggestions=kept + found, finished_at=_now_iso())
+    except Exception as exc:  # noqa: BLE001 - the record says why
+        logger.error(f" [SUGGEST] Run {run['run_id']}: {exc}")
+        record.update(status="failed", error=str(exc)[:500], finished_at=_now_iso())
+    await asyncio.to_thread(store.put, _suggestions_id(run["run_id"]), record)
+
+
+def _now_iso() -> str:
+    from runner.coding import utc_now
+
+    return utc_now()
+
+
+@app.post("/analysis/projects/{project_id}/runs/{run_id}/suggestions", status_code=202)
+async def suggest_categories(project_id: str, run_id: str, principal: Principal = require("editor")):
+    """
+    Propose new categories from the material the run could not code (its residual notes),
+    in the background. 409 unless the run is done, or while suggestions are being made.
+    Replaces earlier suggestions of the run that were neither accepted nor discarded.
+    """
+    from runner.statements import judge_model
+    from runner.suggestions import SUGGESTIONS_PROMPT_VERSION
+
+    project, run = await _project_and_run(project_id, run_id, principal)
+    if run["status"] != "done":
+        raise HTTPException(status_code=409, detail=f"Run {run_id} is {run['status']}; suggestions need a finished run.")
+    store = get_coding_runner().store
+    previous = await _admin_call(store.get, _suggestions_id(run_id), unavailable="The suggestions could not be loaded.")
+    if previous and previous.get("status") == "generating":
+        raise HTTPException(status_code=409, detail="Suggestions for this run are being made.")
+    version = await _admin_call(get_analysis_projects().version, project_id, run["version"],
+                                unavailable="The project could not be loaded.")
+    record = {"doc_type": "suggestions", "project_id": project_id, "run_id": run_id, "status": "generating",
+              "created_at": _now_iso(), "created_by": _actor(principal), "finished_at": None, "error": None,
+              "model": project.get("model") or judge_model(), "prompt_version": SUGGESTIONS_PROMPT_VERSION,
+              "suggestions": [s for s in (previous or {}).get("suggestions", []) if s["status"] != "open"]}
+    await _admin_call(store.put, _suggestions_id(run_id), record, unavailable="The suggestions could not be saved.")
+    _launch(_generate_suggestions(project, version, run, dict(record), list(record["suggestions"])))
+    return record
+
+
+@app.get("/analysis/projects/{project_id}/runs/{run_id}/suggestions")
+async def list_suggestions(project_id: str, run_id: str, principal: Principal = require("viewer")):
+    await _project_and_run(project_id, run_id, principal)
+    found = await _admin_call(get_coding_runner().store.get, _suggestions_id(run_id),
+                              unavailable="The suggestions could not be loaded.")
+    if found is None:
+        raise HTTPException(status_code=404, detail="No suggestions for this run yet.")
+    return found
+
+
+async def _open_suggestion(project_id: str, run_id: str, suggestion_id: str, principal: Principal):
+    from runner.suggestions import find
+
+    await _project_and_run(project_id, run_id, principal)
+    record = await _admin_call(get_coding_runner().store.get, _suggestions_id(run_id),
+                               unavailable="The suggestions could not be loaded.")
+    suggestion = find(record, suggestion_id)
+    if suggestion is None:
+        raise HTTPException(status_code=404, detail=f"No suggestion {suggestion_id} for this run.")
+    if suggestion["status"] != "open":
+        raise HTTPException(status_code=409, detail=f"Suggestion {suggestion_id} was already {suggestion['status']}.")
+    return record, suggestion
+
+
+@app.post("/analysis/projects/{project_id}/runs/{run_id}/suggestions/{suggestion_id}/accept")
+async def accept_suggestion(project_id: str, run_id: str, suggestion_id: str, request: SuggestionAcceptRequest,
+                            principal: Principal = require("editor")):
+    """
+    Put a suggested category into the codebook draft, as suggested or with the fields
+    given here. Freeze a new version (with start_run) to recode the corpus with it.
+    """
+    record, suggestion = await _open_suggestion(project_id, run_id, suggestion_id, principal)
+    edits = request.model_dump(exclude_none=True, exclude={"revision"})
+    category = {k: suggestion[k] for k in ("name", "definition", "anchor_example", "coding_rule")}
+    category.update(edits)
+    category["origin"] = "inductive"
+    summary = (f"Accepted the suggested category {category['name']} ({len(suggestion['units'])} units in run {run_id})"
+               + (", edited first." if edits else "."))
+    project = await _admin_call(get_analysis_projects().add_category, project_id, category, _actor(principal),
+                                action="suggestion.accept", summary=summary, revision=request.revision,
+                                visible_podcasts=await _visible_podcasts(principal),
+                                unavailable="The codebook could not be saved.")
+    suggestion.update(status="accepted", decided_by=_actor(principal), decided_at=_now_iso(),
+                      category_id=project["draft"]["categories"][-1]["id"])
+    await _admin_call(get_coding_runner().store.put, _suggestions_id(run_id), record,
+                      unavailable="The suggestions could not be saved.")
+    return project
+
+
+@app.post("/analysis/projects/{project_id}/runs/{run_id}/suggestions/{suggestion_id}/discard")
+async def discard_suggestion(project_id: str, run_id: str, suggestion_id: str, request: SuggestionDiscardRequest,
+                             principal: Principal = require("editor")):
+    """Leave a suggested category out of the codebook; the project's history keeps the decision."""
+    record, suggestion = await _open_suggestion(project_id, run_id, suggestion_id, principal)
+    reason = request.reason.strip()[:1000]
+    await _admin_call(get_analysis_projects().record_event, project_id, _actor(principal), "suggestion.discard",
+                      f"Discarded the suggested category {suggestion['name']}." + (f" {reason}" if reason else ""),
+                      [{"field": "suggestion", "before": None,
+                        "after": {"name": suggestion["name"], "definition": suggestion["definition"]}}],
+                      await _visible_podcasts(principal), unavailable="The project could not be saved.")
+    suggestion.update(status="discarded", decided_by=_actor(principal), decided_at=_now_iso(), reason=reason)
+    await _admin_call(get_coding_runner().store.put, _suggestions_id(run_id), record,
+                      unavailable="The suggestions could not be saved.")
+    return record
 
 
 def main():
