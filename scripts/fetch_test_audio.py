@@ -42,7 +42,7 @@ import httpx
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "data" / "test-audio"
-USER_AGENT = "yakhack-test-audio-fetcher/1.0 (+https://github.com/noahzmr/YakHack)"
+USER_AGENT = "yakhack-test-audio-fetcher/1.0 (+https://github.com/dateo/YakHack)"
 
 AMI_AUDIO = "https://groups.inf.ed.ac.uk/ami/AMICorpusMirror/amicorpus/{meeting}/audio/{meeting}.Mix-Headset.wav"
 AMI_ANNOTATIONS = "https://groups.inf.ed.ac.uk/ami/AMICorpusAnnotations/ami_public_manual_1.6.2.zip"
