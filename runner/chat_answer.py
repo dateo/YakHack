@@ -30,7 +30,9 @@ from runner.chat_context import (
     build_messages,
     clean_history,
     parse_follow_ups,
+    questionnaire_note,
     retrieval_query,
+    with_note,
 )
 from runner import a2ui
 from runner.llm import LLMClient, LLMError, get_llm_client
@@ -123,7 +125,9 @@ class ChatAnswerer:
             reply = self.llm.chat(build_messages(question, context, history), temperature=self.temperature)
         except LLMError as exc:
             raise ChatAnswerError(str(exc)) from exc
-        return ChatAnswer(answer=reply.strip(), sources=context.sources, provenance=self.provenance(context.sources),
+        # the statements are checked on the model's own words; the note is added after
+        return ChatAnswer(answer=with_note(reply, questionnaire_note(question, reply, context.sources)),
+                          sources=context.sources, provenance=self.provenance(context.sources),
                           statements=self.check(reply, context.sources))
 
     def check(self, answer: str, sources: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -309,7 +313,7 @@ class ChatService:
         if not text.strip():
             yield a2ui.update_data(sid, a2ui.step("The language model returned an empty answer. Ask again.", a2ui.STEP_FAILED), "/step")
             return
-        yield a2ui.update_data(sid, text.strip(), "/answer")
+        yield a2ui.update_data(sid, with_note(text, questionnaire_note(question, text, context.sources)), "/answer")
         yield a2ui.update_data(sid, self.answerer.provenance(context.sources), "/provenance")
         yield a2ui.update_data(sid, a2ui.step(f"Read {count} {noun} · checking the sources…", a2ui.STEP_RUNNING), "/step")
         checked = await asyncio.to_thread(self.answerer.check, text, context.sources)

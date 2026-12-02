@@ -146,6 +146,42 @@ def build_messages(
     return messages
 
 
+_CITED = re.compile(r"\[(\d+)\]")
+_GERMAN = {"der", "die", "das", "und", "ist", "nicht", "ein", "eine", "was", "wie", "welche", "welcher", "wer", "sich",
+           "mit", "von", "zu", "den", "dem", "des", "im", "auf", "für", "über", "haben", "hat", "sind", "wird", "werden"}
+
+
+def _is_german(text: str) -> bool:
+    words = re.findall(r"[a-zäöüß]+", text.lower())
+    return bool(words) and (any(ch in text.lower() for ch in "äöüß") or sum(w in _GERMAN for w in words) * 5 >= len(words))
+
+
+def questionnaire_note(question: str, answer: str, sources: Sequence[Dict[str, Any]]) -> str:
+    """
+    A note under an answer that cites questionnaire answers (#85): which [n] they are and
+    that nobody said them in the podcast. Added in code, because the model does not
+    reliably say so itself (seen with Gemma 3 4B). Empty when no such passage is cited.
+    In German for a German question, else in English.
+    """
+    kinds = {int(s.get("number", i + 1)): s.get("kind") for i, s in enumerate(sources)}
+    cited = sorted({int(n) for n in _CITED.findall(answer) if kinds.get(int(n)) == "questionnaire_answer"})
+    if not cited:
+        return ""
+    german = _is_german(question)
+    refs = [f"[{n}]" for n in cited]
+    joined = refs[0] if len(refs) == 1 else ", ".join(refs[:-1]) + (" und " if german else " and ") + refs[-1]
+    if german:
+        return (f"Hinweis: {joined} ist eine Antwort aus einem Fragebogen, nicht etwas, das im Podcast gesagt wurde."
+                if len(cited) == 1 else
+                f"Hinweis: {joined} sind Antworten aus Fragebögen, nicht etwas, das im Podcast gesagt wurde.")
+    return (f"Note: {joined} is a questionnaire answer, not something said in the podcast." if len(cited) == 1 else
+            f"Note: {joined} are questionnaire answers, not something said in the podcast.")
+
+
+def with_note(answer: str, note: str) -> str:
+    return f"{answer.strip()}\n\n{note}" if note else answer.strip()
+
+
 FOLLOW_UP_PROMPT = (
     "Suggest up to {n} short follow-up questions a listener might ask next about these "
     "podcast passages. Each must be answerable from the passages, must not repeat the "
