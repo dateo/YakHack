@@ -117,13 +117,15 @@ class ChatRetriever:
         episode_id: Optional[str] = None,
         top_n: int = DEFAULT_TOP_N,
         podcast_names: Optional[Sequence[str]] = None,
+        questionnaire_ids: Optional[Sequence[str]] = None,
     ) -> List[Dict[str, Any]]:
         """
         Retrieve the segments most relevant to a question within a scope.
 
         Returns:
             Segments ordered most relevant first, each with speaker, start,
-            end and text.
+            end and text. With questionnaire_ids, answers to those questionnaires
+            join them (kind "questionnaire_answer"), ranked by the same score.
 
         Raises:
             ChatScopeError: the scope and fields are inconsistent.
@@ -139,7 +141,7 @@ class ChatRetriever:
             visibility = {"podcast_names": list(podcast_names)}
         embedding = await self.embedding_service.embed_question(question)
 
-        return await asyncio.to_thread(
+        segments = await asyncio.to_thread(
             lambda: self.index_service.search_segments(
                 embedding,
                 top_n=top_n,
@@ -147,3 +149,12 @@ class ChatRetriever:
                 **visibility,
             )
         )
+        if not questionnaire_ids:
+            return segments
+        # questionnaire answers the person may see results of (#85, slice 4), next to the transcript
+        from runner.questionnaire_feedback import get_questionnaire_feedback, merge
+
+        feedback = await asyncio.to_thread(
+            lambda: get_questionnaire_feedback().search(embedding, questionnaire_ids, **filters.as_kwargs())
+        )
+        return merge(segments, feedback, top_n)

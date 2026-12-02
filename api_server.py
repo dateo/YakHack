@@ -1082,6 +1082,21 @@ def get_chat_service():
     return _chat_service
 
 
+async def _chat_questionnaires(principal: Principal, visible: Optional[set]) -> List[str]:
+    """
+    Questionnaires whose answers the chat may use for this person (#85, slice 4): the
+    same rule as their results, so reviewers all of their podcasts', viewers the
+    published ones. When they cannot be listed, the chat answers from transcripts only.
+    """
+    try:
+        found = await asyncio.to_thread(get_questionnaires().list, None, visible)
+    except Exception as exc:
+        logger.warning(f" Questionnaires for the chat could not be listed: {exc}")
+        return []
+    return [q["questionnaire_id"] for q in found
+            if q.get("answers") and (principal.has("reviewer") or q.get("results_published"))]
+
+
 @app.post("/chat")
 async def chat(request: ChatRequest, principal: Principal = require("viewer")):
     """
@@ -1103,6 +1118,7 @@ async def chat(request: ChatRequest, principal: Principal = require("viewer")):
             episode_id=request.episode_id,
             top_n=request.top_n,
             podcast_names=visible,
+            questionnaire_ids=await _chat_questionnaires(principal, visible),
             history=[turn.model_dump() for turn in request.history],
         )
     except (ChatScopeError, ValueError) as exc:
@@ -1711,6 +1727,7 @@ async def chat_stream(request: ChatRequest, principal: Principal = require("view
             episode_id=request.episode_id,
             top_n=request.top_n,
             podcast_names=visible,
+            questionnaire_ids=await _chat_questionnaires(principal, visible),
             history=[turn.model_dump() for turn in request.history],
             follow_ups=request.follow_ups,
         ):
@@ -4216,6 +4233,7 @@ async def delete_questionnaire(questionnaire_id: str, principal: Principal = req
     await _admin_call(get_questionnaires().get, questionnaire_id, visible, unavailable="The questionnaire could not be loaded.")
     removed = await _admin_call(get_questionnaire_answers().delete_questionnaire, questionnaire_id,
                                 unavailable="The answers could not be deleted.")
+    await _feedback_change(lambda f: f.remove(questionnaire_id=questionnaire_id))
     await _admin_call(get_questionnaires().delete, questionnaire_id, visible,
                       unavailable="The questionnaire could not be deleted.")
     return {"questionnaire_id": questionnaire_id, "deleted": True, "deleted_answers": removed}
@@ -4237,6 +4255,23 @@ class QuestionnaireAnswerRequest(BaseModel):
     values: Dict[str, Any]
 
 
+def get_questionnaire_feedback():
+    from runner.questionnaire_feedback import get_questionnaire_feedback as factory
+
+    return factory()
+
+
+async def _feedback_change(change) -> None:
+    """
+    Keep the chat's copy of free-text answers in step (#85, slice 4). The answer itself
+    is already stored: a failure here is logged, not reported as a failed answer.
+    """
+    try:
+        await asyncio.to_thread(change, get_questionnaire_feedback())
+    except Exception as exc:
+        logger.warning(f" Questionnaire answers for the chat could not be updated: {exc}")
+
+
 def _respondent(principal: Principal) -> str:
     return principal.username or principal.subject
 
@@ -4252,8 +4287,10 @@ async def answer_questionnaire(questionnaire_id: str, request: QuestionnaireAnsw
                                       unavailable="The questionnaire could not be loaded.")
     if request.revision != questionnaire.get("revision", 0):
         raise HTTPException(status_code=409, detail="The questionnaire changed since you opened it. Reload it and answer again.")
-    return await _admin_call(get_questionnaire_answers().save, questionnaire, _respondent(principal), request.episode_id,
-                             request.values, unavailable="The answer could not be saved.")
+    saved = await _admin_call(get_questionnaire_answers().save, questionnaire, _respondent(principal), request.episode_id,
+                              request.values, unavailable="The answer could not be saved.")
+    await _feedback_change(lambda f: f.put(questionnaire, saved))
+    return saved
 
 
 @app.get("/questionnaires/{questionnaire_id}/answer")
@@ -4277,6 +4314,10 @@ async def withdraw_questionnaire_answer(questionnaire_id: str, episode_id: Optio
                                   unavailable="The answer could not be withdrawn.")
     if not withdrawn:
         raise HTTPException(status_code=404, detail="You have not answered this version.")
+    from runner.questionnaire_answers import answer_id
+
+    gone = answer_id(questionnaire_id, questionnaire.get("version", 1), _respondent(principal), (episode_id or "").strip() or None)
+    await _feedback_change(lambda f: f.remove(answer_id=gone))
     return {"questionnaire_id": questionnaire_id, "withdrawn": True}
 
 

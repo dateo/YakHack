@@ -60,6 +60,9 @@ def answer_layout(surface_id: str) -> Message:
                     "episodeTitle": {"@path": "episodeTitle"},
                     "episodeId": {"@path": "episodeId"},
                     "podcastName": {"@path": "podcastName"},
+                    "kind": {"@path": "kind"},
+                    "question": {"@path": "question"},
+                    "questionnaireTitle": {"@path": "questionnaireTitle"},
                 },
                 {"id": "followUps", "component": "FollowUpList", "children": {"path": "/followUps", "componentId": "followUp"}},
                 {
@@ -101,6 +104,10 @@ def passages_value(sources: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
             "episodeTitle": str(s.get("episode_title") or ""),
             "episodeId": str(s.get("episode_id") or ""),
             "podcastName": str(s.get("podcast_name") or ""),
+            # questionnaire answers (#85): shown as such, without a link into the audio
+            "kind": str(s.get("kind") or "transcript"),
+            "question": str(s.get("question") or ""),
+            "questionnaireTitle": str(s.get("questionnaire_title") or ""),
         }
         for i, s in enumerate(sources)
     ]

@@ -76,6 +76,7 @@ def test_passages_value_uses_component_field_names():
     assert a2ui.passages_value([{**SEGMENTS[0], "number": 1}]) == [{
         "number": 1, "speaker": "Weber", "start": 754.4, "end": 782.0, "text": "Ich halte das für überschätzt.",
         "episodeTitle": "Folge 42", "episodeId": "ep-1", "podcastName": "Brandt & Weber",
+        "kind": "transcript", "question": "", "questionnaireTitle": "",
     }]
 
 

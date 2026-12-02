@@ -26,6 +26,7 @@ const opening = [
           id: "passage", component: "Passage", number: { "@path": "number" }, speaker: { "@path": "speaker" },
           start: { "@path": "start" }, end: { "@path": "end" }, text: { "@path": "text" },
           episodeTitle: { "@path": "episodeTitle" }, episodeId: { "@path": "episodeId" }, podcastName: { "@path": "podcastName" },
+          kind: { "@path": "kind" }, question: { "@path": "question" }, questionnaireTitle: { "@path": "questionnaireTitle" },
         },
         { id: "followUps", component: "FollowUpList", children: { path: "/followUps", componentId: "followUp" } },
         {
@@ -80,6 +81,21 @@ describe("A2UI answer surface", () => {
     expect(cites).toEqual(["1", "2"]);
     expect(host.textContent).toContain("[7]");
     expect(host.textContent).toContain("Read 2 passages · 1.4 s");
+  });
+
+  it("marks questionnaire answers as such, without a link into the audio (#85)", () => {
+    const { processor, host } = mount();
+    const feedback = {
+      number: 1, speaker: "", start: 0, end: 0, text: "Mehr Gäste aus der Verwaltung.", episodeTitle: "", episodeId: "",
+      podcastName: "Brandt & Weber", kind: "questionnaire_answer", question: "Was fehlt dir?", questionnaireTitle: "Hörerumfrage",
+    };
+    feed(processor, [...opening, update("/passages", [feedback, { ...passages[0], number: 2, kind: "transcript", question: "", questionnaireTitle: "" }])]);
+    const [first, second] = [...host.querySelectorAll("li")];
+    expect(first.textContent).toContain("[1] Questionnaire answer");
+    expect(first.textContent).toContain("Question: Was fehlt dir?");
+    expect(first.querySelector("a")?.getAttribute("href")).toBe("/questionnaires?podcast=Brandt%20%26%20Weber");
+    expect(first.querySelector('a[href^="/episodes/"]')).toBeNull();
+    expect(second.textContent).toContain("[2] Weber");
   });
 
   it("reports a failed step as an alert", () => {

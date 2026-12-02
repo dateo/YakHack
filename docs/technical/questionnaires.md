@@ -58,3 +58,16 @@ Questionnaires of other teams' podcasts answer 404, the same as unknown ones. Ch
 
 - **`results()`:** for each question, how many answered it, plus option counts, the scale distribution and mean, or the free texts. It names nobody.
 - **`answers_csv()`:** UTF-8 with a byte order mark. A cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'` (CSV formula injection), because answers come from other people.
+
+## Answers in the chat (slice 4)
+
+`runner/questionnaire_feedback.py` keeps a copy of every free-text answer in the index `yakhack-questionnaire-feedback`.
+
+- **Document:** one per answered free-text question, with the question, the questionnaire, its version, the podcast and the episode. It stores no respondent.
+- **Embedding:** "question\nanswer", with the transcripts' model (`all-MiniLM-L6-v2`, normalised; `knn_vector` with inner product), so its scores compare with transcript segments.
+- **Kept in step by the answer routes:** answering replaces the answer's documents, and withdrawing or deleting the questionnaire removes them. If this copy fails, the failure is logged; the answer itself is kept.
+
+The chat (`POST /chat`, `/chat/stream`) passes `questionnaire_ids` to `ChatRetriever.retrieve`: the questionnaires with answers that the person may see results of (`_chat_questionnaires`). The feedback search takes up to 3 answers within the chat's podcast or episode scope. `merge()` ranks them with the transcript segments by score and keeps the best transcript segment.
+
+- **Labelling:** passages from questionnaires carry `kind: "questionnaire_answer"`, `question`, `questionnaire_id` and `questionnaire_title`. The prompt (`chat-2`) heads them "Questionnaire answer" and tells the model to say so when it uses one. The web Passage component shows them without an audio link.
+- **Earlier answers:** answers stored before this slice are not in the copy. Answering again (or a re-save) adds them.

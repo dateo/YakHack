@@ -8,7 +8,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { z } from "zod";
-import { CircleCheckBig, CornerDownRight, Loader2, Quote, TriangleAlert } from "lucide-react";
+import { CircleCheckBig, ClipboardList, CornerDownRight, Loader2, Quote, TriangleAlert } from "lucide-react";
 import { createComponentImplementation, useA2uiSurface } from "@a2ui/react";
 import { ActionSchema, Catalog, ChildListSchema, DynamicNumberSchema, DynamicStringSchema } from "@a2ui/web_core/v1_0";
 import { formatTimestamp, splitCitations } from "@/lib/format";
@@ -127,6 +127,10 @@ const Passage = createComponentImplementation(
       episodeTitle: DynamicStringSchema.optional(),
       episodeId: DynamicStringSchema,
       podcastName: DynamicStringSchema.optional(),
+      /** "questionnaire_answer" (#85): what someone wrote in a questionnaire, not said in an episode */
+      kind: DynamicStringSchema.optional(),
+      question: DynamicStringSchema.optional(),
+      questionnaireTitle: DynamicStringSchema.optional(),
     }),
   },
   ({ props }) => {
@@ -138,16 +142,28 @@ const Passage = createComponentImplementation(
     const long = text.length > 280;
     return (
       <li id={passageDomId(surface?.id, n)} className="list-none rounded-md px-2 py-1.5 transition-colors duration-[var(--duration-change)]">
-        <div className="flex flex-wrap items-center gap-x-2 type-caption text-muted-foreground">
-          <Quote className="size-3.5" aria-hidden />
-          <span className="font-medium text-foreground">
-            [{n}] {String(props.speaker || "Unknown speaker")}
-          </span>
-          <Link to={`/episodes/${encodeURIComponent(String(props.episodeId ?? ""))}?t=${Math.floor(start)}`} className="text-primary hover:underline">
-            {String(props.episodeTitle || props.episodeId || "")} · <span className="tabular">{formatTimestamp(start)}</span>
-          </Link>
-          {props.podcastName ? <span>{String(props.podcastName)}</span> : null}
-        </div>
+        {props.kind === "questionnaire_answer" ? (
+          <div className="flex flex-wrap items-center gap-x-2 type-caption text-muted-foreground">
+            <ClipboardList className="size-3.5" aria-hidden />
+            <span className="font-medium text-foreground">[{n}] Questionnaire answer</span>
+            <Link to={`/questionnaires?podcast=${encodeURIComponent(String(props.podcastName ?? ""))}`} className="text-primary hover:underline">
+              {String(props.questionnaireTitle || "Questionnaire")}
+            </Link>
+            {props.podcastName ? <span>{String(props.podcastName)}</span> : null}
+            {props.question ? <span className="w-full">Question: {String(props.question)}</span> : null}
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-x-2 type-caption text-muted-foreground">
+            <Quote className="size-3.5" aria-hidden />
+            <span className="font-medium text-foreground">
+              [{n}] {String(props.speaker || "Unknown speaker")}
+            </span>
+            <Link to={`/episodes/${encodeURIComponent(String(props.episodeId ?? ""))}?t=${Math.floor(start)}`} className="text-primary hover:underline">
+              {String(props.episodeTitle || props.episodeId || "")} · <span className="tabular">{formatTimestamp(start)}</span>
+            </Link>
+            {props.podcastName ? <span>{String(props.podcastName)}</span> : null}
+          </div>
+        )}
         <p className="mt-0.5 type-table text-muted-foreground">
           {long && !open ? `${text.slice(0, 280).trimEnd()}…` : text}
           {long && (

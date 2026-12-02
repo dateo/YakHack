@@ -69,6 +69,9 @@ class ChatAnswer:
                     "episode_title": s.get("episode_title", ""),
                     "episode_id": s.get("episode_id", ""),
                     "segment_id": s.get("segment_id", ""),
+                    **({"kind": s["kind"], "question": s.get("question", ""),
+                        "questionnaire_id": s.get("questionnaire_id", ""),
+                        "questionnaire_title": s.get("questionnaire_title", "")} if s.get("kind") else {}),
                 }
                 for s in self.sources
             ],
@@ -177,9 +180,15 @@ def check_summary(found: Sequence[Dict[str, Any]]) -> str:
     return line + (f", {flagged} probably not" if flagged else "")
 
 
-def _visibility(podcast_names: Optional[Collection[str]]) -> Dict[str, Any]:
-    """Retrieval kwargs limiting passages to the podcasts the person may see (None: all)."""
-    return {} if podcast_names is None else {"podcast_names": sorted(podcast_names)}
+def _visibility(podcast_names: Optional[Collection[str]], questionnaire_ids: Optional[Collection[str]] = None) -> Dict[str, Any]:
+    """
+    Retrieval kwargs limiting passages to the podcasts the person may see (None: all), and
+    the questionnaires whose answers may join them (#85; none: transcripts only).
+    """
+    kwargs: Dict[str, Any] = {} if podcast_names is None else {"podcast_names": sorted(podcast_names)}
+    if questionnaire_ids:
+        kwargs["questionnaire_ids"] = sorted(questionnaire_ids)
+    return kwargs
 
 
 class ChatService:
@@ -206,6 +215,7 @@ class ChatService:
         episode_id: Optional[str] = None,
         top_n: int = 8,
         podcast_names: Optional[Collection[str]] = None,
+        questionnaire_ids: Optional[Collection[str]] = None,
         history: Any = None,
     ) -> Dict[str, Any]:
         """
@@ -223,7 +233,7 @@ class ChatService:
             podcast_name=podcast_name,
             episode_id=episode_id,
             top_n=top_n,
-            **_visibility(podcast_names),
+            **_visibility(podcast_names, questionnaire_ids),
         )
         result = await asyncio.to_thread(self.answerer.answer, question, segments, turns)
         return result.to_response()
@@ -238,6 +248,7 @@ class ChatService:
         episode_id: Optional[str] = None,
         top_n: int = 8,
         podcast_names: Optional[Collection[str]] = None,
+        questionnaire_ids: Optional[Collection[str]] = None,
         history: Any = None,
         follow_ups: bool = True,
         surface_id: Optional[str] = None,
@@ -262,7 +273,7 @@ class ChatService:
         try:
             segments = await self.retriever.retrieve(
                 retrieval_query(question, turns), scope, podcast_name=podcast_name, episode_id=episode_id, top_n=top_n,
-                **_visibility(podcast_names),
+                **_visibility(podcast_names, questionnaire_ids),
             )
         except Exception as exc:  # noqa: BLE001 - reported to the reader, not raised mid-stream
             yield a2ui.update_data(sid, a2ui.step(f"The transcripts could not be searched. {exc}", a2ui.STEP_FAILED), "/step")
