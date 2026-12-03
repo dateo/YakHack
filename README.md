@@ -68,3 +68,10 @@ Everything on `main` is in this repository: the processing pipeline, the API ser
 - [OpenSearch](https://opensearch.org) for storage and search
 - [SeaweedFS](https://github.com/seaweedfs/seaweedfs) for file storage
 - [FFmpeg](https://ffmpeg.org) for audio decoding
+
+## License
+
+YakHack is licensed under the [Apache License, Version 2.0](LICENSE).
+Copyright 2025-2026 Noah Zeumer; see [NOTICE](NOTICE).
+
+Third-party dependencies (see `requirements.txt` and the Docker images) keep their own licences.

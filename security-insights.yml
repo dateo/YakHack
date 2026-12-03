@@ -51,8 +51,9 @@ repository:
   documentation:
     contributing-guide: https://github.com/dateo/YakHack/blob/main/CONTRIBUTING.md
     security-policy: https://github.com/dateo/YakHack/blob/main/SECURITY.md
-  # license: not set. YakHack has no licence yet; the licence is not yet
-  # chosen. This block is added with the LICENSE file in its own pull request.
+  license:
+    url: https://github.com/dateo/YakHack/blob/main/LICENSE
+    expression: Apache-2.0
   release:
     automated-pipeline: false
     distribution-points:
