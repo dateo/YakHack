@@ -17,6 +17,7 @@ YakHack depends on:
 - Persist master, volume, and filer data directories
 - Use health checks for dependent services
 - Wait for service readiness before starting dependent processes
+- Generate the SeaweedFS secrets for `docker/docker-compose.yml` with `cd docker && ./generate-config.sh`: it writes random credentials to `docker/.env` and creates `docker/seaweed/seaweedfs-config/s3.json` and `security.toml`. These files are ignored by Git and must never be committed.
 
 ## Startup Requirements
 
