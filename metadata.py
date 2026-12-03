@@ -1,5 +1,4 @@
 from datetime import datetime
-from mutagen.mp3 import MP3
 from typing import Optional, Dict, List, Any
 import os
 from typesavtey import Metadata, PodcastEntry, Speaker, VoiceSampleSegment
@@ -8,10 +7,7 @@ from opensearch import init_open_search
 import time
 from urllib.parse import unquote
 from logger import logger
-from mutagen.mp4 import MP4
-from mutagen.wave import WAVE
-from mutagen.flac import FLAC
-import mutagen
+from tinytag import TinyTag, TinyTagException
 import magic
 
 def extract_podcast_name_from_path(mp3_path: str) -> str:
@@ -240,17 +236,6 @@ def _create_fallback_podcast(name: str, reason: str) -> PodcastEntry:
     
     return fallback_entry
 
-AUDIO_TYPE_MAP = {
-    "audio/mpeg": MP3,
-    "audio/mp3": MP3,
-    "audio/mp4": MP4,
-    "audio/x-m4a": MP4,
-    "video/mp4": MP4,
-    "audio/wav": WAVE,
-    "audio/x-wav": WAVE,
-    "audio/flac": FLAC,
-}
-
 def detect_mime_type(file_path: str) -> str:
     """
     Detect the MIME type of a file based on its content.
@@ -274,25 +259,25 @@ def extract_metadata_with_original_path(
     logger.info(f" [ORIGINAL] Using original path for podcast name: {original_path}")
     logger.info(f" [STEP] Detected content type: {content_type}")
 
-    mutagen_class = AUDIO_TYPE_MAP.get(content_type)
-    if mutagen_class:
-        audio = mutagen_class(local_audio_path)
-    else:
-        # Ogg, Opus, AAC and other formats the map does not name: let mutagen
-        # detect the format. Their tags are not ID3 frames, so the tag lookups
-        # below fall back to the file name and defaults.
-        audio = mutagen.File(local_audio_path)
-        if audio is None:
-            raise ValueError(f"Unsupported audio type: {content_type}")
-    
+    # tinytag (MIT) detects the format from the file itself: MP3, M4A/MP4,
+    # WAV, FLAC, Ogg Vorbis, Opus, AIFF and WMA. Anything else is refused.
+    try:
+        audio = TinyTag.get(local_audio_path)
+    except TinyTagException as e:
+        raise ValueError(f"Unsupported audio type: {content_type}") from e
+
     logger.info(f" [STEP] Audio file loaded: {type(audio).__name__}")
-    tags: Dict[str, Any] = audio.tags if audio.tags else {}
+    tags: Dict[str, Any] = {
+        field: getattr(audio, field)
+        for field in ("title", "artist", "album", "year", "genre", "comment")
+        if getattr(audio, field)
+    }
     logger.info(f" [STEP] Found {len(tags)} tags in audio file.")
 
     def get_tag(tag: str, default: str = "") -> str:
         value = tags.get(tag)
         if value:
-            tag_value = str(value.text[0]) if hasattr(value, "text") else str(value)
+            tag_value = str(value)
             logger.info(f"   - [TAG] {tag}: {tag_value}")
             return tag_value
         logger.info(f"   - [TAG] {tag}: (default: '{default}')")
@@ -300,7 +285,7 @@ def extract_metadata_with_original_path(
 
     current_date = datetime.now().strftime("%Y-%m-%d")
     
-    raw_date: str = get_tag("TDRC")
+    raw_date: str = get_tag("year")
     exact_date: str = current_date 
     
     if raw_date and raw_date.strip():
@@ -327,22 +312,22 @@ def extract_metadata_with_original_path(
     podcast_name_from_path = extract_podcast_name_from_path(original_path)
     logger.info(f" [PATH] Using original path for podcast name: '{podcast_name_from_path}'")
     
-    album_tag = get_tag("TALB")
+    album_tag = get_tag("album")
     album = album_tag if album_tag else podcast_name_from_path
     logger.info(f" [ALBUM] Using album: '{album}'")
 
     logger.info(" [STEP] Collecting audio technical metadata...")
     metadata = Metadata(
-        title=get_tag("TIT2") or os.path.splitext(os.path.basename(original_path))[0], 
-        artist=get_tag("TPE1") or "Unknown Artist",
+        title=get_tag("title") or os.path.splitext(os.path.basename(original_path))[0], 
+        artist=get_tag("artist") or "Unknown Artist",
         album=album, 
         date=exact_date,
-        genre=get_tag("TCON") or "Unknown",
-        comment=get_tag("COMM::'eng'"),
-        duration_seconds=round(audio.info.length, 2),
-        bitrate_kbps=int(audio.info.bitrate / 1000) if hasattr(audio.info, "bitrate") else 0,
-        sample_rate_hz=getattr(audio.info, "sample_rate", 0),
-        channels=getattr(audio.info, "channels", 0),
+        genre=get_tag("genre") or "Unknown",
+        comment=get_tag("comment"),
+        duration_seconds=round(audio.duration or 0.0, 2),
+        bitrate_kbps=int(audio.bitrate or 0),  # TinyTag reports kbit/s
+        sample_rate_hz=audio.samplerate or 0,
+        channels=audio.channels or 0,
         display_name=display_name
     )
 

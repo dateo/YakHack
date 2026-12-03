@@ -176,8 +176,6 @@ multidict==7.2.1
     # via
     #   aiohttp
     #   yarl
-mutagen==1.48.1
-    # via -r requirements.in
 narwhals==2.28.0
     # via scikit-learn
 networkx==3.7
@@ -470,6 +468,8 @@ sympy==1.14.0
     # via torch
 threadpoolctl==3.8.0
     # via scikit-learn
+tinytag==2.3.2
+    # via -r requirements.in
 tokenizers==0.22.2
     # via
     #   faster-whisper
