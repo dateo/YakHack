@@ -34,7 +34,7 @@ whisperx>=3.8
 onnx-asr[hub]>=0.12
 sentence-transformers
 Resemblyzer
-mutagen
+tinytag
 pydub
 ffmpeg-python
 python-magic

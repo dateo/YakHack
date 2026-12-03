@@ -1364,3 +1364,10 @@ GET _plugins/_ml/tasks/r_JHTZsB8W25RqTDMSWP
   "status": "CREATED"
 }
 ```
+
+## License
+
+YakHack is licensed under the [Apache License, Version 2.0](LICENSE).
+Copyright 2025-2026 Noah Zeumer; see [NOTICE](NOTICE).
+
+Third-party dependencies (see `requirements.txt`, `web/package.json` and the Docker images) keep their own licences.
