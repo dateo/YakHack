@@ -154,6 +154,7 @@
     - [v1.5.0 (Cross-Podcast Citation Tracking)](#v150-cross-podcast-citation-tracking)
     - [v1.6.0 (Advanced Analytics \& ML)](#v160-advanced-analytics--ml)
   - [Acknowledgments](#acknowledgments)
+  - [License](#license)
 
 ##  YakHack: Cut Through the Podcast Noise with AI
 
@@ -1524,6 +1525,13 @@ TypeScript interfaces for the YakHack data structure:
 - Pyannote for speaker diarization
 - OpenSearch for data storage and search
 - Chart.js for data visualization
+
+## License
+
+YakHack is licensed under the [Apache License, Version 2.0](LICENSE).
+Copyright 2025-2026 Noah Zeumer; see [NOTICE](NOTICE).
+
+Third-party dependencies (see `requirements.txt` and the Docker images) keep their own licences.
 
 > docker build --no-cache -t yakhack-runner -f docker/Dockerfile.gpu .
 > docker compose --profile cpu up -d
