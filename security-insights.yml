@@ -1,0 +1,66 @@
+header:
+  schema-version: 2.2.0
+  last-updated: '2026-12-03'
+  last-reviewed: '2026-12-03'
+  url: https://raw.githubusercontent.com/dateo/YakHack/main/security-insights.yml
+  comment: >
+    Security Insights for YakHack, a dateo open-source project at
+    github.com/dateo/YakHack (moved from github.com/noahzmr/YakHack; GitHub
+    redirects the old URL).
+
+project:
+  name: YakHack
+  administrators:
+    - name: Noah Zeumer
+      social: https://github.com/noahzmr
+      primary: true
+  repositories:
+    - name: YakHack
+      url: https://github.com/dateo/YakHack
+      comment: >
+        The whole project on main: the processing pipeline, the API server,
+        the Docker images and Compose stack, the documentation and the issue
+        tracker. The web interface is developed on the dev branch of this
+        repository (folder web/); it is not part of main yet. The earlier web
+        interface on port 3000 that older README versions describe is not
+        published in any repository.
+  vulnerability-reporting:
+    reports-accepted: true
+    bug-bounty-available: false
+    policy: https://github.com/dateo/YakHack/blob/main/SECURITY.md
+    contact:
+      name: Noah Zeumer
+      social: https://github.com/noahzmr
+      primary: true
+    comment: >
+      Report privately through a GitHub security advisory:
+      https://github.com/dateo/YakHack/security/advisories/new
+  documentation:
+    quickstart-guide: https://github.com/dateo/YakHack/blob/main/docs/install.md
+    detailed-guide: https://github.com/dateo/YakHack/blob/main/docs/index.md
+
+repository:
+  url: https://github.com/dateo/YakHack
+  status: active
+  accepts-change-request: true
+  accepts-automated-change-request: false
+  core-team:
+    - name: Noah Zeumer
+      social: https://github.com/noahzmr
+      primary: true
+  documentation:
+    contributing-guide: https://github.com/dateo/YakHack/blob/main/CONTRIBUTING.md
+    security-policy: https://github.com/dateo/YakHack/blob/main/SECURITY.md
+  # license: not set. YakHack has no licence yet; the licence is not yet
+  # chosen. This block is added with the LICENSE file in its own pull request.
+  release:
+    automated-pipeline: false
+    distribution-points:
+      - uri: https://github.com/dateo/YakHack/releases
+        comment: Source releases with notes; no binaries are published.
+  security:
+    assessments:
+      self:
+        comment: >
+          No self-assessment is published yet. The dateo repository audit of
+          2026-12-03 covers OpenSSF Baseline Level 1 for this repository.
