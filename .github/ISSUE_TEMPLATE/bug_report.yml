@@ -1,0 +1,52 @@
+name: Bug report
+description: YakHack crashes, an API request or a processing step fails, or a result is wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. Security problems do not belong here: report them privately, see SECURITY.md.
+        Remove tokens, passwords, keys and host names you do not want public from anything you paste.
+        Do not attach audio or transcripts you have no right to share.
+  - type: input
+    id: version
+    attributes:
+      label: YakHack version
+      description: The release or the commit (`git rev-parse --short HEAD`).
+      placeholder: v1.3.0, or commit 97fc580
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: How it runs
+      description: Docker Compose profile (cpu or gpu) or plain Python; the operating system; CPU or GPU (`GET /hardware`).
+      placeholder: docker compose --profile gpu, Ubuntu 24.04, NVIDIA RTX 4090
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Request or command
+      description: What you ran.
+      placeholder: curl -X POST http://localhost:8000/scan
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: The error, or the wrong result and the right one.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Logs
+      description: The error and the log lines around it (`GET /logs?limit=100`, or `logs/app.json`), and `GET /health`.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Since when it happens, whether an earlier version worked, the audio format and length.

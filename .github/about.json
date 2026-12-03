@@ -1,0 +1,18 @@
+{
+  "description": "YakHack transcribes podcast episodes, separates the speakers and summarizes them with WhisperX, pyannote and Ollama, and indexes the results in OpenSearch.",
+  "homepage": "",
+  "topics": [
+    "python",
+    "podcast",
+    "transcription",
+    "speech-to-text",
+    "speaker-diarization",
+    "summarization",
+    "whisperx",
+    "pyannote",
+    "ollama",
+    "opensearch",
+    "seaweedfs",
+    "fastapi"
+  ]
+}
