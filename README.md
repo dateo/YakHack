@@ -329,7 +329,18 @@ Before using YakHack, ensure you have:
    sudo systemctl restart docker
    ```
 
-5. Run DOckercompsoe
+5. Generate the SeaweedFS and OpenSearch secrets
+
+   ```bash
+   cd docker
+   ./generate-config.sh
+   ```
+
+   The script writes random credentials to `docker/.env` and creates
+   `docker/seaweed/seaweedfs-config/s3.json` and `security.toml` from them.
+   These files hold secrets: they are ignored by Git and must never be committed.
+
+6. Run Docker Compose
 
 ```bash
 # Run GPU version (if NVIDIA drivers available)
@@ -339,7 +350,7 @@ docker-compose --profile gpu up --build
 docker-compose --profile cpu up --build
 ```
 
-6. Start OpenSearch and SeaweedFS (if running locally):
+7. Start OpenSearch and SeaweedFS (if running locally):
    ```bash
    docker-compose up opensearch opensearch-dashboards seaweedfs
    ```
