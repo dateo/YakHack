@@ -18,10 +18,10 @@ def test_citations_in_both_styles():
     assert cite("apa", EPISODE, 754) == {
         "in_text": "(Netzpolitik Podcast, 2019, 12:34)",
         "reference": "Netzpolitik Podcast. (2019, December 28). Schweiz: Netzpolitik zwischen Bodensee und Matterhorn "
-                     "[Audio podcast episode]."}
+                     "[Audio recording]."}
     assert cite("de", EPISODE, 3725) == {
         "in_text": "(Netzpolitik Podcast 2019, Min. 1:02:05)",
-        "reference": "Netzpolitik Podcast (28.12.2019): Schweiz: Netzpolitik zwischen Bodensee und Matterhorn. Podcast-Episode."}
+        "reference": "Netzpolitik Podcast (28.12.2019): Schweiz: Netzpolitik zwischen Bodensee und Matterhorn. Audioaufnahme."}
     undated = {**EPISODE, "published_at": None}
     assert cite("apa", undated, 0)["in_text"] == "(Netzpolitik Podcast, n.d., 0:00)"
     assert cite("de", undated, 0)["reference"].startswith("Netzpolitik Podcast (o. J.)")

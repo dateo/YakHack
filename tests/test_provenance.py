@@ -106,7 +106,7 @@ def test_chat_answers_carry_their_provenance():
         {"segment_id": "ep1:0", "text": "Die E-ID kommt.", "speaker": "Anna", "start": 0.0, "end": 2.0,
          "podcast_name": "Netzpolitik", "episode_title": "E-ID", "episode_id": "ep1"}])
     record = answer.to_response()["provenance"]
-    assert record["task"] == "chat_answer" and record["prompt_version"] == "chat-2"
+    assert record["task"] == "chat_answer" and record["prompt_version"] == "chat-3"
     assert record["model"] == "gemma3:4b" and record["temperature"] == 0.2
     assert record["passages"] == ["ep1:0"]
 

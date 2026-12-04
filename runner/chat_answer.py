@@ -40,8 +40,8 @@ from runner.llm import LLMClient, LLMError, get_llm_client
 logger = logging.getLogger(__name__)
 
 NO_PASSAGES_ANSWER = (
-    "No passage in the selected episodes matches this question. "
-    "Try other words, or widen the scope to the whole podcast or all podcasts."
+    "No passage in the selected recordings matches this question. "
+    "Try other words, or widen the scope to the whole project or all projects."
 )
 
 
