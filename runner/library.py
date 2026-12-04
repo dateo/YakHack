@@ -524,7 +524,7 @@ class LibraryService:
         if not episodes:
             defined = {(doc.get("podcast_name") or "").strip() for doc in self._podcast_docs(client)}
             if podcast_name not in defined:
-                raise LibraryNotFoundError(f"No podcast named {podcast_name}.")
+                raise LibraryNotFoundError(f"No project named {podcast_name}.")
         return {"podcast_name": podcast_name, "episodes": sort_newest_first(episodes)}
 
     def get_episode(self, episode_id: str) -> Dict[str, Any]:
@@ -544,7 +544,7 @@ class LibraryService:
             .get("hits", [])
         )
         if not header_hits:
-            raise LibraryNotFoundError(f"No episode with id {episode_id}.")
+            raise LibraryNotFoundError(f"No recording with id {episode_id}.")
 
         segments: List[Dict[str, Any]] = []
         search_after: Optional[List[Any]] = None

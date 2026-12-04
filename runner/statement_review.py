@@ -54,7 +54,7 @@ def validate(verdict: Any, reason: Any, segment_indices: Any, segment_count: int
         if not 1 <= len(indices) <= MAX_PASSAGES:
             raise StatementReviewError(f"A correction names 1 to {MAX_PASSAGES} passages that show the claim.")
         if any(i < 0 or i >= segment_count for i in indices):
-            raise StatementReviewError("A passage number is outside this episode's transcript.")
+            raise StatementReviewError("A passage number is outside this recording's transcript.")
     return {"verdict": verdict, "reason": reason, "segment_indices": indices}
 
 

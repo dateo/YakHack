@@ -101,13 +101,13 @@ def validate_podcast_name(name: Any) -> str:
     """Trimmed podcast name; it becomes a storage folder, so no slashes."""
     text = str(name or "").strip()
     if not text:
-        raise PodcastValidationError("The podcast name must not be empty.")
+        raise PodcastValidationError("The project name must not be empty.")
     if len(text) > PODCAST_NAME_MAX:
-        raise PodcastValidationError(f"The podcast name must be at most {PODCAST_NAME_MAX} characters long.")
+        raise PodcastValidationError(f"The project name must be at most {PODCAST_NAME_MAX} characters long.")
     if "/" in text or "\\" in text:
-        raise PodcastValidationError("The podcast name must not contain a slash.")
+        raise PodcastValidationError("The project name must not contain a slash.")
     if text in (".", ".."):
-        raise PodcastValidationError("The podcast name must not be a dot or two dots.")
+        raise PodcastValidationError("The project name must not be a dot or two dots.")
     return text
 
 
@@ -376,7 +376,7 @@ class PodcastAdmin:
         validators = {"asr_engine": validate_asr_engine, "separate_speakers": validate_separate_speakers}
         unknown = set(settings) - set(validators)
         if unknown:
-            raise PodcastValidationError(f"Unknown podcast setting: {', '.join(sorted(unknown))}.")
+            raise PodcastValidationError(f"Unknown project setting: {', '.join(sorted(unknown))}.")
         changes = {key: validators[key](value) for key, value in settings.items()}
         doc = self.find_podcast(podcast_name)
         name = str(doc.get("podcast_name") or "").strip()
@@ -422,7 +422,7 @@ class PodcastAdmin:
         loose = [doc for doc in docs if str(doc.get("podcast_name") or "").strip().lower() == wanted.lower()]
         match = (exact or loose or [None])[0]
         if match is None:
-            raise PodcastNotFoundError(f"No podcast named {wanted}. Create it first.")
+            raise PodcastNotFoundError(f"No project named {wanted}. Create it first.")
         return match
 
     def create_podcast(
@@ -458,7 +458,7 @@ class PodcastAdmin:
 
         existing = {str(doc.get("podcast_name") or "").strip().lower() for doc in self._podcast_docs(client)}
         if name.lower() in existing:
-            raise PodcastConflictError(f"A podcast named {name} already exists.")
+            raise PodcastConflictError(f"A project named {name} already exists.")
 
         try:
             client.index(index=self.podcasts_index, id=name, body=document, refresh=True)
@@ -507,7 +507,7 @@ class PodcastAdmin:
         document = self._episode_document(client, episode_id)
         source = document if document is not None else self._segment_sample(client, episode_id)
         if source is None:
-            raise PodcastNotFoundError(f"No episode with id {episode_id}.")
+            raise PodcastNotFoundError(f"No recording with id {episode_id}.")
         block = source.get("episode") or {}
         podcast = source.get("podcast") or block.get("podcast") or {}
         return str(source.get("podcast_name") or podcast.get("podcast_name") or "").strip()
@@ -526,7 +526,7 @@ class PodcastAdmin:
         document = self._episode_document(client, episode_id)
         segment = None if document else self._segment_sample(client, episode_id)
         if document is None and segment is None:
-            raise PodcastNotFoundError(f"No episode with id {episode_id}.")
+            raise PodcastNotFoundError(f"No recording with id {episode_id}.")
 
         if document is not None:
             source_file = document.get("source_file")
@@ -539,7 +539,7 @@ class PodcastAdmin:
             metadata = block.get("metadata") or {}
         source_file = str(source_file or "").strip()
         if not source_file:
-            raise PodcastNotFoundError("This episode has no stored audio file, so it cannot be processed again.")
+            raise PodcastNotFoundError("This recording has no stored audio file, so it cannot be processed again.")
         return {
             "episode_id": episode_id,
             "source_file": source_file,
@@ -642,7 +642,7 @@ class PodcastAdmin:
 
         deleted = int(response.get("deleted") or 0)
         if deleted == 0:
-            raise PodcastNotFoundError(f"No episode with id {episode_id}.")
+            raise PodcastNotFoundError(f"No recording with id {episode_id}.")
         logger.info(f" [ADMIN] Deleted episode {episode_id}: {deleted} documents")
 
         audio_deleted = False
@@ -732,7 +732,7 @@ class PodcastAdmin:
                     raise AdminUnavailableError(str(exc)) from exc
 
         if not definitions and deleted == 0:
-            raise PodcastNotFoundError(f"No podcast named {wanted}.")
+            raise PodcastNotFoundError(f"No project named {wanted}.")
 
         audio_deleted = 0
         if delete_audio:

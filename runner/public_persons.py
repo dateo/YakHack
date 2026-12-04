@@ -78,7 +78,7 @@ def clean_public_persons(
         seen.add(key)
         reason = None
         if key in speakers or (len(key.split()) == 1 and key in speaker_words):
-            reason = "a speaker of the episode"
+            reason = "a speaker of the recording"
         elif looks_like_organisation(name):
             reason = "an organisation"
         elif len(key.split()) == 1 and key not in known:
