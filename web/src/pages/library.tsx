@@ -10,6 +10,7 @@ import { SideSheet } from "@/components/ui/sheet";
 import { Banner, Chip, EmptyState, Skeleton } from "@/components/ui/status";
 import { api, type ProvenanceRecord, type Segment, type Statement } from "@/lib/api";
 import { formatCount, formatDate, formatDuration, formatTimestamp } from "@/lib/format";
+import { BAND_LIMITS, EVIDENCE, EVIDENCE_ORDER, badgeText, evidenceDetails } from "@/lib/evidence";
 import { useAsync } from "@/lib/use-async";
 import { cn } from "@/lib/utils";
 
@@ -86,15 +87,54 @@ export function reviewText(r: NonNullable<Statement["review"]>): string {
   return r.outdated ? `${base} (for an earlier wording of the summary)` : base;
 }
 
+const badgeTone = {
+  success: "bg-success-soft text-success",
+  warning: "bg-warning-soft text-warning",
+  danger: "bg-danger-soft text-danger",
+  neutral: "bg-muted text-muted-foreground",
+} as const;
+
+/** What the badges, bands and marks mean, and that the check itself can be wrong. */
+export function EvidenceLegend({ judge }: { judge?: string }) {
+  return (
+    <details className="mt-1 type-caption text-muted-foreground" data-testid="evidence-legend">
+      <summary className="cursor-pointer text-subtle-foreground hover:text-foreground">How to read the checks</summary>
+      <ul className="mt-1 flex flex-col gap-1">
+        {EVIDENCE_ORDER.map((status) => (
+          <li key={status}>
+            <span className={cn("mr-1 rounded-sm px-1", badgeTone[EVIDENCE[status].tone])}>{EVIDENCE[status].label}</span>
+            {EVIDENCE[status].meaning}
+          </li>
+        ))}
+        <li>
+          <b className="font-medium text-foreground">high, medium, low</b>: the checking model&apos;s rating of itself (high from{" "}
+          {BAND_LIMITS.high}, medium from {BAND_LIMITS.medium}). It is not a probability: the model is not calibrated. Click a badge
+          for the number.
+        </li>
+        <li>
+          The check is made by a language model{judge ? ` (${judge})` : ""} and can be wrong itself. Listen to the sources before
+          quoting a statement.
+        </li>
+        <li>A time with a dashed border: a passage found next to the cited one, not cited by the model.</li>
+        <li>✓, rejected, corrected: a person&apos;s review. It outranks the automatic check.</li>
+      </ul>
+    </details>
+  );
+}
+
 export function SummaryStatements({
   statements,
   review,
+  judge,
 }: {
   statements: Statement[];
   /** with it, reviewers can decide on each statement (#53) */
   review?: { episodeId: string; segments: Segment[]; onReviewed: () => void };
+  /** the model that made the automatic check, for the legend */
+  judge?: string;
 }) {
   const [reviewing, setReviewing] = useState<number | null>(null);
+  const [details, setDetails] = useState<number | null>(null);
   const rejected = statements.filter((s) => s.review?.verdict === "rejected" && !s.review.outdated).length;
   return (
     <div className="mt-1 max-w-[70ch]">
@@ -102,6 +142,7 @@ export function SummaryStatements({
         {statementCounts(statements)}
         {rejected > 0 && ` · ${rejected} rejected by a reviewer`}
       </p>
+      <EvidenceLegend judge={judge} />
       <p className="mt-1 text-muted-foreground">
         {statements.map((s, i) => {
           const flag = flagTitle(s);
@@ -119,6 +160,16 @@ export function SummaryStatements({
               >
                 {s.text}
               </span>
+              <button
+                type="button"
+                data-badge={s.status}
+                aria-expanded={details === i}
+                aria-label={`Check result: ${badgeText(s)}. Show details.`}
+                onClick={() => setDetails(details === i ? null : i)}
+                className={cn("ml-1 rounded-sm px-1 align-baseline type-caption hover:underline", badgeTone[EVIDENCE[s.status].tone])}
+              >
+                {badgeText(s)}
+              </button>
               {r?.verdict === "accepted" && (
                 <span className="ml-1 type-caption text-success" title={reviewText(r)}>
                   ✓
@@ -162,6 +213,19 @@ export function SummaryStatements({
           );
         })}
       </p>
+      {details !== null && statements[details] && (
+        <div role="region" aria-label="Check details" className="mt-2 rounded-md border border-border bg-muted/40 p-2 type-caption">
+          <p className="text-foreground">
+            Statement {details + 1}: {"\u201c"}{statements[details].text}{"\u201d"}
+          </p>
+          <ul className="mt-1 list-disc pl-4 text-muted-foreground">
+            {evidenceDetails(statements[details]).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+            {statements[details].review && <li>{reviewText(statements[details].review!)}</li>}
+          </ul>
+        </div>
+      )}
       {review && reviewing !== null && (
         <StatementReviewSheet
           episodeId={review.episodeId}
@@ -646,6 +710,7 @@ export function EpisodePage() {
                   <SummaryStatements
                     statements={data.summary_statements}
                     review={{ episodeId, segments: data.segments, onReviewed: reload }}
+                    judge={data.provenance?.support_check?.model}
                   />
                 ) : (
                   <p className="mt-1 max-w-[70ch] whitespace-pre-wrap text-muted-foreground">{data.summary || "No summary yet."}</p>
