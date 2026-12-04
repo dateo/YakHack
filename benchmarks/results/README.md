@@ -255,3 +255,18 @@ First result, from the negative-control reports of 2026-12-01 (Swiss talk, AMI, 
 - **The planted set is too small for the gate on its own:** 26 statements on at most four transcripts give 52 pairs per judge, and the model is deterministic at temperature 0, so repeated runs add nothing. Reaching 100 pairs needs more planted statements or reviewed statements and codings from real projects.
 - **Since then: 80 more planted statements** (2026-12-04), 106 in all (55 true, 51 false), so one run on the two reference transcripts gives 106 pairs per judge. The YakHack transcripts of the same recordings repeat the same statements, so their pairs are not independent of these. The figures in `runner/quality.py` stay those of the 26-statement runs until a new run is reported.
 - Decision unchanged: self-ratings stay bands, never a probability.
+
+### With 106 planted statements, 2026-12-04
+
+Both judges on the two reference transcripts, 106 pairs each. Report: `2026-12-04-calibration-106.md`.
+
+| Judge | Right | Ratings 0.9 or higher: right (95 % CI), mean rating | Lower ratings: right | Brier | ECE | Gate |
+|---|---|---|---|---|---|---|
+| Gemma 3 4B (NPU) | 94 of 106 | 73 of 84, 87 % (78–93 %), 0.91 | 21 of 22 (mean 0.71) | 0.120 | 0.093 | not calibrated |
+| Gemma 3 12B (Ollama) | 104 of 106 | 103 of 104, 99 % (95–100 %), 0.92 | 1 of 2 (0.80) | 0.021 | 0.071 | not calibrated |
+
+- **Neither judge's rating is a probability.** Both fail the gate on 106 pairs, so self-ratings stay bands.
+- **The 12B judge understates itself:** at 0.92 it is right 99 % of the time, and 0.92 is below the interval. Its high band is safe to trust more than the number says, not less.
+- **The 4B judge's high band fits on this larger set** (0.91 against 87 %), unlike on the first 26 statements (0.92 against 73 %), but its lower ratings say nothing: 21 of 22 verdicts rated below 0.9 were right, all 7 at 0.5 included. A low self-rating from the 4B judge is not a warning sign.
+- **The rating barely separates right from wrong:** 79 % (4B) and 98 % (12B) of all ratings are 0.9 or higher. What tells readers how far to trust a check is the judge's measured accuracy, which the legends and the method appendix already show.
+- Planted statements are not real ones; the same run on reviewed statements of a real project (`--statements`) would show whether this holds.
