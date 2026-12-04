@@ -55,8 +55,11 @@ CITE_INSTRUCTION_DE = (
     "erfinde keine. Ein Satz, der sich auf keine Passage stützt, gehört nicht in die Zusammenfassung."
 )
 KEEP_CITATIONS_DE = (
-    "Die Zusammenfassungen tragen Passagennummern in eckigen Klammern. Übernimm sie unverändert hinter jeden "
-    "Satz, der sich darauf stützt; erfinde keine neuen."
+    "Die Zusammenfassungen tragen Passagennummern in eckigen Klammern. Jeder Satz deiner Zusammenfassung endet "
+    "mit solchen Nummern, auch der erste und jeder einleitende oder überblickende Satz: Ein Satz, der mehrere "
+    "Abschnitte zusammenfasst, nimmt die Nummern der Sätze, die er zusammenfasst, z. B. [12, 87, 240]. "
+    "Übernimm nur Nummern aus den Zusammenfassungen, unverändert; erfinde keine neuen. Einen Satz, für den "
+    "du keine Nummer hast, lass weg."
 )
 
 
