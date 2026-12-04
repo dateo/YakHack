@@ -306,9 +306,9 @@ def test_get_episode_sorts_segments_falls_back_to_original_text_and_keeps_roles(
     assert [s["text"] for s in episode["segments"]] == ["erster", "zweiter", "bearbeitet"]
     assert [s["updated"] for s in episode["segments"]] == [False, False, True]
     assert episode["speakers"] == [
-        {"name": "Ulf", "role": "regular", "summary": "Moderiert."},
-        {"name": "Gast", "role": "guest", "summary": "Erzählt."},
-        {"name": "Alt", "role": "regular", "summary": None},
+        {"name": "Ulf", "role": "regular", "summary": "Moderiert.", "identification": None},
+        {"name": "Gast", "role": "guest", "summary": "Erzählt.", "identification": None},
+        {"name": "Alt", "role": "regular", "summary": None, "identification": None},
     ]
     assert episode["podcast_name"] == "Lage der Nation"
     assert episode["title"] == "Folge ep1"
