@@ -97,7 +97,7 @@ def test_api_follows_teams_and_roles(monkeypatch, store, api):
     assert api.post("/questionnaires", headers=as_("news-viewer"), json=body).status_code == 403
     assert api.post("/questionnaires", headers=as_("lab-editor"), json=body).status_code == 404
     wrong_episode = api.post("/questionnaires", headers=as_("news-editor"), json={**body, "episode_ids": ["ep-lab"]})
-    assert wrong_episode.status_code == 400 and "not an episode of" in wrong_episode.json()["detail"]
+    assert wrong_episode.status_code == 400 and "not a recording of" in wrong_episode.json()["detail"]
     assert api.post("/questionnaires", headers=as_("news-editor"), json={**body, "questions": [{"kind": "x"}]}).status_code == 400
     created = api.post("/questionnaires", headers=as_("news-editor"), json=body)
     assert created.status_code == 201
