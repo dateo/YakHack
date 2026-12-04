@@ -44,6 +44,7 @@ import {
   type Unit,
 } from "@/lib/analysis";
 import { formatDate, formatTimestamp } from "@/lib/format";
+import { SummaryStatements } from "@/pages/library";
 import { useAsync } from "@/lib/use-async";
 import { cn } from "@/lib/utils";
 
@@ -2015,29 +2016,35 @@ export function HypothesisResult({ check }: { check: HypothesisCheck }) {
           </span>
         </p>
       )}
+      {check.counts && (
+        <p className="max-w-[70ch] rounded-md bg-warning-soft px-3 py-2 type-caption text-foreground" data-testid="recall-note">
+          <b className="font-medium">Completeness not measured.</b> The search looks at up to 100 passages and can miss relevant ones, so these
+          counts are not the share of the corpus that supports or contradicts the statement. A passage it did not find is no evidence against
+          it. Each passage was judged by a language model{check.model ? ` (${check.model})` : ""}, which can be wrong: read the passages.
+        </p>
+      )}
       {check.summary_statements && check.summary_statements.length > 0 && (
         <section>
           <h3 className="type-section-title">Both sides, from the passages</h3>
-          <p className="mt-1 max-w-[70ch]">
-            {check.summary_statements.map((s, i) => (
-              <span key={i} data-status={s.status}>
-                {s.text}
-                {s.evidence.map((e) => {
-                  const p = byId[e.segment_id];
-                  return p ? (
-                    <Link
-                      key={e.segment_id}
-                      to={`/episodes/${encodeURIComponent(p.episode_id)}?t=${Math.floor(p.start)}`}
-                      className="ml-1 rounded-sm bg-muted px-1 type-caption tabular hover:underline"
-                      title={`${p.speaker}: “${p.text}”`}
-                    >
-                      {formatTimestamp(p.start)}
-                    </Link>
-                  ) : null;
-                })}{" "}
-              </span>
-            ))}
-          </p>
+          <SummaryStatements
+            statements={check.summary_statements}
+            judge={check.model}
+            source={(e) => {
+              const p = byId[e.segment_id];
+              return p ? (
+                <Link
+                  to={`/episodes/${encodeURIComponent(p.episode_id)}?t=${Math.floor(p.start)}`}
+                  className={cn(
+                    "ml-1 rounded-sm bg-muted px-1 align-baseline type-caption tabular text-foreground hover:underline",
+                    e.snapped && "border border-dashed border-border",
+                  )}
+                  title={`${e.snapped ? "Found nearby (not cited by the model). " : ""}${p.episode_title ?? p.episode_id} · ${p.speaker}: “${p.text}”`}
+                >
+                  {formatTimestamp(p.start)}
+                </Link>
+              ) : null;
+            }}
+          />
         </section>
       )}
       {check.counts && check.counts.episodes.length > 0 && (

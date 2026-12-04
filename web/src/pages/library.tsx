@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { MessageSquareText, Plus, FolderOpen as PodcastIcon, RotateCw, Upload } from "lucide-react";
 import { CreatePodcastSheet, DeletePodcastAction, EpisodeActions, PodcastSettingsAction, PodcastTeamsAction, UploadSheet } from "@/pages/manage";
@@ -176,8 +176,11 @@ export function SummaryStatements({
   statements,
   review,
   judge,
+  source,
 }: {
   statements: Statement[];
+  /** how a source is shown; default: its time, linked to the transcript on this page */
+  source?: (e: Statement["evidence"][number]) => ReactNode;
   /** with it, reviewers can decide on each statement (#53) */
   review?: { episodeId: string; segments: Segment[]; onReviewed: () => void };
   /** the model that made the automatic check, for the legend */
@@ -242,7 +245,7 @@ export function SummaryStatements({
                     {formatTimestamp(p.start)}
                   </Link>
                 ))}
-              {s.evidence.map((e) => (
+              {s.evidence.map((e) => source ? <span key={e.segment_id} className="contents">{source(e)}</span> : (
                 <Link
                   key={e.segment_id}
                   to={`?t=${e.start}`}

@@ -18,9 +18,10 @@ const opening = [
     updateComponents: {
       surfaceId: S,
       components: [
-        { id: "root", component: "AnswerCard", children: ["step", "answer", "passages", "followUps"] },
+        { id: "root", component: "AnswerCard", children: ["step", "answer", "check", "passages", "followUps"] },
         { id: "step", component: "StepLine", text: { "@path": "/step/text" }, state: { "@path": "/step/state" } },
         { id: "answer", component: "AnswerText", text: { "@path": "/answer" }, passageCount: { "@path": "/passageCount" } },
+        { id: "check", component: "AnswerCheck", statements: { "@path": "/statements" }, judge: { "@path": "/judge" } },
         { id: "passages", component: "PassageList", children: { path: "/passages", componentId: "passage" } },
         {
           id: "passage", component: "Passage", number: { "@path": "number" }, speaker: { "@path": "speaker" },
@@ -36,7 +37,7 @@ const opening = [
       ],
     },
   },
-  { version: "1.0", updateDataModel: { surfaceId: S, path: "/", value: { step: { text: "Searching the transcripts…", state: "running" }, answer: "", passages: [], passageCount: 0, followUps: [] } } },
+  { version: "1.0", updateDataModel: { surfaceId: S, path: "/", value: { step: { text: "Searching the transcripts…", state: "running" }, answer: "", passages: [], passageCount: 0, statements: [], judge: "", followUps: [] } } },
 ];
 const passages = [
   { number: 1, speaker: "Weber", start: 754.4, end: 782, text: "Ich halte das für überschätzt.", episodeTitle: "Folge 42", episodeId: "ep-42", podcastName: "Brandt & Weber" },
@@ -81,6 +82,28 @@ describe("A2UI answer surface", () => {
     expect(cites).toEqual(["1", "2"]);
     expect(host.textContent).toContain("[7]");
     expect(host.textContent).toContain("Read 2 passages · 1.4 s");
+  });
+
+  it("shows the check sentence by sentence with the summary's badges, once it arrives", () => {
+    const { processor, host } = mount();
+    feed(processor, [...opening, update("/passages", passages), update("/passageCount", 2),
+      update("/answer", "Weber hält das für überschätzt [1]. Brandt fragt nach [2].")]);
+    expect(host.querySelector('[data-testid="answer-check"]')).toBeNull();
+    const ev = (n: number, over: object = {}) => ({ segment_index: n - 1, segment_id: `s${n}`, passage: n, speaker: "Weber", start: 754, end: 782, quote: "Ich halte das für überschätzt.", ...over });
+    feed(processor, [update("/judge", "gemma3:12b"), update("/statements", [
+      { text: "Weber hält das für überschätzt.", status: "supported", evidence: [ev(1)], quote_check: { status: "none", missing: [] },
+        support: { verdict: "supports", confidence: 0.92 } },
+      { text: "Brandt fragt nach.", status: "unsupported", evidence: [ev(2, { speaker: "Brandt" }), ev(1, { snapped: true })],
+        quote_check: { status: "none", missing: [] }, support: { verdict: "not_addressed", confidence: 0.55 } },
+    ])]);
+    const check = host.querySelector('[data-testid="answer-check"]')!;
+    expect(check.textContent).toContain("Checked sentence by sentence");
+    expect([...check.querySelectorAll("[data-badge]")].map((b) => b.textContent)).toEqual(["supported · high", "probably not · low"]);
+    expect(check.textContent).toContain("How to read the checks");
+    expect(check.textContent).toContain("(gemma3:12b)");
+    const sources = [...check.querySelectorAll('button[aria-label^="Passage"]')];
+    expect(sources.map((b) => b.textContent)).toEqual(["1", "2", "1"]);
+    expect(sources[2].className).toContain("border-dashed");
   });
 
   it("marks questionnaire answers as such, without a link into the audio (#85)", () => {

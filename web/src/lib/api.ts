@@ -100,6 +100,8 @@ export interface Statement {
     quote: string;
     /** not cited by the model: a passage close to its citation that the check found better matching (#51) */
     snapped?: boolean;
+    /** chat answers: the [n] of the passage under the answer */
+    passage?: number;
     support?: { verdict: "supports" | "contradicts" | "not_addressed" | "unchecked"; confidence: number | null };
   }[];
   quote_check: { status: "passed" | "failed" | "none"; missing: string[] };
