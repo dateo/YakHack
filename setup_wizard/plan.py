@@ -28,7 +28,7 @@ MIN_NVIDIA_VRAM_GB = 8.0
 # 98 %; 4B kept all 55 true ones, 12B 54 (benchmarks/results/README.md). 12B needs about 9 GB while it judges (Ollama
 # unloads it when idle) and took about 10 s per statement on the CPU.
 SMALL_JUDGE = "gemma3:4b"
-LARGE_JUDGE = "gemma3:12b"
+LARGE_JUDGE = "gemma3:12b"  # runner/statements.py has the same two for its start-up hint
 LARGE_JUDGE_RAM_GB = 24.0
 LARGE_JUDGE_VRAM_GB = 12.0
 LARGE_JUDGE_CONTEXT_WORDS = 20  # more context helped 12B (split sentences in Parakeet's short segments), not 4B

@@ -344,3 +344,26 @@ def test_fix_citations_drops_numbers_that_match_more_than_one_passage():
 
 def test_fix_citations_leaves_text_alone_without_known_passages():
     assert st.fix_citations("Etwas [3].", set()) == ("Etwas [3].", 0, 0)
+
+
+def test_start_up_hint_for_the_small_judge_on_a_big_machine(tmp_path):
+    from runner import statements as st
+
+    hint = st.judge_hint("gemma3:4b", 64.0, {})
+    assert "39 of 51 planted false statements (76 %)" in hint and "gemma3:12b (50 of 51" in hint
+    assert "SUPPORT_CHECK_MODEL=gemma3:12b" in hint
+    assert st.judge_hint("gemma3:4b", 16.0, {}) is None  # too little memory for 12B
+    assert st.judge_hint("gemma3:12b", 64.0, {}) is None
+    assert st.judge_hint("llama3.1:8b", 64.0, {}) is None  # not measured: no claim
+    assert st.judge_hint("gemma3:4b", 64.0, {"SUPPORT_CHECK": "off"}) is None
+    meminfo = tmp_path / "meminfo"
+    meminfo.write_text("MemTotal:       65536000 kB\nMemFree: 1 kB\n")
+    assert round(st.total_ram_gb(str(meminfo))) == 62
+    assert st.total_ram_gb(str(tmp_path / "missing")) == 0.0
+
+
+def test_hint_and_setup_wizard_agree():
+    from runner import statements as st
+    from setup_wizard import plan
+
+    assert (st.LARGE_JUDGE, st.LARGE_JUDGE_RAM_GB) == (plan.LARGE_JUDGE, plan.LARGE_JUDGE_RAM_GB)
