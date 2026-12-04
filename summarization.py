@@ -19,7 +19,7 @@ SUMMARY_MAX_TOKENS = 1200
 CATEGORIES_MAX_TOKENS = 500
 
 # Prompt versions, recorded with every result (runner/provenance.py, #50): bump when a prompt's wording changes
-SUMMARY_PROMPT_VERSION = "summary-6"            # recordings and projects, not podcast episodes
+SUMMARY_PROMPT_VERSION = "summary-7"            # merge step cites lead and overview sentences too
 CATEGORIES_PROMPT_VERSION = "categories-3"      # transcripts of recordings, not podcasts
 SPEAKER_SUMMARY_PROMPT_VERSION = "speaker-summary-4"  # recordings, not episodes
 
