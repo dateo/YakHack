@@ -54,12 +54,29 @@ The project page lists its recordings, newest first, with the beginning of each 
 
 Click a recording to open it. It shows:
 
-- **Summary**: written by the language model. Every statement in it carries the times of the passages it rests on; click a time to jump to it in the transcript. Above the summary, the automatic check counts how many statements are supported by their passages. A statement the check doubts is marked: hover over the mark to see why.
+- **Summary**: written by the language model. Every statement in it carries the times of the passages it rests on; click a time to jump to it in the transcript. Above the summary, the automatic check counts how many statements are supported by their passages. A badge after each statement says what the check found (see [What the checks mean](#what-the-checks-mean)).
 - **How this was made**: which model, prompt and settings produced the transcript, the summary, the topics and the check, and when.
 - Topics, and the **Speakers** with guests marked.
 - **Transcript**: every segment with its time and speaker.
 
 ![A recording: the summary with its statements, topics, speakers and the transcript](images/episode-page.png)
+
+### What the checks mean
+
+After every statement, a badge says what the automatic check found:
+
+| Badge | Meaning |
+|---|---|
+| **supported** | The check found the statement in its cited passages. |
+| **probably not** | The check did not find it in the cited passages. |
+| **contradicted** | The cited passages probably say otherwise. |
+| **quote not found** | Words the statement quotes are not in its passages. |
+| **no source** | No passage cited, so it cannot be checked. |
+| **not checked** | The check did not run for it. |
+
+**high**, **medium** or **low** after the word is the checking model's rating of itself: high from 0.8, medium from 0.6, low below. It is **not a probability**: the model is not calibrated, so a "high" can still be wrong. Click a badge for the details: the exact rating, quoted words that are missing, cited passage numbers that do not exist, and passages found next to the cited ones. **How to read the checks** under the count explains the badges on the page.
+
+The check is made by a language model and can be wrong itself. Listen to the sources before you quote a statement in your work. A reviewer's decision (✓, rejected, corrected) outranks the automatic check.
 
 ### Review a statement (reviewers)
 
