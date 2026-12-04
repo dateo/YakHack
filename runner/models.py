@@ -197,6 +197,8 @@ class SpeakerSummary:
     name: str = ""
     summary: str = ""
     role: str = "regular"
+    # how the name came about (accuracy plan, slice 3): main.speaker_identities
+    identification: Optional[Dict[str, Any]] = None
 
 
 @dataclass(slots=True)

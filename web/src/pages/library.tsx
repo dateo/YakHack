@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Textarea } from "@/components/ui/form";
 import { SideSheet } from "@/components/ui/sheet";
 import { Banner, Chip, EmptyState, Skeleton } from "@/components/ui/status";
-import { api, type ProvenanceRecord, type Segment, type Statement } from "@/lib/api";
+import { api, type EpisodeDetail, type ProvenanceRecord, type Segment, type Statement, type TranscriptQuality } from "@/lib/api";
 import { formatCount, formatDate, formatDuration, formatTimestamp } from "@/lib/format";
 import { BAND_LIMITS, EVIDENCE, EVIDENCE_ORDER, badgeText, evidenceDetails } from "@/lib/evidence";
+import { qualityParts, qualitySource, speakerNote } from "@/lib/transcript-quality";
 import { useAsync } from "@/lib/use-async";
 import { cn } from "@/lib/utils";
 
@@ -95,6 +96,55 @@ const badgeTone = {
 } as const;
 
 /** What the badges, bands and marks mean, and that the check itself can be wrong. */
+/** "Transcript quality": engine and language, measured error rate, uncertain words (accuracy plan, slice 3). */
+export function TranscriptQualityLine({ quality }: { quality?: TranscriptQuality }) {
+  if (!quality) return null;
+  const source = qualitySource(quality);
+  return (
+    <div className="border-b border-border px-4 py-2 type-caption text-muted-foreground" data-testid="transcript-quality">
+      <p>
+        <b className="font-medium text-foreground">Transcript quality:</b> {qualityParts(quality).join(" · ")}
+        {quality.edited_segments > 0 && ` · ${quality.edited_segments} segment${quality.edited_segments === 1 ? "" : "s"} corrected by hand`}
+      </p>
+      <details className="mt-1">
+        <summary className="cursor-pointer text-subtle-foreground hover:text-foreground">What this means</summary>
+        <ul className="mt-1 flex flex-col gap-1">
+          <li>
+            Word error rate: the share of words the engine gets wrong (substituted, missing or added).{" "}
+            {source ?? "YakHack has not measured this engine in this language, so no figure is given."}
+          </li>
+          <li>
+            Uncertain words: words the alignment scored below {quality.uncertain_below}, marked in the text. Listen before quoting them.
+            Words not marked can still be wrong.
+          </li>
+          <li>Speaker names marked &quot;name uncertain&quot; were matched to a voice sample, but not closely enough to be sure.</li>
+        </ul>
+      </details>
+    </div>
+  );
+}
+
+/** The speakers, with how sure their names are. */
+export function SpeakerList({ speakers }: { speakers: EpisodeDetail["speakers"] }) {
+  return (
+    <ul className="mt-1 flex flex-col gap-1">
+      {speakers.map((s) => {
+        const note = speakerNote(s.identification);
+        return (
+          <li key={s.name} data-testid="speaker">
+            <span className="flex items-center gap-2">
+              <span>{s.name}</span>
+              {s.role === "guest" && <Chip>Guest</Chip>}
+              {note?.uncertain && <span className="rounded-sm bg-warning-soft px-1 type-caption text-foreground">name uncertain</span>}
+            </span>
+            {note && <span className="block type-caption text-muted-foreground">{note.text}</span>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function EvidenceLegend({ judge }: { judge?: string }) {
   return (
     <details className="mt-1 type-caption text-muted-foreground" data-testid="evidence-legend">
@@ -644,6 +694,7 @@ export function EpisodePage() {
   }, [focusIndex]);
 
   const guests = new Set(data?.speakers.filter((s) => s.role === "guest").map((s) => s.name));
+  const unsure = new Set(data?.speakers.filter((s) => s.identification?.uncertain).map((s) => s.name));
 
   return (
     <Page
@@ -726,19 +777,13 @@ export function EpisodePage() {
               </div>
               <div>
                 <h2 className="type-section-title">Speakers</h2>
-                <ul className="mt-1 flex flex-col gap-1">
-                  {data.speakers.map((s) => (
-                    <li key={s.name} className="flex items-center gap-2">
-                      <span>{s.name}</span>
-                      {s.role === "guest" && <Chip>Guest</Chip>}
-                    </li>
-                  ))}
-                </ul>
+                <SpeakerList speakers={data.speakers} />
               </div>
             </section>
           )}
           <section aria-label="Transcript" className="rounded-lg border border-border bg-card shadow-sm">
             <h2 className="border-b border-border bg-muted px-4 py-2 type-section-title">Transcript</h2>
+            <TranscriptQualityLine quality={data.transcript_quality} />
             {data.segments.length === 0 && <EmptyState title="No transcript yet">This recording has no transcribed segments.</EmptyState>}
             <ol>
               {data.segments.map((s, i) => (
@@ -754,6 +799,7 @@ export function EpisodePage() {
                   <span className="truncate type-label max-md:col-start-2">
                     {s.speaker || "Unknown speaker"}
                     {guests.has(s.speaker) && <span className="ml-1 type-caption text-muted-foreground">(guest)</span>}
+                    {unsure.has(s.speaker) && <span className="ml-1 type-caption text-muted-foreground">(name uncertain)</span>}
                   </span>
                   <p className="min-w-0 max-md:col-span-2">
                     <SegmentText segment={s} />

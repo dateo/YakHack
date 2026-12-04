@@ -44,7 +44,7 @@ import argparse
 import tempfile
 import hashlib
 from runner.provenance import episode_provenance
-from main import extract_metadata_with_original_path, apply_post_processing_cleanup, identify_speakers, mark_single_speaker
+from main import extract_metadata_with_original_path, apply_post_processing_cleanup, mark_single_speaker, speaker_identities
 from runner.segment_index import index_result_segments_logged
 from runner.auth import Principal, get_authenticator, require, signed_in
 from runner.access import (
@@ -58,7 +58,6 @@ from runner.access import (
 )
 from opensearch import insert_segment
 from transcription import get_transcription_progress, reset_transcription_progress, runTranscribe
-from audio_utils import assign_speakers_by_voice_sample
 from summarization import categorize_podcast_enhanced, summarize_episode_with_statements, summarize_speaker_opinion_from_transcript
 from metadata import find_podcast_entry
 from typesavtey import Result, EpisodeSummary, PodcastEntry
@@ -239,6 +238,13 @@ from runner.audit import AuditMiddleware, get_audit_log
 
 app.add_middleware(AuditMiddleware)
 
+
+
+def _speaker_identity_fields(identity: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """A speaker's role and how the name came about, as main.process stores them (accuracy plan, slice 3)."""
+    if not identity:
+        return {}
+    return {"role": identity.get("role", "regular"), "identification": identity}
 
 @app.get("/audit", dependencies=[require("admin")])
 async def list_audit_events(
@@ -545,13 +551,14 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name,
         transcript = runTranscribe(local_mp3_path, separated, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
         
         speaker_mapping = {}
+        speaker_identity: Dict[str, Dict[str, Any]] = {}
         if not separated:
             mark_single_speaker(transcript)
         if separated and with_speaker_assignment and podcast and podcast.default_speakers:
             logger.info("🎭 [FORCE] Starting speaker identification...")
-            speaker_mapping = assign_speakers_by_voice_sample(transcript, podcast.default_speakers)
+            speaker_mapping, speaker_identity, _ = speaker_identities(transcript, podcast, True)
         else:  # numbered, or the host of a single-speaker podcast (#33)
-            speaker_mapping, _, _ = identify_speakers(transcript, podcast, with_speaker_assignment, separated=separated)
+            speaker_mapping, speaker_identity, _ = speaker_identities(transcript, podcast, with_speaker_assignment, separated=separated)
         
         logger.info(" [FORCE] Applying cleanup...")
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
@@ -569,7 +576,8 @@ def process_file_force(mp3_file_path, with_speaker_assignment, hw, display_name,
             speaker_summaries = summarize_speaker_opinion_from_transcript(transcript, speaker_mapping, episodeSummary)
             for speaker_id, speaker_name in speaker_mapping.items():
                 summary = speaker_summaries.get(speaker_name, "")
-                speakers_section.append({"id": speaker_id, "name": speaker_name, "summary": summary})
+                speakers_section.append({"id": speaker_id, "name": speaker_name, "summary": summary,
+                                         **_speaker_identity_fields(speaker_identity.get(speaker_id))})
         
         result = Result(
             podcast=podcast,  
@@ -749,13 +757,14 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
         transcript = runTranscribe(local_mp3_path, separated, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
         
         speaker_mapping = {}
+        speaker_identity: Dict[str, Dict[str, Any]] = {}
         if not separated:
             mark_single_speaker(transcript)
         if separated and with_speaker_assignment and podcast and podcast.default_speakers:
             logger.info("🎭 [PATH-PRIORITY] Starting speaker identification...")
-            speaker_mapping = assign_speakers_by_voice_sample(transcript, podcast.default_speakers)
+            speaker_mapping, speaker_identity, _ = speaker_identities(transcript, podcast, True)
         else:  # numbered, or the host of a single-speaker podcast (#33)
-            speaker_mapping, _, _ = identify_speakers(transcript, podcast, with_speaker_assignment, separated=separated)
+            speaker_mapping, speaker_identity, _ = speaker_identities(transcript, podcast, with_speaker_assignment, separated=separated)
         
         logger.info(" [PATH-PRIORITY] Applying cleanup...")
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
@@ -773,7 +782,8 @@ def process_file_with_path_priority(mp3_file_path, with_speaker_assignment, hw, 
             speaker_summaries = summarize_speaker_opinion_from_transcript(transcript, speaker_mapping, episodeSummary)
             for speaker_id, speaker_name in speaker_mapping.items():
                 summary = speaker_summaries.get(speaker_name, "")
-                speakers_section.append({"id": speaker_id, "name": speaker_name, "summary": summary})
+                speakers_section.append({"id": speaker_id, "name": speaker_name, "summary": summary,
+                                         **_speaker_identity_fields(speaker_identity.get(speaker_id))})
         
         result = Result(
             podcast=podcast,
@@ -2976,13 +2986,14 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
         transcript = runTranscribe(local_mp3_path, separated, local_output_dir, hw, enable_post_processing=False, language=podcast.language if podcast else "de", engine=podcast.asr_engine if podcast else None)
         
         speaker_mapping = {}
+        speaker_identity: Dict[str, Dict[str, Any]] = {}
         if not separated:
             mark_single_speaker(transcript)
         if separated and with_speaker_assignment and podcast and podcast.default_speakers:
             logger.info("🎭 [FORCED-PATH] Starting speaker identification...")
-            speaker_mapping = assign_speakers_by_voice_sample(transcript, podcast.default_speakers)
+            speaker_mapping, speaker_identity, _ = speaker_identities(transcript, podcast, True)
         else:  # numbered, or the host of a single-speaker podcast (#33)
-            speaker_mapping, _, _ = identify_speakers(transcript, podcast, with_speaker_assignment, separated=separated)
+            speaker_mapping, speaker_identity, _ = speaker_identities(transcript, podcast, with_speaker_assignment, separated=separated)
         
         logger.info(" [FORCED-PATH] Applying cleanup...")
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
@@ -3000,7 +3011,8 @@ def process_file_with_forced_path_priority(mp3_file_path, with_speaker_assignmen
             speaker_summaries = summarize_speaker_opinion_from_transcript(transcript, speaker_mapping, episodeSummary)
             for speaker_id, speaker_name in speaker_mapping.items():
                 summary = speaker_summaries.get(speaker_name, "")
-                speakers_section.append({"id": speaker_id, "name": speaker_name, "summary": summary})
+                speakers_section.append({"id": speaker_id, "name": speaker_name, "summary": summary,
+                                         **_speaker_identity_fields(speaker_identity.get(speaker_id))})
         
         result = Result(
             podcast=podcast,  

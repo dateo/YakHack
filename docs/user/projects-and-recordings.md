@@ -56,8 +56,8 @@ Click a recording to open it. It shows:
 
 - **Summary**: written by the language model. Every statement in it carries the times of the passages it rests on; click a time to jump to it in the transcript. Above the summary, the automatic check counts how many statements are supported by their passages. A badge after each statement says what the check found (see [What the checks mean](#what-the-checks-mean)).
 - **How this was made**: which model, prompt and settings produced the transcript, the summary, the topics and the check, and when.
-- Topics, and the **Speakers** with guests marked.
-- **Transcript**: every segment with its time and speaker.
+- Topics, and the **Speakers** with guests marked, and how each name came about (see [How sure the transcript is](#how-sure-the-transcript-is)).
+- **Transcript**: every segment with its time and speaker, under a **Transcript quality** line.
 
 ![A recording: the summary with its statements, topics, speakers and the transcript](images/episode-page.png)
 
@@ -77,6 +77,17 @@ After every statement, a badge says what the automatic check found:
 **high**, **medium** or **low** after the word is the checking model's rating of itself: high from 0.8, medium from 0.6, low below. It is **not a probability**: the model is not calibrated, so a "high" can still be wrong. Click a badge for the details: the exact rating, quoted words that are missing, cited passage numbers that do not exist, and passages found next to the cited ones. **How to read the checks** under the count explains the badges on the page.
 
 The check is made by a language model and can be wrong itself. Listen to the sources before you quote a statement in your work. A reviewer's decision (✓, rejected, corrected) outranks the automatic check.
+
+### How sure the transcript is
+
+The **Transcript quality** line above the transcript says:
+
+- which speech recognition engine made the transcript, and in which language;
+- the **word error rate** YakHack measured for that engine and language: the share of words it gets wrong, on read speech and on spontaneous speech (a talk or a meeting). These figures come from YakHack's own tests on other recordings, not from this one: expect the same order of magnitude, not the same figure. "Not measured" means there is no test for that engine and language yet;
+- how many words the engine was **unsure** of (a word score below 0.5). They are highlighted in the text; listen before quoting them. Words that are not highlighted can still be wrong. Parakeet gives no word scores, so nothing is highlighted in its transcripts: that means unknown, not certain;
+- how many segments a person corrected by hand.
+
+**Speaker names** from voice samples carry their voice similarity (0–1). A name is given from 0.75 and counts as sure from 0.85 (both can be changed by the administrator). A name between the two is marked **name uncertain**, on the speaker and in the transcript: check it by listening. For a guest, the closest regular speaker and the similarity are shown. Recordings processed before this was recorded show no similarity.
 
 ### Review a statement (reviewers)
 

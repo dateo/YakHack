@@ -93,6 +93,50 @@ def mark_single_speaker(transcript):
     return transcript
 
 
+def _thresholds():
+    from runner.speaker_profiles import load_threshold_config
+
+    config = load_threshold_config()
+    return config["speaker_identify_threshold"], config["speaker_match_threshold_review"]
+
+
+def speaker_identities(transcript, podcast, name_speakers, assign=None, separated=True):
+    """
+    Like identify_speakers, with how each name came about (accuracy plan, slice 3).
+
+    Returns (mapping, identities, how); identities is {label: {"role", "method",
+    "similarity", "closest_match", "uncertain", "identify_threshold",
+    "review_threshold"}}. A regular's name from a voice sample is uncertain when
+    its similarity is below the review threshold (it cleared the identification
+    threshold, else it would be a guest). The thresholds in effect are kept, as
+    they can be changed later.
+    """
+    if not separated and name_speakers and podcast and len(podcast.default_speakers) == 1:
+        host = podcast.default_speakers[0].name
+        return {SOLE_SPEAKER: host}, {SOLE_SPEAKER: {"role": "regular", "method": "single speaker"}}, "single speaker"
+    if name_speakers and podcast and podcast.default_speakers:
+        identify, review = _thresholds()
+        assignments = (assign or assign_speakers_with_confidence)(transcript, podcast.default_speakers)
+        mapping = {sid: a.name for sid, a in assignments.items()}
+        identities = {}
+        for sid, a in assignments.items():
+            similarity = getattr(a, "confidence", None)
+            similarity = round(float(similarity), 3) if similarity else None  # 0.0: no comparison was made
+            identities[sid] = {
+                "role": "guest" if a.is_guest else "regular", "method": "voice samples", "similarity": similarity,
+                "closest_match": getattr(a, "closest_match", None),
+                "uncertain": bool(not a.is_guest and similarity is not None and similarity < review),
+                "identify_threshold": identify, "review_threshold": review,
+            }
+        return mapping, identities, "voice samples"
+    labels: list = []
+    for seg in sorted(transcript.get("segments", []), key=lambda seg: float(seg.get("start") or 0)):
+        if seg.get("speaker") and seg["speaker"] not in labels:
+            labels.append(seg["speaker"])
+    mapping = {sid: f"Speaker {number}" for number, sid in enumerate(labels, start=1)}  # in order of appearance
+    return mapping, {sid: {"role": "guest", "method": "labels only"} for sid in labels}, "labels only"
+
+
 def identify_speakers(transcript, podcast, name_speakers, assign=None, separated=True):
     """
     Speaker names and roles for the diarized speakers (#33).
@@ -108,20 +152,8 @@ def identify_speakers(transcript, podcast, name_speakers, assign=None, separated
     Returns (mapping, roles, how) where mapping is {label: name} and roles is
     {label: "regular" | "guest"}.
     """
-    if not separated and name_speakers and podcast and len(podcast.default_speakers) == 1:
-        host = podcast.default_speakers[0].name
-        return {SOLE_SPEAKER: host}, {SOLE_SPEAKER: "regular"}, "single speaker"
-    if name_speakers and podcast and podcast.default_speakers:
-        assignments = (assign or assign_speakers_with_confidence)(transcript, podcast.default_speakers)
-        mapping = {sid: a.name for sid, a in assignments.items()}
-        roles = {sid: ("guest" if a.is_guest else "regular") for sid, a in assignments.items()}
-        return mapping, roles, "voice samples"
-    labels: list = []
-    for seg in sorted(transcript.get("segments", []), key=lambda seg: float(seg.get("start") or 0)):
-        if seg.get("speaker") and seg["speaker"] not in labels:
-            labels.append(seg["speaker"])
-    mapping = {sid: f"Speaker {number}" for number, sid in enumerate(labels, start=1)}  # in order of appearance
-    return mapping, {sid: "guest" for sid in labels}, "labels only"
+    mapping, identities, how = speaker_identities(transcript, podcast, name_speakers, assign=assign, separated=separated)
+    return mapping, {sid: i["role"] for sid, i in identities.items()}, how
 
 
 def process(mp3_file_path, name_speakers=True, hw=any, with_ai_summary=True, display_name="", podcast_name=None):
@@ -274,7 +306,8 @@ def process(mp3_file_path, name_speakers=True, hw=any, with_ai_summary=True, dis
 
         logger.info("[SPEAKER ASSIGNMENT] Naming speakers..." if name_speakers else "[SPEAKER ASSIGNMENT] Speaker labels only (naming off)")
         speaker_start = time.time()
-        speaker_mapping, speaker_roles, how = identify_speakers(transcript, podcast, name_speakers, separated=separated)
+        speaker_mapping, speaker_identity, how = speaker_identities(transcript, podcast, name_speakers, separated=separated)
+        speaker_roles = {sid: i["role"] for sid, i in speaker_identity.items()}
         speaker_time = time.time() - speaker_start
         logger.info(f" [SPEAKER ASSIGNMENT] {len(speaker_mapping)} speakers ({how}) in {speaker_time:.2f}s")
         logger.info(f"    Speaker mapping: {speaker_mapping}")
@@ -380,6 +413,7 @@ def process(mp3_file_path, name_speakers=True, hw=any, with_ai_summary=True, dis
                         name=speaker_name,
                         summary=summary,
                         role=speaker_roles.get(speaker_id, "regular"),
+                        identification=speaker_identity.get(speaker_id),
                     ))
                     logger.info(f"    {speaker_name}: {len(summary)} characters")
         else:
@@ -391,6 +425,7 @@ def process(mp3_file_path, name_speakers=True, hw=any, with_ai_summary=True, dis
                         name=speaker_name,
                         summary="",
                         role=speaker_roles.get(speaker_id, "regular"),
+                        identification=speaker_identity.get(speaker_id),
                     ))
 
         logger.info(" [RESULT] Building final result structure...")

@@ -31,6 +31,7 @@ without a cluster; LibraryService only adds paging and error handling.
 
 from __future__ import annotations
 
+import os
 from collections import Counter
 from typing import Any, Callable, Dict, Iterator, List, Optional
 
@@ -233,14 +234,15 @@ def episode_speakers(source: Dict[str, Any], segment_speakers: List[str]) -> Lis
             continue
         seen.add(name)
         speakers.append(
-            {"name": name, "role": _role(item.get("role")), "summary": (item.get("summary") or "").strip() or None}
+            {"name": name, "role": _role(item.get("role")), "summary": (item.get("summary") or "").strip() or None,
+             "identification": item.get("identification") or None}
         )
     if speakers:
         return speakers
     for label in segment_speakers:
         if label and label not in seen:
             seen.add(label)
-            speakers.append({"name": label, "role": ROLE_REGULAR, "summary": None})
+            speakers.append({"name": label, "role": ROLE_REGULAR, "summary": None, "identification": None})
     return speakers
 
 
@@ -364,6 +366,36 @@ def map_segment_hit(hit: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def transcript_quality(provenance: Optional[Dict[str, Any]], segments: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    How good the transcript is likely to be (accuracy plan, slice 3): the engine and
+    language it was made with, YakHack's measured word error rate for that engine
+    and language (runner/quality.py, empty when not measured), and the share of
+    words the alignment scored below the uncertainty threshold. Engines without
+    word scores (Parakeet) give word_scores False: unknown, not certain. Edited
+    segments are left out of the share, as a person has corrected them.
+    """
+    from runner import quality
+
+    transcription = (provenance or {}).get("transcription") or {}
+    engine = transcription.get("asr_engine") or None
+    language = transcription.get("language") or None
+    scored = [s for s in segments if s.get("min_word_score") is not None and not s.get("updated")]
+    words = sum(len(str(s.get("text") or "").split()) for s in scored)
+    uncertain = sum(len(s.get("uncertain_words") or []) for s in scored)
+    return {
+        "engine": None if engine == "unknown" else engine,
+        "language": language,
+        "wer": [{k: f[k] for k in ("condition", "value", "material", "date")} for f in quality.wer(engine, language)],
+        "word_scores": bool(scored),
+        "words": words,
+        "uncertain_words": uncertain,
+        "uncertain_share": round(uncertain / words, 4) if words else None,
+        "uncertain_below": float(os.getenv("TRANSCRIPT_UNCERTAIN_SCORE") or 0.5),
+        "edited_segments": sum(1 for s in segments if s.get("updated")),
+    }
+
+
 def build_episode_detail(
     episode_id: str,
     header: Dict[str, Any],
@@ -390,6 +422,7 @@ def build_episode_detail(
         "speakers": episode_speakers(header, segment_speakers),
         "segments": ordered,
         "provenance": _episode_block(header).get("provenance") or None,
+        "transcript_quality": transcript_quality(_episode_block(header).get("provenance"), ordered),
         "summary_statements": summary_statements(episode_id, header),
     }
 

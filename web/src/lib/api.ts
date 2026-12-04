@@ -108,6 +108,33 @@ export interface Statement {
   support?: { verdict: "supports" | "contradicts" | "not_addressed" | "unchecked"; confidence: number | null };
 }
 
+/** How a speaker's name came about, as recorded when the recording was processed. */
+export interface SpeakerIdentification {
+  method: "voice samples" | "single speaker" | "labels only";
+  role?: "regular" | "guest";
+  /** voice similarity to the closest regular speaker (0–1); null when nothing was compared */
+  similarity?: number | null;
+  closest_match?: string | null;
+  /** named from a voice sample below the review threshold */
+  uncertain?: boolean;
+  identify_threshold?: number;
+  review_threshold?: number;
+}
+
+export interface TranscriptQuality {
+  engine: string | null;
+  language: string | null;
+  /** YakHack's own measurements for this engine and language; empty when not measured */
+  wer: { condition: "read" | "spontaneous"; value: number; material: string; date: string }[];
+  /** false: the engine gives no word scores, so uncertainty is unknown */
+  word_scores: boolean;
+  words: number;
+  uncertain_words: number;
+  uncertain_share: number | null;
+  uncertain_below: number;
+  edited_segments: number;
+}
+
 export interface EpisodeDetail {
   episode_id: string;
   podcast_name: string;
@@ -116,8 +143,10 @@ export interface EpisodeDetail {
   duration_seconds: number | null;
   summary: string | null;
   topics: string[];
-  speakers: { name: string; role: "regular" | "guest"; summary: string | null }[];
+  speakers: { name: string; role: "regular" | "guest"; summary: string | null; identification?: SpeakerIdentification | null }[];
   segments: Segment[];
+  /** engine, measured error rate and uncertain words; missing on servers before the accuracy plan's slice 3 */
+  transcript_quality?: TranscriptQuality;
   /** transcription, summary, categories, speaker_summaries; missing for episodes processed before #50 */
   provenance?: Record<string, ProvenanceRecord> | null;
   /** the summary as statements with evidence; empty for episodes processed before #51 */
