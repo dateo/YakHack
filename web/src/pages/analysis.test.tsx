@@ -204,7 +204,8 @@ describe("hypothesis check (#54)", () => {
             passages: [passage("s1", "supports", "Das Vertrauen liegt beim Staat."), passage("s2", "irrelevant", "Heute regnet es.")],
             counts: { total: { supports: 1, contradicts: 0, neutral: 0 }, episodes: [{ episode_id: "ep1", title: "Folge 1", supports: 1, contradicts: 0, neutral: 0 }],
                       speakers: [{ speaker: "Ben", supports: 1, contradicts: 0, neutral: 0 }] },
-            summary_statements: [{ text: "Ein Sprecher vertraut dem Staat.", status: "supported", evidence: [{ segment_id: "s1", start: 4, speaker: "Ben", quote: "" }] }],
+            summary_statements: [{ text: "Ein Sprecher vertraut dem Staat.", status: "supported", evidence: [{ segment_id: "s1", start: 4, end: 6, speaker: "Ben", quote: "" }],
+                                   quote_check: { status: "none", missing: [] }, support: { verdict: "supports", confidence: 0.9 } }],
           }}
         />
       </MemoryRouter>,
@@ -212,7 +213,10 @@ describe("hypothesis check (#54)", () => {
     expect(host.textContent).toContain("1 support, 0 contradict, 0 neutral");
     expect(host.textContent).toContain("of 2 passages found; 1 irrelevant or without evidence");
     expect(host.querySelector("section a")?.getAttribute("href")).toBe("/episodes/ep1?t=4");
-    expect(host.querySelector("details summary")?.textContent).toBe("Supports (1)");
+    expect([...host.querySelectorAll("details summary")].map((x) => x.textContent)).toEqual(["How to read the checks", "Supports (1)"]);
+    expect(host.querySelector("[data-badge]")?.textContent).toBe("supported · high");
+    expect(host.textContent).toContain("(gemma3:12b)");
+    expect(host.querySelector('[data-testid="recall-note"]')?.textContent).toContain("Completeness not measured.");
     expect(host.querySelector("mark")?.textContent).toBe("Das Vertrauen");
     expect(sidesText({ supports: 2, contradicts: 1, neutral: 0 })).toBe("2 support, 1 contradict, 0 neutral");
   });

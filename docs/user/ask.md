@@ -15,6 +15,7 @@ Ask in the language you want the answer in: a German question gets a German answ
 ## What an answer shows
 
 - **The line above the answer:** how many passages were read, and the result of the automatic check, for example "automatic check: 3 of 3 sentences supported by their passages". The check is done by a language model. It is a hint where to look, not a verdict: open the passages before you rely on a sentence.
+- **Checked sentence by sentence**, under the answer: each sentence with a badge saying what the check found (supported, probably not, contradicted, quote not found, no source, not checked), and the passages it cites. Click a badge for the details, a number to go to its passage. The badges mean the same as on a recording's summary: see [What the checks mean](projects-and-recordings.md#what-the-checks-mean).
 - **The passages**, numbered as the answer cites them, with speaker, recording, time and project. Click the recording and time to open the recording at that moment.
 - **Ask next:** up to three follow-up questions. Click one to ask it.
 

@@ -10,9 +10,11 @@ import { Link } from "react-router-dom";
 import { z } from "zod";
 import { CircleCheckBig, ClipboardList, CornerDownRight, Loader2, Quote, TriangleAlert } from "lucide-react";
 import { createComponentImplementation, useA2uiSurface } from "@a2ui/react";
-import { ActionSchema, Catalog, ChildListSchema, DynamicNumberSchema, DynamicStringSchema } from "@a2ui/web_core/v1_0";
+import { ActionSchema, Catalog, ChildListSchema, DynamicNumberSchema, DynamicStringSchema, DynamicValueSchema } from "@a2ui/web_core/v1_0";
+import type { Statement } from "@/lib/api";
 import { formatTimestamp, splitCitations } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { SummaryStatements } from "@/pages/library";
 
 /** Must match runner/a2ui.py CATALOG_ID. */
 export const CATALOG_ID = "https://yakhack.dateo.dev/a2ui/catalogs/answers/v1";
@@ -74,12 +76,7 @@ const AnswerText = createComponentImplementation(
     const text = String(props.text ?? "");
     if (!text) return null;
     const parts = splitCitations(text, Number(props.passageCount ?? 0));
-    const jump = (n: number) => {
-      const el = document.getElementById(passageDomId(surface?.id, n));
-      el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      el?.classList.add("bg-selected");
-      setTimeout(() => el?.classList.remove("bg-selected"), 1200);
-    };
+    const jump = (n: number) => jumpToPassage(surface?.id, n);
     return (
       <p className="max-w-[70ch] whitespace-pre-wrap leading-6">
         {parts.map((part, i) =>
@@ -98,6 +95,50 @@ const AnswerText = createComponentImplementation(
           ),
         )}
       </p>
+    );
+  },
+);
+
+/** Highlights passage [n] under the answer, where the citation buttons lead. */
+function jumpToPassage(surfaceId: string | undefined, n: number) {
+  const el = document.getElementById(passageDomId(surfaceId, n));
+  el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  el?.classList.add("bg-selected");
+  setTimeout(() => el?.classList.remove("bg-selected"), 1200);
+}
+
+/**
+ * The answer checked sentence by sentence (accuracy plan, slice 2): the same badges,
+ * details and legend as a recording's summary; a source is the passage [n] below.
+ */
+const AnswerCheck = createComponentImplementation(
+  { name: "AnswerCheck", schema: z.object({ statements: DynamicValueSchema.optional(), judge: DynamicStringSchema.optional() }) },
+  ({ props }) => {
+    const surface = useA2uiSurface();
+    const statements = Array.isArray(props.statements) ? (props.statements as Statement[]) : [];
+    if (statements.length === 0) return null;
+    return (
+      <section aria-label="Automatic check" className="rounded-md border border-border px-3 py-2" data-testid="answer-check">
+        <h3 className="type-label">Checked sentence by sentence</h3>
+        <SummaryStatements
+          statements={statements}
+          judge={props.judge ? String(props.judge) : undefined}
+          source={(e) => (
+            <button
+              type="button"
+              onClick={() => jumpToPassage(surface?.id, e.passage ?? 0)}
+              aria-label={`Passage ${e.passage}`}
+              title={`${e.snapped ? "Found nearby (not cited by the model). " : ""}${e.speaker || "Unknown speaker"}: \u201c${e.quote}\u201d`}
+              className={cn(
+                "ml-1 rounded-sm bg-primary-soft px-1 align-baseline type-caption font-medium text-primary hover:bg-selected",
+                e.snapped && "border border-dashed border-primary",
+              )}
+            >
+              {e.passage}
+            </button>
+          )}
+        />
+      </section>
     );
   },
 );
@@ -214,4 +255,4 @@ const FollowUp = createComponentImplementation(
   },
 );
 
-export const answerCatalog = new Catalog(CATALOG_ID, "1.0", [AnswerCard, StepLine, AnswerText, PassageList, Passage, FollowUpList, FollowUp]);
+export const answerCatalog = new Catalog(CATALOG_ID, "1.0", [AnswerCard, StepLine, AnswerText, AnswerCheck, PassageList, Passage, FollowUpList, FollowUp]);

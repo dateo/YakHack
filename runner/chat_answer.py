@@ -317,6 +317,9 @@ class ChatService:
         yield a2ui.update_data(sid, self.answerer.provenance(context.sources), "/provenance")
         yield a2ui.update_data(sid, a2ui.step(f"Read {count} {noun} · checking the sources…", a2ui.STEP_RUNNING), "/step")
         checked = await asyncio.to_thread(self.answerer.check, text, context.sources)
+        from runner.statements import judge_model
+
+        yield a2ui.update_data(sid, judge_model() or "", "/judge")
         yield a2ui.update_data(sid, checked, "/statements")
         yield a2ui.update_data(
             sid, a2ui.step(f"Read {count} {noun} · {check_summary(checked)} · {clock() - started:.1f} s", a2ui.STEP_DONE), "/step"

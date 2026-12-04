@@ -64,6 +64,8 @@ A thesis needs to show that the coding is reliable. Under a finished run, **draw
 
 In the **Hypotheses** tab, enter a statement such as "Die Sprecher argumentieren eher mit Datenschutz als mit Sicherheit." YakHack searches about 100 passages, judges each (supports, contradicts, neutral) with the words that show it, counts them per recording and speaker, and summarises both sides with the passages cited. It gives no verdict: read the passages. Statements about what is *said* work better than statements about the conversation as a whole.
 
+The summary of both sides carries the same badges as a recording's summary (see [What the checks mean](projects-and-recordings.md#what-the-checks-mean)). The counts are not shares of the corpus: the search looks at up to 100 passages and can miss relevant ones, and how many it misses (its recall) has not been measured yet. A passage it did not find is no evidence against the statement.
+
 ## 8. Take it into your thesis
 
 - **Codings as CSV** (under a run): one row per coding with quote, speaker, time, review and a citation. "(Excel ;)" for Excel with German settings.

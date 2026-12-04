@@ -70,6 +70,10 @@ def test_opening_messages_are_valid_a2ui_1_0():
         elif isinstance(children, dict):
             assert children["componentId"] in ids and children["path"] in ("/passages", "/followUps")
     assert msgs[2]["updateDataModel"]["value"]["step"] == {"text": "Searching…", "state": "running"}
+    check = next(c for c in components if c["id"] == "check")  # the per-sentence check (accuracy plan, slice 2)
+    assert check["component"] == "AnswerCheck" and check["statements"] == {"@path": "/statements"}
+    assert components[0]["children"].index("check") == components[0]["children"].index("answer") + 1
+    assert msgs[2]["updateDataModel"]["value"]["statements"] == [] and msgs[2]["updateDataModel"]["value"]["judge"] == ""
 
 
 def test_passages_value_uses_component_field_names():
@@ -105,6 +109,7 @@ def test_stream_sends_layout_then_passages_then_growing_answer_then_done():
     checked = data_at(msgs, "/statements")[0]
     assert checked[0]["text"] == "Weber hält das für überschätzt." and checked[0]["status"] == "unchecked"
     assert checked[0]["evidence"][0]["passage"] == 1
+    assert data_at(msgs, "/judge") and isinstance(data_at(msgs, "/judge")[0], str)
     assert "[1] Brandt & Weber · Folge 42 · Weber · 12:34–13:02" in llm.calls[0][1]["content"]
 
 

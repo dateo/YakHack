@@ -38,7 +38,7 @@ describe("evidence levels (accuracy and confidence, slice 1)", () => {
       "Quoted words not in the passages: “mehr als 90 Prozent”.",
       "Cited passage numbers that do not exist: 612 (left out).",
       "1 passage found next to the cited ones, not cited by the model.",
-      "2 sources: click a time to listen.",
+      "2 sources: click one to go to it.",
     ]);
   });
 

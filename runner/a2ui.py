@@ -11,7 +11,8 @@ the client action "ask" with the question in its context.
 
     createSurface  -> catalog, surface id
     updateComponents -> the fixed layout below
-    updateDataModel  -> /step, /passages, /answer (repeated while streaming), /followUps
+    updateDataModel  -> /step, /passages, /answer (repeated while streaming), /judge and
+                        /statements (the answer checked sentence by sentence), /followUps
 
 Spec: https://a2ui.org/specification/v1.0-a2ui/ (version "1.0").
 """
@@ -40,7 +41,7 @@ def answer_layout(surface_id: str) -> Message:
         "updateComponents": {
             "surfaceId": surface_id,
             "components": [
-                {"id": "root", "component": "AnswerCard", "children": ["step", "answer", "passages", "followUps"]},
+                {"id": "root", "component": "AnswerCard", "children": ["step", "answer", "check", "passages", "followUps"]},
                 {"id": "step", "component": "StepLine", "text": {"@path": "/step/text"}, "state": {"@path": "/step/state"}},
                 {
                     "id": "answer",
@@ -48,6 +49,8 @@ def answer_layout(surface_id: str) -> Message:
                     "text": {"@path": "/answer"},
                     "passageCount": {"@path": "/passageCount"},
                 },
+                # the support check per sentence, with badges (accuracy plan, slice 2)
+                {"id": "check", "component": "AnswerCheck", "statements": {"@path": "/statements"}, "judge": {"@path": "/judge"}},
                 {"id": "passages", "component": "PassageList", "children": {"path": "/passages", "componentId": "passage"}},
                 {
                     "id": "passage",
@@ -81,7 +84,8 @@ def update_data(surface_id: str, value: Any, path: str = "/") -> Message:
 
 
 def initial_data(step_text: str) -> Dict[str, Any]:
-    return {"step": {"text": step_text, "state": STEP_RUNNING}, "answer": "", "passages": [], "passageCount": 0, "followUps": []}
+    return {"step": {"text": step_text, "state": STEP_RUNNING}, "answer": "", "passages": [], "passageCount": 0,
+            "statements": [], "judge": "", "followUps": []}
 
 
 def follow_ups_value(questions: Sequence[str]) -> List[Dict[str, str]]:

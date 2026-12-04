@@ -1,4 +1,4 @@
-import { ApiError, request } from "@/lib/api";
+import { ApiError, request, type Statement } from "@/lib/api";
 import { authHeaders, reportUnauthorized } from "@/lib/auth";
 
 /*
@@ -342,7 +342,8 @@ export interface HypothesisCheck {
   passages?: JudgedPassage[];
   counts?: { total: SideCounts; episodes: (SideCounts & { episode_id: string; title?: string })[]; speakers: (SideCounts & { speaker: string })[] };
   summary?: string;
-  summary_statements?: { text: string; status: string; evidence: { segment_id: string; start: number; speaker: string; quote: string }[] }[];
+  /** the summary of both sides, checked against its passages like a recording's summary */
+  summary_statements?: Statement[];
 }
 
 /** Fetch with sign-in but without JSON handling, for CSV download and upload. */

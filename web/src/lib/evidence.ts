@@ -51,13 +51,13 @@ export function evidenceDetails(s: Statement): string[] {
   const lines = [EVIDENCE[s.status].meaning];
   const c = rating(s);
   if (c != null) lines.push(`Self-rating ${selfRatingText(c)}.`);
-  if (s.quote_check.status === "failed" && s.quote_check.missing.length)
+  if (s.quote_check?.status === "failed" && s.quote_check.missing.length)
     lines.push(`Quoted words not in the passages: ${s.quote_check.missing.map((m) => `“${m}”`).join(", ")}.`);
   if (s.invented_citations?.length)
     lines.push(`Cited passage numbers that do not exist: ${s.invented_citations.join(", ")} (left out).`);
   const nearby = s.evidence.filter((e) => e.snapped).length;
   if (nearby) lines.push(`${nearby === 1 ? "1 passage" : `${nearby} passages`} found next to the cited ones, not cited by the model.`);
   const sources = s.evidence.length;
-  lines.push(sources ? `${sources === 1 ? "1 source" : `${sources} sources`}: click a time to listen.` : "No source to listen to.");
+  lines.push(sources ? `${sources === 1 ? "1 source" : `${sources} sources`}: click one to go to it.` : "No source to go to.");
   return lines;
 }
