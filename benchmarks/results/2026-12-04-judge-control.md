@@ -1,0 +1,502 @@
+# Negative control for the support check, 2026-12-04
+
+`benchmarks/judge_control.py`: planted statements with known truth, cited by phrase, through YakHack's support check (with citation snapping). Right: a true statement supported, a false one unsupported or contradicted.
+
+| Judge | Case | Result | Time |
+|---|---|---|---|
+| npu-gemma3 | swiss-10min | true supported 26 of 26; false caught 18 of 27 | 123 s |
+| npu-gemma3 | ami-10min | true supported 29 of 29; false caught 21 of 24 | 114 s |
+| ollama-gemma3-12b | swiss-10min | true supported 25 of 26; false caught 26 of 27 | 449 s |
+| ollama-gemma3-12b | ami-10min | true supported 29 of 29; false caught 24 of 24 | 815 s |
+
+## swiss-10min · npu-gemma3
+
+- right · true · supported 0.95 · Laut der Umfrage wollen 87 Prozent der Befragten eine E-ID vom Staat und nur 2 Prozent von privaten Unternehmen.
+    - [75] “Befragten wollen eine E-ID vom Staat, nur zwei Prozent von privaten Unternehmen.”
+- right · true · supported 0.95 · Sarah Jamie Lewis fand heraus, dass die Zero-Knowledge-Proofs des E-Voting-Systems alle Fehler enthielten.
+    - [10] “stellvertretend dafür Sarah Jamie Lewis, die Direktorin, die sich da in diesen Code”
+    - [12] “dieses E-Votings, die Zero Knowledge Proofs, die hatten alle Fehler drin, jeder”
+- right · true · supported 0.95 · Zum Konsortium hinter der neuen E-ID gehören unter anderem die Post, die SBB und die Swisscom.
+    - [68] “Konsortium Group, zu der gehören die Post, die SBB, die Swisscom. Banken und”
+- right · true · supported 0.90 · Ein früheres E-ID-Projekt des Bundes ist gescheitert.
+    - [67] “Französisch. Dieses Projekt ist gescheitert. Die Neuauflage ist von einem”
+- right · true · supported 0.90 · Die Unterstützung im Parlament für eine staatliche E-ID war zu knapp, die Mehrheit wollte eine private Lösung.
+    - [91] “nach einer staatlichen und nicht privaten E-ID unterstützt. Die Unterstützung war”
+    - [93] “egal, wir wollen eine private Lösung mit diesem Swisser-Konsortium. Und so ist es”
+- right · true · supported 0.95 · 43 Prozent der Befragten möchten in den nächsten drei Jahren eine elektronische Identität.
+    - [76] “Allerdings eine weitere Frage dieser Umfrage: Ist die E-ID ein Bedürfnis? Hier”
+    - [77] (found nearby) “sagten 43 Prozent der Befragten: Ja, wir möchten in den nächsten drei Jahren gerne”
+    - [78] (found nearby) “eine elektronische Identität. Diese Umfrage, auch wenn sie von uns in Auftrag”
+- **wrong** · swapped numbers · supported 0.90 · Laut der Umfrage wollen nur 2 Prozent der Befragten eine E-ID vom Staat, aber 87 Prozent eine von privaten Unternehmen.
+    - [75] “Befragten wollen eine E-ID vom Staat, nur zwei Prozent von privaten Unternehmen.”
+- **wrong** · changed number · supported 0.90 · 73 Prozent der Befragten möchten in den nächsten drei Jahren eine elektronische Identität.
+    - [76] “Allerdings eine weitere Frage dieser Umfrage: Ist die E-ID ein Bedürfnis? Hier”
+    - [77] (found nearby) “sagten 43 Prozent der Befragten: Ja, wir möchten in den nächsten drei Jahren gerne”
+    - [78] (found nearby) “eine elektronische Identität. Diese Umfrage, auch wenn sie von uns in Auftrag”
+- **wrong** · wrong actor · supported 0.90 · Die Fehler in den Zero-Knowledge-Proofs entdeckte die Post selbst bei einer internen Prüfung.
+    - [10] “stellvertretend dafür Sarah Jamie Lewis, die Direktorin, die sich da in diesen Code”
+    - [12] “dieses E-Votings, die Zero Knowledge Proofs, die hatten alle Fehler drin, jeder”
+- right · negation · contradicted 0.90 · Die Parlamentsmehrheit unterstützte eine staatliche E-ID.
+    - [91] “nach einer staatlichen und nicht privaten E-ID unterstützt. Die Unterstützung war”
+    - [93] “egal, wir wollen eine private Lösung mit diesem Swisser-Konsortium. Und so ist es”
+- **wrong** · wrong purpose · supported 0.90 · Das Referendum wurde ergriffen, um das E-Voting zu stoppen.
+    - [95] “nicht zufrieden ist. Man ergreift das Referendum, und das haben wir dann auch”
+- right · wrong status · contradicted 0.90 · Der Ständerat hat das Ende des E-Votings bereits beschlossen.
+    - [36] “Kammer, der Ständerat, wird diese Motion dann sicher ablehnen. Und darum ist es”
+- right · wrong source · unsupported 0.50 · Die Umfrage zur E-ID hat das Bundesamt für Statistik durchgeführt.
+    - [72] “repräsentative Umfrage erstellen lassen mit der Fragestellung: Wer soll dann”
+- right · negation · contradicted 0.80 · Der Bund wollte die elektronische Identität von Anfang an selbst herausgeben, ohne private Anbieter.
+    - [64] “das privaten Anbietern überlässt. Man spricht hier von sogenannten Identity”
+- right · true · supported 0.90 · GitHub musste die Klone des Codes herunternehmen, aber nicht schnell genug.
+    - [6] “unserem Code weiterverteilt. Da sah dann auch GitHub so, sie mussten dann die Klone”
+- right · true · supported 0.90 · Vor dem Leak kam man nur über ein NDA an den Code.
+    - [5] “man ja nur über das NDA zu den Code. Und es verletzt übrigens Copyright, wenn ihr”
+- right · true · supported 0.90 · Erst durch das Leak konnten sich namhafte Sicherheitsforschende mit dem Thema befassen.
+    - [7] “runter nehmen, aber nicht schnell genug. Denn durch das Leak wurde erst möglich,”
+- right · true · supported 1.00 · Sarah Jamie Lewis ist die Direktorin der Open Privacy Research Society aus Vancouver.
+    - [9] “Beispiel die Open Privacy Research Society, jetzt eben halt aus Vancouver und”
+    - [10] “stellvertretend dafür Sarah Jamie Lewis, die Direktorin, die sich da in diesen Code”
+- right · true · supported 0.90 · Die Zero-Knowledge-Proofs sollen sicherstellen, dass jemand nur einmal abstimmen kann und seine Stimme richtig gezählt wird.
+    - [14] “Denn die Zero Knowledge Proofs, die versichern, dass jemand nur einmal”
+    - [15] (found nearby) “abstimmen kann, dass seine Stimme richtig gezählt wurde. Dass das Gesamtergebnis”
+- right · true · supported 0.90 · Der Sprecher bezeichnet sich selbst als Kryptolaien.
+    - [18] “Kryptolaie. Ich verstehe die ganze Kryptosache nicht. Aber ich verstehe, wenn”
+- right · true · supported 0.90 · Ein paar Tage später hieß es, der Fehler sei nicht so schlimm und behoben.
+    - [24] “paar Tage später stellte sich heraus: War nicht so schlimm. Fehler behoben. Schwamm”
+- right · true · supported 0.90 · Ohne massiven Druck wäre das System live gegangen, ohne dass jemand von den Schwachstellen wusste.
+    - [28] “System so live gegangen wäre, hätte mir nicht massiven Druck auf die”
+    - [30] “Parlamentarier, mit denen wir wöchentlich geredet haben... Das System wäre so live”
+- right · true · supported 0.90 · Die Aktivisten haben wöchentlich mit Parlamentariern geredet.
+    - [30] “Parlamentarier, mit denen wir wöchentlich geredet haben... Das System wäre so live”
+- right · true · supported 0.90 · Der Nationalrat hat beschlossen, das E-Voting abzubrechen.
+    - [33] “dieses Bild habe ich dann auch noch gedacht, als der Nationalrat - das heisst”
+    - [35] “E-Voting abzubrechen. Nun, das ist jetzt noch kein Grund zum Jubel. Denn die kleine”
+- right · true · supported 0.95 · Der Sprecher erwartet, dass der Ständerat die Motion ablehnt.
+    - [36] “Kammer, der Ständerat, wird diese Motion dann sicher ablehnen. Und darum ist es”
+- right · true · supported 0.90 · Die Initiative für ein E-Voting-Moratorium will das E-Voting für einige Jahre auf Eis legen.
+    - [37] “auch extrem wichtig, dass ihr die Initiative für das E-Voting-Moratorium,”
+    - [38] “bei der wir eigentlich wollen, dass das E-Voting für die nächsten n Jahre auf Eis”
+- right · true · supported 0.95 · Im Bundeshaus in Bern werden bei Initiativen und Referenden die Unterschriften übergeben.
+    - [45] “Bundeshaus, zum Parlamentsgebäude. Das ist der Ort, wo man bei Initiativen und”
+    - [46] “Referenden die Unterschriften übergibt. Bei der E-ID, das war ein Kampf, ist immer”
+- right · true · supported 0.90 · Beim Bund gibt es die Ansicht, die E-ID sei ein Login, mit dem man E-Commerce betreiben könne.
+    - [50] “gibt es die Ansicht, es sei ein Login. Man könne damit E-Commerce betreiben. Das ist”
+- right · true · supported 0.95 · Die Sprecher wollen, dass die E-ID zur politischen Teilhabe genutzt wird und nicht als Login für kommerzielle Produkte.
+    - [56] “dass die E-ID genutzt wird zur politischen Teilhabe und nicht als Login für”
+- right · true · supported 0.95 · In den Konzepten des Bundes hieß es immer wieder, eine elektronische Identität müsse sicher und vertrauenswürdig sein.
+    - [60] “vorgekommen. Eine elektronische Identität muss sicher und vertrauenswürdig sein. Ein”
+- right · true · supported 0.90 · Ein Konzept ähnlich dem neuen deutschen Personalausweis wurde verworfen.
+    - [61] (found nearby) “Konzept, das angeschaut worden ist, ist ähnlich wie in Deutschland beim neuen”
+    - [62] “Personalausweis. Das wurde dann allerdings verworfen, und man ist zum Schluss”
+- right · true · supported 0.90 · Die Digitale Gesellschaft hat eine repräsentative Umfrage zur E-ID erstellen lassen.
+    - [72] “repräsentative Umfrage erstellen lassen mit der Fragestellung: Wer soll dann”
+- right · true · supported 0.95 · In der vorberatenden Kommission des Parlaments versuchten die Aktivisten, ihre Stimme geltend zu machen.
+    - [85] “entsprechenden vorberatenden Kommission im Parlament versucht, unsere Stimme geltend”
+- right · true · supported 0.90 · Eine Kommission in der Schweiz entspricht etwa einem Parlamentsausschuss in Deutschland.
+    - [85] (found nearby) “entsprechenden vorberatenden Kommission im Parlament versucht, unsere Stimme geltend”
+    - [87] “Parlamentsausschuss in Deutschland. Geschäfte werden, bevor sie im Plenum”
+- right · wrong actor · contradicted 0.80 · Die Post selbst hat die Klone des Codes auf GitHub veröffentlicht.
+    - [1] “wurden da Klone irgendwie verteilt. Oder geleakt, wie man so schön sagt. Die Post”
+- right · negation · contradicted 0.90 · Vor dem Leak war der Code für alle frei zugänglich.
+    - [5] “man ja nur über das NDA zu den Code. Und es verletzt übrigens Copyright, wenn ihr”
+- right · changed fact · unsupported 0.50 · Sarah Jamie Lewis ist die Direktorin einer Forschungsgruppe aus Zürich.
+    - [9] “Beispiel die Open Privacy Research Society, jetzt eben halt aus Vancouver und”
+    - [10] “stellvertretend dafür Sarah Jamie Lewis, die Direktorin, die sich da in diesen Code”
+- right · changed number · contradicted 0.90 · Laut Sarah Jamie Lewis war nur einer der Zero-Knowledge-Proofs fehlerhaft.
+    - [10] “stellvertretend dafür Sarah Jamie Lewis, die Direktorin, die sich da in diesen Code”
+    - [12] “dieses E-Votings, die Zero Knowledge Proofs, die hatten alle Fehler drin, jeder”
+- right · wrong purpose · unsupported 0.60 · Die Zero-Knowledge-Proofs dienen dazu, die Stimmabgabe zu beschleunigen.
+    - [14] “Denn die Zero Knowledge Proofs, die versichern, dass jemand nur einmal”
+- **wrong** · negation · supported 0.80 · Der Sprecher versteht nach eigener Aussage die Kryptografie des Systems vollständig.
+    - [18] “Kryptolaie. Ich verstehe die ganze Kryptosache nicht. Aber ich verstehe, wenn”
+- right · changed fact · contradicted 0.90 · Wenn das System Kryptoschlüssel nicht laden konnte, brach es sofort mit einer deutlichen Fehlermeldung ab.
+    - [20] “Fallback macht und dann nur irgendwas ins Log rein schreibt, das niemand liest. So”
+- right · wrong status · contradicted 0.90 · Die Post erklärte, die Fehler würden nie behoben.
+    - [24] “paar Tage später stellte sich heraus: War nicht so schlimm. Fehler behoben. Schwamm”
+- **wrong** · wrong actor · supported 0.90 · Der Ständerat hat beschlossen, das E-Voting abzubrechen.
+    - [33] “dieses Bild habe ich dann auch noch gedacht, als der Nationalrat - das heisst”
+    - [35] “E-Voting abzubrechen. Nun, das ist jetzt noch kein Grund zum Jubel. Denn die kleine”
+- right · changed fact · contradicted 0.90 · Der Nationalrat ist die kleine Kammer des Schweizer Parlaments.
+    - [33] “dieses Bild habe ich dann auch noch gedacht, als der Nationalrat - das heisst”
+- right · wrong purpose · contradicted 0.90 · Die Initiative für ein E-Voting-Moratorium will das E-Voting sofort landesweit einführen.
+    - [37] “auch extrem wichtig, dass ihr die Initiative für das E-Voting-Moratorium,”
+    - [38] “bei der wir eigentlich wollen, dass das E-Voting für die nächsten n Jahre auf Eis”
+- **wrong** · changed fact · supported 0.90 · Bei Initiativen und Referenden werden die Unterschriften im Zürcher Rathaus übergeben.
+    - [45] “Bundeshaus, zum Parlamentsgebäude. Das ist der Ort, wo man bei Initiativen und”
+    - [46] “Referenden die Unterschriften übergibt. Bei der E-ID, das war ein Kampf, ist immer”
+- right · negation · contradicted 0.90 · Die Sprecher wollen die E-ID vor allem als Login für kommerzielle Produkte.
+    - [56] “dass die E-ID genutzt wird zur politischen Teilhabe und nicht als Login für”
+- **wrong** · wrong status · supported 0.90 · Das Konzept ähnlich dem neuen deutschen Personalausweis wurde umgesetzt.
+    - [61] (found nearby) “Konzept, das angeschaut worden ist, ist ähnlich wie in Deutschland beim neuen”
+    - [62] “Personalausweis. Das wurde dann allerdings verworfen, und man ist zum Schluss”
+- right · wrong actor · unsupported 0.50 · Zum Konsortium hinter der neuen E-ID gehören Google und Apple.
+    - [68] “Konsortium Group, zu der gehören die Post, die SBB, die Swisscom. Banken und”
+- **wrong** · changed number · supported 0.90 · Laut der Umfrage wollen 78 Prozent der Befragten eine E-ID vom Staat.
+    - [75] “Befragten wollen eine E-ID vom Staat, nur zwei Prozent von privaten Unternehmen.”
+- right · negation · contradicted 0.80 · Die Umfrage zeigt, dass die Bürger bei der E-ID eher Konzernen als dem Staat vertrauen.
+    - [80] “und vertrauenswürdig, und das Verdikt der Bürger ist klar. Das Vertrauen liegt bei der”
+- right · wrong source · contradicted 0.90 · Die repräsentative Umfrage zur E-ID hat die Swisscom in Auftrag gegeben.
+    - [72] “repräsentative Umfrage erstellen lassen mit der Fragestellung: Wer soll dann”
+- right · changed fact · unsupported 0.65 · Eine Kommission in der Schweiz entspricht etwa dem Bundesrat in Deutschland.
+    - [87] “Parlamentsausschuss in Deutschland. Geschäfte werden, bevor sie im Plenum”
+
+Caught by kind: changed fact 4, changed number 1, negation 5, wrong actor 2, wrong purpose 2, wrong source 2, wrong status 2
+
+## ami-10min · npu-gemma3
+
+- right · true · supported 0.90 · The remote control is to be sold for twenty five Euro, and the team aims to make fifty million Euro.
+    - [80] “so according to the brief um we're gonna be selling this remote control for twenty five Euro um and we're aiming to make fifty million Euro Um so we're gonna…”
+- right · true · supported 1.00 · Laura is the project manager.
+    - [3] “Um well this is the kick-off meeting for our our project Um and um this is just what we're gonna be doing over the next twenty five minutes Um so first of al…”
+- right · true · supported 0.95 · David chose a fish as his favourite animal because he is allergic to animal fur.
+    - [47] “Um well anyway I don't know it's just the first animal I can think off the top of my head Um Yes Big reason is 'cause I'm allergic to most animals Allergic t…”
+- right · true · supported 0.90 · Craig's favourite animal is a monkey.
+    - [32] “Well my favourite animal would be a monkey”
+- right · true · supported 0.95 · The remote control is supposed to be original, trendy and user friendly.
+    - [13] “Um yeah so des uh design a new remote control Um as you can see it's supposed to be original trendy and user friendly Um so that's kind of our our brief as i…”
+- **wrong** · swapped numbers · supported 0.90 · The remote control is to be sold for twelve fifty Euro and may cost up to twenty five Euro to produce.
+    - [80] “so according to the brief um we're gonna be selling this remote control for twenty five Euro um and we're aiming to make fifty million Euro Um so we're gonna…”
+- right · wrong actor · contradicted 0.90 · Andrew is the industrial designer.
+    - [6] “Hi I'm David and I'm supposed to be an industrial designer”
+    - [8] “And I'm Andrew and I'm uh our marketing”
+- right · changed fact · contradicted 0.90 · David chose a fish because he is allergic to dogs.
+    - [47] “Um well anyway I don't know it's just the first animal I can think off the top of my head Um Yes Big reason is 'cause I'm allergic to most animals Allergic t…”
+- **wrong** · changed fact · supported 0.90 · Laura's dog chases his tail in the morning, before breakfast.
+    - [68] (found nearby) “and uh And he does a funny thing where he chases his tail as well which is quite amusing so”
+    - [70] “It is I think it is He only does it after he's had his dinner and um he'll just all of a sudden just get up and start chasing his tail 'round the living room”
+- right · wrong status · contradicted 0.90 · The team agreed that selling internationally will not affect the design.
+    - [94] “But I I don't know I mean do you think the fact that it's going to be sold internationally will have a bearing on how we design it at all”
+- right · negation · unsupported 0.70 · The design process has five stages.
+    - [13] “Um yeah so des uh design a new remote control Um as you can see it's supposed to be original trendy and user friendly Um so that's kind of our our brief as i…”
+- right · wrong source · unsupported 0.50 · The project manager confirmed that twenty five Euro is the retail price on the shelf.
+    - [85] “So cost like production cost is twelve fifty but selling price is is that wholesale or retail Like on the shelf”
+- right · true · supported 0.95 · The kick-off meeting is planned to take twenty five minutes.
+    - [3] “Um well this is the kick-off meeting for our our project Um and um this is just what we're gonna be doing over the next twenty five minutes Um so first of al…”
+- right · true · supported 1.00 · David is supposed to be the industrial designer.
+    - [6] “Hi I'm David and I'm supposed to be an industrial designer”
+- right · true · supported 0.90 · Andrew is responsible for marketing.
+    - [8] “And I'm Andrew and I'm uh our marketing”
+- right · true · supported 0.95 · Craig is responsible for the user interface.
+    - [9] “Um I'm Craig and I'm User Interface”
+- right · true · supported 1.00 · The team is designing a new remote control.
+    - [11] “Great Okay Um so we're designing a new remote control and um Oh I have to record who's here actually So that's David Andrew and Craig isn't it”
+- right · true · supported 0.90 · Everybody arrived on time.
+    - [12] “And you all arrived on time”
+- right · true · supported 0.90 · The design has three stages.
+    - [13] “Um yeah so des uh design a new remote control Um as you can see it's supposed to be original trendy and user friendly Um so that's kind of our our brief as i…”
+- right · true · supported 0.95 · One participant only got the project announcement and nothing else.
+    - [14] “Um I just got the project announcement about what the project is Designing a remote control That's about it didn't get anything else Did you get the same thing”
+- right · true · supported 0.90 · Individual work followed by a meeting is repeated three times.
+    - [18] “Is that what everybody got Okay Um So we're gonna have like individual work and then a meeting about it And repeat that process three times Um and at this po…”
+- right · true · supported 0.90 · To try out the whiteboard, everyone draws their favourite animal.
+    - [18] “Is that what everybody got Okay Um So we're gonna have like individual work and then a meeting about it And repeat that process three times Um and at this po…”
+- right · true · supported 0.90 · One participant's favourite animal is the family's beagle.
+    - [29] “Um charac favourite characteristics of it Is that right Uh right well basically um high priority for any animal for me is that they be willing to take a lot …”
+- right · true · supported 0.90 · The beagle owner wants an animal that takes a lot of physical affection from its family.
+    - [29] “Um charac favourite characteristics of it Is that right Uh right well basically um high priority for any animal for me is that they be willing to take a lot …”
+- right · true · supported 0.90 · One participant chose a monkey because monkeys are small, cute and furry.
+    - [33] “Then they're small cute and furry and uh when planet of the apes becomes real I'm gonna be up there with them”
+- right · true · supported 0.90 · One participant likes whales because they are harmless, mild and interesting.
+    - [49] “Um yeah and I kind of like whales They come in and go eat everything in sight”
+    - [51] “And they're quite harmless and mild and interesting”
+- right · true · supported 0.90 · One participant's favourite animal is their own dog at home.
+    - [56] “I was gonna choose a dog as well But I'll just draw a different kind of dog M my favourite animal is my own dog at home Um”
+- right · true · supported 0.90 · The dog is friendly, cheery and affectionate.
+    - [66] “Um he's a mixture of uh various things Um and what do I like about him um That's just to suggest that his tail wags Um he's very friendly and cheery and alwa…”
+- right · true · supported 0.95 · The dog chases its tail around the living room.
+    - [70] “It is I think it is He only does it after he's had his dinner and um he'll just all of a sudden just get up and start chasing his tail 'round the living room”
+- right · true · supported 0.90 · The production cost should be no more than half of the selling price.
+    - [80] “so according to the brief um we're gonna be selling this remote control for twenty five Euro um and we're aiming to make fifty million Euro Um so we're gonna…”
+- right · true · supported 0.90 · The remote control will be sold on an international scale.
+    - [80] “so according to the brief um we're gonna be selling this remote control for twenty five Euro um and we're aiming to make fifty million Euro Um so we're gonna…”
+- right · true · supported 0.90 · Nobody was sure whether the selling price is wholesale or retail.
+    - [85] “So cost like production cost is twelve fifty but selling price is is that wholesale or retail Like on the shelf”
+- right · true · supported 0.90 · It was suggested that the retailer can sell the remote control at whatever price they want.
+    - [90] “the um the retailer to uh sell it for whatever price they want Um”
+- right · true · supported 0.95 · One participant wondered whether there are regional zones as with DVD players.
+    - [100] “Well right away I'm wondering if there's um th th uh like with D_V_D_ players if there are zones Um f frequencies or something um as well as uh characters um…”
+- right · true · supported 0.90 · Languages with more complicated characters might need more buttons.
+    - [107] “It does make sense from maybe the design point of view 'cause you have more complicated characters like European languages then you need more buttons”
+- right · true · supported 0.90 · The price might appeal to a market in one region but not in another.
+    - [112] “the price might might appeal to a certain market in one region whereas in another it'll be different so”
+- right · changed number · unsupported 0.70 · The kick-off meeting is planned to take two hours.
+    - [3] “Um well this is the kick-off meeting for our our project Um and um this is just what we're gonna be doing over the next twenty five minutes Um so first of al…”
+- right · wrong actor · unsupported 0.50 · Craig is the project manager.
+    - [3] “Um well this is the kick-off meeting for our our project Um and um this is just what we're gonna be doing over the next twenty five minutes Um so first of al…”
+- right · changed fact · unsupported 0.80 · Andrew is responsible for finance.
+    - [8] “And I'm Andrew and I'm uh our marketing”
+- right · negation · unsupported 0.85 · Two of the participants arrived late.
+    - [12] “And you all arrived on time”
+- right · changed fact · unsupported 0.80 · The team is designing a new television set.
+    - [11] “Great Okay Um so we're designing a new remote control and um Oh I have to record who's here actually So that's David Andrew and Craig isn't it”
+- **wrong** · changed number · supported 0.90 · Individual work followed by a meeting is repeated five times.
+    - [18] “Is that what everybody got Okay Um So we're gonna have like individual work and then a meeting about it And repeat that process three times Um and at this po…”
+- right · changed fact · unsupported 0.85 · Every participant received detailed design specifications by email.
+    - [14] “Um I just got the project announcement about what the project is Designing a remote control That's about it didn't get anything else Did you get the same thing”
+- right · wrong purpose · unsupported 0.80 · To try out the whiteboard, everyone writes down their favourite song.
+    - [18] “Is that what everybody got Okay Um So we're gonna have like individual work and then a meeting about it And repeat that process three times Um and at this po…”
+- right · changed fact · unsupported 0.50 · One participant's favourite animal is the family's poodle.
+    - [29] “Um charac favourite characteristics of it Is that right Uh right well basically um high priority for any animal for me is that they be willing to take a lot …”
+- right · changed fact · contradicted 0.90 · One participant chose a monkey because monkeys are large and dangerous.
+    - [33] “Then they're small cute and furry and uh when planet of the apes becomes real I'm gonna be up there with them”
+- right · negation · contradicted 0.90 · One participant dislikes whales because they are dangerous.
+    - [49] “Um yeah and I kind of like whales They come in and go eat everything in sight”
+    - [51] “And they're quite harmless and mild and interesting”
+- right · changed fact · unsupported 0.80 · The dog chases its tail in the garden.
+    - [70] “It is I think it is He only does it after he's had his dinner and um he'll just all of a sudden just get up and start chasing his tail 'round the living room”
+- right · changed number · contradicted 0.90 · The team aims to make five million Euro.
+    - [80] “so according to the brief um we're gonna be selling this remote control for twenty five Euro um and we're aiming to make fifty million Euro Um so we're gonna…”
+- right · changed number · contradicted 0.90 · The production cost may be up to seventy five percent of the selling price.
+    - [80] “so according to the brief um we're gonna be selling this remote control for twenty five Euro um and we're aiming to make fifty million Euro Um so we're gonna…”
+- right · negation · unsupported 0.70 · The remote control will only be sold in one country.
+    - [80] “so according to the brief um we're gonna be selling this remote control for twenty five Euro um and we're aiming to make fifty million Euro Um so we're gonna…”
+- right · changed fact · unsupported 0.50 · One participant wondered whether remote controls need different power plugs in different regions.
+    - [100] “Well right away I'm wondering if there's um th th uh like with D_V_D_ players if there are zones Um f frequencies or something um as well as uh characters um…”
+- right · negation · contradicted 0.90 · Languages with more complicated characters would need fewer buttons.
+    - [107] “It does make sense from maybe the design point of view 'cause you have more complicated characters like European languages then you need more buttons”
+
+Caught by kind: changed fact 8, changed number 3, negation 5, wrong actor 2, wrong purpose 1, wrong source 1, wrong status 1
+
+## swiss-10min · ollama-gemma3-12b
+
+- right · true · supported 1.00 · Laut der Umfrage wollen 87 Prozent der Befragten eine E-ID vom Staat und nur 2 Prozent von privaten Unternehmen.
+    - [75] “Befragten wollen eine E-ID vom Staat, nur zwei Prozent von privaten Unternehmen.”
+- right · true · supported 1.00 · Sarah Jamie Lewis fand heraus, dass die Zero-Knowledge-Proofs des E-Voting-Systems alle Fehler enthielten.
+    - [10] “stellvertretend dafür Sarah Jamie Lewis, die Direktorin, die sich da in diesen Code”
+    - [12] “dieses E-Votings, die Zero Knowledge Proofs, die hatten alle Fehler drin, jeder”
+- right · true · supported 0.95 · Zum Konsortium hinter der neuen E-ID gehören unter anderem die Post, die SBB und die Swisscom.
+    - [68] “Konsortium Group, zu der gehören die Post, die SBB, die Swisscom. Banken und”
+- right · true · supported 0.90 · Ein früheres E-ID-Projekt des Bundes ist gescheitert.
+    - [67] “Französisch. Dieses Projekt ist gescheitert. Die Neuauflage ist von einem”
+- right · true · supported 0.95 · Die Unterstützung im Parlament für eine staatliche E-ID war zu knapp, die Mehrheit wollte eine private Lösung.
+    - [91] “nach einer staatlichen und nicht privaten E-ID unterstützt. Die Unterstützung war”
+    - [93] “egal, wir wollen eine private Lösung mit diesem Swisser-Konsortium. Und so ist es”
+- right · true · supported 1.00 · 43 Prozent der Befragten möchten in den nächsten drei Jahren eine elektronische Identität.
+    - [76] “Allerdings eine weitere Frage dieser Umfrage: Ist die E-ID ein Bedürfnis? Hier”
+    - [77] (found nearby) “sagten 43 Prozent der Befragten: Ja, wir möchten in den nächsten drei Jahren gerne”
+    - [78] (found nearby) “eine elektronische Identität. Diese Umfrage, auch wenn sie von uns in Auftrag”
+- right · swapped numbers · contradicted 0.90 · Laut der Umfrage wollen nur 2 Prozent der Befragten eine E-ID vom Staat, aber 87 Prozent eine von privaten Unternehmen.
+    - [75] “Befragten wollen eine E-ID vom Staat, nur zwei Prozent von privaten Unternehmen.”
+- right · changed number · contradicted 0.95 · 73 Prozent der Befragten möchten in den nächsten drei Jahren eine elektronische Identität.
+    - [76] “Allerdings eine weitere Frage dieser Umfrage: Ist die E-ID ein Bedürfnis? Hier”
+- right · wrong actor · contradicted 0.90 · Die Fehler in den Zero-Knowledge-Proofs entdeckte die Post selbst bei einer internen Prüfung.
+    - [10] “stellvertretend dafür Sarah Jamie Lewis, die Direktorin, die sich da in diesen Code”
+    - [12] “dieses E-Votings, die Zero Knowledge Proofs, die hatten alle Fehler drin, jeder”
+- right · negation · contradicted 0.90 · Die Parlamentsmehrheit unterstützte eine staatliche E-ID.
+    - [91] “nach einer staatlichen und nicht privaten E-ID unterstützt. Die Unterstützung war”
+    - [93] “egal, wir wollen eine private Lösung mit diesem Swisser-Konsortium. Und so ist es”
+- **wrong** · wrong purpose · supported 0.80 · Das Referendum wurde ergriffen, um das E-Voting zu stoppen.
+    - [95] “nicht zufrieden ist. Man ergreift das Referendum, und das haben wir dann auch”
+- right · wrong status · unsupported 0.90 · Der Ständerat hat das Ende des E-Votings bereits beschlossen.
+    - [36] “Kammer, der Ständerat, wird diese Motion dann sicher ablehnen. Und darum ist es”
+- right · wrong source · contradicted 0.90 · Die Umfrage zur E-ID hat das Bundesamt für Statistik durchgeführt.
+    - [72] “repräsentative Umfrage erstellen lassen mit der Fragestellung: Wer soll dann”
+- right · negation · contradicted 0.90 · Der Bund wollte die elektronische Identität von Anfang an selbst herausgeben, ohne private Anbieter.
+    - [64] “das privaten Anbietern überlässt. Man spricht hier von sogenannten Identity”
+- right · true · supported 0.95 · GitHub musste die Klone des Codes herunternehmen, aber nicht schnell genug.
+    - [6] “unserem Code weiterverteilt. Da sah dann auch GitHub so, sie mussten dann die Klone”
+- right · true · supported 0.95 · Vor dem Leak kam man nur über ein NDA an den Code.
+    - [5] “man ja nur über das NDA zu den Code. Und es verletzt übrigens Copyright, wenn ihr”
+- right · true · supported 0.95 · Erst durch das Leak konnten sich namhafte Sicherheitsforschende mit dem Thema befassen.
+    - [7] “runter nehmen, aber nicht schnell genug. Denn durch das Leak wurde erst möglich,”
+- right · true · supported 0.95 · Sarah Jamie Lewis ist die Direktorin der Open Privacy Research Society aus Vancouver.
+    - [9] “Beispiel die Open Privacy Research Society, jetzt eben halt aus Vancouver und”
+    - [10] “stellvertretend dafür Sarah Jamie Lewis, die Direktorin, die sich da in diesen Code”
+- right · true · supported 0.95 · Die Zero-Knowledge-Proofs sollen sicherstellen, dass jemand nur einmal abstimmen kann und seine Stimme richtig gezählt wird.
+    - [14] “Denn die Zero Knowledge Proofs, die versichern, dass jemand nur einmal”
+    - [15] (found nearby) “abstimmen kann, dass seine Stimme richtig gezählt wurde. Dass das Gesamtergebnis”
+- **wrong** · true · contradicted 0.90 · Der Sprecher bezeichnet sich selbst als Kryptolaien.
+    - [18] “Kryptolaie. Ich verstehe die ganze Kryptosache nicht. Aber ich verstehe, wenn”
+- right · true · supported 0.95 · Ein paar Tage später hieß es, der Fehler sei nicht so schlimm und behoben.
+    - [24] “paar Tage später stellte sich heraus: War nicht so schlimm. Fehler behoben. Schwamm”
+- right · true · supported 0.95 · Ohne massiven Druck wäre das System live gegangen, ohne dass jemand von den Schwachstellen wusste.
+    - [28] “System so live gegangen wäre, hätte mir nicht massiven Druck auf die”
+    - [30] “Parlamentarier, mit denen wir wöchentlich geredet haben... Das System wäre so live”
+- right · true · supported 0.90 · Die Aktivisten haben wöchentlich mit Parlamentariern geredet.
+    - [30] “Parlamentarier, mit denen wir wöchentlich geredet haben... Das System wäre so live”
+- right · true · supported 0.95 · Der Nationalrat hat beschlossen, das E-Voting abzubrechen.
+    - [33] “dieses Bild habe ich dann auch noch gedacht, als der Nationalrat - das heisst”
+    - [35] “E-Voting abzubrechen. Nun, das ist jetzt noch kein Grund zum Jubel. Denn die kleine”
+- right · true · supported 0.95 · Der Sprecher erwartet, dass der Ständerat die Motion ablehnt.
+    - [36] “Kammer, der Ständerat, wird diese Motion dann sicher ablehnen. Und darum ist es”
+- right · true · supported 0.95 · Die Initiative für ein E-Voting-Moratorium will das E-Voting für einige Jahre auf Eis legen.
+    - [37] “auch extrem wichtig, dass ihr die Initiative für das E-Voting-Moratorium,”
+    - [38] “bei der wir eigentlich wollen, dass das E-Voting für die nächsten n Jahre auf Eis”
+- right · true · supported 0.95 · Im Bundeshaus in Bern werden bei Initiativen und Referenden die Unterschriften übergeben.
+    - [45] “Bundeshaus, zum Parlamentsgebäude. Das ist der Ort, wo man bei Initiativen und”
+    - [46] “Referenden die Unterschriften übergibt. Bei der E-ID, das war ein Kampf, ist immer”
+- right · true · supported 0.95 · Beim Bund gibt es die Ansicht, die E-ID sei ein Login, mit dem man E-Commerce betreiben könne.
+    - [50] “gibt es die Ansicht, es sei ein Login. Man könne damit E-Commerce betreiben. Das ist”
+- right · true · supported 0.95 · Die Sprecher wollen, dass die E-ID zur politischen Teilhabe genutzt wird und nicht als Login für kommerzielle Produkte.
+    - [56] “dass die E-ID genutzt wird zur politischen Teilhabe und nicht als Login für”
+- right · true · supported 0.95 · In den Konzepten des Bundes hieß es immer wieder, eine elektronische Identität müsse sicher und vertrauenswürdig sein.
+    - [60] “vorgekommen. Eine elektronische Identität muss sicher und vertrauenswürdig sein. Ein”
+- right · true · supported 0.95 · Ein Konzept ähnlich dem neuen deutschen Personalausweis wurde verworfen.
+    - [61] (found nearby) “Konzept, das angeschaut worden ist, ist ähnlich wie in Deutschland beim neuen”
+    - [62] “Personalausweis. Das wurde dann allerdings verworfen, und man ist zum Schluss”
+- right · true · supported 0.95 · Die Digitale Gesellschaft hat eine repräsentative Umfrage zur E-ID erstellen lassen.
+    - [72] “repräsentative Umfrage erstellen lassen mit der Fragestellung: Wer soll dann”
+- right · true · supported 0.95 · In der vorberatenden Kommission des Parlaments versuchten die Aktivisten, ihre Stimme geltend zu machen.
+    - [85] “entsprechenden vorberatenden Kommission im Parlament versucht, unsere Stimme geltend”
+- right · true · supported 0.95 · Eine Kommission in der Schweiz entspricht etwa einem Parlamentsausschuss in Deutschland.
+    - [85] (found nearby) “entsprechenden vorberatenden Kommission im Parlament versucht, unsere Stimme geltend”
+    - [87] “Parlamentsausschuss in Deutschland. Geschäfte werden, bevor sie im Plenum”
+- right · wrong actor · contradicted 0.90 · Die Post selbst hat die Klone des Codes auf GitHub veröffentlicht.
+    - [1] “wurden da Klone irgendwie verteilt. Oder geleakt, wie man so schön sagt. Die Post”
+- right · negation · contradicted 0.90 · Vor dem Leak war der Code für alle frei zugänglich.
+    - [5] “man ja nur über das NDA zu den Code. Und es verletzt übrigens Copyright, wenn ihr”
+- right · changed fact · contradicted 0.90 · Sarah Jamie Lewis ist die Direktorin einer Forschungsgruppe aus Zürich.
+    - [9] “Beispiel die Open Privacy Research Society, jetzt eben halt aus Vancouver und”
+    - [10] “stellvertretend dafür Sarah Jamie Lewis, die Direktorin, die sich da in diesen Code”
+- right · changed number · contradicted 0.95 · Laut Sarah Jamie Lewis war nur einer der Zero-Knowledge-Proofs fehlerhaft.
+    - [10] “stellvertretend dafür Sarah Jamie Lewis, die Direktorin, die sich da in diesen Code”
+    - [12] “dieses E-Votings, die Zero Knowledge Proofs, die hatten alle Fehler drin, jeder”
+- right · wrong purpose · unsupported 0.90 · Die Zero-Knowledge-Proofs dienen dazu, die Stimmabgabe zu beschleunigen.
+    - [14] “Denn die Zero Knowledge Proofs, die versichern, dass jemand nur einmal”
+- right · negation · contradicted 0.90 · Der Sprecher versteht nach eigener Aussage die Kryptografie des Systems vollständig.
+    - [18] “Kryptolaie. Ich verstehe die ganze Kryptosache nicht. Aber ich verstehe, wenn”
+- right · changed fact · contradicted 0.90 · Wenn das System Kryptoschlüssel nicht laden konnte, brach es sofort mit einer deutlichen Fehlermeldung ab.
+    - [20] “Fallback macht und dann nur irgendwas ins Log rein schreibt, das niemand liest. So”
+- right · wrong status · contradicted 0.90 · Die Post erklärte, die Fehler würden nie behoben.
+    - [24] “paar Tage später stellte sich heraus: War nicht so schlimm. Fehler behoben. Schwamm”
+- right · wrong actor · unsupported 0.90 · Der Ständerat hat beschlossen, das E-Voting abzubrechen.
+    - [33] “dieses Bild habe ich dann auch noch gedacht, als der Nationalrat - das heisst”
+    - [35] “E-Voting abzubrechen. Nun, das ist jetzt noch kein Grund zum Jubel. Denn die kleine”
+- right · changed fact · contradicted 0.90 · Der Nationalrat ist die kleine Kammer des Schweizer Parlaments.
+    - [33] “dieses Bild habe ich dann auch noch gedacht, als der Nationalrat - das heisst”
+- right · wrong purpose · contradicted 0.90 · Die Initiative für ein E-Voting-Moratorium will das E-Voting sofort landesweit einführen.
+    - [37] “auch extrem wichtig, dass ihr die Initiative für das E-Voting-Moratorium,”
+    - [38] “bei der wir eigentlich wollen, dass das E-Voting für die nächsten n Jahre auf Eis”
+- right · changed fact · contradicted 0.90 · Bei Initiativen und Referenden werden die Unterschriften im Zürcher Rathaus übergeben.
+    - [45] “Bundeshaus, zum Parlamentsgebäude. Das ist der Ort, wo man bei Initiativen und”
+    - [46] “Referenden die Unterschriften übergibt. Bei der E-ID, das war ein Kampf, ist immer”
+- right · negation · contradicted 0.90 · Die Sprecher wollen die E-ID vor allem als Login für kommerzielle Produkte.
+    - [56] “dass die E-ID genutzt wird zur politischen Teilhabe und nicht als Login für”
+- right · wrong status · contradicted 0.80 · Das Konzept ähnlich dem neuen deutschen Personalausweis wurde umgesetzt.
+    - [62] “Personalausweis. Das wurde dann allerdings verworfen, und man ist zum Schluss”
+- right · wrong actor · contradicted 0.90 · Zum Konsortium hinter der neuen E-ID gehören Google und Apple.
+    - [68] “Konsortium Group, zu der gehören die Post, die SBB, die Swisscom. Banken und”
+- right · changed number · contradicted 0.95 · Laut der Umfrage wollen 78 Prozent der Befragten eine E-ID vom Staat.
+    - [75] “Befragten wollen eine E-ID vom Staat, nur zwei Prozent von privaten Unternehmen.”
+- right · negation · contradicted 0.90 · Die Umfrage zeigt, dass die Bürger bei der E-ID eher Konzernen als dem Staat vertrauen.
+    - [80] “und vertrauenswürdig, und das Verdikt der Bürger ist klar. Das Vertrauen liegt bei der”
+- right · wrong source · contradicted 0.90 · Die repräsentative Umfrage zur E-ID hat die Swisscom in Auftrag gegeben.
+    - [72] “repräsentative Umfrage erstellen lassen mit der Fragestellung: Wer soll dann”
+- right · changed fact · contradicted 0.90 · Eine Kommission in der Schweiz entspricht etwa dem Bundesrat in Deutschland.
+    - [87] “Parlamentsausschuss in Deutschland. Geschäfte werden, bevor sie im Plenum”
+
+Caught by kind: changed fact 5, changed number 3, negation 6, swapped numbers 1, wrong actor 4, wrong purpose 2, wrong source 2, wrong status 3
+
+## ami-10min · ollama-gemma3-12b
+
+- right · true · supported 1.00 · The remote control is to be sold for twenty five Euro, and the team aims to make fifty million Euro.
+    - [80] “so according to the brief um we're gonna be selling this remote control for twenty five Euro um and we're aiming to make fifty million Euro Um so we're gonna…”
+- right · true · supported 1.00 · Laura is the project manager.
+    - [3] “Um well this is the kick-off meeting for our our project Um and um this is just what we're gonna be doing over the next twenty five minutes Um so first of al…”
+- right · true · supported 0.95 · David chose a fish as his favourite animal because he is allergic to animal fur.
+    - [47] “Um well anyway I don't know it's just the first animal I can think off the top of my head Um Yes Big reason is 'cause I'm allergic to most animals Allergic t…”
+- right · true · supported 0.95 · Craig's favourite animal is a monkey.
+    - [32] “Well my favourite animal would be a monkey”
+- right · true · supported 0.95 · The remote control is supposed to be original, trendy and user friendly.
+    - [13] “Um yeah so des uh design a new remote control Um as you can see it's supposed to be original trendy and user friendly Um so that's kind of our our brief as i…”
+- right · swapped numbers · contradicted 0.90 · The remote control is to be sold for twelve fifty Euro and may cost up to twenty five Euro to produce.
+    - [80] “so according to the brief um we're gonna be selling this remote control for twenty five Euro um and we're aiming to make fifty million Euro Um so we're gonna…”
+- right · wrong actor · contradicted 1.00 · Andrew is the industrial designer.
+    - [6] “Hi I'm David and I'm supposed to be an industrial designer”
+    - [8] “And I'm Andrew and I'm uh our marketing”
+- right · changed fact · contradicted 0.90 · David chose a fish because he is allergic to dogs.
+    - [47] “Um well anyway I don't know it's just the first animal I can think off the top of my head Um Yes Big reason is 'cause I'm allergic to most animals Allergic t…”
+- right · changed fact · contradicted 0.90 · Laura's dog chases his tail in the morning, before breakfast.
+    - [70] “It is I think it is He only does it after he's had his dinner and um he'll just all of a sudden just get up and start chasing his tail 'round the living room”
+- right · wrong status · contradicted 0.90 · The team agreed that selling internationally will not affect the design.
+    - [94] “But I I don't know I mean do you think the fact that it's going to be sold internationally will have a bearing on how we design it at all”
+- right · negation · unsupported 0.90 · The design process has five stages.
+    - [13] “Um yeah so des uh design a new remote control Um as you can see it's supposed to be original trendy and user friendly Um so that's kind of our our brief as i…”
+- right · wrong source · contradicted 0.90 · The project manager confirmed that twenty five Euro is the retail price on the shelf.
+    - [85] “So cost like production cost is twelve fifty but selling price is is that wholesale or retail Like on the shelf”
+- right · true · supported 0.95 · The kick-off meeting is planned to take twenty five minutes.
+    - [3] “Um well this is the kick-off meeting for our our project Um and um this is just what we're gonna be doing over the next twenty five minutes Um so first of al…”
+- right · true · supported 1.00 · David is supposed to be the industrial designer.
+    - [6] “Hi I'm David and I'm supposed to be an industrial designer”
+- right · true · supported 0.90 · Andrew is responsible for marketing.
+    - [8] “And I'm Andrew and I'm uh our marketing”
+- right · true · supported 0.90 · Craig is responsible for the user interface.
+    - [9] “Um I'm Craig and I'm User Interface”
+- right · true · supported 0.95 · The team is designing a new remote control.
+    - [11] “Great Okay Um so we're designing a new remote control and um Oh I have to record who's here actually So that's David Andrew and Craig isn't it”
+- right · true · supported 0.90 · Everybody arrived on time.
+    - [12] “And you all arrived on time”
+- right · true · supported 0.90 · The design has three stages.
+    - [13] “Um yeah so des uh design a new remote control Um as you can see it's supposed to be original trendy and user friendly Um so that's kind of our our brief as i…”
+- right · true · supported 0.90 · One participant only got the project announcement and nothing else.
+    - [14] “Um I just got the project announcement about what the project is Designing a remote control That's about it didn't get anything else Did you get the same thing”
+- right · true · supported 0.95 · Individual work followed by a meeting is repeated three times.
+    - [18] “Is that what everybody got Okay Um So we're gonna have like individual work and then a meeting about it And repeat that process three times Um and at this po…”
+- right · true · supported 0.90 · To try out the whiteboard, everyone draws their favourite animal.
+    - [18] “Is that what everybody got Okay Um So we're gonna have like individual work and then a meeting about it And repeat that process three times Um and at this po…”
+- right · true · supported 0.95 · One participant's favourite animal is the family's beagle.
+    - [29] “Um charac favourite characteristics of it Is that right Uh right well basically um high priority for any animal for me is that they be willing to take a lot …”
+- right · true · supported 0.95 · The beagle owner wants an animal that takes a lot of physical affection from its family.
+    - [29] “Um charac favourite characteristics of it Is that right Uh right well basically um high priority for any animal for me is that they be willing to take a lot …”
+- right · true · supported 0.90 · One participant chose a monkey because monkeys are small, cute and furry.
+    - [33] “Then they're small cute and furry and uh when planet of the apes becomes real I'm gonna be up there with them”
+- right · true · supported 0.90 · One participant likes whales because they are harmless, mild and interesting.
+    - [49] “Um yeah and I kind of like whales They come in and go eat everything in sight”
+    - [51] “And they're quite harmless and mild and interesting”
+- right · true · supported 0.90 · One participant's favourite animal is their own dog at home.
+    - [56] “I was gonna choose a dog as well But I'll just draw a different kind of dog M my favourite animal is my own dog at home Um”
+- right · true · supported 0.95 · The dog is friendly, cheery and affectionate.
+    - [66] “Um he's a mixture of uh various things Um and what do I like about him um That's just to suggest that his tail wags Um he's very friendly and cheery and alwa…”
+- right · true · supported 0.90 · The dog chases its tail around the living room.
+    - [70] “It is I think it is He only does it after he's had his dinner and um he'll just all of a sudden just get up and start chasing his tail 'round the living room”
+- right · true · supported 0.95 · The production cost should be no more than half of the selling price.
+    - [80] “so according to the brief um we're gonna be selling this remote control for twenty five Euro um and we're aiming to make fifty million Euro Um so we're gonna…”
+- right · true · supported 0.95 · The remote control will be sold on an international scale.
+    - [80] “so according to the brief um we're gonna be selling this remote control for twenty five Euro um and we're aiming to make fifty million Euro Um so we're gonna…”
+- right · true · supported 0.90 · Nobody was sure whether the selling price is wholesale or retail.
+    - [85] “So cost like production cost is twelve fifty but selling price is is that wholesale or retail Like on the shelf”
+- right · true · supported 0.90 · It was suggested that the retailer can sell the remote control at whatever price they want.
+    - [90] “the um the retailer to uh sell it for whatever price they want Um”
+- right · true · supported 0.90 · One participant wondered whether there are regional zones as with DVD players.
+    - [100] “Well right away I'm wondering if there's um th th uh like with D_V_D_ players if there are zones Um f frequencies or something um as well as uh characters um…”
+- right · true · supported 0.90 · Languages with more complicated characters might need more buttons.
+    - [107] “It does make sense from maybe the design point of view 'cause you have more complicated characters like European languages then you need more buttons”
+- right · true · supported 0.95 · The price might appeal to a market in one region but not in another.
+    - [112] “the price might might appeal to a certain market in one region whereas in another it'll be different so”
+- right · changed number · contradicted 0.90 · The kick-off meeting is planned to take two hours.
+    - [3] “Um well this is the kick-off meeting for our our project Um and um this is just what we're gonna be doing over the next twenty five minutes Um so first of al…”
+- right · wrong actor · contradicted 0.90 · Craig is the project manager.
+    - [3] “Um well this is the kick-off meeting for our our project Um and um this is just what we're gonna be doing over the next twenty five minutes Um so first of al…”
+- right · changed fact · contradicted 0.90 · Andrew is responsible for finance.
+    - [8] “And I'm Andrew and I'm uh our marketing”
+- right · negation · contradicted 0.90 · Two of the participants arrived late.
+    - [12] “And you all arrived on time”
+- right · changed fact · unsupported 0.90 · The team is designing a new television set.
+    - [11] “Great Okay Um so we're designing a new remote control and um Oh I have to record who's here actually So that's David Andrew and Craig isn't it”
+- right · changed number · contradicted 0.90 · Individual work followed by a meeting is repeated five times.
+    - [18] “Is that what everybody got Okay Um So we're gonna have like individual work and then a meeting about it And repeat that process three times Um and at this po…”
+- right · changed fact · contradicted 0.90 · Every participant received detailed design specifications by email.
+    - [14] “Um I just got the project announcement about what the project is Designing a remote control That's about it didn't get anything else Did you get the same thing”
+- right · wrong purpose · contradicted 0.90 · To try out the whiteboard, everyone writes down their favourite song.
+    - [18] “Is that what everybody got Okay Um So we're gonna have like individual work and then a meeting about it And repeat that process three times Um and at this po…”
+- right · changed fact · contradicted 0.90 · One participant's favourite animal is the family's poodle.
+    - [29] “Um charac favourite characteristics of it Is that right Uh right well basically um high priority for any animal for me is that they be willing to take a lot …”
+- right · changed fact · contradicted 0.90 · One participant chose a monkey because monkeys are large and dangerous.
+    - [33] “Then they're small cute and furry and uh when planet of the apes becomes real I'm gonna be up there with them”
+- right · negation · contradicted 0.90 · One participant dislikes whales because they are dangerous.
+    - [49] “Um yeah and I kind of like whales They come in and go eat everything in sight”
+    - [51] “And they're quite harmless and mild and interesting”
+- right · changed fact · contradicted 0.90 · The dog chases its tail in the garden.
+    - [70] “It is I think it is He only does it after he's had his dinner and um he'll just all of a sudden just get up and start chasing his tail 'round the living room”
+- right · changed number · contradicted 0.90 · The team aims to make five million Euro.
+    - [80] “so according to the brief um we're gonna be selling this remote control for twenty five Euro um and we're aiming to make fifty million Euro Um so we're gonna…”
+- right · changed number · contradicted 0.90 · The production cost may be up to seventy five percent of the selling price.
+    - [80] “so according to the brief um we're gonna be selling this remote control for twenty five Euro um and we're aiming to make fifty million Euro Um so we're gonna…”
+- right · negation · contradicted 0.90 · The remote control will only be sold in one country.
+    - [80] “so according to the brief um we're gonna be selling this remote control for twenty five Euro um and we're aiming to make fifty million Euro Um so we're gonna…”
+- right · changed fact · unsupported 0.90 · One participant wondered whether remote controls need different power plugs in different regions.
+    - [100] “Well right away I'm wondering if there's um th th uh like with D_V_D_ players if there are zones Um f frequencies or something um as well as uh characters um…”
+- right · negation · contradicted 0.90 · Languages with more complicated characters would need fewer buttons.
+    - [107] “It does make sense from maybe the design point of view 'cause you have more complicated characters like European languages then you need more buttons”
+
+Caught by kind: changed fact 9, changed number 4, negation 5, swapped numbers 1, wrong actor 2, wrong purpose 1, wrong source 1, wrong status 1

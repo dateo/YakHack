@@ -73,13 +73,13 @@ def test_reliability_names_what_was_used_and_what_was_measured():
                  "99 % of the words given to the right speaker",
                  "5 statements in 2 recording(s), checked automatically against their cited passages: 2 supported, "
                  "1 probably not supported, 1 no source, 1 not checked.",
-                 "| gemma3:4b | support-4 | 17 / 17 | 17 / 23 (73.9 %) |", "| qwen3:8b | support-4 | not measured | not measured |",
+                 "| gemma3:4b | support-4 | 55 / 55 | 39 / 51 (76.5 %) |", "| qwen3:8b | support-4 | not measured | not measured |",
                  "not a calibrated probability", "1 check(s) with gemma3:12b, prompt hypothesis-3.",
                  "(recall) was not measured", "### Limits", "All runs at temperature 0."]:
         assert part in text, part
     german = method_appendix(DOC, [RUN], {}, [], None, lang="de", reliability=facts)
     for part in ["## Zuverlässigkeit der automatischen Schritte", "| whisper | de | 2 | 3,9 % (read German speech) |",
-                 "2 belegt, 1 wahrscheinlich nicht belegt", "17 / 23 (73,9 %)", "(Recall)"]:
+                 "2 belegt, 1 wahrscheinlich nicht belegt", "39 / 51 (76,5 %)", "(Recall)"]:
         assert part in german, part
 
 

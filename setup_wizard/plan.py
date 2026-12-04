@@ -24,8 +24,8 @@ from setup_wizard.llm_choice import FALLBACK_OLLAMA, LlmOption, context_for
 
 FLM_PORT = 52625
 MIN_NVIDIA_VRAM_GB = 8.0
-# The support check's judge (#51). With planted false statements Gemma 3 4B caught 74 %, Gemma 3 12B 91 %, and
-# neither rejected a true one (benchmarks/results/README.md). 12B needs about 9 GB while it judges (Ollama
+# The support check's judge (#51). With 106 planted statements Gemma 3 4B caught 76 % of the false ones, Gemma 3 12B
+# 98 %; 4B kept all 55 true ones, 12B 54 (benchmarks/results/README.md). 12B needs about 9 GB while it judges (Ollama
 # unloads it when idle) and took about 10 s per statement on the CPU.
 SMALL_JUDGE = "gemma3:4b"
 LARGE_JUDGE = "gemma3:12b"
@@ -119,7 +119,7 @@ def judge_plan(hw: Hardware, plan: Plan) -> None:
         plan.judge, plan.judge_on_ollama = LARGE_JUDGE, True
         plan.judge_on_gpu = hw.nvidia_vram_gb >= LARGE_JUDGE_VRAM_GB
         where = "the NVIDIA GPU" if hw.nvidia_vram_gb >= LARGE_JUDGE_VRAM_GB else f"the CPU ({hw.cpu.ram_gb:g} GB RAM)"
-        plan.judge_why = (f"Gemma 3 12B with Ollama on {where}: caught 91 % of planted false statements against 74 % "
+        plan.judge_why = (f"Gemma 3 12B with Ollama on {where}: caught 98 % of planted false statements against 76 % "
                           f"for 4B; about 10 s per statement on a CPU")
     else:
         plan.judge, plan.judge_on_ollama = SMALL_JUDGE, plan.llm.provider == "ollama"

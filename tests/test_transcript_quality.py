@@ -66,3 +66,12 @@ def test_voice_sample_names_below_the_review_threshold_are_uncertain(monkeypatch
     assert (ids["C"]["role"], ids["C"]["closest_match"], ids["D"]["similarity"]) == ("guest", "Ben", None)
     _, labels, how = main.speaker_identities({"segments": [{"speaker": "X", "start": 0}]}, podcast, False)
     assert labels == {"X": {"role": "guest", "method": "labels only"}} and how == "labels only"
+
+
+def test_the_newest_negative_control_is_quoted():
+    from runner import quality
+
+    assert quality.judge("gemma3:4b-it-qat")["false_caught"] == (39, 51)
+    assert quality.judge("gemma3:12b")["date"] == "2026-12-04"
+    assert len([f for f in quality.JUDGE if f["model"] == "gemma3:4b"]) == 2  # the older figure stays listed
+    assert quality.judge("qwen3:8b") is None
