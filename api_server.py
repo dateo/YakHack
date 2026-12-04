@@ -3991,12 +3991,13 @@ async def method_appendix(project_id: str, lang: str = "en", principal: Principa
     """
     The project's method appendix as Markdown, in English or German: corpus, codebook
     versions, coding runs with models and prompt settings, reviews, agreement with people
-    per category, stability between runs, and the quality targets met or missed.
+    per category, stability between runs, the reliability of the automatic steps (engines
+    and models used, with YakHack's measured figures), and the quality targets met or missed.
     """
     from datetime import date as _date
 
     from runner.agreement import agreement, compare_runs, flag_low
-    from runner.appendix import method_appendix as build, stable_pair
+    from runner.appendix import method_appendix as build, reliability_facts, stable_pair
     from runner.provenance import yakhack_version
     from runner.review import summary as review_summary
 
@@ -4039,8 +4040,12 @@ async def method_appendix(project_id: str, lang: str = "en", principal: Principa
         categories = versions[newer["version"]]["categories"]
         stability = compare_runs(older, newer, categories, categories, await units(older["run_id"]),
                                  await units(newer["run_id"]))
+    details = [await _read_library(get_library_service().get_episode, e["episode_id"])
+               for e in await _read_library(_corpus_episodes, project)]
+    hypotheses = await _admin_call(store.search, [{"term": {"doc_type": "hypothesis"}}, {"term": {"project_id": project_id}}],
+                                   size=1000, unavailable="The hypothesis checks could not be loaded.")
     text = build(project, runs, reviews, agreements, stability, lang=lang, yakhack_version=yakhack_version(),
-                 today=_date.today().isoformat())
+                 today=_date.today().isoformat(), reliability=reliability_facts(details, hypotheses["docs"]))
     return Response(content=text, media_type="text/markdown; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="method-appendix-{project_id}-{lang}.md"'})
 

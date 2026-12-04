@@ -5,9 +5,14 @@ CSV exports of an analysis project (#54): what a thesis or a spreadsheet takes o
   its review state and reason, the codebook version, model and prompt version, and a
   citation in the project's style. Codings the AI made are listed with their review;
   categories a reviewer added appear as their own rows. Codes whose quote was not in
-  the unit (no evidence) are left out, as they never counted.
+  the unit (no evidence) are left out, as they never counted. The model's confidence
+  is its rating of itself, with its band (high ≥ 0.8, medium ≥ 0.6, low), and the
+  temperature the run recorded.
 - Summary statements of the corpus' episodes: one row per statement with its
-  automatic check, its cited passages and quotes, its review and a citation.
+  automatic check (result, the checking model's rating of itself and its band, the
+  quote check, citation numbers that named no passage, passages found nearby, the
+  checking model and its prompt version), its cited passages and quotes, its review
+  and a citation.
 
 Both open in spreadsheets: UTF-8 with a byte order mark, comma or semicolon (for a
 German Excel) between fields.
@@ -17,19 +22,29 @@ from __future__ import annotations
 
 import csv
 import io
-from typing import Any, Dict, Iterable, List, Sequence
+from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 from runner.citations import cite, clock
 
 CODING_COLUMNS = [
     "project", "run_id", "codebook_version", "unit_id", "podcast", "episode_id", "episode", "published", "start_seconds",
-    "time", "speaker", "category_id", "category", "origin", "quote", "confidence", "review", "review_reason", "reviewer",
-    "reviewed_at", "counts_after_review", "model", "prompt_version", "citation", "reference",
+    "time", "speaker", "category_id", "category", "origin", "quote", "confidence", "confidence_band", "review", "review_reason",
+    "reviewer", "reviewed_at", "counts_after_review", "model", "prompt_version", "temperature", "citation", "reference",
 ]
 STATEMENT_COLUMNS = [
     "podcast", "episode_id", "episode", "published", "number", "statement", "check", "check_confidence",
-    "passages", "quotes", "review", "review_reason", "reviewer", "reviewed_at", "review_outdated", "citation", "reference",
+    "check_band", "quote_check", "invented_citations", "found_nearby", "judge_model", "judge_prompt_version", "passages", "quotes", "review", "review_reason", "reviewer", "reviewed_at", "review_outdated", "citation", "reference",
 ]
+
+
+# the UI's bands for a model's rating of itself (web/src/lib/evidence.ts): not probabilities
+BAND_LIMITS = (("high", 0.8), ("medium", 0.6))
+
+
+def band(confidence: Optional[float]) -> str:
+    if confidence is None:
+        return ""
+    return next((name for name, limit in BAND_LIMITS if confidence >= limit), "low")
 
 
 def _csv(columns: Sequence[str], rows: Iterable[Dict[str, Any]], delimiter: str = ",") -> str:
@@ -61,6 +76,7 @@ def coding_rows(project: Dict[str, Any], run: Dict[str, Any], categories: Sequen
             "episode": episode.get("title") or unit.get("episode_title"), "published": episode.get("published_at"),
             "start_seconds": round(float(unit.get("start") or 0), 1), "time": clock(unit.get("start")),
             "speaker": unit.get("speaker"), "model": run.get("model"), "prompt_version": run.get("prompt_version"),
+            "temperature": run.get("temperature"),
             "citation": citation["in_text"], "reference": citation["reference"],
             "reviewer": review.get("reviewer"), "reviewed_at": review.get("reviewed_at"),
         }
@@ -69,13 +85,14 @@ def coding_rows(project: Dict[str, Any], run: Dict[str, Any], categories: Sequen
             rows.append({**base, "category_id": code["category_id"], "category": names.get(code["category_id"],
                                                                                        code.get("category_name")),
                          "origin": "ai", "quote": code.get("quote"), "confidence": code.get("confidence"),
+                         "confidence_band": band(code.get("confidence")),
                          "review": decision["verdict"] if decision else ("open" if not review else "not decided"),
                          "review_reason": (decision or {}).get("reason"),
                          "counts_after_review": "no" if decision and decision["verdict"] == "rejected" else "yes"})
         for cid, decision in decisions.items():
             if decision["verdict"] == "added":
                 rows.append({**base, "category_id": cid, "category": names.get(cid, cid), "origin": "reviewer",
-                             "quote": unit.get("text"), "confidence": None, "review": "added",
+                             "quote": unit.get("text"), "confidence": None, "confidence_band": "", "review": "added",
                              "review_reason": decision.get("reason"), "counts_after_review": "yes"})
     return rows
 
@@ -90,6 +107,7 @@ def statement_rows(episodes: Sequence[Dict[str, Any]], style: str) -> List[Dict[
     for episode in episodes:
         meta = {"podcast_name": episode.get("podcast_name"), "title": episode.get("title"),
                 "published_at": episode.get("published_at")}
+        judge = (episode.get("provenance") or {}).get("support_check") or {}
         for n, statement in enumerate(episode.get("summary_statements") or [], start=1):
             evidence = statement.get("evidence") or []
             support = statement.get("support") or {}
@@ -100,6 +118,12 @@ def statement_rows(episodes: Sequence[Dict[str, Any]], style: str) -> List[Dict[
                 "podcast": meta["podcast_name"], "episode_id": episode.get("episode_id"), "episode": meta["title"],
                 "published": meta["published_at"], "number": n, "statement": statement.get("text"),
                 "check": statement.get("status"), "check_confidence": support.get("confidence"),
+                "check_band": band(support.get("confidence")),
+                "quote_check": (statement.get("quote_check") or {}).get("status"),
+                "invented_citations": " ".join(f"[{n}]" for n in statement.get("invented_citations") or []),
+                "found_nearby": " | ".join(clock(e.get("start")) for e in evidence if e.get("snapped")),
+                "judge_model": judge.get("model") if support else None,
+                "judge_prompt_version": judge.get("prompt_version") if support else None,
                 "passages": " | ".join(clock(e.get("start")) for e in evidence),
                 "quotes": " | ".join(str(e.get("quote") or "") for e in evidence),
                 "review": review.get("verdict") or "open", "review_reason": review.get("reason"),

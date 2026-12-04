@@ -118,8 +118,8 @@ Each decision is kept with who and when; a new one replaces it, the earlier stay
 
 Two CSV files per project (`runner/export.py`), UTF-8 with a byte order mark; `delimiter=semicolon` for Excel with German settings:
 
-- **Codings of a run** (`…/runs/{run}/export.csv`, "Codings as CSV" under a run): one row per coding with category, quote, speaker, episode, time, confidence, review state and reason, reviewer, whether it counts after review, codebook version, model, prompt version, and a citation. Categories a reviewer added are rows of their own (`origin` reviewer). Codes without evidence in their unit are left out, as they never counted.
-- **Summary statements** (`…/statements.csv`, on the project page): one row per statement of the corpus' episodes, with its automatic check, cited passages and quotes, its review, and a citation.
+- **Codings of a run** (`…/runs/{run}/export.csv`, "Codings as CSV" under a run): one row per coding with category, quote, speaker, episode, time, confidence and its band (`confidence_band`: high ≥ 0.8, medium ≥ 0.6, low; the model's rating of itself, not a probability), review state and reason, reviewer, whether it counts after review, codebook version, model, prompt version, the temperature the run recorded, and a citation. Categories a reviewer added are rows of their own (`origin` reviewer). Codes without evidence in their unit are left out, as they never counted.
+- **Summary statements** (`…/statements.csv`, on the project page): one row per statement of the corpus' episodes, with its automatic check (`check`; `check_confidence` and `check_band`, the checking model's rating of itself; `quote_check` passed, failed or none; `invented_citations`, citation numbers that named no passage; `found_nearby`, passages within three of the cited ones that the check read and accepted; `judge_model` and `judge_prompt_version` from the episode's provenance), cited passages and quotes, its review, and a citation.
 
 **Citations** follow the project's `citation_style` (`runner/citations.py`): APA 7 (default; the project as author: "(Netzpolitik Podcast, 2019, 12:34)", reference "Netzpolitik Podcast. (2019, December 28). Title [Audio recording].") or a German author-date style ("(Netzpolitik Podcast 2019, Min. 12:34)", "Netzpolitik Podcast (28.12.2019): Title. Audioaufnahme."). Without a date: "n.d." or "o. J.". The date comes from the audio file's tags, or else the processing date, so check citations against the source's own listing before submission.
 
@@ -151,9 +151,10 @@ Checks run in the background with the coding model and server, at temperature 0,
 
 - research question, corpus (podcasts, episodes, period), unit and context, and the approach (qualitative content analysis, evidence rule);
 - every codebook version (date, who froze it, note) and the categories of the latest with definition, coding rule, anchor example and the number of examples and counter-examples from reviews, plus its prompt settings;
-- every coding run with model, prompt version, units, failed units, date and YakHack version (all at temperature 0);
+- every coding run with model, prompt version, units, failed units, date and YakHack version, and the temperature the runs recorded ("not recorded" for a run without it);
 - the reviews per run and category (accepted, rejected, added);
 - the agreement with people per sample and category (kappa with counts), and the stability between the two newest runs with the same settings;
+- **reliability of the automatic steps**: the transcription engines and languages of the corpus' recordings with YakHack's measured word error rates (read and spontaneous speech, with the material), speaker detection, the statements' check results and each checking model's negative control (true statements kept, planted false statements caught), the hypothesis checks with the note that their recall is not measured, and the limits of these figures. The figures come from `runner/quality.py`, a registry of measurements in `benchmarks/results/`; an engine or model without a measurement is "not measured", never estimated;
 - the quality targets (kappa ≥ 0.7 with people, ≥ 0.8 between runs, evidence for every code) as met, missed (naming the categories) or not measured;
 - references (Cohen 1960, Kuckartz 2018, Landis & Koch 1977, Mayring 2015).
 
