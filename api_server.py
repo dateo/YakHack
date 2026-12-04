@@ -119,6 +119,15 @@ async def lifespan(app: FastAPI):
         logger.info(f" Sign-in: Keycloak realm {auth.settings.issuer}, API client {auth.settings.audience}")
     else:
         logger.warning(" Sign-in is OFF (AUTH_MODE=off): every request acts as an admin. Only for a laptop.")
+
+    try:
+        from runner.statements import judge_hint, judge_model, total_ram_gb
+
+        hint = judge_hint(judge_model(), total_ram_gb())
+        if hint:
+            logger.warning(" " + hint)
+    except Exception as exc:  # a hint must never stop the server
+        logger.debug(f"judge hint skipped: {exc}")
     
     try:
         from hardware import HardwareDetector

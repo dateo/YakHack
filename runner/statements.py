@@ -351,6 +351,43 @@ def parse_support(reply: str) -> Dict[str, Any]:
 DEFAULT_JUDGE = "gemma3:4b"
 UNRELIABLE_JUDGES = re.compile(r"qwen", re.IGNORECASE)
 _warned: set = set()
+# The larger judge and the memory it needs, as the setup wizard decides (setup_wizard/plan.py)
+LARGE_JUDGE = "gemma3:12b"
+LARGE_JUDGE_RAM_GB = 24.0
+
+
+def total_ram_gb(meminfo: str = "/proc/meminfo") -> float:
+    try:
+        with open(meminfo, encoding="utf-8") as f:
+            found = re.search(r"MemTotal:\s+(\d+)", f.read())
+    except OSError:
+        return 0.0
+    return int(found.group(1)) / 1024 / 1024 if found else 0.0
+
+
+def judge_hint(model: str, ram_gb: float, env: Optional[Dict[str, str]] = None) -> Optional[str]:
+    """
+    A note for the start-up log when the small judge runs on a machine with memory
+    for the large one: Gemma 3 12B catches far more planted false statements
+    (runner/quality.py). The setup wizard picks it there; this reaches installs set up by hand.
+    """
+    from runner import quality
+
+    if not support_enabled(env) or ram_gb < LARGE_JUDGE_RAM_GB:
+        return None
+    small, large = quality.judge(model), quality.judge(LARGE_JUDGE)
+    if not small or not large or quality._base(model) == quality._base(LARGE_JUDGE):
+        return None
+    if small["false_caught"][0] / small["false_caught"][1] >= large["false_caught"][0] / large["false_caught"][1]:
+        return None
+
+    def caught(f: Dict[str, Any]) -> str:
+        k, n = f["false_caught"]
+        return f"{k} of {n} planted false statements ({100 * k / n:.0f} %)"
+
+    return (f"The support check judges with {model}, which caught {caught(small)}. This machine has {ram_gb:.0f} GB RAM, "
+            f"enough for {LARGE_JUDGE} ({caught(large)}): set SUPPORT_CHECK_MODEL={LARGE_JUDGE} and "
+            f"SUPPORT_CONTEXT_WORDS=20, or run scripts/setup.py again.")
 
 
 def judge_model(env: Optional[Dict[str, str]] = None) -> str:
