@@ -491,7 +491,7 @@ export function PodcastsPage() {
       actions={
         <RequireRole role="editor">
           <Button variant="primary" onClick={() => setCreating(true)}>
-            <Plus aria-hidden /> Create podcast
+            <Plus aria-hidden /> Create project
           </Button>
         </RequireRole>
       }
@@ -563,7 +563,7 @@ export function PodcastsPage() {
             action={
               can("editor") && (
                 <Button variant="primary" onClick={() => setCreating(true)}>
-                  <Plus aria-hidden /> Create podcast
+                  <Plus aria-hidden /> Create project
                 </Button>
               )
             }
@@ -587,7 +587,7 @@ export function EpisodesPage() {
       title={podcast}
       breadcrumb={
         <Link to="/podcasts" className="hover:underline">
-          Podcasts
+          Projects
         </Link>
       }
       actions={
@@ -604,7 +604,7 @@ export function EpisodesPage() {
           <RequireRole role="editor">
             <PodcastSettingsAction podcast={podcast} />
             <Button variant="primary" onClick={() => setUploading(true)}>
-              <Upload aria-hidden /> Upload episodes
+              <Upload aria-hidden /> Upload recordings
             </Button>
           </RequireRole>
         </div>
@@ -666,7 +666,7 @@ export function EpisodesPage() {
             action={
               can("editor") && (
                 <Button variant="primary" onClick={() => setUploading(true)}>
-                  <Upload aria-hidden /> Upload episodes
+                  <Upload aria-hidden /> Upload recordings
                 </Button>
               )
             }
@@ -705,7 +705,7 @@ export function EpisodePage() {
       breadcrumb={
         <span>
           <Link to="/podcasts" className="hover:underline">
-            Podcasts
+            Projects
           </Link>
           {data && (
             <>

@@ -2,7 +2,7 @@
 
 **Projects** lists every project you may see, with its number of recordings, its last recording, language, genre and teams.
 
-![The Projects page: two projects with their recordings, language, genre and teams](images/podcasts-list.png)
+![The Projects page: two projects with their recordings, language, genre and teams](images/projects-list.png)
 
 ## Who may do what
 
@@ -23,22 +23,22 @@ Click **Create project** and fill in:
 - **Teams**: who may see the project. With no team, only admins see it.
 - **Regular speakers**: the people who speak in most recordings. YakHack uses them to name voices; anyone else is marked as a guest.
 
-![The Create project form](images/podcast-create.png)
+![The Create project form](images/project-create.png)
 
 ## Upload recordings (editors)
 
-Open the project and click **Upload recordings**. Drop audio files on the form or click **Choose files** (MP3, M4A, WAV, FLAC, OGG, Opus or AAC), then **Upload**.
+Open the project and click **Upload recordings**. Drop audio files on the form or click **Choose files** (MP3, M4A, MP4, WAV, FLAC, OGG, Opus or AAC), then **Upload**.
 
 - **Name speakers from the regular speakers** matches voices to the project's regular speakers. Off: speakers are still told apart, as Speaker 1, Speaker 2 and so on.
 - **Write a summary** adds a summary, topics and genre from the language model. It takes longer.
 
 Each file is stored, then transcribed in turn. [Processing](processing-and-access-log.md) shows the progress; the recording appears in the list when it is done.
 
-![The Upload recordings form](images/upload-episodes.png)
+![The Upload recordings form](images/upload-recordings.png)
 
 The project page lists its recordings, newest first, with the beginning of each summary, the date, the length and the speakers. **Ask about this project** opens Ask with this project chosen.
 
-![A project's page with its recordings](images/podcast-episodes.png)
+![A project's page with its recordings](images/project-recordings.png)
 
 ## Settings and teams
 
@@ -48,7 +48,7 @@ The project page lists its recordings, newest first, with the beginning of each 
 
 | Settings | Teams |
 |---|---|
-| ![The project settings](images/podcast-settings.png) | ![The project's teams](images/podcast-teams.png) |
+| ![The project settings](images/project-settings.png) | ![The project's teams](images/project-teams.png) |
 
 ## The recording page
 
@@ -59,7 +59,7 @@ Click a recording to open it. It shows:
 - Topics, and the **Speakers** with guests marked, and how each name came about (see [How sure the transcript is](#how-sure-the-transcript-is)).
 - **Transcript**: every segment with its time and speaker, under a **Transcript quality** line.
 
-![A recording: the summary with its statements, topics, speakers and the transcript](images/episode-page.png)
+![A recording: the summary with its statements, topics, speakers and the transcript](images/recording-page.png)
 
 ### What the checks mean
 

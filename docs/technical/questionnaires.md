@@ -1,6 +1,6 @@
 # Questionnaires (#85)
 
-`runner/questionnaires.py` stores one document per questionnaire in the OpenSearch index `yakhack-questionnaires`. Its routes are in `api_server.py`, and the web page is `web/src/pages/questionnaires.tsx`.
+`runner/questionnaires.py` stores one document per questionnaire in the OpenSearch index `yakhack-questionnaires`. Its routes are in `api_server.py`, and the web page is `web/src/pages/questionnaires.tsx`. New questionnaires are made in a six-step wizard, `web/src/pages/questionnaire-wizard.tsx`, whose steps, starter templates and checks are in `web/src/lib/questionnaire-wizard.ts`.
 
 ## Document
 
@@ -70,7 +70,7 @@ Questionnaires of other teams' podcasts answer 404, the same as unknown ones. Ch
 
 The chat (`POST /chat`, `/chat/stream`) passes `questionnaire_ids` to `ChatRetriever.retrieve`: the questionnaires with answers that the person may see results of (`_chat_questionnaires`). The feedback search takes up to 3 answers within the chat's podcast or episode scope. `merge()` ranks them with the transcript segments by score and keeps the best transcript segment.
 
-- **Labelling:** passages from questionnaires carry `kind: "questionnaire_answer"`, `question`, `questionnaire_id` and `questionnaire_title`. The prompt (`chat-2`) heads them "Questionnaire answer" and tells the model to say so when it uses one. The web Passage component shows them without an audio link.
+- **Labelling:** passages from questionnaires carry `kind: "questionnaire_answer"`, `question`, `questionnaire_id` and `questionnaire_title`. The prompt (`chat-3`) heads them "Questionnaire answer" and tells the model to say so when it uses one. The web Passage component shows them without an audio link.
 - **Note in code:** the model does not reliably say so (seen with Gemma 3 4B), so `questionnaire_note()` (runner/chat_context.py) adds a line under the answer naming the cited [n] that are questionnaire answers, in German for a German question (a stop-word heuristic), else in English. `ChatAnswerer.answer()` and `ChatService.ask_stream` append it after the model has answered; the support check (#51) still runs on the model's own words.
 - **Rebuild:** `POST /questionnaires/feedback/rebuild` (admin) indexes every stored free-text answer again, each with the questions of the version it answered (`rebuild()`), and returns `{"questionnaires", "answers", "indexed"}`. It replaces what is there, so running it twice is safe. Run it once for answers stored before this slice, or after the index was lost:
 

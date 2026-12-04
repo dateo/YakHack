@@ -28,10 +28,15 @@ npm test            # unit tests (vitest)
 | Route | Page | API |
 | --- | --- | --- |
 | `/ask` | Questions over the transcripts; each answer is an A2UI surface; scope in the URL (`?podcast=`, `&episode=`) | `POST /chat/stream`, `GET /podcasts` |
-| `/podcasts` | Podcast list; Create podcast | `GET /podcasts`, `POST /podcasts` |
-| `/podcasts/:podcast` | A podcast's episodes; Upload episodes | `GET /podcasts/{name}/episodes`, `POST /podcasts/{name}/episodes` |
-| `/episodes/:id` | Summary, speakers and transcript; `?t=` jumps to a second; Process again, Delete | `GET /episodes/{id}`, `POST /episodes/{id}/reprocess`, `DELETE /episodes/{id}` |
+| `/ask/saved` | Saved answers: the readable ones, by project or only your own | `GET /chat/answers?podcast_name=&mine=` |
+| `/ask/saved/:answerId` | One saved answer, drawn from the A2UI messages the server rebuilds; Delete for the asker and editors | `GET /chat/answers/{id}`, `DELETE /chat/answers/{id}` |
+| `/podcasts` | Projects; Create project | `GET /podcasts`, `POST /podcasts` |
+| `/podcasts/:podcast` | A project's recordings; Upload recordings, Settings, Teams | `GET /podcasts/{name}/episodes`, `POST /podcasts/{name}/episodes` |
+| `/episodes/:id` | A recording: summary with checked statements, speakers and transcript; `?t=` jumps to a second; Process again, Delete | `GET /episodes/{id}`, `POST /episodes/{id}/reprocess`, `DELETE /episodes/{id}` |
+| `/analysis`, `/analysis/:projectId`, `/analysis/:projectId/review/:runId` | Analyses: codebook, prompts, coding, hypotheses, history; the review queue | `/analysis/...` |
+| `/questionnaires` | Questionnaires; New questionnaire opens the wizard | `/questionnaires/...` |
 | `/processing` | Service health, current work, queue and live log | `GET /health/{opensearch,llm,seaweedfs}`, `GET /jobs`, `GET /logs/stream` |
+| `/access-log` | Admins: who changed what, who was refused, who asked | `GET /audit` |
 
 ## A2UI answers
 

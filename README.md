@@ -67,8 +67,8 @@ Start with:
   - [Installation](#installation)
   - [Usage](#usage)
     - [Option 1: Manual File Upload (Recommended)](#option-1-manual-file-upload-recommended)
-    - [Option 2: Directory Processing (Legacy)](#option-2-directory-processing-legacy)
-    - [Code Workflow (Updated)](#code-workflow-updated)
+    - [Option 2: Batch Processing from the Bucket](#option-2-batch-processing-from-the-bucket)
+    - [Code Workflow](#code-workflow)
   - [YakHack API Server](#yakhack-api-server)
     - [Overview](#overview)
     - [Quick Start](#quick-start)
@@ -137,15 +137,17 @@ Start with:
   - [Data Storage](#data-storage)
     - [SeaweedFS - File Storage](#seaweedfs---file-storage)
     - [OpenSearch - Metadata \& Search](#opensearch---metadata--search)
-  - [Creating podcasts](#creating-podcasts)
+  - [Creating projects](#creating-projects)
   - [Local Development](#local-development)
     - [Type Definitions](#type-definitions)
   - [Roadmap](#roadmap)
     - [v1.3.0 (SeaweedFS \& Enhanced UI) - COMPLETED](#v130-seaweedfs--enhanced-ui---completed)
-    - [v1.4.0 (Guest Speaker Detection \& Advanced Analytics)](#v140-guest-speaker-detection--advanced-analytics)
+    - [v1.4.0 (Guest Speaker Detection \& Advanced Analytics) - IN PROGRESS](#v140-guest-speaker-detection--advanced-analytics---in-progress)
     - [v1.5.0 (Cross-Podcast Citation Tracking)](#v150-cross-podcast-citation-tracking)
     - [v1.6.0 (Advanced Analytics \& ML)](#v160-advanced-analytics--ml)
   - [Acknowledgments](#acknowledgments)
+  - [Reporting bugs and security problems](#reporting-bugs-and-security-problems)
+  - [License](#license)
 
 ## What YakHack does
 
@@ -179,24 +181,24 @@ YakHack combines "yak", talk that goes on and on, with "hack", working through i
 - **AI-Powered Transcription**: Convert podcast audio to text using WhisperX
 - **Speaker Diarization**: Identify and separate different speakers in conversations
 - **Checked Summaries**: Episode summaries from a language model (Ollama, FastFlowLM or any OpenAI-compatible server); every statement names its passages and is checked against them
-- **Ask**: Questions over the transcripts, answered with the passages they rest on
+- **Ask**: Questions over the transcripts, answered with the passages they rest on, each sentence checked against them; every answer is saved and can be opened again under Saved answers
 - **Scientific Analysis**: Codebook, AI coding with evidence, review, agreement (kappa), hypotheses and exports for MAXQDA / ATLAS.ti
-- **Questionnaires**: Questions about a podcast, with results, CSV export and answers usable in Ask
-- **Teams and Roles**: Sign-in with Keycloak; podcasts visible per team; viewer, reviewer, editor and admin; an access log
-- **Metadata Extraction**: Automatically extract podcast and episode metadata
+- **Questionnaires**: Questions about a project or some of its recordings, made with a step-by-step wizard, with results, CSV export and answers usable in Ask
+- **Teams and Roles**: Sign-in with Keycloak; projects visible per team; viewer, reviewer, editor and admin; an access log
+- **Metadata Extraction**: Automatically extract project and recording metadata
 - **Hardware Optimization**: Automatically detects and optimizes for available hardware (CPU/GPU)
 - **OpenSearch Integration**: Store and query processed content with vector search capabilities
-- **SeaweedFS Storage**: Distributed file storage for audio files and media assets
-- **Web App**: Podcasts, episodes, transcripts, uploads and processing in one React app served by the API, in light or dark mode
+- **S3 Storage**: Audio files in SeaweedFS or any other S3 server
+- **Web App**: Projects, recordings, transcripts, uploads and processing in one React app served by the API, in light or dark mode
 
 ## Using YakHack
 
 The web app has six pages in its navigation:
 
-- **Ask:** ask a question about the transcripts and get an answer that cites its passages.
-- **Podcasts:** create podcasts, upload episodes, and read an episode's summary and transcript.
+- **Ask:** ask a question about the transcripts and get an answer that cites its passages; **Saved answers** lists earlier answers.
+- **Projects:** create projects, upload recordings, and read a recording's summary and transcript.
 - **Analysis:** analysis projects with a codebook, AI coding, review and exports.
-- **Questionnaires:** questions about a podcast or some of its episodes, the answers and their results.
+- **Questionnaires:** questions about a project or some of its recordings, the answers and their results.
 - **Processing** (editors): the upload and re-run queue and the system status.
 - **Access log** (admins): who changed what, who was refused, who asked questions.
 
@@ -204,7 +206,7 @@ The user guide is in [docs/user/README.md](docs/user/README.md).
 
 ![The Ask page: an answer with numbered citations to transcript passages](docs/user/images/ask-answer.png)
 
-![An episode page: the summary with time chips and review links, the speakers, and the transcript by speaker](docs/user/images/episode-page.png)
+![A recording page: the summary with its checked statements, time chips and review links, the speakers, and the transcript by speaker](docs/user/images/recording-page.png)
 
 ![The Coding tab of an analysis project, with a coding run and its codes per category](docs/user/images/analysis-coding.png)
 
@@ -281,83 +283,47 @@ Before using YakHack, ensure you have:
 ### Option 1: Manual File Upload (Recommended)
 
 1. Access the web interface at `http://localhost:8000`
-2. Navigate to your desired podcast or create a new one
-3. Use the drag-and-drop interface to upload MP3 files
-4. Files are automatically processed and stored in SeaweedFS
-5. Follow the progress on the Processing page; the episode appears in its podcast when it is done
+2. Open a project under **Projects**, or create one with **Create project**
+3. Click **Upload recordings** and drop audio files (MP3, M4A, MP4, WAV, FLAC, OGG, Opus or AAC)
+4. The files are stored in the S3 bucket and processed one after the other
+5. Follow the progress on the Processing page; the recording appears in its project when it is done
 
-### Option 2: Directory Processing (Legacy)
+### Option 2: Batch Processing from the Bucket
 
-1. Place your podcast MP3 files in the `input/` directory
-2. Run the processing script:
+1. Put the audio files into the S3 bucket `yakhack`, one folder per project
+2. Run the processing script, which processes every file not yet in OpenSearch:
 
    ```bash
    python main.py
    ```
 
 3. Access the web interface at `http://localhost:8000` to explore your processed content
-4. Data is automatically indexed in OpenSearch and files stored in SeaweedFS
+4. Each recording is indexed in OpenSearch; the audio stays in the bucket
 
-### Code Workflow (Updated)
+### Code Workflow
+
+What `main.process` does with one recording (see [docs/technical/processing-pipeline.md](docs/technical/processing-pipeline.md)):
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#FFD1DC', 'edgeLabelBackground':'#FFF'}}}%%
 flowchart TD
-    A([Start]) --> B[Load MP3 File]
-    B --> C[Check Ollama Status]
-    C -->|Ollama Running| D[Create Output Directories]
-    C -->|Ollama Not Running| E[Exit with Error]
-    D --> F[Convert Audoi to WAV]
-    F --> G[Detect Hardware]
-    G --> H{Speaker Diarization?}
-
-    H -->|Yes| I[Transcribe with WhisperX]
-    I --> J[Run Pyannote Diarization]
-    J --> K[Assign Speakers to Segments]
-
-    H -->|No| L[Fast Transcribe\nNo Speaker ID]
-
-    K & L --> M[Extract Metadata\nID3 + Podcast.json]
-    M --> N[Find Podcast Entry]
-    N --> O[Generate Summary with Ollama]
-    O --> P[Build Final JSON Structure]
-    P --> Q[Store Audio in SeaweedFS]
-    Q --> R[Index Metadata to OpenSearch]
-    R --> S([End])
-
-    %% Sub-processes
-    subgraph Transcription
-        I -->|Original| I1[Load WhisperX Model]
-        I1 --> I2[Transcribe Audio]
-        I2 --> I3[Align Segments]
-    end
-
-    subgraph Diarization
-        J --> J1[Initialize Pipeline]
-        J1 --> J2[Detect Speakers]
-        J2 --> J3[Map to Words]
-    end
-
-    subgraph Summarization
-        O --> O1[Build Prompt]
-        O1 --> O2[Query LLM]
-        O2 --> O3[Format Summary]
-    end
-
-    subgraph Storage
-        Q --> Q1[Upload to SeaweedFS]
-        Q1 --> Q2[Connect to OpenSearch]
-        Q2 --> Q3[Create Index if Missing]
-        Q3 --> Q4[Store Episode Metadata]
-        R --> R1[Link Audio File Reference]
-    end
-
-    style C fill:#FFA07A,stroke:#333
-    style F fill:#A2D9FF,stroke:#333
-    style O fill:#BA55D3,stroke:#333
-    style Q fill:#90EE90,stroke:#333
-    style R fill:#90EE90,stroke:#333
+    A([Start]) --> B[Download the audio from S3 storage]
+    B --> C[Read tags; find the project]
+    C --> D{Already in OpenSearch?}
+    D -->|Yes| Z([Skip])
+    D -->|No| E[Transcribe: Whisper, Whisper on the NPU or Parakeet, per project]
+    E --> F[Separate speakers with pyannote]
+    F --> G[Name speakers from the project's voice samples; others are guests]
+    G --> H[Clean up and merge segments]
+    H --> I[Categories: genre, topics, public persons]
+    I --> J[Summary with cited statements, each checked against its passages]
+    J --> K[Speaker summaries]
+    K --> L[Record provenance: models, prompts, versions]
+    L --> M[Index the recording and its segments with embeddings in OpenSearch]
+    M --> N([End])
 ```
+
+With Ollama as the language model (`LLM_USES_OLLAMA`), `python main.py` first checks that Ollama is ready.
+
 
 ## YakHack API Server
 
@@ -428,7 +394,7 @@ curl http://localhost:8000/health
   "details": {
     "opensearch": { "status": "ok", "message": "Connected (yakhack_index)" },
     "ollama": { "status": "ok", "message": "Connected" },
-    "seaweedfs": { "status": "ok", "message": "Connected (47 files visible)" },
+    "seaweedfs": { "status": "ok", "message": "Connected (47 MP3 files visible via s3)" },
     "processing": { "active": false }
   }
 }
@@ -766,9 +732,6 @@ curl http://localhost:8000/logs
 
 # Get last 50 logs
 curl "http://localhost:8000/logs?limit=50"
-
-# Get all logs
-curl "http://localhost:8000/logs?limit=0"
 ```
 
 #### Real-time Log Streaming
@@ -1146,7 +1109,7 @@ python api_server.py --debug
 
 ```bash
 # Get recent error logs
-curl "http://localhost:8000/logs?limit=100" | jq '.logs[] | select(.level == "error")'
+curl "http://localhost:8000/logs?limit=100" | jq '.logs[] | select(.level == "ERROR")'
 
 # Monitor real-time for errors
 curl -N http://localhost:8000/logs/stream | grep "ERROR"
@@ -1186,7 +1149,7 @@ YakHack uses a hybrid storage architecture:
 ### SeaweedFS - File Storage
 
 - **Audio Files**: Original MP3s and converted WAV files
-- **Media Assets**: Podcast banners, speaker avatars, and other images
+- **Voice Samples**: short recordings of a project's regular speakers, for naming them
 - **Distributed Storage**: Scalable file storage across multiple nodes
 - **Direct Streaming**: Audio playback directly from storage without download
 
@@ -1203,9 +1166,9 @@ This architecture enables:
 - **Scalability**: Handle thousands of episodes and terabytes of audio
 - **Reliability**: Distributed storage with redundancy
 
-## Creating podcasts
+## Creating projects
 
-Podcasts are created in the web app (Podcasts → Create podcast) or with `POST /podcasts`. There is no `podcast.json` file.
+Projects are created in the web app (Projects → Create project) or with `POST /podcasts`. There is no `podcast.json` file. The web app says project and recording; the API's routes and fields keep the older names `podcast` and `episode`.
 
 ## Local Development
 
@@ -1213,22 +1176,19 @@ See [docs/technical/deployment.md](docs/technical/deployment.md), section "Local
 
 ### Type Definitions
 
-TypeScript interfaces for the YakHack data structure:
+Python dataclasses in `runner/models.py` describe the stored data:
 
-| Interface            | Description                                                    |
-| -------------------- | -------------------------------------------------------------- |
-| `HardwareConfig`     | Hardware detection settings (device, batch size, compute type) |
-| `EpisodeSummary`     | AI-generated episode summary container                         |
-| `SpeakerSummary`     | Speaker identification and summary data                        |
-| `Categorize`         | Episode classification (genre, topics, public figures)         |
-| `WordSegment`        | Individual word with timing and speaker assignment             |
-| `Segment`            | Text segment with speaker, timing, and word details            |
-| `Content`            | Complete transcript with segments and word-level data          |
-| `Metadata`           | Episode technical metadata (title, duration, audio specs)      |
-| `VoiceSampleSegment` | Audio sample reference for speaker identification              |
-| `Speaker`            | Speaker profile with avatar and voice sample                   |
-| `PodcastEntry`       | Podcast metadata with default speakers and branding            |
-| `PodcastEpisode`     | Complete episode data structure for OpenSearch storage         |
+| Class | Description |
+| --- | --- |
+| `HardwareConfig` | Hardware detection settings (device, batch size, compute type) |
+| `PodcastEntry` | A project: language, regular speakers, teams, speech recognition |
+| `Speaker`, `VoiceSampleSegment` | A regular speaker and their voice sample |
+| `Metadata` | A recording's technical metadata (title, duration, audio) |
+| `WordSegment`, `TranscriptSegment`, `Content` | Words with timing and score, segments with speaker, the transcript |
+| `Categorize` | Genre, topics and public persons |
+| `EpisodeSummary`, `SpeakerSummary` | The summary with its checked statements, and per-speaker summaries |
+| `Result` | Everything processing produces for one recording, as stored in OpenSearch |
+| `Episode` | A recording as the API lists it |
 
 ## Roadmap
 
@@ -1251,12 +1211,14 @@ TypeScript interfaces for the YakHack data structure:
   - Scalable media asset management
  Enhanced UI Features:
   - Manual file upload via drag-and-drop
-  - Audio playbook integrated in transcription view
+  - Audio playback integrated in transcription view
   - File deletion and management capabilities
   - Improved file handling workflows
 ```
 
-### v1.4.0 (Guest Speaker Detection & Advanced Analytics)
+### v1.4.0 (Guest Speaker Detection & Advanced Analytics) - IN PROGRESS
+
+Voice samples, guest flags and the similarity behind each speaker's name are done (the API reports version 1.4.0); clustering and voice pattern analytics are not.
 
 ** Goal:** Automatically identify irregular participants
 
@@ -1311,59 +1273,6 @@ TypeScript interfaces for the YakHack data structure:
 - Ollama for AI summarization
 - Pyannote for speaker diarization
 - OpenSearch for data storage and search
-
-> docker build --no-cache -t yakhack-runner -f docker/Dockerfile.gpu .
-> docker compose --profile cpu up -d
-
----
-
-Prepare for ML
-
-https://github.com/opensearch-project/ml-commons/blob/main/docs/docker/docker-compose.yml
-
-```
-POST _plugins/_ml/models/_register
-{
-  "name": "huggingface/sentence-transformers/all-MiniLM-L6-v2",
-  "version": "1.0.1",
-  "model_format": "TORCH_SCRIPT"
-}
-```
-
-```
-{ "name": "huggingface/sentence-transformers/all-MiniLM-L6-v2", "version": "1.0.1", "model_format": "TORCH_SCRIPT" }
-```
-
-```
-{ "task_id": "r_JHTZsB8W25RqTDMSWP", "status": "CREATED" }
-```
-
-```
-GET _plugins/_ml/tasks/r_JHTZsB8W25RqTDMSWP
-```
-
-```
-{
-  "model_id": "xfFHTZsBn7_7RrRoMWTd",
-  "task_type": "REGISTER_MODEL",
-  "function_name": "TEXT_EMBEDDING",
-  "state": "COMPLETED",
-  "worker_node": [
-    "DPQNetaHS2efyFlIXXaKKQ"
-  ],
-  "create_time": 1766528070030,
-  "last_update_time": 1766528081552,
-  "is_async": true
-}
-```
-
-``` 
-{
-  "task_id": "ufJJTZsB8W25RqTDkSUz",
-  "task_type": "DEPLOY_MODEL",
-  "status": "CREATED"
-}
-```
 
 ## Reporting bugs and security problems
 

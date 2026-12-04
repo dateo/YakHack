@@ -4,12 +4,11 @@
 
 YakHack depends on:
 
-- FastAPI backend
-- SeaweedFS master
-- SeaweedFS volume
-- SeaweedFS filer
-- OpenSearch
-- Ollama
+- the FastAPI backend (`api_server.py`), which also serves the web app (`web/dist`)
+- OpenSearch: transcripts, search, and every other record (see [storage.md](storage.md))
+- S3 storage for the audio: SeaweedFS (master, volume, filer and S3), or any other S3 server with `STORAGE_BACKEND=s3`
+- Keycloak for sign-in (`AUTH_MODE=oidc`; see [authentication.md](authentication.md))
+- a language model behind an OpenAI-compatible API (`LLM_BASE_URL`): FastFlowLM on the NPU, Ollama, or another server; optionally a second one for the support check (`SUPPORT_CHECK_URL`)
 
 ## Container Guidance
 
@@ -24,9 +23,8 @@ YakHack depends on:
 At startup the system should verify:
 
 - OpenSearch connectivity
-- SeaweedFS accessibility
-- Ollama availability
-- required Ollama models
+- audio storage (S3, with the SeaweedFS filer as a fallback)
+- the language model server; with Ollama (`LLM_USES_OLLAMA`), that the models are pulled
 - environment configuration
 
 ## Failure Policy
@@ -201,8 +199,8 @@ Summaries and chat answers are made of statements, each with the passages it res
 4. **Support check:** one request per statement, at temperature 0, reads its cited passages together, in transcript order and with context on each side: one neighbouring passage, or with `SUPPORT_CONTEXT_WORDS` set, more until there are that many words on each side (at most six passages). Parakeet's segments are a median of four words, so one neighbour can cut a sentence in half. Default 0 (one neighbour): 20 words helped Gemma 3 12B (4 of 5 true statements supported instead of 3, all false ones still caught) but not Gemma 3 4B, so the setup wizard writes 20 only when it picks the 12B judge. It asks whether they support the statement, contradict it or do not address it. Chat answers keep one neighbour, since their passages are separate search hits. Passages are often half sentences, so judging them one by one rejected well-supported statements (comparison of 2026-12-01).
 
 What you see:
-- **Episode page:** the summary sentence by sentence, with a source chip per passage that jumps to the moment and shows the quote. Doubtful sentences are marked (not supported, contradicted, quote not found, no source), and a line counts how many statements their passages support.
-- **Chat:** the answer's last step says how many sentences their passages support.
+- **Episode page:** the summary sentence by sentence, with a source chip per passage that jumps to the moment and shows the quote. Every sentence carries a badge with its result and how sure the judge rated itself ("supported · high"; see `web/src/lib/evidence.ts`), **How to read the checks** explains them, and a line counts how many statements their passages support.
+- **Chat:** under the answer, **Checked sentence by sentence** shows the same badges, and the last step says how many sentences their passages support. Saved answers keep them (`CHAT_SAVE`).
 - **API:** `GET /episodes/{id}` returns the statements as `summary_statements`. Chat answers carry `statements`, in the stream as `/statements`.
 
 Settings:
@@ -213,7 +211,7 @@ Settings:
 - **Judge model:** `SUPPORT_CHECK_MODEL`, default `gemma3:4b`, whatever model writes the summary. In the comparison, Qwen3 4B marked plainly correct statements as contradicted, so a Qwen judge logs a warning; Gemma 3 judged usefully (about 70 % of verdicts right on subtitle fragments). A larger model can be set here: with 106 planted statements, Gemma 3 4B caught 76 % of the false ones and kept all 55 true ones, Gemma 3 12B caught 98 % and rejected one true one (about 10 s per statement for 12B on the CPU with Ollama; `benchmarks/judge_control.py`). With Ollama, the setup wizard downloads Gemma 3 too. **Use Gemma 3 12B wherever it fits** (24 GB RAM or 12 GB GPU memory): the setup wizard picks it there, and a server set up by hand that still judges with 4B on such a machine says so in its start-up log.
 - **Judge server:** `SUPPORT_CHECK_URL` sends the check to another OpenAI-compatible server than the summary's, e.g. Ollama with Gemma 3 12B while summaries run on the NPU. `SUPPORT_CHECK_API_KEY` is its key; the summary server's `LLM_API_KEY` is not sent there. The setup wizard picks Gemma 3 12B with Ollama when the machine has 24 GB RAM or an NVIDIA GPU with 12 GB, else Gemma 3 4B on the summary's server, and downloads it. The episode's "How this was made" names the judge's model and server.
 - **Citations a few passages off:** models often cite a passage one to three places before or after the one that says it. The check therefore also reads uncited passages up to `SUPPORT_SNAP_WINDOW` places away (default 3, `0` = off) when they match the sentence better than every cited one (by YakHack's search embeddings plus word overlap; `SUPPORT_SNAP_EMBEDDINGS=off` uses word overlap only). Only passages of at least five words count, and they must beat the cited ones by a margin; at most two are added. If the check then supports the sentence, they appear as sources marked "found nearby"; the model's own citations stay as they were.
-- **The marks are hints, not verdicts.** The web app labels them "Automatic check: …", with the judge's confidence, and asks to check the sources before relying on a sentence.
+- **The marks are hints, not verdicts.** The web app labels them "Automatic check: …", with the judge's self-rating as a band (high from 0.8, medium from 0.6, low below; the number on click), and asks to check the sources before relying on a sentence.
 
 The check uses the configured language model. A larger model, or a stronger machine, can be configured instead.
 
