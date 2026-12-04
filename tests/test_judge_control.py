@@ -54,3 +54,20 @@ def test_controls_are_single_sentences_with_anchors(jc):
         assert control["kind"] == "true" or control["kind"] in {
             "swapped numbers", "changed number", "changed fact", "wrong actor", "negation",
             "wrong purpose", "wrong status", "wrong source"}
+
+
+def test_enough_distinct_controls_for_the_calibration_gate(jc):
+    # benchmarks/calibration.py needs 100 pairs per judge; the two reference transcripts alone must reach it
+    controls = jc.SWISS + jc.AMI
+    assert len(controls) >= 100
+    assert len({c["text"] for c in controls}) == len(controls)
+    true = sum(c["kind"] == "true" for c in controls)
+    assert 0.4 <= true / len(controls) <= 0.6
+
+
+def test_each_control_stays_one_statement(jc):
+    from runner.statements import split_statements
+
+    for control in jc.SWISS + jc.AMI:
+        text = control["text"].rstrip(".") + " [1]."
+        assert len(split_statements(text)) == 1, control["text"]
