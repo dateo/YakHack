@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { useSearchParams } from "react-router-dom";
-import { ArrowUp, MessageSquareText, MessageSquarePlus, Square, X } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { ArrowUp, Bookmark, MessageSquareText, MessageSquarePlus, Square, X } from "lucide-react";
 import { Page } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Banner, EmptyState, Spinner } from "@/components/ui/status";
@@ -129,11 +129,18 @@ export function AskPage() {
       title="Ask"
       breadcrumb="Questions over the transcripts"
       actions={
-        turns.length > 0 && (
-          <Button onClick={newConversation}>
-            <MessageSquarePlus aria-hidden /> New conversation
+        <>
+          <Button variant="secondary" asChild>
+            <Link to={podcast ? `/ask/saved?podcast=${encodeURIComponent(podcast)}` : "/ask/saved"}>
+              <Bookmark aria-hidden /> Saved answers
+            </Link>
           </Button>
-        )
+          {turns.length > 0 && (
+            <Button onClick={newConversation}>
+              <MessageSquarePlus aria-hidden /> New conversation
+            </Button>
+          )}
+        </>
       }
     >
       <div className="flex min-h-[calc(100vh-10rem)] flex-col gap-4">

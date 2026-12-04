@@ -6,6 +6,8 @@ import { AppShell } from "@/components/app-shell";
 import { AuthProvider, RequireRole } from "@/components/auth";
 // The Ask page carries the A2UI renderer; load it only when it is opened.
 const AskPage = lazy(() => import("@/pages/ask").then((m) => ({ default: m.AskPage })));
+const SavedAnswersPage = lazy(() => import("@/pages/saved-answers").then((m) => ({ default: m.SavedAnswersPage })));
+const SavedAnswerPage = lazy(() => import("@/pages/saved-answers").then((m) => ({ default: m.SavedAnswerPage })));
 import { EpisodePage, EpisodesPage, PodcastsPage } from "@/pages/library";
 import { ProcessingPage } from "@/pages/processing";
 import { AccessLogPage } from "@/pages/access-log";
@@ -26,6 +28,8 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/ask" replace /> },
       { path: "ask", element: <Suspense fallback={null}><AskPage /></Suspense> },
+      { path: "ask/saved", element: <Suspense fallback={null}><SavedAnswersPage /></Suspense> },
+      { path: "ask/saved/:answerId", element: <Suspense fallback={null}><SavedAnswerPage /></Suspense> },
       { path: "podcasts", element: <PodcastsPage /> },
       { path: "podcasts/:podcast", element: <EpisodesPage /> },
       { path: "episodes/:episodeId", element: <EpisodePage /> },
