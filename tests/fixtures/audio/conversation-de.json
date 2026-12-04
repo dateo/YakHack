@@ -1,0 +1,88 @@
+{
+  "name": "conversation-de",
+  "language": "de",
+  "audio": "conversation-de.mp3",
+  "sha256": "8dd364249bc0155cc4d4efd5954ec1f893a942a3e511d77693edd77094836618",
+  "duration_seconds": 35.527,
+  "speakers": [
+    "Speaker A",
+    "Speaker B",
+    "Speaker C"
+  ],
+  "source": "Mozilla Common Voice 27.0 (de), https://commonvoice.mozilla.org",
+  "license": "CC0-1.0",
+  "built": "2026-11-30",
+  "build": {
+    "seed": 42,
+    "speakers": 3,
+    "turns": 9,
+    "pause_ms": 700,
+    "min_words": 6,
+    "max_words": 20
+  },
+  "segments": [
+    {
+      "speaker": "Speaker A",
+      "start": 0.5,
+      "end": 5.222,
+      "text": "Ich habe aber keine Lust auf langwierige Update-Orgien und Systemabstürze.",
+      "source_clip": "common_voice_de_17299220.mp3"
+    },
+    {
+      "speaker": "Speaker B",
+      "start": 5.922,
+      "end": 8.669,
+      "text": "Die ganze Szene ist einfach nur albern.",
+      "source_clip": "common_voice_de_17299205.mp3"
+    },
+    {
+      "speaker": "Speaker C",
+      "start": 9.369,
+      "end": 13.662,
+      "text": "Unsere Haut ist verschieden, doch unser Blut ist rot und unsere Lungen sind schwarz.",
+      "source_clip": "common_voice_de_17298954.mp3"
+    },
+    {
+      "speaker": "Speaker A",
+      "start": 14.362,
+      "end": 16.882,
+      "text": "Kannst du auch um dreiviertel eins?",
+      "source_clip": "common_voice_de_17299219.mp3"
+    },
+    {
+      "speaker": "Speaker B",
+      "start": 17.582,
+      "end": 21.204,
+      "text": "Frau Meier war gerade dabei, den Müll herauszubringen.",
+      "source_clip": "common_voice_de_17299214.mp3"
+    },
+    {
+      "speaker": "Speaker C",
+      "start": 21.904,
+      "end": 24.302,
+      "text": "Können Sie ein konkretes Beispiel nennen?",
+      "source_clip": "common_voice_de_17298952.mp3"
+    },
+    {
+      "speaker": "Speaker A",
+      "start": 25.002,
+      "end": 28.494,
+      "text": "Den beiden Helden wehte ein bestialischer Gestank entgegen.",
+      "source_clip": "common_voice_de_17299199.mp3"
+    },
+    {
+      "speaker": "Speaker B",
+      "start": 29.194,
+      "end": 31.228,
+      "text": "Wie viel sind die Dinger wert?",
+      "source_clip": "common_voice_de_17299204.mp3"
+    },
+    {
+      "speaker": "Speaker C",
+      "start": 31.928,
+      "end": 34.827,
+      "text": "Wie lange fährt man mit der Bahn von Heilbronn nach Bayreuth?",
+      "source_clip": "common_voice_de_17298953.mp3"
+    }
+  ]
+}

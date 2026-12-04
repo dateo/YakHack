@@ -1,20 +1,24 @@
 import os
+from runner.segment_index import index_result_segments_logged
 from opensearch import insert_segment, test_opensearch_connection, check_episode_exists
 from transcription import runTranscribe
 from metadata import extract_metadata_with_original_path, find_podcast_entry, extract_podcast_name_from_path
-from audio_utils import assign_speakers_by_voice_sample
-from summarization import categorize_podcast_enhanced, summarize_with_ollama, summarize_speaker_opinion_from_transcript
+from audio_utils import assign_speakers_with_confidence
+from summarization import categorize_podcast_enhanced, summarize_episode_with_statements, summarize_speaker_opinion_from_transcript
 from speakerMerger import apply_final_transcript_cleanup
 from hardware import HardwareDetector
-from config import OLLAMA_ENDPOINT
+from config import LLM_BASE_URL, LLM_USES_OLLAMA, OLLAMA_ENDPOINT
+from runner.llm import check_llm_connection
 from typesavtey import Result, EpisodeSummary, SpeakerSummary
 from dataclasses import asdict
 from seaweed_storage import SeaweedStorage 
 import tempfile
 import time
 import hashlib
-from setup_ollama import wait_for_ollama
+from setup_ollama import ensure_ollama_ready
 from logger import logger
+from runner.speaker_profiles import SpeakerProfileManager
+from runner.provenance import episode_provenance
 
 storage = SeaweedStorage()
 
@@ -75,16 +79,97 @@ def apply_post_processing_cleanup(transcript_data, speaker_mapping=None):
     
     return cleaned_data
 
-def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=True, display_name=""):
+SOLE_SPEAKER = "SPEAKER_00"
+
+
+def mark_single_speaker(transcript):
+    """A single-speaker show (separate_speakers off): every segment and word gets the same speaker label."""
+    for segment in transcript.get("segments", []):
+        segment["speaker"] = SOLE_SPEAKER
+        for word in segment.get("words") or []:
+            word["speaker"] = SOLE_SPEAKER
+    for word in transcript.get("word_segments") or []:
+        word["speaker"] = SOLE_SPEAKER
+    return transcript
+
+
+def _thresholds():
+    from runner.speaker_profiles import load_threshold_config
+
+    config = load_threshold_config()
+    return config["speaker_identify_threshold"], config["speaker_match_threshold_review"]
+
+
+def speaker_identities(transcript, podcast, name_speakers, assign=None, separated=True):
+    """
+    Like identify_speakers, with how each name came about (accuracy plan, slice 3).
+
+    Returns (mapping, identities, how); identities is {label: {"role", "method",
+    "similarity", "closest_match", "uncertain", "identify_threshold",
+    "review_threshold"}}. A regular's name from a voice sample is uncertain when
+    its similarity is below the review threshold (it cleared the identification
+    threshold, else it would be a guest). The thresholds in effect are kept, as
+    they can be changed later.
+    """
+    if not separated and name_speakers and podcast and len(podcast.default_speakers) == 1:
+        host = podcast.default_speakers[0].name
+        return {SOLE_SPEAKER: host}, {SOLE_SPEAKER: {"role": "regular", "method": "single speaker"}}, "single speaker"
+    if name_speakers and podcast and podcast.default_speakers:
+        identify, review = _thresholds()
+        assignments = (assign or assign_speakers_with_confidence)(transcript, podcast.default_speakers)
+        mapping = {sid: a.name for sid, a in assignments.items()}
+        identities = {}
+        for sid, a in assignments.items():
+            similarity = getattr(a, "confidence", None)
+            similarity = round(float(similarity), 3) if similarity else None  # 0.0: no comparison was made
+            identities[sid] = {
+                "role": "guest" if a.is_guest else "regular", "method": "voice samples", "similarity": similarity,
+                "closest_match": getattr(a, "closest_match", None),
+                "uncertain": bool(not a.is_guest and similarity is not None and similarity < review),
+                "identify_threshold": identify, "review_threshold": review,
+            }
+        return mapping, identities, "voice samples"
+    labels: list = []
+    for seg in sorted(transcript.get("segments", []), key=lambda seg: float(seg.get("start") or 0)):
+        if seg.get("speaker") and seg["speaker"] not in labels:
+            labels.append(seg["speaker"])
+    mapping = {sid: f"Speaker {number}" for number, sid in enumerate(labels, start=1)}  # in order of appearance
+    return mapping, {sid: {"role": "guest", "method": "labels only"} for sid in labels}, "labels only"
+
+
+def identify_speakers(transcript, podcast, name_speakers, assign=None, separated=True):
+    """
+    Speaker names and roles for the diarized speakers (#33).
+
+    Speaker separation ("who speaks when") has already happened. With
+    name_speakers and a podcast with regular speakers, voices are matched to
+    them (everyone else is a guest); otherwise speakers are numbered in the
+    order they first speak: "Speaker 1", "Speaker 2", ...
+
+    A single-speaker show (separated=False) with exactly one regular speaker
+    is that speaker; no voice sample needed.
+
+    Returns (mapping, roles, how) where mapping is {label: name} and roles is
+    {label: "regular" | "guest"}.
+    """
+    mapping, identities, how = speaker_identities(transcript, podcast, name_speakers, assign=assign, separated=separated)
+    return mapping, {sid: i["role"] for sid, i in identities.items()}, how
+
+
+def process(mp3_file_path, name_speakers=True, hw=any, with_ai_summary=True, display_name="", podcast_name=None):
     """
     Process a podcast file from SeaweedFS - OpenSearch only, no file creation.
     
     Args:
         mp3_file_path: Path to MP3 file in SeaweedFS (e.g., "Emily_Interview/interview-14-07-2025.mp3")
-        withSpeakerAssignment: Whether to perform speaker diarization
+        name_speakers: Name the speakers from the podcast's voice samples.
+            Speaker separation (diarization) always runs (#33).
         hw: Hardware configuration
         with_ai_summary: Whether to generate AI-powered summaries and categorization
         display_name: The Human readable display name
+        podcast_name: Podcast the episode belongs to, when the caller already
+            knows it (web uploads). Looked up instead of the album tag, which
+            may name something else; None keeps the album-tag lookup.
     """
     logger.info(f" [START] Processing: {mp3_file_path}")
     process_start_time = time.time()
@@ -97,6 +182,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
     categorize = None
     speakers_section = []
     episodeSummary = ""
+    summaryStatements = []
     
     with tempfile.TemporaryDirectory() as temp_dir:
         local_mp3_path = os.path.join(temp_dir, os.path.basename(mp3_file_path))
@@ -124,7 +210,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
             metadata.album = podcast_name_from_path
             logger.info(f" [METADATA] Ensured album uses path-derived name: '{metadata.album}'")
         
-        podcast = find_podcast_entry(metadata.album)
+        podcast = find_podcast_entry(podcast_name or metadata.album)
         metadata_time = time.time() - metadata_start
         logger.info(f" [METADATA] Metadata extraction completed in {metadata_time:.2f}s")
         
@@ -140,9 +226,9 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
                 banner="",
                 default_speakers=[] 
             )
-            if withSpeakerAssignment:
-                logger.info(" [FALLBACK] Disabling speaker assignment (no reference speakers available)")
-                withSpeakerAssignment = False
+            if name_speakers:
+                logger.info(" [FALLBACK] Speakers are separated but not named (no regular speakers defined)")
+                name_speakers = False
         
         episode_id = generate_episode_id(mp3_file_path, metadata)
         logger.info(f" [ID] Generated episode ID: {episode_id}")
@@ -171,12 +257,17 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
         logger.info(f" [AUDIO] Duration: {audio_duration:.1f}s ({audio_duration/60:.1f} minutes)")
         logger.info(f" [MODE] Word-for-word transcription (preserving exact WhisperX output)")
         
+        separated = getattr(podcast, "separate_speakers", True)
+        if not separated:
+            logger.info(" [SPEAKERS] Single-speaker podcast: speaker separation skipped")
         transcript = runTranscribe(
             local_mp3_path, 
-            withSpeakerAssignment, 
+            separated,  # off only for single-speaker podcasts; naming is separate (#33)
             local_output_dir, 
             hw, 
-            enable_post_processing=False  
+            enable_post_processing=False,
+            language=podcast.language,
+            engine=podcast.asr_engine,
         )
         
         transcription_time = time.time() - transcription_start
@@ -185,9 +276,13 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
         logger.info(f"    Result: Exact WhisperX output with speaker assignments")
         
         speaker_mapping = {}
+        speaker_roles = {}
         speaker_time = 0  
         
-        if withSpeakerAssignment and podcast and podcast.default_speakers:
+        if not separated:
+            mark_single_speaker(transcript)
+        
+        if separated and name_speakers and podcast and podcast.default_speakers:
             logger.info(f" [VOICE SAMPLES] Processing voice samples for {len(podcast.default_speakers)} speakers...")
             for speaker in podcast.default_speakers:
                 if speaker.voice_sample_segment and speaker.voice_sample_segment.file:
@@ -208,28 +303,61 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
                     else:
                         logger.warning(f" [WARNING] Voice sample not found in SeaweedFS: {seaweed_vs_path}")
             
-            logger.info("[SPEAKER ASSIGNMENT] Starting speaker identification...")
-            speaker_start = time.time()
-            speaker_mapping = assign_speakers_by_voice_sample(transcript, podcast.default_speakers)
-            speaker_time = time.time() - speaker_start
-            logger.info(f" [SPEAKER ASSIGNMENT] Completed in {speaker_time:.2f}s")
-            logger.info(f"    Speaker mapping: {speaker_mapping}")
-        elif withSpeakerAssignment:
-            logger.info("[SPEAKER ASSIGNMENT] Basic speaker diarization (no reference speakers)")
-            speaker_start = time.time()
-            segments = transcript.get("segments", [])
-            detected_speakers = set(seg.get("speaker") for seg in segments if seg.get("speaker"))
-            speaker_mapping = {speaker_id: f"Speaker {speaker_id}" for speaker_id in detected_speakers if speaker_id}
-            speaker_time = time.time() - speaker_start
-            logger.info(f" [SPEAKER ASSIGNMENT] Basic assignment completed in {speaker_time:.2f}s")
-            logger.info(f"    Detected speakers: {list(speaker_mapping.keys())}")
+
+        logger.info("[SPEAKER ASSIGNMENT] Naming speakers..." if name_speakers else "[SPEAKER ASSIGNMENT] Speaker labels only (naming off)")
+        speaker_start = time.time()
+        speaker_mapping, speaker_identity, how = speaker_identities(transcript, podcast, name_speakers, separated=separated)
+        speaker_roles = {sid: i["role"] for sid, i in speaker_identity.items()}
+        speaker_time = time.time() - speaker_start
+        logger.info(f" [SPEAKER ASSIGNMENT] {len(speaker_mapping)} speakers ({how}) in {speaker_time:.2f}s")
+        logger.info(f"    Speaker mapping: {speaker_mapping}")
+        guests = [sid for sid, role in speaker_roles.items() if role == "guest"]
+        if name_speakers and guests:
+            logger.info(f"    Guests detected: {len(guests)} of {len(speaker_mapping)} speakers")
         
         logger.info(" [POST-PROCESSING] Applying final cleanup and speaker merging...")
         postprocess_start = time.time()
         transcript = apply_post_processing_cleanup(transcript, speaker_mapping)
         postprocess_time = time.time() - postprocess_start
         logger.info(f" [POST-PROCESSING] Cleanup and merging completed in {postprocess_time:.2f}s")
-        
+
+        speaker_profile_manager = SpeakerProfileManager(storage=storage)
+        speaker_profile_result = {"episode_speakers": [], "profiles": []}
+        if name_speakers:
+            try:
+                speaker_profile_result = speaker_profile_manager.ingest_episode(
+                    episode_id=episode_id,
+                    audio_file_path=local_mp3_path,
+                    transcript=transcript,
+                    speaker_name_map=speaker_mapping,
+                    speaker_roles=speaker_roles,
+                    actor="system",
+                )
+                logger.info(
+                    " [SPEAKER PROFILES] Persisted %s speaker assignments and %s profiles",
+                    len(speaker_profile_result["episode_speakers"]),
+                    len(speaker_profile_result["profiles"]),
+                )
+            except Exception as exc:
+                logger.error(" [SPEAKER PROFILES] Failed to persist speaker profiles: %s", exc, exc_info=True)
+                speaker_profile_manager.record_empty_episode(
+                    episode_id=episode_id,
+                    actor="system",
+                    reason="speaker_profile_persistence_failed",
+                )
+        else:
+            speaker_profile_manager.record_empty_episode(
+                episode_id=episode_id,
+                actor="system",
+                reason="speaker_naming_disabled",
+            )
+
+        profile_id_by_label = {
+            item["provenance"]["source_speaker_label"]: item["speaker_id"]
+            for item in speaker_profile_result.get("episode_speakers", [])
+            if item.get("provenance", {}).get("source_speaker_label")
+        }
+
         categorize_time = 0
         summary_time = 0
         speaker_summary_time = 0
@@ -239,7 +367,6 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
             categorize_start = time.time()
             categorize = categorize_podcast_enhanced(
                 transcript,
-                model='mistral',
                 use_opensearch_context=True,  
                 apply_speaker_merging=False
             )
@@ -263,14 +390,14 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
 
             logger.info(" [SUMMARIZATION] Generating episode summary...")
             summary_start = time.time()
-            episodeSummary = summarize_with_ollama(
-                transcript, podcast, metadata, withSpeakerAssignment, 
+            episodeSummary, summaryStatements = summarize_episode_with_statements(
+                transcript, podcast, metadata, bool(speaker_mapping), 
                 language=podcast.language if podcast else "de"
             )
             summary_time = time.time() - summary_start
             logger.info(f" [SUMMARIZATION] Episode summary completed in {summary_time:.2f}s")
 
-            if withSpeakerAssignment and speaker_mapping:
+            if speaker_mapping:
                 logger.info(" [SPEAKER SUMMARIES] Generating individual speaker summaries...")
                 speaker_summary_start = time.time()
                 speaker_summaries = summarize_speaker_opinion_from_transcript(
@@ -282,19 +409,23 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
                 for speaker_id, speaker_name in speaker_mapping.items():
                     summary = speaker_summaries.get(speaker_name, "")
                     speakers_section.append(SpeakerSummary(
-                        id=speaker_id,
+                        id=profile_id_by_label.get(speaker_id, speaker_id),
                         name=speaker_name,
-                        summary=summary
+                        summary=summary,
+                        role=speaker_roles.get(speaker_id, "regular"),
+                        identification=speaker_identity.get(speaker_id),
                     ))
                     logger.info(f"    {speaker_name}: {len(summary)} characters")
         else:
             logger.info(" [SKIP] AI summary disabled - using basic mode")
-            if withSpeakerAssignment and speaker_mapping:
+            if speaker_mapping:
                 for speaker_id, speaker_name in speaker_mapping.items():
                     speakers_section.append(SpeakerSummary(
-                        id=speaker_id,
+                        id=profile_id_by_label.get(speaker_id, speaker_id),
                         name=speaker_name,
-                        summary="" 
+                        summary="",
+                        role=speaker_roles.get(speaker_id, "regular"),
+                        identification=speaker_identity.get(speaker_id),
                     ))
 
         logger.info(" [RESULT] Building final result structure...")
@@ -302,7 +433,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
             podcast=podcast,
             episodeMetadata=metadata,
             content=transcript,
-            summary=EpisodeSummary(episode=episodeSummary),
+            summary=EpisodeSummary(episode=episodeSummary, statements=summaryStatements),
             categorize=categorize,
             speakers=speakers_section
         )
@@ -311,12 +442,17 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
         
         result_dict["episode_id"] = episode_id
         result_dict["source_file"] = mp3_file_path
+        result_dict["provenance"] = episode_provenance(  # how each AI result came about (#50)
+            transcript, summary=with_ai_summary, categories=with_ai_summary,
+            speaker_summaries=with_ai_summary and bool(speaker_mapping),
+        )
         
         logger.info(" [OPENSEARCH] Indexing to OpenSearch...")
         index_start = time.time()
         try:
             logger.info(f"DEBUG {mp3_file_path}")
             response = insert_segment(result_dict, episode_id)
+            index_result_segments_logged(result_dict, episode_id)
             index_time = time.time() - index_start
             logger.info(f" [OPENSEARCH] Successfully indexed in {index_time:.2f}s")
             logger.info(f"   Document ID: {response.get('_id', 'unknown')}")
@@ -334,7 +470,7 @@ def process(mp3_file_path, withSpeakerAssignment=True, hw=any, with_ai_summary=T
         logger.info(f"      - Existence check: {check_time:.2f}s ({(check_time/total_time)*100:.1f}%)")
         logger.info(f"      - Metadata: {metadata_time:.2f}s ({(metadata_time/total_time)*100:.1f}%)")
         logger.info(f"      - Transcription: {transcription_time:.2f}s ({(transcription_time/total_time)*100:.1f}%)")
-        if withSpeakerAssignment and speaker_time > 0:
+        if speaker_time > 0:
             logger.info(f"      - Speaker assignment: {speaker_time:.2f}s ({(speaker_time/total_time)*100:.1f}%)")
         logger.info(f"      - Post-processing: {postprocess_time:.2f}s ({(postprocess_time/total_time)*100:.1f}%)")
         
@@ -359,7 +495,7 @@ def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", w
     Args:
         bucket: SeaweedFS bucket/directory name
         input_prefix: Subdirectory within bucket to scan (empty = scan entire bucket)
-        withSpeakerAssignment: Whether to perform speaker diarization
+        withSpeakerAssignment: Name the speakers from voice samples (separation always runs)
         hw: Hardware configuration
     """
     logger.info(f" [SEAWEED] Scanning bucket '{bucket}' for MP3 files...")
@@ -420,7 +556,7 @@ def process_all_mp3s_from_seaweed_recursive(bucket="yakhack", input_prefix="", w
         file_start_time = time.time()
         
         try:
-            process(file_path, withSpeakerAssignment=withSpeakerAssignment, hw=hw)
+            process(file_path, name_speakers=withSpeakerAssignment, hw=hw)
             file_time = time.time() - file_start_time
             total_processing_time += file_time
             processed_count += 1
@@ -456,14 +592,17 @@ def test_seaweed_connection():
     
     try:
         test_start = time.time()
-        entries = storage.list_files_s3("")
+        status = storage.validate_setup()
+        if not status["bucket_ok"]:
+            logger.error(f" [TEST] SeaweedFS setup invalid: {status['errors']}")
+            return False
+
+        entries = storage.list_files_s3("") if storage.s3_available else storage.find_files_recursive()
         test_time = time.time() - test_start
         logger.info(f" [TEST] Connection successful in {test_time:.2f}s, found {len(entries)} entries")
-        
+
         for entry in entries[:3]:
-            name = entry.get("Name", "Unknown")
-            is_dir = entry.get("Attributes", {}).get("IsDirectory", False)
-            logger.info(f"   {'' if is_dir else ''} {name}")
+            logger.info(f"   {entry.get('path', entry.get('name', 'Unknown'))}")
         
         return True
         
@@ -496,16 +635,22 @@ if __name__ == "__main__":
         logger.info("   3. Network connectivity")
         exit(1)
     
-    logger.info(f"\n Testing Ollama connection at {OLLAMA_ENDPOINT}...")
-    
-    
-    if not wait_for_ollama(max_retries=10, retry_delay=3):
-        logger.info(" Cannot connect to Ollama. Please check:")
-        logger.info(f"   1. Ollama is running at {OLLAMA_ENDPOINT}")
-        logger.info("   2. Network connectivity to Ollama service")
-        logger.info("   3. OLLAMA_ENDPOINT environment variable is correct")
-        logger.info("   4. Required models are available (run setup_ollama.py)")
-        exit(1)
+    if LLM_USES_OLLAMA:
+        logger.info(f"\n Testing Ollama connection at {OLLAMA_ENDPOINT}...")
+        if not ensure_ollama_ready(max_retries=10, retry_delay=3):
+            logger.info(" Cannot connect to Ollama. Please check:")
+            logger.info(f"   1. Ollama is running at {OLLAMA_ENDPOINT}")
+            logger.info("   2. Network connectivity to Ollama service")
+            logger.info("   3. OLLAMA_ENDPOINT environment variable is correct")
+            logger.info("   4. Required models can be pulled from Ollama")
+            exit(1)
+    else:
+        logger.info(f"\n Testing language model server at {LLM_BASE_URL}...")
+        reachable, message = check_llm_connection()
+        if not reachable:
+            logger.info(f" {message}")
+            logger.info("   Check LLM_BASE_URL, LLM_API_KEY and LLM_MODEL.")
+            exit(1)
     
     logger.info("\n Detecting hardware...")
     hw_start = time.time()

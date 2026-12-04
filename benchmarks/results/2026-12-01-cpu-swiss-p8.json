@@ -1,0 +1,48 @@
+{
+  "hardware": {
+    "cpu": "AMD Ryzen AI 7 PRO 350 w/ Radeon 860M",
+    "cores": 16,
+    "ram_gb": 30,
+    "python": "3.11.2"
+  },
+  "args": {
+    "engines": [
+      "parakeet"
+    ],
+    "only": [
+      "swiss-36c3"
+    ],
+    "repeat": 1,
+    "batch": 8,
+    "whisper_model": "large-v2",
+    "whisper_device": "cpu",
+    "whisper_compute": "int8",
+    "parakeet_quantization": "int8",
+    "parakeet_providers": "",
+    "worker": null
+  },
+  "rows": [
+    {
+      "recording": "swiss-36c3",
+      "language": "de",
+      "engine": "parakeet",
+      "audio_seconds": 600.0,
+      "seconds": 51.2,
+      "x_real_time": 11.7,
+      "load_seconds": 1.7,
+      "wer": 0.2865,
+      "substitutions": 154,
+      "deletions": 81,
+      "insertions": 110,
+      "reference_words": 1204,
+      "wer_without_fillers": 0.2711,
+      "turn_start_error_s": 2.0,
+      "turns_found": 0.04,
+      "punctuation_per_100_words": 15.1,
+      "reference_punctuation_per_100_words": 16.9,
+      "peak_memory_mb": 2431.0,
+      "sample": "kann man sich nicht mehr leaken. Das war zum Zeitpunkt, dass dieser Tweet geschrieben wurde, natürlich klar, weil da war es ja dann wirklich public. Aber vorher",
+      "text": "kann man sich nicht mehr leaken. Das war zum Zeitpunkt, dass dieser Tweet geschrieben wurde, natürlich klar, weil da war es ja dann wirklich public. Aber vorher kann man ja nur über das NDA... zu diesem Code. And Es verletzt übrigens Copyright, wenn ihr unseren Code da weiterverteilt. That sort of GitHub so Uh  Your repo repositories, they clone it on irgendwie runter new. Aber nicht schnell genug. Denn durch das Leak wurde erst möglich, dass sich namhafte Sicherheitsforschende auf dieses Thema gestürzt haben. Society Jetzt eben halt aus Vancouver. Und stellvertretend auf Sarah Jamie Lewis, die Direktorin. bis ich da in diesen Code reingewählt hatte. Und sie fanden heraus aus Implementation der Grundkonzepte dieses E votings. Die zero knowledge proofs, die hatten alle Fehler drin. Jede Angst? Ne. Every single one. Damit war also das Rückgrad der ganzen Lösung gebrochen. den Zero Knowledge Proofs, die versichern, dass jemand nur einmal abstimmen kann. dass seine Stimme dann richtig gezählt wurde. dass das Gesamtergebnis richtig zusammengezählt wurde. Mir verzieht war dann schlussendlich Bird with fire. Das war auch mein Eindruck, als ich mir das System angeschaut habe als Kryptolei. Ich verstehe die ganze Kryptosache nicht. Aber ich verstehe, wenn man Kryptofliss lädt, die nicht laden kann und dann irgendwie einen komischen Fallback macht. und dann nur irgendwie etwas ins Lok reinschreibt, das niemand liest. So kann System nicht zuverlässig funktionieren. Und ich dachte dann, als ich diesen Tweet gelesen habe an dieses Bild. So muss sich wahrscheinlich selber dann gefühlt haben. Und nur die Post, die liest jetzt wirklich dieses Twitter. Well Ein paar Tage später stellt sich heraus, war nicht so schlecht, Fehler behoben. Schwammprieber. Das Problem ist halt und das Soft entwickelt weiß ich, dass man Schreibe eine Zeile code. Und was zu fixen, dann haben wir zwei neue Bugs. Zumindest bei mir so. No. Und das Kernproblem war jetzt eigentlich, dass dieses ganze System so live gegangen wäre, hätten wir nicht massiven Druck auf die Bundeskanzlei. Of the post.  Auf die anderen Akteure, auf die Parlamentarier, mit denen wir Yeah, wirklich geredet haben. Das System wäre so live gegangen, ohne dass die von diesen Schwachstellen wussten. Oder dass Leute von diesen Sprachstellen wussten, aber sie für sich selbst dann werden Spruch.  Auch noch gedacht als der Nationalrat, das heißt die kleine Kammer. Uh Of some national parliaments. Die große Kammer, Entschuldigung. There's E voting. abzubrechen. No Das ist jetzt noch keinen Grund zum Jubel, den die kleine Kammer der Ständerer. Da wird diese Diese Motion dann sicher ablehnen. Und darum ist es auch extrem wichtig. Uh die Initiative. Evo moratorium. Bei der wir eigentlich wollen, dass das E Voting für die nächsten En Jahre auf Eis gelegt wird und dann der Stand der Technik nochmals angeschaut wird, um zu schauen. gibt es jetzt etwas, wo man für ein sicheres E-Voting System machen kann. It does uh Bill. nochmals neu evaluiert werden kann. Und weiter geht es jetzt mit Simon auf unsere Reise in Bern. Genow. Ich nehme euch nach Bern. Wir sprechen kurz über die AIDS. And um Als Ort in Bern haben wir diese Tür. Politisch Engagierte von euch werden diese Tür kennen. Diese Tür gehört zum Bundeshaus, zum Parlamentsgebäude. Das ist der Ort, wo man bei Initiativen und Referenden die Unterschriften Übergebt. Nun Bei Dreadi das war ein Kampf ist immer noch ein Kampf. The problematik liegt D by Does Um Der Bund möchte gerne eine elektronische Identität anbieten, aber es ist umstritten, wie diese Identität gestaltet werden soll und auch wieder Funktionsumfang aussehen soll. Um I'm Beim Bunt gibt es die Ansicht Es sei ein ein Login, man könne damit e commerce betreiben, das ist so ein Anwendungsbeispiel. Claro. Bei der AID geht es nicht um das. Die AID ist kein Login. sondern es geht darum, dass man gewisse Geschäfte mit einer Ausweispflicht tätigen kann. zum Beispiel rechtsgültige Verträge abschließen. Oder auch bei Unterschriftensammlungen könnte man ja auch digital durchführen. Then would it würde man viel Papier. uh viel Bäume retten. Um Unsere Position ist, wir wollen, dass die EID um genutzt wird zur politischen Teilhabe und nicht als Login für irgendwelche kommerziellen Produkte. Die Geschichte um die EID ist schon ein paar Jahre alt. Der Bund Er hat verschiedene Konzepte erarbeitet, es wurden Konzeptstudien gemacht. Zwei Schlagworte sind in diesen Dokumenten immer wieder vorgekommen. Eine elektronische di identität muss sicher. und vertrauenswürdig sein. Ein Konzept, das angeschaut worden ist, ist ähnlich wie in Deutschland beim neuen Personalausweis. Das wurde dann allerdings verworfen und man ist zum Schluss gekommen, die beste Lösung für eine elektronische Identität Saez dass man das privaten Anbietern überlässt. Um Man spricht hier von sogenannten identity providern. Um Der Bund hatte vor ein paar Jahren gab es schon mal gab es schon mal ein EID projekt, die Swiss ID. Nicht wie hier geschrieben, sondern Swiss auf Französisch. Dieses projekt ist Gescheitert. Um Die neue Auflage um is von einer von einem Consortium der Swiss Sign Group Zu der gehören unter anderem die Post, die SPB, die Swisscom, Banken und Versicherungen. Und die sollen jetzt also für uns diese staatshoheitliche Aufgabe übernehmen, dass wir uns elektronisch im digitalen Raum ausweisen können. Wernte proces in parlament Gelaufen is haben die digitale Gesellschaft. public beta und V Collect eine repräsentative Umfrage erstellen lassen mit der Fragestellung Ja, wer soll denn überhaupt eine solche elektronische elektronische Identität? Anbieten. And Ihr seht, der blaue Balken ist relativ gross. Wenn wir auflösen, sehen wir Siebenunnachtzig Prozent der Befragten wollen eine EID vom Staat. Nur dva procent von privaten Unternehmen. Other things Eine weitere Frage dieser Umfrage war auch noch Ist die EID ein Bedürfnis, und hier sagten dreiundvierzig Prozent der Befragten Ja, wir möchten in den nächsten drei Jahren gerne eine elektronische Identität. Diese Umfrage auch wenn Sie Von uns in Auftrag.  ist sehr spannend, weil wir hatten vorhin das Thema sicher und vertrauenswürdig. Und Das Verikt der Bürger ist klar. Das Vertrauen liegt bei einer elektronischen Identität beim Staat. U nicht bei Konzernen und Großfirmen. Um Immer dan wenn Notaman ist Dan versuchen wir politisch Einfluss zu nehmen, und wenn die Not besonders groß ist. Then light sich ein Nerd. einen Anzug, weil er besitzt ja keinen und hängt den Hudi Um den Haken? And uh we have dann in der entsprechenden vorberatenden Kommission im Parlament versucht äh unsere Stimme geltend zu machen. Um Als kleine Klammerbemerkung eine Kommission in der Schweiz ist ein Parlamentsausschuss in Deutschland, also Geschäfte werden, bevor sie im Plenum beraten werden, in einer kleineren Gruppe vorbesprochen und dem Plenum werden Vorschläge erarbeitet. Das Äquivalent in Deutschland wäre etwa Uh there are our shows. Wir hatten auch einige Unterstützer, das sind Parlamentarier. Die haben unser Anliegen nach einer staatlichen und nicht privaten EID unterstützt. Die Unterstützung war allerdings zu knapp. Die Parlamentsmehrheit hat gesagt Once Is this egal? Beer wollen eine private mit diesem Swiss consortium So ist es gekommen, wie es kommen muss, wenn man in der Schweiz mit einer politischen Vorlage nicht zufrieden ist. Ma nagraf tas referendum, Das haben wir dann auch gemacht. Um Die eine oder andere von euch kennen die Plattform VCollect. mi dvektivski elektronisch stimmen zu sammeln. respektive man kann das Unterschriftenformular zu großen Teilen ausdrucken und es ist schon an die richtige Adresse. Die richtige Adresse ist schon eingeführt. And Wir hatten einen Startboost durch das. um eine große Mobilisierung und informationskampanje Am Anfang die hat gezogen."
+    }
+  ]
+}

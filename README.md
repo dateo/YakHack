@@ -1,77 +1,1379 @@
-<p align="center">
-  <a href="https://github.com/dateo/YakHack">
-    <img src="docs/brand/logo/yakhack-horizontal-by-dateo-light.svg" alt="YakHack by dateo" width="360">
-  </a>
-</p>
-
 # YakHack
-
-YakHack transcribes podcast episodes, separates the speakers and summarizes them with WhisperX, pyannote and Ollama, and indexes the results in OpenSearch. The audio stays in SeaweedFS, and an HTTP API on port 8000 finds new episodes, processes them and reports the state of every service. It is built for researchers, podcast producers and anyone who needs to search what was said, and by whom, across many hours of audio.
-
-## What does it do?
-
-- **Transcription**: WhisperX turns the audio into text with word timings.
-- **Speaker separation**: pyannote separates the speakers; voice samples of a podcast's regular speakers put names on them.
-- **Summaries and categories**: a language model in Ollama (Mistral by default) writes an episode summary and per-speaker summaries, and picks genre, topics and public figures.
-- **Search**: each episode becomes one document in OpenSearch, ready for full-text search and dashboards.
-- **Storage**: the audio files and media stay in SeaweedFS.
-- **Hardware detection**: YakHack picks CPU or CUDA and sizes the batches for it.
-
-The [architecture](docs/architecture.md) shows how the parts fit together.
-
-## What does the name mean?
-
-**Yak** as in yapping, endless chatter, and **Hack** as in hacking through it: YakHack cuts through hours of talk to the parts worth reading.
-
-## Quick start
-
-You need Docker, a Hugging Face token with access to [pyannote/speaker-diarization-3.1](https://huggingface.co/pyannote/speaker-diarization-3.1), and for speed an NVIDIA GPU.
-
-```bash
-git clone https://github.com/dateo/YakHack.git
-cd YakHack
-pip install -r requirements.txt
-cp .env.example .env            # add your Hugging Face token and the service endpoints
-(cd docker && ./generate-config.sh)   # random secrets for SeaweedFS and OpenSearch, never committed
-docker compose -f docker/docker-compose.yml up -d
-python api_server.py --host 0.0.0.0 --port 8000
-curl http://localhost:8000/health
-```
-
-Then upload MP3 files into the SeaweedFS bucket `yakhack`, one folder per podcast, and start a scan with `curl -X POST http://localhost:8000/scan`. The full guide, with the GPU setup, is [How do I install and run YakHack?](docs/install.md).
 
 ## Documentation
 
-The [documentation](docs/index.md) covers:
+Project documentation is organized under:
 
-- [How do I install and run YakHack?](docs/install.md): prerequisites, installation, Docker Compose, processing episodes, podcast entries, local development.
-- [Architecture](docs/architecture.md): the parts and what happens to one episode.
-- [API reference](docs/api.md): every request of the API server.
-- [OpenSearch ML](docs/opensearch-ml.md): registering and deploying the embedding model.
-- [Web interface](docs/web-interface.md) and [Roadmap](docs/roadmap.md).
+- `docs/technical` for architecture and implementation details
+- `docs/user` for end-user guidance
 
-## Where is the web interface?
+Start with:
 
-Everything on `main` is in this repository: the processing pipeline, the API server, the Docker setup and the documentation. The web interface that earlier versions of this README showed on port 3000 is not published in any repository. A new web app is developed on the [`dev` branch](https://github.com/dateo/YakHack/tree/dev) of this repository, in `web/`.
+- `docs/technical/README.md`
+- `docs/user/README.md`
 
-## Reporting bugs and security problems
+<div align="center">
+  <a href="https://github.com/dateo/YakHack">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo/yakhack-horizontal-by-dateo-dark.svg">
+      <img src="docs/brand/logo/yakhack-horizontal-by-dateo-light.svg" alt="YakHack by dateo" width="360">
+    </picture>
+  </a>
+    <br />
+    <a href="https://github.com/dateo/YakHack/issues/new" target="_blank"><strong>Report error »</strong></a>
+  <p align="center">
+    Research platform for recorded speech: transcripts, speakers, and answers with their sources.
+    <br />
+    <br />
+    <a href="https://github.com/m-bain/whisperX" target="_blank">
+        <img src="https://img.shields.io/badge/WhisperX-FF6F00?style=flat-square&logo=openai&logoColor=white" alt="WhisperX">
+    </a>
+    <a href="https://ollama.com" target="_blank">
+        <img src="https://img.shields.io/badge/Ollama-FFFFFF?style=flat-square&logo=ollama&logoColor=black" alt="Ollama">
+    </a>
+    <a href="https://huggingface.co/pyannote/speaker-diarization-3.1" target="_blank">
+        <img src="https://img.shields.io/badge/Pyannote-Diarization-6BA539?style=flat-square&logo=python&logoColor=white" alt="Pyannote">
+    </a>
+    <a href="https://ffmpeg.org" target="_blank">
+        <img src="https://img.shields.io/badge/FFmpeg-007808?style=flat-square&logo=ffmpeg&logoColor=white" alt="FFmpeg">
+    </a>
+    <a href="https://developer.nvidia.com/cuda-toolkit" target="_blank">
+        <img src="https://img.shields.io/badge/CUDA-76B900?style=flat-square&logo=nvidia&logoColor=white" alt="CUDA">
+    </a>
+    <a href="https://www.python.org" target="_blank">
+        <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
+    </a>
+    <a href="https://huggingface.co" target="_blank">
+        <img src="https://img.shields.io/badge/HuggingFace-F8D521?style=flat-square&logo=huggingface&logoColor=black" alt="HuggingFace">
+    </a>
+    <a href="https://opensearch.org" target="_blank">
+        <img src="https://img.shields.io/badge/OpenSearch-005EB8?style=flat-square&logo=opensearch&logoColor=white" alt="OpenSearch">
+    </a>
+    <a href="https://github.com/seaweedfs/seaweedfs" target="_blank">
+        <img src="https://img.shields.io/badge/SeaweedFS-00C853?style=flat-square&logo=files&logoColor=white" alt="SeaweedFS">
+    </a>
+  </p>
+</div>
 
-- **Bugs**: open an issue with the [bug report template](https://github.com/dateo/YakHack/issues/new?template=bug_report.yml).
-- **Security problems**: report them privately, see [SECURITY.md](SECURITY.md).
-- **Contributing**: see [CONTRIBUTING.md](CONTRIBUTING.md).
+---
+
+- [YakHack](#yakhack)
+  - [What YakHack does](#what-yakhack-does)
+    - [Why It Matters](#why-it-matters)
+    - [The name](#the-name)
+  - [Features](#features)
+  - [Using YakHack](#using-yakhack)
+  - [Prerequisites](#prerequisites)
+  - [Installation](#installation)
+  - [Usage](#usage)
+    - [Option 1: Manual File Upload (Recommended)](#option-1-manual-file-upload-recommended)
+    - [Option 2: Directory Processing (Legacy)](#option-2-directory-processing-legacy)
+    - [Code Workflow (Updated)](#code-workflow-updated)
+  - [YakHack API Server](#yakhack-api-server)
+    - [Overview](#overview)
+    - [Quick Start](#quick-start)
+      - [Start YakHack](#start-yakhack)
+      - [Check Health](#check-health)
+      - [View API Documentation](#view-api-documentation)
+    - [Health Check Endpoints](#health-check-endpoints)
+      - [Overall System Health](#overall-system-health)
+      - [Component-Specific Health Checks](#component-specific-health-checks)
+        - [OpenSearch Status](#opensearch-status)
+        - [Ollama Status](#ollama-status)
+        - [SeaweedFS Status](#seaweedfs-status)
+    - [Hardware Information](#hardware-information)
+    - [File Processing Endpoints](#file-processing-endpoints)
+      - [Process Single File](#process-single-file)
+      - [Force Process Single File](#force-process-single-file)
+      - [Process All Files](#process-all-files)
+    - [Scanning Endpoints](#scanning-endpoints)
+      - [Scan for New Episodes](#scan-for-new-episodes)
+      - [Force Scan All Episodes](#force-scan-all-episodes)
+      - [Preview Scan Results](#preview-scan-results)
+    - [Podcast-Specific Endpoints](#podcast-specific-endpoints)
+      - [Scan Specific Podcast](#scan-specific-podcast)
+      - [Force Scan Specific Podcast](#force-scan-specific-podcast)
+    - [Preview Podcast Scan](#preview-podcast-scan)
+    - [Status and Monitoring](#status-and-monitoring)
+      - [Processing Status](#processing-status)
+      - [Processing Logs](#processing-logs)
+      - [Real-time Log Streaming](#real-time-log-streaming)
+    - [Configuration](#configuration)
+      - [Get Current Configuration](#get-current-configuration)
+    - [Request/Response Models](#requestresponse-models)
+      - [ProcessFileRequest](#processfilerequest)
+      - [ProcessAllRequest](#processallrequest)
+      - [HealthResponse](#healthresponse)
+      - [ProcessingStatusResponse](#processingstatusresponse)
+    - [Error Handling](#error-handling)
+      - [Common HTTP Status Codes](#common-http-status-codes)
+      - [Error Response Format](#error-response-format)
+      - [Common Errors](#common-errors)
+        - [File Not Found](#file-not-found)
+        - [Processing Already in Progress](#processing-already-in-progress)
+        - [Invalid JSON Format](#invalid-json-format)
+    - [Use Cases \& Examples](#use-cases--examples)
+      - [Process New Episodes Daily](#process-new-episodes-daily)
+      - [Reprocess Podcast with Updated Algorithms](#reprocess-podcast-with-updated-algorithms)
+      - [Check System Health Before Processing](#check-system-health-before-processing)
+      - [Monitor Processing in Real-time](#monitor-processing-in-real-time)
+    - [Advanced Configuration](#advanced-configuration)
+      - [Server Startup Options](#server-startup-options)
+      - [Environment Variables](#environment-variables)
+    - [Performance Tips](#performance-tips)
+      - [Optimal Processing Order](#optimal-processing-order)
+      - [Batch Size Recommendations](#batch-size-recommendations)
+      - [Hardware Optimization](#hardware-optimization)
+    - [Troubleshooting](#troubleshooting)
+      - [Common Issues](#common-issues)
+        - ["Processing already in progress"](#processing-already-in-progress-1)
+        - ["File not found"](#file-not-found-1)
+        - ["OpenSearch connection failed"](#opensearch-connection-failed)
+        - ["Ollama service unavailable"](#ollama-service-unavailable)
+      - [Debug Mode](#debug-mode)
+      - [Log Analysis](#log-analysis)
+    - [API Rate Limits](#api-rate-limits)
+    - [Support](#support)
+  - [Data Storage](#data-storage)
+    - [SeaweedFS - File Storage](#seaweedfs---file-storage)
+    - [OpenSearch - Metadata \& Search](#opensearch---metadata--search)
+  - [Creating podcasts](#creating-podcasts)
+  - [Local Development](#local-development)
+    - [Type Definitions](#type-definitions)
+  - [Roadmap](#roadmap)
+    - [v1.3.0 (SeaweedFS \& Enhanced UI) - COMPLETED](#v130-seaweedfs--enhanced-ui---completed)
+    - [v1.4.0 (Guest Speaker Detection \& Advanced Analytics)](#v140-guest-speaker-detection--advanced-analytics)
+    - [v1.5.0 (Cross-Podcast Citation Tracking)](#v150-cross-podcast-citation-tracking)
+    - [v1.6.0 (Advanced Analytics \& ML)](#v160-advanced-analytics--ml)
+  - [Acknowledgments](#acknowledgments)
+
+## What YakHack does
+
+YakHack turns podcast episodes and other recordings into data you can search and analyse. It:
+
+- transcribes episodes and tells speakers apart, recognising the regulars and flagging guests
+- summarises each episode
+- extracts podcast and episode metadata
+- stores transcripts in OpenSearch for full-text and semantic search
+- shows podcasts, episodes and analytics in a web interface
+
+It is built for researchers, editors and podcast producers who need to find what was said, by whom and when, across many episodes.
+
+### Why it matters
+
+Finding one statement in hundreds of hours of audio is slow. YakHack does the transcription and indexing so you can:
+
+- study content at scale, for example track a theme across episodes
+- find a passage and quote it with speaker and time
+- keep an archive you can search
+- ask questions over all episodes and get answers with the passages they rest on
+
+It runs on WhisperX, Ollama, pyannote, OpenSearch and SeaweedFS, and handles anything from a single speaker to a panel.
+
+### The name
+
+YakHack combines "yak", talk that goes on and on, with "hack", working through it with software. The product finds the signal in the talk. The logo, Signal to data, shows the same idea: a waveform that turns into a measurement. YakHack is a product of dateo; brand rules are in [docs/brand](docs/brand/README.md).
+
+## Features
+
+- **AI-Powered Transcription**: Convert podcast audio to text using WhisperX
+- **Speaker Diarization**: Identify and separate different speakers in conversations
+- **Checked Summaries**: Episode summaries from a language model (Ollama, FastFlowLM or any OpenAI-compatible server); every statement names its passages and is checked against them
+- **Ask**: Questions over the transcripts, answered with the passages they rest on
+- **Scientific Analysis**: Codebook, AI coding with evidence, review, agreement (kappa), hypotheses and exports for MAXQDA / ATLAS.ti
+- **Questionnaires**: Questions about a podcast, with results, CSV export and answers usable in Ask
+- **Teams and Roles**: Sign-in with Keycloak; podcasts visible per team; viewer, reviewer, editor and admin; an access log
+- **Metadata Extraction**: Automatically extract podcast and episode metadata
+- **Hardware Optimization**: Automatically detects and optimizes for available hardware (CPU/GPU)
+- **OpenSearch Integration**: Store and query processed content with vector search capabilities
+- **SeaweedFS Storage**: Distributed file storage for audio files and media assets
+- **Web App**: Podcasts, episodes, transcripts, uploads and processing in one React app served by the API, in light or dark mode
+
+## Using YakHack
+
+The web app has six pages in its navigation:
+
+- **Ask:** ask a question about the transcripts and get an answer that cites its passages.
+- **Podcasts:** create podcasts, upload episodes, and read an episode's summary and transcript.
+- **Analysis:** analysis projects with a codebook, AI coding, review and exports.
+- **Questionnaires:** questions about a podcast or some of its episodes, the answers and their results.
+- **Processing** (editors): the upload and re-run queue and the system status.
+- **Access log** (admins): who changed what, who was refused, who asked questions.
+
+The user guide is in [docs/user/README.md](docs/user/README.md).
+
+![The Ask page: an answer with numbered citations to transcript passages](docs/user/images/ask-answer.png)
+
+![An episode page: the summary with time chips and review links, the speakers, and the transcript by speaker](docs/user/images/episode-page.png)
+
+![The Coding tab of an analysis project, with a coding run and its codes per category](docs/user/images/analysis-coding.png)
+
+## Prerequisites
+
+Before using YakHack, ensure you have:
+
+- NVIDIA GPU with CUDA support (recommended) or CPU
+- [CUDA Toolkit](https://developer.nvidia.com/cuda-downloads) installed (for GPU acceleration)
+- [Ollama](https://ollama.com) installed and running
+- [OpenSearch](https://opensearch.org) cluster running
+- [SeaweedFS](https://github.com/seaweedfs/seaweedfs) cluster for file storage
+- Hugging Face account with access to [pyannote/speaker-diarization-3.1](https://huggingface.co/pyannote/speaker-diarization-3.1)
+
+## Installation
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/dateo/YakHack.git
+   cd YakHack
+   ```
+
+2. Install Python dependencies:
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+3. Set up environment variables:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Then edit .env with your Hugging Face token, OpenSearch configuration, and other settings.
+
+4. Install prerequierments
+
+   ```bash
+   curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg \
+   && curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list | \
+     sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' | \
+     sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
+   ```
+
+   ```bash
+   sudo apt-get update
+   ```
+
+   ```bash
+   export NVIDIA_CONTAINER_TOOLKIT_VERSION=1.17.8-1
+     sudo apt-get install -y \
+         nvidia-container-toolkit=${NVIDIA_CONTAINER_TOOLKIT_VERSION} \
+         nvidia-container-toolkit-base=${NVIDIA_CONTAINER_TOOLKIT_VERSION} \
+         libnvidia-container-tools=${NVIDIA_CONTAINER_TOOLKIT_VERSION} \
+         libnvidia-container1=${NVIDIA_CONTAINER_TOOLKIT_VERSION}
+   ```
+
+   ```bash
+   sudo nvidia-ctk runtime configure --runtime=docker
+   sudo systemctl restart docker
+   ```
+
+5. Set up and start YakHack (see [Start YakHack](#start-yakhack)):
+
+   ```bash
+   python3 scripts/setup.py              # once: detects the hardware and writes the settings
+   scripts/yakhack.sh                    # services, web app and API in one command
+   ```
+
+## Usage
+
+### Option 1: Manual File Upload (Recommended)
+
+1. Access the web interface at `http://localhost:8000`
+2. Navigate to your desired podcast or create a new one
+3. Use the drag-and-drop interface to upload MP3 files
+4. Files are automatically processed and stored in SeaweedFS
+5. Follow the progress on the Processing page; the episode appears in its podcast when it is done
+
+### Option 2: Directory Processing (Legacy)
+
+1. Place your podcast MP3 files in the `input/` directory
+2. Run the processing script:
+
+   ```bash
+   python main.py
+   ```
+
+3. Access the web interface at `http://localhost:8000` to explore your processed content
+4. Data is automatically indexed in OpenSearch and files stored in SeaweedFS
+
+### Code Workflow (Updated)
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#FFD1DC', 'edgeLabelBackground':'#FFF'}}}%%
+flowchart TD
+    A([Start]) --> B[Load MP3 File]
+    B --> C[Check Ollama Status]
+    C -->|Ollama Running| D[Create Output Directories]
+    C -->|Ollama Not Running| E[Exit with Error]
+    D --> F[Convert Audoi to WAV]
+    F --> G[Detect Hardware]
+    G --> H{Speaker Diarization?}
+
+    H -->|Yes| I[Transcribe with WhisperX]
+    I --> J[Run Pyannote Diarization]
+    J --> K[Assign Speakers to Segments]
+
+    H -->|No| L[Fast Transcribe\nNo Speaker ID]
+
+    K & L --> M[Extract Metadata\nID3 + Podcast.json]
+    M --> N[Find Podcast Entry]
+    N --> O[Generate Summary with Ollama]
+    O --> P[Build Final JSON Structure]
+    P --> Q[Store Audio in SeaweedFS]
+    Q --> R[Index Metadata to OpenSearch]
+    R --> S([End])
+
+    %% Sub-processes
+    subgraph Transcription
+        I -->|Original| I1[Load WhisperX Model]
+        I1 --> I2[Transcribe Audio]
+        I2 --> I3[Align Segments]
+    end
+
+    subgraph Diarization
+        J --> J1[Initialize Pipeline]
+        J1 --> J2[Detect Speakers]
+        J2 --> J3[Map to Words]
+    end
+
+    subgraph Summarization
+        O --> O1[Build Prompt]
+        O1 --> O2[Query LLM]
+        O2 --> O3[Format Summary]
+    end
+
+    subgraph Storage
+        Q --> Q1[Upload to SeaweedFS]
+        Q1 --> Q2[Connect to OpenSearch]
+        Q2 --> Q3[Create Index if Missing]
+        Q3 --> Q4[Store Episode Metadata]
+        R --> R1[Link Audio File Reference]
+    end
+
+    style C fill:#FFA07A,stroke:#333
+    style F fill:#A2D9FF,stroke:#333
+    style O fill:#BA55D3,stroke:#333
+    style Q fill:#90EE90,stroke:#333
+    style R fill:#90EE90,stroke:#333
+```
+
+## YakHack API Server
+
+### Overview
+
+The YakHack API Server provides a RESTful interface for AI-powered podcast transcription and analysis. It supports automatic episode processing, speaker diarization, content categorization, and intelligent summarization.
+
+**Base URL:** `http://localhost:8000`
+
+These endpoints need sign-in (a Keycloak access token as `Authorization: Bearer …`). `/process/*` and `/scan*` need an admin or the service token (`X-YakHack-Service-Token`); `/logs*` and `/config` need an admin. The curl examples below work as shown only with `AUTH_MODE=off`. Roles per route: [docs/technical/architecture.md](docs/technical/architecture.md#main-api-routes).
+
+**Features:**
+
+-  **Speech-to-Text**: High-accuracy transcription using WhisperX
+-  **Speaker Diarization**: Automatic speaker identification and separation
+- ️ **Content Analysis**: AI-powered categorization and topic extraction
+-  **Summarization**: Episode and speaker-specific summaries
+-  **Smart Scanning**: Duplicate detection and new episode processing
+-  **Distributed Storage**: SeaweedFS integration for scalable file storage
+-  **Search & Analytics**: OpenSearch integration for powerful querying
+
+---
+
+### Quick Start
+
+#### Start YakHack
+
+```bash
+python3 scripts/setup.py              # once: detects the hardware and writes the settings
+scripts/yakhack.sh AUTH_MODE=off      # services, web app, FastFlowLM and API in one command
+```
+
+Then open http://localhost:8000: the API serves the web app on the same port. See
+`docs/technical/deployment.md` ("Running YakHack: one command"). The API alone:
+`python api_server.py --host 0.0.0.0 --port 8000`.
+
+#### Check Health
+
+```bash
+curl http://localhost:8000/health
+```
+
+#### View API Documentation
+
+Visit: http://localhost:8000/docs
+
+---
+
+### Health Check Endpoints
+
+#### Overall System Health
+
+Check the status of all system components.
+
+**Endpoint:** `GET /health`
+
+```bash
+curl http://localhost:8000/health
+```
+
+**Response:**
+
+```json
+{
+  "status": "healthy",
+  "message": "All systems operational",
+  "timestamp": "2025-07-15T14:30:00",
+  "details": {
+    "opensearch": { "status": "ok", "message": "Connected (yakhack_index)" },
+    "ollama": { "status": "ok", "message": "Connected" },
+    "seaweedfs": { "status": "ok", "message": "Connected (47 files visible)" },
+    "processing": { "active": false }
+  }
+}
+```
+
+#### Component-Specific Health Checks
+
+##### OpenSearch Status
+
+```bash
+curl http://localhost:8000/health/opensearch
+```
+
+##### Ollama Status
+
+```bash
+curl http://localhost:8000/health/ollama
+```
+
+##### SeaweedFS Status
+
+```bash
+curl http://localhost:8000/health/seaweedfs
+```
+
+##### Language Model Status
+
+The configured language model server (FastFlowLM, Ollama or an OpenAI-compatible server):
+
+```bash
+curl http://localhost:8000/health/llm
+```
+
+---
+
+### Hardware Information
+
+Get current hardware configuration and capabilities.
+
+**Endpoint:** `GET /hardware`
+
+```bash
+curl http://localhost:8000/hardware
+```
+
+**Response:**
+
+```json
+{
+  "device": "cuda",
+  "accelerator_kind": "nvidia",
+  "accelerator_backend": "cuda",
+  "accelerator_name": "NVIDIA GPU",
+  "batch_size": 16,
+  "compute_type": "float16",
+  "gpu_memory_gb": 24.0,
+  "cpu_cores": 16,
+  "ram_gb": 64.0,
+  "detected_at": "2025-07-15T14:30:00"
+}
+```
+
+---
+
+### File Processing Endpoints
+
+#### Process Single File
+
+Process a specific MP3 file (only if not already processed).
+
+**Endpoint:** `POST /process/file`
+
+```bash
+curl -X POST http://localhost:8000/process/file \
+  -H "Content-Type: application/json" \
+  -d '{
+    "file_path": "Emily_Interview/interview-14-07-2025.mp3",
+    "with_speaker_assignment": true
+  }'
+```
+
+#### Force Process Single File
+
+Process a file even if it already exists (overwrites existing data).
+
+**Endpoint:** `POST /process/force`
+
+```bash
+curl -X POST http://localhost:8000/process/force \
+  -H "Content-Type: application/json" \
+  -d '{
+    "file_path": "BRANDT_WEBER/episode-197.mp3",
+    "with_speaker_assignment": true
+  }'
+```
+
+#### Process All Files
+
+Process all MP3 files found in SeaweedFS (only new ones).
+
+**Endpoint:** `POST /process/all`
+
+```bash
+curl -X POST http://localhost:8000/process/all \
+  -H "Content-Type: application/json" \
+  -d '{
+    "bucket": "yakhack",
+    "input_prefix": "",
+    "with_speaker_assignment": true
+  }'
+```
+
+---
+
+### Scanning Endpoints
+
+#### Scan for New Episodes
+
+Scan SeaweedFS for new episodes and process only those not already in OpenSearch.
+
+**Endpoint:** `POST /scan`
+
+```bash
+# Basic scan
+curl -X POST http://localhost:8000/scan
+
+# With parameters
+curl -X POST "http://localhost:8000/scan?bucket=yakhack&input_prefix=&with_speaker_assignment=true"
+```
+
+#### Force Scan All Episodes
+
+Process ALL episodes, ignoring existing OpenSearch entries.
+
+**Endpoint:** `POST /scan/force`
+
+```bash
+# Force process everything
+curl -X POST http://localhost:8000/scan/force
+
+# With parameters
+curl -X POST "http://localhost:8000/scan/force?bucket=yakhack&with_speaker_assignment=true"
+```
+
+#### Preview Scan Results
+
+See what files would be processed without actually processing them.
+
+**Endpoint:** `GET /scan/preview`
+
+```bash
+# Preview all files
+curl http://localhost:8000/scan/preview
+
+# Preview specific directory
+curl "http://localhost:8000/scan/preview?bucket=yakhack&input_prefix=BRANDT_WEBER"
+```
+
+**Response:**
+
+```json
+{
+  "message": "Found 47 total files (3 new, 44 existing)",
+  "bucket": "yakhack",
+  "input_prefix": "",
+  "summary": {
+    "total_files": 47,
+    "new_files": 3,
+    "existing_files": 44,
+    "podcasts_with_new_episodes": 2
+  },
+  "new_files": [
+    {
+      "path": "Emily_Interview/interview-14-07-2025.mp3",
+      "name": "interview-14-07-2025.mp3",
+      "size_mb": 58.9,
+      "podcast_name": "Emily_Interview"
+    }
+  ],
+  "new_by_podcast": {
+    "Emily_Interview": [...]
+  }
+}
+```
+
+---
+
+### Podcast-Specific Endpoints
+
+#### Scan Specific Podcast
+
+Scan only a specific podcast folder for new episodes.
+
+**Endpoint:** `POST /scan/podcast/{podcast_name}`
+
+```bash
+# Scan Emily_Interview podcast
+curl -X POST http://localhost:8000/scan/podcast/Emily_Interview
+
+# Scan BRANDT & WEBER podcast (URL encoded)
+curl -X POST "http://localhost:8000/scan/podcast/BRANDT%20%26%20WEBER"
+
+# With parameters
+curl -X POST "http://localhost:8000/scan/podcast/Emily_Interview?bucket=yakhack&with_speaker_assignment=true"
+```
+
+#### Force Scan Specific Podcast
+
+Process ALL episodes for a specific podcast, ignoring existing entries.
+
+**Endpoint:** `POST /scan/podcast/{podcast_name}/force`
+
+```bash
+# Force process all Emily_Interview episodes
+curl -X POST http://localhost:8000/scan/podcast/Emily_Interview/force
+
+# Force process BRANDT & WEBER episodes
+curl -X POST "http://localhost:8000/scan/podcast/BRANDT%20%26%20WEBER/force"
+```
+
+### Preview Podcast Scan
+
+Preview what files would be processed for a specific podcast.
+
+**Endpoint:** `GET /scan/podcast/{podcast_name}/preview`
+
+```bash
+# Preview Emily_Interview
+curl http://localhost:8000/scan/podcast/Emily_Interview/preview
+
+# Preview with custom bucket
+curl "http://localhost:8000/scan/podcast/Emily_Interview/preview?bucket=yakhack"
+```
+
+**Response:**
+
+```json
+{
+  "message": "Podcast 'Emily_Interview': 5 total files (2 new, 3 existing)",
+  "podcast_name": "Emily_Interview",
+  "bucket": "yakhack",
+  "summary": {
+    "total_files": 5,
+    "new_files": 2,
+    "existing_files": 3,
+    "total_new_size_mb": 118.3,
+    "total_existing_size_mb": 267.8
+  },
+  "new_files": [
+    {
+      "path": "Emily_Interview/interview-14-07-2025.mp3",
+      "name": "interview-14-07-2025.mp3",
+      "size_mb": 58.9,
+      "episode_title": "interview-14-07-2025"
+    }
+  ]
+}
+```
+
+---
+
+### Status and Monitoring
+
+#### Processing Status
+
+Get current processing status and progress.
+
+**Endpoint:** `GET /status`
+
+```bash
+curl http://localhost:8000/status
+```
+
+**Response (Processing):**
+
+```json
+{
+  "is_processing": true,
+  "current_file": "Emily_Interview/interview-14-07-2025.mp3",
+  "progress": {
+    "total_files": 3,
+    "processed_files": 1,
+    "failed_files": 0,
+    "current_stage": "processing 2/3",
+    "transcription": {
+      "active": true,
+      "phase": "transcribing",
+      "percent": 45,
+      "message": "Running WhisperX transcription on cpu",
+      "started_at": "2025-07-15T14:31:00",
+      "updated_at": "2025-07-15T14:31:20"
+    }
+  },
+  "start_time": "2025-07-15T14:30:00",
+  "estimated_completion": "2025-07-15T16:45:00",
+  "last_error": null
+}
+```
+
+**Response (Idle):**
+
+```json
+{
+  "is_processing": false,
+  "current_file": null,
+  "progress": {
+    "total_files": 0,
+    "processed_files": 0,
+    "failed_files": 0,
+    "current_stage": "idle",
+    "transcription": {
+      "active": false,
+      "phase": "idle",
+      "percent": 0,
+      "message": "",
+      "started_at": null,
+      "updated_at": null
+    }
+  },
+  "start_time": null,
+  "estimated_completion": null,
+  "last_error": null
+}
+```
+
+#### Processing Logs
+
+Get recent processing logs.
+
+**Endpoint:** `GET /logs`
+
+```bash
+# Get last 100 logs (default)
+curl http://localhost:8000/logs
+
+# Get last 50 logs
+curl "http://localhost:8000/logs?limit=50"
+
+# Get all logs
+curl "http://localhost:8000/logs?limit=0"
+```
+
+#### Real-time Log Streaming
+
+Stream logs in real-time using Server-Sent Events.
+
+**Endpoint:** `GET /logs/stream`
+
+```bash
+# Stream logs (use in terminal)
+curl http://localhost:8000/logs/stream
+
+# Stream logs with timestamps
+curl -N http://localhost:8000/logs/stream
+```
+
+---
+
+### Configuration
+
+#### Get Current Configuration
+
+View current system configuration.
+
+**Endpoint:** `GET /config`
+
+```bash
+curl http://localhost:8000/config
+```
+
+**Response:**
+
+```json
+{
+  "opensearch": {
+    "endpoint": "localhost",
+    "port": "9200"
+  },
+  "seaweedfs": {
+    "filer_url": "http://10.209.11.100:8888",
+    "bucket": "yakhack",
+    "s3_available": true
+  },
+  "ai": {
+    "hugging_face_configured": true
+  }
+}
+```
+
+---
+
+### Request/Response Models
+
+#### ProcessFileRequest
+
+```json
+{
+  "file_path": "string",           // Required: Path to MP3 file in SeaweedFS
+  "with_speaker_assignment": bool  // Optional: name speakers from voice samples (default: true); speakers are always separated
+}
+```
+
+#### ProcessAllRequest
+
+```json
+{
+  "bucket": "string",              // Optional: SeaweedFS bucket (default: "yakhack")
+  "input_prefix": "string",        // Optional: Directory prefix (default: "")
+  "with_speaker_assignment": bool  // Optional: name speakers from voice samples (default: true); speakers are always separated
+}
+```
+
+#### HealthResponse
+
+```json
+{
+  "status": "string", // "healthy", "degraded", or "error"
+  "message": "string", // Human-readable status message
+  "timestamp": "string", // ISO timestamp
+  "details": {
+    // Optional: Additional details
+    "component": {
+      "status": "string",
+      "message": "string"
+    }
+  }
+}
+```
+
+#### ProcessingStatusResponse
+
+```json
+{
+  "is_processing": bool,
+  "current_file": "string|null",
+  "progress": {
+    "total_files": int,
+    "processed_files": int,
+    "failed_files": int,
+    "current_stage": "string"
+  },
+  "start_time": "string|null",
+  "estimated_completion": "string|null",
+  "last_error": "string|null"
+}
+```
+
+---
+
+### Error Handling
+
+#### Common HTTP Status Codes
+
+- **200 OK**: Request successful
+- **400 Bad Request**: Invalid request format or parameters
+- **404 Not Found**: File or resource not found
+- **409 Conflict**: Processing already in progress
+- **500 Internal Server Error**: Server error during processing
+
+#### Error Response Format
+
+```json
+{
+  "detail": "Error message describing what went wrong"
+}
+```
+
+#### Common Errors
+
+##### File Not Found
+
+```bash
+curl -X POST http://localhost:8000/process/file \
+  -H "Content-Type: application/json" \
+  -d '{"file_path": "nonexistent/file.mp3"}'
+```
+
+**Response (404):**
+
+```json
+{
+  "detail": "File not found: nonexistent/file.mp3"
+}
+```
+
+##### Processing Already in Progress
+
+```bash
+curl -X POST http://localhost:8000/scan
+```
+
+**Response (409):**
+
+```json
+{
+  "detail": "Processing already in progress"
+}
+```
+
+##### Invalid JSON Format
+
+```bash
+curl -X POST http://localhost:8000/process/file \
+  -H "Content-Type: application/json" \
+  -d '{"file_path": }'  # Invalid JSON
+```
+
+**Response (400):**
+
+```json
+{
+  "detail": [
+    {
+      "type": "json_invalid",
+      "loc": ["body"],
+      "msg": "JSON decode error"
+    }
+  ]
+}
+```
+
+---
+
+### Use Cases & Examples
+
+#### Process New Episodes Daily
+
+```bash
+#!/bin/bash
+# Daily processing script
+
+echo "Checking for new episodes..."
+curl -X POST http://localhost:8000/scan
+
+echo "Monitoring progress..."
+while true; do
+  status=$(curl -s http://localhost:8000/status | jq -r '.is_processing')
+  if [ "$status" = "false" ]; then
+    echo "Processing complete!"
+    break
+  fi
+  echo "Still processing..."
+  sleep 30
+done
+```
+
+#### Reprocess Podcast with Updated Algorithms
+
+```bash
+# Force reprocess all episodes for BRANDT & WEBER
+curl -X POST "http://localhost:8000/scan/podcast/BRANDT%20%26%20WEBER/force"
+```
+
+#### Check System Health Before Processing
+
+```bash
+#!/bin/bash
+# Health check script
+
+health=$(curl -s http://localhost:8000/health | jq -r '.status')
+if [ "$health" = "healthy" ]; then
+  echo "System healthy, starting processing..."
+  curl -X POST http://localhost:8000/scan
+else
+  echo "System not healthy, check components:"
+  curl http://localhost:8000/health | jq '.details'
+fi
+```
+
+#### Monitor Processing in Real-time
+
+```bash
+# Terminal 1: Start processing
+curl -X POST http://localhost:8000/scan/podcast/Emily_Interview
+
+# Terminal 2: Monitor logs
+curl -N http://localhost:8000/logs/stream
+
+# Terminal 3: Check status
+watch -n 5 'curl -s http://localhost:8000/status | jq'
+```
+
+---
+
+### Advanced Configuration
+
+#### Server Startup Options
+
+```bash
+# Basic startup
+python api_server.py
+
+# Custom host and port
+python api_server.py --host 0.0.0.0 --port 8080
+
+# Debug mode with auto-reload
+python api_server.py --debug
+
+# Production with multiple workers
+python api_server.py --workers 4 --host 0.0.0.0 --port 8000
+```
+
+#### Environment Variables
+
+Create a `.env` file with:
+
+```env
+# OpenSearch Configuration
+OPENSEARCH_ENDPOINT=localhost
+OPENSEARCH_PORT=9200
+OPENSEARCH_INITIAL_ADMIN_PASSWORD=your_password
+
+# SeaweedFS Configuration
+SEAWEED_FILER_URL=http://localhost:8888
+SEAWEED_BUCKET=yakhack
+SEAWEED_S3_ENDPOINT=http://localhost:8333
+SEAWEED_S3_ACCESS_KEY=your_access_key
+SEAWEED_S3_SECRET_KEY=your_secret_key
+
+# AI Configuration
+HUGGING_FACE_TOKEN=your_hf_token
+```
+
+`.env.example` lists every setting with comments, including sign-in (`AUTH_*`), the language model (`LLM_*`), audio storage (`STORAGE_BACKEND`, `S3_*`) and the support check (`SUPPORT_*`).
+
+---
+
+### Performance Tips
+
+#### Optimal Processing Order
+
+1. **Health Check**: Always verify system health first
+2. **Preview**: Use preview endpoints to understand workload
+3. **Batch Processing**: Use scan endpoints for multiple files
+4. **Monitor**: Watch status and logs during processing
+
+#### Batch Size Recommendations
+
+- **Small datasets** (< 10 files): Process individually
+- **Medium datasets** (10-100 files): Use podcast-specific scans
+- **Large datasets** (> 100 files): Use full scan with monitoring
+
+#### Hardware Optimization
+
+- **CPU-only**: Expect 2-5x realtime processing speed
+- **GPU (8GB VRAM)**: Expect 0.1-0.3x realtime processing speed
+- **GPU (16GB+ VRAM)**: Expect 0.05-0.15x realtime processing speed
+
+---
+
+### Troubleshooting
+
+#### Common Issues
+
+##### "Processing already in progress"
+
+**Problem**: Another process is running
+**Solution**:
+
+```bash
+# Check current status
+curl http://localhost:8000/status
+
+# Wait for completion or restart server
+```
+
+##### "File not found"
+
+**Problem**: File doesn't exist in SeaweedFS
+**Solution**:
+
+```bash
+# Check SeaweedFS status
+curl http://localhost:8000/health/seaweedfs
+
+# List available files
+curl "http://localhost:8000/scan/preview?bucket=yakhack"
+```
+
+##### "OpenSearch connection failed"
+
+**Problem**: OpenSearch is not accessible
+**Solution**:
+
+```bash
+# Check OpenSearch health
+curl http://localhost:8000/health/opensearch
+
+# Verify OpenSearch is running
+curl http://localhost:9200/_cluster/health
+```
+
+##### "Ollama service unavailable"
+
+**Problem**: Ollama is not running
+**Solution**:
+
+```bash
+# Check Ollama status
+curl http://localhost:8000/health/ollama
+
+# Start Ollama service
+ollama serve
+```
+
+#### Debug Mode
+
+Start the server in debug mode for detailed error information:
+
+```bash
+python api_server.py --debug
+```
+
+#### Log Analysis
+
+```bash
+# Get recent error logs
+curl "http://localhost:8000/logs?limit=100" | jq '.logs[] | select(.level == "error")'
+
+# Monitor real-time for errors
+curl -N http://localhost:8000/logs/stream | grep "ERROR"
+```
+
+---
+
+### API Rate Limits
+
+The API server doesn't enforce rate limits by default, but processing is naturally throttled by:
+
+- **Single processing queue**: Only one processing job at a time
+- **Hardware limitations**: GPU/CPU capacity determines throughput
+- **Storage I/O**: SeaweedFS and OpenSearch performance
+
+For production deployments, consider implementing:
+
+- Request queuing systems
+- Load balancing across multiple API instances
+- Processing priority queues
+
+---
+
+### Support
+
+For additional help:
+
+- **API Documentation**: http://localhost:8000/docs
+- **Health Checks**: http://localhost:8000/health
+- **Real-time Logs**: http://localhost:8000/logs/stream
+- **Configuration**: http://localhost:8000/config
+
+## Data Storage
+
+YakHack uses a hybrid storage architecture:
+
+### SeaweedFS - File Storage
+
+- **Audio Files**: Original MP3s and converted WAV files
+- **Media Assets**: Podcast banners, speaker avatars, and other images
+- **Distributed Storage**: Scalable file storage across multiple nodes
+- **Direct Streaming**: Audio playback directly from storage without download
+
+### OpenSearch - Metadata & Search
+
+- **Episode Metadata**: Transcripts, summaries, and technical data
+- **Vector Search**: Semantic search across episode content
+- **Cross-Episode Questions**: Ask finds passages across podcasts and episodes
+
+This architecture enables:
+
+- **Fast Audio Streaming**: Direct playback from SeaweedFS
+- **Powerful Search**: Full-text and semantic search via OpenSearch
+- **Scalability**: Handle thousands of episodes and terabytes of audio
+- **Reliability**: Distributed storage with redundancy
+
+## Creating podcasts
+
+Podcasts are created in the web app (Podcasts → Create podcast) or with `POST /podcasts`. There is no `podcast.json` file.
+
+## Local Development
+
+See [docs/technical/deployment.md](docs/technical/deployment.md), section "Local development stack": OpenSearch, SeaweedFS and Keycloak run with `docker/docker-compose.local.yml`, the API with `scripts/dev-api.sh`.
+
+### Type Definitions
+
+TypeScript interfaces for the YakHack data structure:
+
+| Interface            | Description                                                    |
+| -------------------- | -------------------------------------------------------------- |
+| `HardwareConfig`     | Hardware detection settings (device, batch size, compute type) |
+| `EpisodeSummary`     | AI-generated episode summary container                         |
+| `SpeakerSummary`     | Speaker identification and summary data                        |
+| `Categorize`         | Episode classification (genre, topics, public figures)         |
+| `WordSegment`        | Individual word with timing and speaker assignment             |
+| `Segment`            | Text segment with speaker, timing, and word details            |
+| `Content`            | Complete transcript with segments and word-level data          |
+| `Metadata`           | Episode technical metadata (title, duration, audio specs)      |
+| `VoiceSampleSegment` | Audio sample reference for speaker identification              |
+| `Speaker`            | Speaker profile with avatar and voice sample                   |
+| `PodcastEntry`       | Podcast metadata with default speakers and branding            |
+| `PodcastEpisode`     | Complete episode data structure for OpenSearch storage         |
+
+## Roadmap
+
+**Legend**
+
+| Symbol | Meaning               |
+| ------ | --------------------- |
+| +      | New feature           |
+| !      | Infrastructure change |
+| #      | UI/Visualization      |
+
+### v1.3.0 (SeaweedFS & Enhanced UI) - COMPLETED
+
+** Goal:** Distributed file storage and improved user experience
+
+```diff
+ SeaweedFS Integration:
+  - Distributed file storage for audio files
+  - Direct audio streaming in web interface
+  - Scalable media asset management
+ Enhanced UI Features:
+  - Manual file upload via drag-and-drop
+  - Audio playbook integrated in transcription view
+  - File deletion and management capabilities
+  - Improved file handling workflows
+```
+
+### v1.4.0 (Guest Speaker Detection & Advanced Analytics)
+
+** Goal:** Automatically identify irregular participants
+
+```diff
++ Voiceprint Analysis:
+  - Compare against known speaker profiles
+  - Flag potential new guests
++ Confidence Scoring:
+  - Rate similarity to default speakers
++ Metadata Enrichment:
+  - Auto-tag "Guest" segments in transcripts
++ Advanced Analytics:
+  - Speaker similarity clustering
+  - Voice pattern recognition
+```
+
+### v1.5.0 (Cross-Podcast Citation Tracking)
+
+** Goal:** Map reference networks across shows
+
+```diff
++ Entity Resolution:
+  - Link mentioned people/orgs to knowledge base
++ Citation Graphs:
+  - Visualize "who cites whom" relationships
++ Contextual Analysis:
+  - Detect supportive/contrasting references
++ Advanced Search:
+  - Semantic search across all content
+  - Citation network exploration
+```
+
+### v1.6.0 (Advanced Analytics & ML)
+
+** Goal:** Deep content insights and predictive analytics
+
+```diff
++ Sentiment Analysis:
+  - Track emotional tone across episodes
+  - Speaker sentiment profiles
++ Topic Modeling:
+  - Automatic topic discovery
+  - Topic evolution tracking
++ Predictive Features:
+  - Content recommendation engine
+  - Trending topic detection
+```
 
 ## Acknowledgments
 
-- [WhisperX](https://github.com/m-bain/whisperX) for speech recognition
-- [pyannote](https://huggingface.co/pyannote/speaker-diarization-3.1) for speaker diarization
-- [Ollama](https://ollama.com) for summaries
-- [OpenSearch](https://opensearch.org) for storage and search
-- [SeaweedFS](https://github.com/seaweedfs/seaweedfs) for file storage
-- [FFmpeg](https://ffmpeg.org) for audio decoding
+- WhisperX for speech recognition
+- Ollama for AI summarization
+- Pyannote for speaker diarization
+- OpenSearch for data storage and search
+
+> docker build --no-cache -t yakhack-runner -f docker/Dockerfile.gpu .
+> docker compose --profile cpu up -d
+
+---
+
+Prepare for ML
+
+https://github.com/opensearch-project/ml-commons/blob/main/docs/docker/docker-compose.yml
+
+```
+POST _plugins/_ml/models/_register
+{
+  "name": "huggingface/sentence-transformers/all-MiniLM-L6-v2",
+  "version": "1.0.1",
+  "model_format": "TORCH_SCRIPT"
+}
+```
+
+```
+{ "name": "huggingface/sentence-transformers/all-MiniLM-L6-v2", "version": "1.0.1", "model_format": "TORCH_SCRIPT" }
+```
+
+```
+{ "task_id": "r_JHTZsB8W25RqTDMSWP", "status": "CREATED" }
+```
+
+```
+GET _plugins/_ml/tasks/r_JHTZsB8W25RqTDMSWP
+```
+
+```
+{
+  "model_id": "xfFHTZsBn7_7RrRoMWTd",
+  "task_type": "REGISTER_MODEL",
+  "function_name": "TEXT_EMBEDDING",
+  "state": "COMPLETED",
+  "worker_node": [
+    "DPQNetaHS2efyFlIXXaKKQ"
+  ],
+  "create_time": 1766528070030,
+  "last_update_time": 1766528081552,
+  "is_async": true
+}
+```
+
+``` 
+{
+  "task_id": "ufJJTZsB8W25RqTDkSUz",
+  "task_type": "DEPLOY_MODEL",
+  "status": "CREATED"
+}
+```
+
+## Reporting bugs and security problems
+
+- **Bugs**: open an issue with the [bug report template](https://github.com/dateo/YakHack/issues/new/choose).
+- **Security problems**: report them privately, see [SECURITY.md](SECURITY.md).
+- **Contributing**: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
 YakHack is licensed under the [Apache License, Version 2.0](LICENSE).
 Copyright 2025-2026 Noah Zeumer; see [NOTICE](NOTICE).
 
-Third-party dependencies (see `requirements.txt` and the Docker images) keep their own licences.
+Third-party dependencies (see `requirements.txt`, `web/package.json` and the Docker images) keep their own licences.

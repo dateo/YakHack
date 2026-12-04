@@ -1,0 +1,42 @@
+# Direct dependencies of YakHack. requirements.txt is generated from this file:
+#
+#   uv pip compile requirements.in -o requirements.txt --python-version 3.12 \
+#       --exclude-newer <date two weeks ago> --no-header --no-emit-package typing
+#
+# typing is left out: Resemblyzer still lists the old backport, which pip
+# refuses on Python 3 (it is part of the standard library since 3.5).
+#
+# Keep versions open here; pin in requirements.txt.
+
+# API
+fastapi
+uvicorn
+python-multipart
+pydantic
+httpx
+requests
+PyJWT
+cryptography
+python-dotenv
+PyYAML
+
+# storage and search
+boto3
+opensearch-py
+ollama
+psutil
+
+# audio, transcription, speakers, embeddings
+numpy
+torch
+whisperx>=3.8
+# Parakeet TDT for English episodes (runner/asr_engines.py, #13); uses the onnxruntime above
+onnx-asr[hub]>=0.12
+sentence-transformers
+Resemblyzer
+tinytag
+pydub
+ffmpeg-python
+python-magic
+# webrtcvad (via Resemblyzer) imports pkg_resources, which setuptools 81 removed
+setuptools<81

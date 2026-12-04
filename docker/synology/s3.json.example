@@ -1,0 +1,11 @@
+{
+  "identities": [
+    {
+      "name": "yakhack",
+      "credentials": [
+        { "accessKey": "REPLACE_WITH_ACCESS_KEY", "secretKey": "REPLACE_WITH_SECRET_KEY" }
+      ],
+      "actions": ["Read:yakhack", "Write:yakhack", "List:yakhack", "Tagging:yakhack", "Admin:yakhack"]
+    }
+  ]
+}

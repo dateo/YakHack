@@ -2,11 +2,12 @@ from datetime import datetime
 from typing import Optional, Dict, List, Any
 import os
 from typesavtey import Metadata, PodcastEntry, Speaker, VoiceSampleSegment
+from runner.models import podcast_entry_from_dict
 from opensearch import init_open_search 
 import time
 from urllib.parse import unquote
 from logger import logger
-from tinytag import TinyTag
+from tinytag import TinyTag, TinyTagException
 import magic
 
 def extract_podcast_name_from_path(mp3_path: str) -> str:
@@ -72,13 +73,12 @@ def load_podcasts(
                 
                 if actual_hits:
                     logger.info(f" [DEBUG] First hit keys: {list(actual_hits[0].keys())}")
-                    logger.info(f" [DEBUG] First hit sample: {actual_hits[0]}")
                 
                 podcasts = []
                 for hit in actual_hits:
                     try:
                         source = hit.get('_source', {})
-                        logger.info(f" [DEBUG] Hit source: {source}")
+                        podcasts.append(podcast_entry_from_dict(source))
                     except Exception as convert_error:
                         logger.error(f" [CONVERSION] Error converting hit to PodcastEntry: {convert_error}")
                         logger.error(f" [DEBUG] Problematic hit: {hit}")
@@ -236,19 +236,6 @@ def _create_fallback_podcast(name: str, reason: str) -> PodcastEntry:
     
     return fallback_entry
 
-# MIME types (as reported by libmagic) that the metadata reader accepts.
-# TinyTag picks the parser itself (by extension, else by magic bytes).
-SUPPORTED_AUDIO_TYPES = {
-    "audio/mpeg",
-    "audio/mp3",
-    "audio/mp4",
-    "audio/x-m4a",
-    "video/mp4",
-    "audio/wav",
-    "audio/x-wav",
-    "audio/flac",
-}
-
 def detect_mime_type(file_path: str) -> str:
     """
     Detect the MIME type of a file based on its content.
@@ -272,10 +259,12 @@ def extract_metadata_with_original_path(
     logger.info(f" [ORIGINAL] Using original path for podcast name: {original_path}")
     logger.info(f" [STEP] Detected content type: {content_type}")
 
-    if content_type not in SUPPORTED_AUDIO_TYPES:
-        raise ValueError(f"Unsupported audio type: {content_type}")
-
-    audio = TinyTag.get(local_audio_path)
+    # tinytag (MIT) detects the format from the file itself: MP3, M4A/MP4,
+    # WAV, FLAC, Ogg Vorbis, Opus, AIFF and WMA. Anything else is refused.
+    try:
+        audio = TinyTag.get(local_audio_path)
+    except TinyTagException as e:
+        raise ValueError(f"Unsupported audio type: {content_type}") from e
 
     logger.info(f" [STEP] Audio file loaded: {type(audio).__name__}")
     tags: Dict[str, Any] = {

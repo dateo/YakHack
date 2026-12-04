@@ -20,10 +20,7 @@ project:
       comment: >
         The whole project on main: the processing pipeline, the API server,
         the Docker images and Compose stack, the documentation and the issue
-        tracker. The web interface is developed on the dev branch of this
-        repository (folder web/); it is not part of main yet. The earlier web
-        interface on port 3000 that older README versions describe is not
-        published in any repository.
+        tracker, and the web interface (folder web/).
   vulnerability-reporting:
     reports-accepted: true
     bug-bounty-available: false
@@ -36,8 +33,8 @@ project:
       Report privately to info+security@dateo.io or through a GitHub security advisory:
       https://github.com/dateo/YakHack/security/advisories/new
   documentation:
-    quickstart-guide: https://github.com/dateo/YakHack/blob/main/docs/install.md
-    detailed-guide: https://github.com/dateo/YakHack/blob/main/docs/index.md
+    quickstart-guide: https://github.com/dateo/YakHack/blob/main/docs/technical/deployment.md
+    detailed-guide: https://github.com/dateo/YakHack/blob/main/docs/user/README.md
 
 repository:
   url: https://github.com/dateo/YakHack

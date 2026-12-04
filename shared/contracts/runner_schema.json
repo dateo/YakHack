@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "YakHack Runner Output",
+  "type": "object",
+  "required": [
+    "episode",
+    "segment",
+    "summary"
+  ],
+  "example": {
+    "episode": {
+      "episode_id": "episode-1",
+      "status": "completed",
+      "updated_at": "2026-04-01T00:00:00+00:00",
+      "podcast": {
+        "podcast_name": "YakHack",
+        "description": "",
+        "language": "de",
+        "banner": "",
+        "default_speakers": []
+      },
+      "metadata": {
+        "title": "Demo Episode",
+        "artist": "",
+        "album": "",
+        "date": "",
+        "genre": "",
+        "comment": "",
+        "duration_seconds": 0.0,
+        "bitrate_kbps": 0,
+        "sample_rate_hz": 0,
+        "channels": 0,
+        "display_name": "",
+        "file_path": ""
+      },
+      "categorize": {
+        "genre": "unknown",
+        "topics": [],
+        "public_persons": []
+      },
+      "speakers": []
+    },
+    "segment": [
+      {
+        "start": 0.0,
+        "end": 5.0,
+        "text": "Hallo Welt",
+        "speaker": "SPEAKER_00",
+        "words": [],
+        "merged_from": 1,
+        "text_original": "Hallo Welt",
+        "text_current": "Hallo Welt",
+        "updated": false,
+        "updated_by": "",
+        "updated_at": "",
+        "speaker_name": "",
+        "speaker_id": "",
+        "embedding": [
+          0.1,
+          0.2
+        ],
+        "embedding_updated_at": "2026-04-01T00:00:00+00:00",
+        "segment_id": "episode-1:0"
+      }
+    ],
+    "summary": {
+      "episode": ""
+    }
+  },
+  "properties": {
+    "episode": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "segment": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}

@@ -28,11 +28,11 @@ Security problems are not reported in public issues: see
    problem and the approach; that saves work on both sides.
 2. Fork the repository and work on a branch. `main` only changes through
    pull requests.
-3. Set up YakHack as described in [docs/install.md](docs/install.md) and run
+3. Set up YakHack as described in [docs/technical/deployment.md](docs/technical/deployment.md) and run
    the API server against your change; check `GET /health` and process at
    least one short audio file you are allowed to use.
-4. Update the documentation the change affects (`README.md`, `docs/`), and
-   add a line to [docs/log.md](docs/log.md) when you change the docs.
+4. Update the documentation the change affects (`README.md`, `docs/technical/`,
+   `docs/user/`).
 5. Open a pull request against `main`. The maintainer reviews every pull
    request before it is merged.
 

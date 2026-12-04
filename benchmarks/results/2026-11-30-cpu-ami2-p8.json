@@ -1,0 +1,48 @@
+{
+  "hardware": {
+    "cpu": "AMD Ryzen AI 7 PRO 350 w/ Radeon 860M",
+    "cores": 16,
+    "ram_gb": 30,
+    "python": "3.11.2"
+  },
+  "args": {
+    "engines": [
+      "parakeet"
+    ],
+    "only": [
+      "ES2002a-first600s"
+    ],
+    "repeat": 1,
+    "batch": 8,
+    "whisper_model": "large-v2",
+    "whisper_device": "cpu",
+    "whisper_compute": "int8",
+    "parakeet_quantization": "int8",
+    "parakeet_providers": "",
+    "worker": null
+  },
+  "rows": [
+    {
+      "recording": "ES2002a-first600s",
+      "language": "en",
+      "engine": "parakeet",
+      "audio_seconds": 600.0,
+      "seconds": 50.8,
+      "x_real_time": 11.8,
+      "load_seconds": 1.6,
+      "wer": 0.2542,
+      "substitutions": 86,
+      "deletions": 165,
+      "insertions": 54,
+      "reference_words": 1200,
+      "wer_without_fillers": 0.2482,
+      "turn_start_error_s": 0.19,
+      "turns_found": 0.6,
+      "punctuation_per_100_words": 18.4,
+      "reference_punctuation_per_100_words": 0.0,
+      "peak_memory_mb": 2606.0,
+      "sample": " I think it's already on actually. Mm. Mm. Well try to make this thing work. Uh Yeah. Plot it in the back. Uh Okay. Right. I know. Yeah. Okay. Nice. Um well thi",
+      "text": " I think it's already on actually. Mm. Mm. Well try to make this thing work. Uh Yeah. Plot it in the back. Uh Okay. Right. I know. Yeah. Okay. Nice. Um well this is the kick off meeting for our Our project. Uh And um This is just what we're gonna be doing over the next twenty five minutes. Um First of all, just to kind of Make sure that we all know each other. I'm Laura and I'm the project manager. Do you want to introduce yourself again? Hi, I'm David, and I'm supposed to be an industrial designer. Yeah, I'm Andrew and I'm uh our marketing Expert. I'm Greg and I'm user interface. Great. Okay.  Um so we're designing a new remote control. And um Oh, I have to record he's here actually. So that's David, Andrew and Craig, isn't it? And you arrived on time. Um Yes, we do uh design in your remote control, um, as you can see it's supposed to be original, trendy, and user friendly. Um So that's kind of our our brief. It was. Um And so there are three different stages to the design. Yeah, I'm not really sure what What you guys have already received. Um In your emails, what did you get? Um I just got the project announcement. Yeah. Yeah, that's that what everybody got? Okay. Um So we're gonna have like individual work and then a meeting about it. Um Repeat that. process three times. Um And at this point we get try out the whiteboard over there. Um So uh You get to draw your favorite animal and Sum up your favorite characteristics of it. So who would like to go first? Very good. All right. So This one here, right? Mm-hmm. Okay. Very nice. All right. My favorite animal? is like A big go. Yeah. Character characteristics of it? Is that right? Yeah. Uh right. Well, Basically, um High priority for any animal for me is that they Be willing to take a lot of Physical affection. From Their family. And Yeah, they they have lots of personality and uh Be fit and in robust good health. So this is blue. There be go. Family's be go. Right. Lovely. Well, my favorite animal would be a monkey. Yeah.  And then The small cut and furry. And uh when plant the events becomes real. I'm going to be up there with them. Yeah. Yeah. Yeah. You can take as long over this as you like because we haven't got An awful lot to this. Oh, well, we do, we do. Don't feel like you're in a rush anyway. Okay. Actually told you a whole lot more about beagles. I don't know what mine is, I'm gonna have to think in the spot now. Impressionist. No. Yeah. Is that real? Yeah. Oh my I don't know, it's just the first animal I can think of off the top of my head. Yes, big reason is because I'm allergic to most animals. Allergic to animal force, so Um fish was a natural choice. Um yeah. And I kinda like wheels. They come in and go both.  If I'm harmless and mild and Interesting. Okay. I still don't know what I'm gonna write about. Um Superb sketch, by the way. Yeah. I was gonna choose a dog as well. But I'll just draw a different kind of dog. Mm my favorite animal is my own dog at home. Um That doesn't really look like him actually. He looks more like a pig actually. Oh well. I see a dog in there. Do you? Oh that's very good of you. Now I see a rooster.  Mm. Kind is it? Um He's a mixture. Of uh various things. Um And what do I like about him? Um That's supposed to suggest that his tail wags. Um he's very friendly and cheery and Always pleased to see you and Very kind of affectionate and Um Uh And it's quite Quite we as well. So you know you can Doesn't take up too much space. Um And uh And he does a funny thing where he chases his tail. Well, this is quite amusing. Is he aware that it's his own ch tail he's chasing? It is, I think it is. He only does it after he's had his dinner. And um he'll just all of a sudden just get up and start chasing his tail. After dinner dog day. Yeah. Probably when he was little he got lots of attention for doing it and has forever been conditioned. Maybe Right. Um where did you find this? Just down here. Okay. Um  Um Okay, uh we now need to discuss the project finance. Um So according to the brief, um we're gonna be selling this remote control for twenty five euro Um and we're Aiming to make Fifty million euro. Um so we're gonna be Sign this one in international scale. And uh we don't want it to cost any more than uh twelve, fifty euro, so Fifty of the selling price. Um can we just go over that again? Sure. Uh so basic Alright, yeah.  production cost is twelve fifty, but selling prices is that wholesale or retail? Like on the shelf. Um I don't know, I imagine I imagine it probably is our sale actually because it's probably up to the The um The retailer to uh sell it for whatever price they want. Mm-hmm. Um But I I don't know, I mean, do you think the fact that it's going to be sold internationally will have a bearing on How he design it at all? Yes. Think it will. Mm-hmm. Um Mm. Right away I'm wondering if there's um Uh like with D V D players if there are zones and stuff. Frequencies or something. Yeah. Okay. As well as um characters, um different uh Keypad styles and Simple. Well for remote control, do you think that would be I suppose it depends on how complicated our remote control is. Mm. It does make sense. Maybe the design point of view because You have more complicated characters like European languages, then you need more buttons. Yeah. Yeah. Yeah. Okay. And then and then the other thing international is on the topic of price. I'm thinking The price might be a might appeal to a certain market in one region, whereas in another it'll be different. So What just like impairments like the wealth of the country."
+    }
+  ]
+}

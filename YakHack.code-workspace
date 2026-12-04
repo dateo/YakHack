@@ -1,0 +1,11 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../OpenSearch-Dashboards/plugins/yakhack-dashboard-plugin"
+		}
+	],
+	"settings": {}
+}

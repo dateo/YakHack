@@ -1,0 +1,88 @@
+{
+  "name": "conversation-en",
+  "language": "en",
+  "audio": "conversation-en.mp3",
+  "sha256": "6233c7396765e7c25f98bc4e8def8745cbad26202e34304ac2514c085fb39560",
+  "duration_seconds": 38.894,
+  "speakers": [
+    "Speaker A",
+    "Speaker B",
+    "Speaker C"
+  ],
+  "source": "Mozilla Common Voice 27.0 (en), https://commonvoice.mozilla.org",
+  "license": "CC0-1.0",
+  "built": "2026-11-30",
+  "build": {
+    "seed": 42,
+    "speakers": 3,
+    "turns": 9,
+    "pause_ms": 700,
+    "min_words": 6,
+    "max_words": 20
+  },
+  "segments": [
+    {
+      "speaker": "Speaker A",
+      "start": 0.5,
+      "end": 5.003,
+      "text": "They locked themselves in their laboratories, and tried to evolve, as gold had.",
+      "source_clip": "common_voice_en_100026.mp3"
+    },
+    {
+      "speaker": "Speaker B",
+      "start": 5.703,
+      "end": 8.903,
+      "text": "I just know that the Tradition is always right.",
+      "source_clip": "common_voice_en_100034.mp3"
+    },
+    {
+      "speaker": "Speaker C",
+      "start": 9.603,
+      "end": 11.52,
+      "text": "I feel so good I could spit.",
+      "source_clip": "common_voice_en_100014.mp3"
+    },
+    {
+      "speaker": "Speaker A",
+      "start": 12.22,
+      "end": 15.379,
+      "text": "The alchemist told the boy to place the shell over his ear.",
+      "source_clip": "common_voice_en_100025.mp3"
+    },
+    {
+      "speaker": "Speaker B",
+      "start": 16.079,
+      "end": 21.823,
+      "text": "Why does Melissandre look like she wants to consume Jon Snow on the ride up the wall?",
+      "source_clip": "common_voice_en_100038.mp3"
+    },
+    {
+      "speaker": "Speaker C",
+      "start": 22.523,
+      "end": 24.604,
+      "text": "The chair lift took them up the mountain.",
+      "source_clip": "common_voice_en_100011.mp3"
+    },
+    {
+      "speaker": "Speaker A",
+      "start": 25.304,
+      "end": 29.322,
+      "text": "At other times, at a crucial moment, I make it easier for things to happen.",
+      "source_clip": "common_voice_en_100024.mp3"
+    },
+    {
+      "speaker": "Speaker B",
+      "start": 30.022,
+      "end": 35.28,
+      "text": "I saw a young man standing on the cylinder and trying to scramble out of the hole again.",
+      "source_clip": "common_voice_en_100035.mp3"
+    },
+    {
+      "speaker": "Speaker C",
+      "start": 35.98,
+      "end": 38.194,
+      "text": "All I want to do is be let alone.",
+      "source_clip": "common_voice_en_100001.mp3"
+    }
+  ]
+}

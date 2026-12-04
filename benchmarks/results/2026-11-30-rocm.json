@@ -1,0 +1,24 @@
+{
+  "hardware": {
+    "host": "42910f0ea9af",
+    "cpu": "AMD Ryzen AI 7 PRO 350 w/ Radeon 860M",
+    "cores": 16,
+    "ram_gb": 30,
+    "python": "3.12.3"
+  },
+  "args": {
+    "engines": [
+      "parakeet"
+    ],
+    "only": [],
+    "repeat": 5,
+    "batch": 8,
+    "whisper_model": "large-v2",
+    "whisper_device": "cuda",
+    "whisper_compute": "float16",
+    "parakeet_quantization": null,
+    "parakeet_providers": "MIGraphXExecutionProvider,CPUExecutionProvider",
+    "worker": null
+  },
+  "rows": []
+}

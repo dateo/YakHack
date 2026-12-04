@@ -1,0 +1,265 @@
+{
+  "realm": "yakhack",
+  "displayName": "YakHack",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "resetPasswordAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "eventsEnabled": true,
+  "eventsExpiration": 2592000,
+  "enabledEventTypes": [
+    "LOGIN",
+    "LOGIN_ERROR",
+    "LOGOUT",
+    "LOGOUT_ERROR",
+    "CODE_TO_TOKEN",
+    "CODE_TO_TOKEN_ERROR",
+    "REFRESH_TOKEN",
+    "REFRESH_TOKEN_ERROR"
+  ],
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": false,
+  "roles": {
+    "client": {
+      "yakhack-api": [
+        {
+          "name": "viewer",
+          "description": "Read podcasts and transcripts, ask questions"
+        },
+        {
+          "name": "reviewer",
+          "description": "Viewer, plus comments and exports once documents arrive"
+        },
+        {
+          "name": "editor",
+          "description": "Create podcasts, upload, re-run and delete episodes, see processing"
+        },
+        {
+          "name": "admin",
+          "description": "Everything, including deleting podcasts, scans and configuration"
+        }
+      ]
+    }
+  },
+  "groups": [
+    {
+      "name": "yakhack-admins",
+      "clientRoles": {
+        "yakhack-api": [
+          "admin"
+        ]
+      }
+    },
+    {
+      "name": "yakhack-editors",
+      "clientRoles": {
+        "yakhack-api": [
+          "editor"
+        ]
+      }
+    },
+    {
+      "name": "yakhack-reviewers",
+      "clientRoles": {
+        "yakhack-api": [
+          "reviewer"
+        ]
+      }
+    },
+    {
+      "name": "yakhack-viewers",
+      "clientRoles": {
+        "yakhack-api": [
+          "viewer"
+        ]
+      }
+    },
+    {
+      "name": "teams",
+      "subGroups": [
+        {
+          "name": "newsroom"
+        },
+        {
+          "name": "research"
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "yakhack-api",
+      "name": "YakHack API",
+      "description": "The API's roles live here; nobody signs in to this client directly.",
+      "enabled": true,
+      "bearerOnly": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "yakhack-web",
+      "name": "YakHack",
+      "description": "The YakHack web app (public client, authorization code with PKCE).",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "rootUrl": "http://localhost:5173",
+      "baseUrl": "/",
+      "redirectUris": [
+        "http://localhost:5173/*",
+        "http://localhost:8000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://localhost:8000"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      },
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "basic",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "offline_access"
+      ],
+      "protocolMappers": [
+        {
+          "name": "yakhack-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "yakhack-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "teams",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "email": "admin@yakhack.local",
+      "firstName": "Ada",
+      "lastName": "Admin",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin-local",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/yakhack-admins"
+      ]
+    },
+    {
+      "username": "editor",
+      "email": "editor@yakhack.local",
+      "firstName": "Eddie",
+      "lastName": "Editor",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "editor-local",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/yakhack-editors",
+        "/teams/newsroom"
+      ]
+    },
+    {
+      "username": "researcher",
+      "email": "researcher@yakhack.local",
+      "firstName": "Rosa",
+      "lastName": "Research",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "researcher-local",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/yakhack-editors",
+        "/teams/research"
+      ]
+    },
+    {
+      "username": "viewer",
+      "email": "viewer@yakhack.local",
+      "firstName": "Vera",
+      "lastName": "Viewer",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "viewer-local",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/yakhack-viewers",
+        "/teams/newsroom"
+      ]
+    },
+    {
+      "username": "newcomer",
+      "email": "newcomer@yakhack.local",
+      "firstName": "Nico",
+      "lastName": "Newcomer",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "newcomer-local",
+          "temporary": false
+        }
+      ],
+      "groups": []
+    }
+  ]
+}

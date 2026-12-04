@@ -1,0 +1,225 @@
+<title>YakHack Logo Concepts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column of concept sheets on the dateo page grid; each sheet = symbol, size ladder, reversed tile, lockup. Tokens from the dateo design system. */
+:root {
+  --bg-page: #F5F7FA; --bg-surface: #FFFFFF; --bg-subtle: #EEF1F5; --border: #DDE2EA;
+  --fg: #121823; --fg-muted: #4A5568; --fg-subtle: #5F6B7D;
+  --brand: #1F5FD1; --brand-soft: #E6EEFC;
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg-page: #0B111B; --bg-surface: #121A26; --bg-subtle: #172131; --border: #263246;
+  --fg: #E8ECF2; --fg-muted: #A9B4C4; --fg-subtle: #8D99AB; --brand: #5C95F2; --brand-soft: #16264A; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg-page: #0B111B; --bg-surface: #121A26; --bg-subtle: #172131; --border: #263246;
+  --fg: #E8ECF2; --fg-muted: #A9B4C4; --fg-subtle: #8D99AB; --brand: #5C95F2; --brand-soft: #16264A; color-scheme: dark }
+
+body { background: var(--bg-page); color: var(--fg); font: 400 14px/20px var(--sans); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 32px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 24px; }
+h1 { font: 600 24px/32px var(--sans); margin: 0; text-wrap: balance; }
+h2 { font: 600 18px/24px var(--sans); margin: 0; }
+h3 { font: 600 13px/16px var(--sans); margin: 0; color: var(--fg-muted); }
+p { margin: 0; max-width: 68ch; }
+code { font: 400 13px/18px var(--mono); }
+.muted { color: var(--fg-muted); }
+.head { display: grid; gap: 8px; }
+.brief { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: 500 12px/16px var(--sans); background: var(--bg-surface); border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; }
+.chip b { color: var(--fg-muted); font-weight: 500; margin-right: 4px; }
+
+.card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; display: grid; gap: 16px; }
+.card.rec { border-color: var(--brand); }
+.card-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: baseline; }
+.tag { font: 500 12px/16px var(--sans); color: var(--brand); background: var(--brand-soft); border-radius: 4px; padding: 2px 8px; }
+.type { font: 400 12px/16px var(--mono); color: var(--fg-subtle); }
+
+.row { display: grid; grid-template-columns: 200px 1fr; gap: 20px; align-items: start; }
+.hero-sym { width: 200px; height: 200px; background: var(--bg-subtle); border-radius: 8px; display: grid; place-items: center; color: var(--fg); }
+.hero-sym svg { width: 168px; height: 168px; }
+.side { display: grid; gap: 16px; min-width: 0; }
+.ladder { display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; color: var(--fg); }
+.ladder figure { margin: 0; display: grid; gap: 6px; justify-items: center; }
+.ladder figcaption { font: 400 11px/14px var(--mono); color: var(--fg-subtle); }
+.tiles { display: flex; gap: 12px; flex-wrap: wrap; }
+.tile { border-radius: 8px; padding: 14px 18px; display: flex; align-items: center; gap: 10px; }
+.tile.light { background: #FFFFFF; border: 1px solid #DDE2EA; color: #121823; --pt: #1F5FD1; }
+.tile.dark { background: #0F1724; color: #FFFFFF; --pt: #5C95F2; }
+.tile.app { padding: 0; width: 56px; height: 56px; justify-content: center; background: #1F5FD1; color: #FFFFFF; border-radius: 12px; --pt: #FFFFFF; }
+.lockup { display: flex; align-items: center; gap: 10px; }
+.word { font: 600 22px/1 var(--sans); letter-spacing: -0.01em; }
+.by { font: 500 10px/1 var(--sans); opacity: .75; display: block; text-align: right; margin-top: 3px; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.note { display: grid; gap: 4px; }
+.note p { color: var(--fg-muted); font-size: 13px; line-height: 18px; }
+
+.pt { fill: var(--pt, var(--brand)); }
+.pts { stroke: var(--pt, var(--brand)); }
+.mono .pt { fill: currentColor; }
+.mono .pts { stroke: currentColor; }
+svg { display: block; overflow: visible; }
+
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.tbl { overflow-x: auto; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font: 500 12px/16px var(--sans); color: var(--fg-muted); background: var(--bg-subtle); }
+tr:last-child td { border-bottom: 0; }
+td.n { font-variant-numeric: tabular-nums; color: var(--fg-subtle); width: 32px; }
+.kept { color: var(--brand); font-weight: 500; }
+
+@media (max-width: 640px) {
+  .row { grid-template-columns: 1fr; }
+  .hero-sym { width: 100%; height: 180px; }
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- D · Cluster: a dendrogram that forms a Y; leaves are speakers, the root ends in the data point -->
+    <symbol id="cluster" viewBox="0 0 256 256">
+      <g fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M52 48 V108 H104 V48"/>
+        <path d="M152 48 V88 H204 V48"/>
+        <path d="M78 108 V148 H178 V88"/>
+        <path d="M128 148 V180"/>
+      </g>
+      <circle class="pt" cx="128" cy="218" r="17"/>
+    </symbol>
+    <symbol id="cluster-small" viewBox="0 0 256 256">
+      <g fill="none" stroke="currentColor" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M60 52 V124 H196 V52"/>
+        <path d="M128 124 V168"/>
+      </g>
+      <circle class="pt" cx="128" cy="216" r="24"/>
+    </symbol>
+    <!-- E · Turns: speaker turns in three lanes, one segment found and marked -->
+    <symbol id="turns" viewBox="0 0 256 256">
+      <g fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round">
+        <path d="M44 72 H92"/><path d="M148 72 H212"/>
+        <path d="M196 128 H212"/>
+        <path d="M44 184 H60"/><path d="M108 184 H180"/>
+      </g>
+      <path class="pts" d="M76 128 H140" fill="none" stroke-width="28" stroke-linecap="round"/>
+    </symbol>
+    <!-- F · Signal to data: a waveform that turns into a rising measurement, ending in the data point -->
+    <symbol id="signal" viewBox="0 0 256 256">
+      <g fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round">
+        <path d="M40 112 V144"/><path d="M68 80 V176"/><path d="M96 96 V160"/><path d="M124 64 V196"/>
+        <path d="M152 160 V196"/><path d="M180 124 V196"/><path d="M208 88 V196"/>
+      </g>
+      <circle class="pt" cx="208" cy="48" r="15"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header class="head">
+    <h1>YakHack logo concepts, round 2</h1>
+    <p class="muted">Round 1 was about listening and podcasts. This round is about science and analytics: YakHack turns recorded speech into data you can cluster, search and measure. As before, each mark carries the dateo data point in <code>brand</code>, as the dateo d, molekai and marathon do. Choose one before the kit is built.</p>
+    <div class="brief">
+      <span class="chip"><b>Name</b>YakHack</span>
+      <span class="chip"><b>Does</b>Research platform: transcription, speaker analysis, semantic search and questions over recorded speech</span>
+      <span class="chip"><b>Focus</b>science, analytics</span>
+      <span class="chip"><b>Adjectives</b>curious, attentive, clear, warm</span>
+      <span class="chip"><b>Family</b>dateo · brand #1F5FD1 · IBM Plex Sans SemiBold · “by dateo”</span>
+    </div>
+  </header>
+
+  <div id="concepts"></div>
+
+  <section class="card" aria-labelledby="all-title">
+    <h2 id="all-title">All ten ideas in this round</h2>
+    <p class="muted">Off limits as category clichés: microphones, headphones, speech bubbles, magnifiers, generic bar-chart icons, atoms and flasks. Hexagons and molecules belong to molekai's world.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th>Idea</th><th>Type</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td>Dendrogram whose merges form a Y, root ending in the point</td><td>letter / figure</td><td class="kept">Built as D</td></tr>
+        <tr><td class="n">2</td><td>Speaker turns in lanes, one segment marked</td><td>figure</td><td class="kept">Built as E</td></tr>
+        <tr><td class="n">3</td><td>Waveform that becomes a rising measurement</td><td>figure</td><td class="kept">Built as F</td></tr>
+        <tr><td class="n">4</td><td>Spectrogram bands stacked into a Y silhouette</td><td>letter</td><td>Dropped: too many bands, mushes below 32 px</td></tr>
+        <tr><td class="n">5</td><td>Embedding scatter with three clusters, one point in brand</td><td>abstract</td><td>Dropped: reads as random dots without a caption</td></tr>
+        <tr><td class="n">6</td><td>Query point with its nearest neighbours on a ring</td><td>abstract</td><td>Dropped: close to a generic network icon</td></tr>
+        <tr><td class="n">7</td><td>Axis corner with a plotted point</td><td>abstract</td><td>Dropped: generic analytics icon, no speech in it</td></tr>
+        <tr><td class="n">8</td><td>Y drawn as a fork in a signal path</td><td>letter</td><td>Dropped: reads as a circuit or git branch</td></tr>
+        <tr><td class="n">9</td><td>Similarity matrix with one cell lit</td><td>abstract</td><td>Dropped: a grid of squares, weak identity</td></tr>
+        <tr><td class="n">10</td><td>Histogram of speaking time, tallest bar as the point</td><td>figure</td><td>Dropped: a plain chart icon</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="card" aria-labelledby="r1-title">
+    <h2 id="r1-title">Round 1, set aside</h2>
+    <p class="muted">Heard (question mark as an ear), Converge (a y of two voices) and Looking up (a yak head) were set aside because they spoke about listening, not about science and analytics.</p>
+  </section>
+
+  <section class="card" aria-labelledby="next-title">
+    <h2 id="next-title">After you choose</h2>
+    <p class="muted">The chosen mark gets two refinement passes: exact geometry, a drawn wordmark in IBM Plex Sans SemiBold, and tests at 16 and 32 px, in one colour, reversed and mirrored. Then the kit, following the molekai and marathon pattern: horizontal, stacked and “by dateo” lockups, light, dark and one-colour versions, the small cut, the app icon and favicons, a README for the asset group, and a YakHack entry on the dateo Logo card. The wordmark on this page is live type for the preview only; the final files will be outlined. No trademark search has been done.</p>
+  </section>
+</div>
+
+<template id="tpl">
+  <section class="card">
+    <div class="card-head"><h2 data-f="title"></h2><span class="tag" data-f="tag" hidden>Recommended</span><span class="type" data-f="type"></span></div>
+    <div class="row">
+      <div class="hero-sym mono"><svg viewBox="0 0 256 256" role="img"><use data-sym="main"/></svg></div>
+      <div class="side">
+        <p data-f="idea"></p>
+        <div class="ladder mono">
+          <figure><svg width="64" height="64" viewBox="0 0 256 256"><use data-sym="main"/></svg><figcaption>64</figcaption></figure>
+          <figure><svg width="32" height="32" viewBox="0 0 256 256"><use data-sym="small"/></svg><figcaption data-f="c32">32</figcaption></figure>
+          <figure><svg width="16" height="16" viewBox="0 0 256 256"><use data-sym="small"/></svg><figcaption>16</figcaption></figure>
+        </div>
+        <div class="tiles">
+          <div class="tile light"><div class="lockup"><svg width="36" height="36" viewBox="0 0 256 256"><use data-sym="main"/></svg><div><span class="word">YakHack</span><span class="by">by dateo</span></div></div></div>
+          <div class="tile dark"><div class="lockup"><svg width="36" height="36" viewBox="0 0 256 256"><use data-sym="main"/></svg><div><span class="word">YakHack</span><span class="by">by dateo</span></div></div></div>
+          <div class="tile app"><svg width="34" height="34" viewBox="0 0 256 256"><use data-sym="small"/></svg></div>
+        </div>
+      </div>
+    </div>
+    <div class="notes">
+      <div class="note"><h3>Fits the brief</h3><p data-f="brief"></p></div>
+      <div class="note"><h3>Fits dateo</h3><p data-f="family"></p></div>
+      <div class="note"><h3>Risk</h3><p data-f="risk"></p></div>
+    </div>
+  </section>
+</template>
+
+<script>
+const concepts = [
+  { id: "cluster", small: "cluster-small", title: "D · Cluster", type: "letter / figure", rec: true, c32: "32 small cut",
+    idea: "A dendrogram, the tree that hierarchical clustering draws, whose merges form a Y. The leaves are the speakers diarization tells apart; they merge by similarity down to one root, which ends in the data point: the result.",
+    brief: "Science and analytics first: it is a real analysis figure, and the Y names the product. Clear and calm; the rounded joins keep it warm.",
+    family: "Built like marathon's m (a letter carrying an idea) and ends in the point like molekai. Right angles sit well with Testudo's plates.",
+    risk: "Four leaves blur at 16 px, so it needs a small cut with two leaves, as Testudo and molekai have. Some will read it as a plain Y first." },
+  { id: "turns", small: "turns", title: "E · Turns", type: "figure", c32: "32",
+    idea: "Speaker turns on a timeline, one lane per speaker, as diarization outputs them. The segment in brand is the one a search or question found.",
+    brief: "Analytics in the product's own data. Strong at every size, since it is five thick bars. Attentive (it finds the moment) more than curious.",
+    family: "The marked segment does the point's job; it is the only mark here without a round point. Distinct from every other dateo mark.",
+    risk: "Can read as a menu, a Gantt chart or a list icon. Nothing in it says Y or YakHack, so the wordmark has to carry the name." },
+  { id: "signal", small: "signal", title: "F · Signal to data", type: "figure", c32: "32",
+    idea: "A row of bars that starts as a waveform, centred on its axis, and settles onto a baseline as a rising measurement. The point above the last bar is the finding: speech turned into data.",
+    brief: "Says the whole pipeline in one picture, from audio to analysis. Clear and curious; the shift halfway is the moment of interest.",
+    family: "Uses the dateo point exactly as molekai and marathon do. Bars are new in the family, so it stands apart.",
+    risk: "Waveforms and bar charts are both common, and the shift between them is subtle at 16 px. Seven bars is at the limit of what reads small." }
+];
+const tpl = document.getElementById("tpl");
+const host = document.getElementById("concepts");
+for (const c of concepts) {
+  const n = tpl.content.cloneNode(true);
+  const card = n.querySelector(".card");
+  if (c.rec) { card.classList.add("rec"); n.querySelector('[data-f="tag"]').hidden = false; }
+  for (const k of ["title", "type", "idea", "brief", "family", "risk", "c32"]) {
+    const el = n.querySelector(`[data-f="${k}"]`); if (el && c[k]) el.textContent = c[k];
+  }
+  n.querySelectorAll('use[data-sym="main"]').forEach(u => u.setAttribute("href", "#" + c.id));
+  n.querySelectorAll('use[data-sym="small"]').forEach(u => u.setAttribute("href", "#" + c.small));
+  n.querySelector(".hero-sym svg").setAttribute("aria-label", c.title + ", black master");
+  card.setAttribute("aria-label", c.title);
+  host.appendChild(n);
+}
+</script>

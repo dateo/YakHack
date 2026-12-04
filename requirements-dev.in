@@ -1,0 +1,5 @@
+# Test tools. requirements-dev.txt is generated from this file (see requirements.in).
+-c requirements.txt
+pytest
+pytest-asyncio
+xmlschema  # validates the REFI-QDA export against its schema (tests/test_refi_qda.py)

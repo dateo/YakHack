@@ -1,6 +1,12 @@
-__pycache__
-.env
-input/
-ponywurst/
-.nvm/
-yakhack_api.log
+# Allowlist: the API image gets only what it runs. Everything else (venv/,
+# .python/, data/, web/node_modules, .env, .git, tests, …) stays out of the
+# build context.
+*
+!*.py
+!requirements.txt
+!runner/
+!migrations/
+!scripts/
+!shared/
+**/__pycache__
+**/*.pyc

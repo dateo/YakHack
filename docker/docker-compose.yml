@@ -1,4 +1,3 @@
-version: "3"
 services:
 
   opensearch-node1:
@@ -102,7 +101,7 @@ services:
 
   seaweedfs-master:
     restart: always
-    image: chrislusf/seaweedfs:latest
+    image: chrislusf/seaweedfs:3.84
     container_name: seaweedfs-master
     command: "master -ip=seaweedfs-master -port=9333 -mdir=/data/master"
     env_file:
@@ -114,10 +113,16 @@ services:
       - "9333:9333"
     networks:
       - yakhack-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9333/dir/status >/dev/null 2>&1 || curl -fsS http://127.0.0.1:9333/dir/status >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
 
   seaweedfs-volume:
     restart: always
-    image: chrislusf/seaweedfs:latest
+    image: chrislusf/seaweedfs:3.84
     container_name: seaweedfs-volume
     command: "volume -ip=seaweedfs-volume -port=8080 -mserver=seaweedfs-master:9333 -dir=/data/volume"
     env_file:
@@ -131,12 +136,18 @@ services:
       - seaweedfs-master
     networks:
       - yakhack-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/status >/dev/null 2>&1 || curl -fsS http://127.0.0.1:8080/status >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
 
   seaweedfs-filer:
     restart: always
-    image: chrislusf/seaweedfs:latest
+    image: chrislusf/seaweedfs:3.84
     container_name: seaweedfs-filer
-    command: "filer -ip=seaweedfs-filer -port=8888 -master=seaweedfs-master:9333 -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -disableHttp=false"
+    command: "filer -ip=seaweedfs-filer -port=8888 -master=seaweedfs-master:9333 -defaultStoreDir=/data/filer -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -disableHttp=false"
     env_file:
       - ../.env
     environment:
@@ -152,6 +163,12 @@ services:
       - seaweedfs-volume
     networks:
       - yakhack-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8888/status >/dev/null 2>&1 || curl -fsS http://127.0.0.1:8888/status >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
 
   ollama-cpu:
     image: ollama/ollama:latest
@@ -175,7 +192,7 @@ services:
 #    container_name: yakhack-runner-cpu
 #    build:
 #      context: ..
-#      dockerfile: Dockerfile.cpu
+#      dockerfile: docker/Dockerfile.cpu
 #    ports:
 #      - "8000:8000"
 #    env_file:
