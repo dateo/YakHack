@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { MessageSquareText, Plus, Podcast as PodcastIcon, RotateCw, Upload } from "lucide-react";
+import { MessageSquareText, Plus, FolderOpen as PodcastIcon, RotateCw, Upload } from "lucide-react";
 import { CreatePodcastSheet, DeletePodcastAction, EpisodeActions, PodcastSettingsAction, PodcastTeamsAction, UploadSheet } from "@/pages/manage";
 import { Page } from "@/components/app-shell";
 import { RequireRole, useAuth } from "@/components/auth";
@@ -369,7 +369,7 @@ export function PodcastsPage() {
   const { can } = useAuth();
   return (
     <Page
-      title="Podcasts"
+      title="Projects"
       breadcrumb="Library"
       actions={
         <RequireRole role="editor">
@@ -390,7 +390,7 @@ export function PodcastsPage() {
       />
       {error && (
         <Banner>
-          The podcast list could not be loaded. {error.message}{" "}
+          The project list could not be loaded. {error.message}{" "}
           <Button variant="link" onClick={reload}>
             Try again
           </Button>
@@ -400,9 +400,9 @@ export function PodcastsPage() {
         <table className="w-full border-collapse">
           <thead>
             <tr>
-              <th className={th}>Podcast</th>
-              <th className={cn(th, "text-right")}>Episodes</th>
-              <th className={th}>Last episode</th>
+              <th className={th}>Project</th>
+              <th className={cn(th, "text-right")}>Recordings</th>
+              <th className={th}>Last recording</th>
               <th className={th}>Language</th>
               <th className={th}>Genre</th>
               <th className={th}>Teams</th>
@@ -442,7 +442,7 @@ export function PodcastsPage() {
         {!loading && !error && data?.length === 0 && (
           <EmptyState
             icon={PodcastIcon}
-            title="No podcasts yet"
+            title="No projects yet"
             action={
               can("editor") && (
                 <Button variant="primary" onClick={() => setCreating(true)}>
@@ -451,7 +451,7 @@ export function PodcastsPage() {
               )
             }
           >
-            {can("editor") ? "Create a podcast, then upload its episodes." : "Podcasts appear here once an editor has created them."}
+            {can("editor") ? "Create a project, then upload its recordings." : "Projects appear here once an editor has created them."}
           </EmptyState>
         )}
       </TableFrame>
@@ -481,7 +481,7 @@ export function EpisodesPage() {
           </RequireRole>
           <Button asChild>
             <Link to={`/ask?podcast=${encodeURIComponent(podcast)}`}>
-              <MessageSquareText aria-hidden /> Ask about this podcast
+              <MessageSquareText aria-hidden /> Ask about this project
             </Link>
           </Button>
           <RequireRole role="editor">
@@ -503,7 +503,7 @@ export function EpisodesPage() {
       />
       {error && (
         <Banner>
-          The episodes of {podcast} could not be loaded. {error.message}{" "}
+          The recordings of {podcast} could not be loaded. {error.message}{" "}
           <Button variant="link" onClick={reload}>
             Try again
           </Button>
@@ -513,7 +513,7 @@ export function EpisodesPage() {
         <table className="w-full border-collapse">
           <thead>
             <tr>
-              <th className={th}>Episode</th>
+              <th className={th}>Recording</th>
               <th className={th}>Published</th>
               <th className={cn(th, "text-right")}>Length</th>
               <th className={th}>Speakers</th>
@@ -545,7 +545,7 @@ export function EpisodesPage() {
         {!loading && !error && data?.length === 0 && (
           <EmptyState
             icon={PodcastIcon}
-            title="No episodes yet"
+            title="No recordings yet"
             action={
               can("editor") && (
                 <Button variant="primary" onClick={() => setUploading(true)}>
@@ -556,7 +556,7 @@ export function EpisodesPage() {
           >
             {can("editor")
               ? `Upload audio files of ${podcast}. They appear here once transcribed.`
-              : "Episodes appear here once an editor has uploaded them and they are transcribed."}
+              : "Recordings appear here once an editor has uploaded them and they are transcribed."}
           </EmptyState>
         )}
       </TableFrame>
@@ -583,7 +583,7 @@ export function EpisodePage() {
 
   return (
     <Page
-      title={data?.title ?? (loading ? "Episode" : "Episode not found")}
+      title={data?.title ?? (loading ? "Recording" : "Recording not found")}
       breadcrumb={
         <span>
           <Link to="/podcasts" className="hover:underline">
@@ -609,7 +609,7 @@ export function EpisodePage() {
             <Link
               to={`/ask?podcast=${encodeURIComponent(data.podcast_name)}&episode=${encodeURIComponent(data.episode_id)}&title=${encodeURIComponent(data.title)}`}
             >
-                <MessageSquareText aria-hidden /> Ask about this episode
+                <MessageSquareText aria-hidden /> Ask about this recording
               </Link>
             </Button>
           </div>
@@ -674,7 +674,7 @@ export function EpisodePage() {
           )}
           <section aria-label="Transcript" className="rounded-lg border border-border bg-card shadow-sm">
             <h2 className="border-b border-border bg-muted px-4 py-2 type-section-title">Transcript</h2>
-            {data.segments.length === 0 && <EmptyState title="No transcript yet">This episode has no transcribed segments.</EmptyState>}
+            {data.segments.length === 0 && <EmptyState title="No transcript yet">This recording has no transcribed segments.</EmptyState>}
             <ol>
               {data.segments.map((s, i) => (
                 <li

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { Activity, ClipboardList, FlaskConical, LogOut, MessageSquareText, Monitor, Moon, Podcast, ScrollText, Sun, TriangleAlert } from "lucide-react";
+import { Activity, ClipboardList, FlaskConical, FolderOpen, LogOut, MessageSquareText, Monitor, Moon, ScrollText, Sun, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/components/auth";
 import type { Role } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 const nav: { to: string; label: string; icon: typeof Activity; role: Role }[] = [
   { to: "/ask", label: "Ask", icon: MessageSquareText, role: "viewer" },
-  { to: "/podcasts", label: "Podcasts", icon: Podcast, role: "viewer" },
+  { to: "/podcasts", label: "Projects", icon: FolderOpen, role: "viewer" },
   { to: "/analysis", label: "Analysis", icon: FlaskConical, role: "viewer" },
   { to: "/questionnaires", label: "Questionnaires", icon: ClipboardList, role: "viewer" },
   { to: "/processing", label: "Processing", icon: Activity, role: "editor" },
@@ -137,7 +137,7 @@ export function AppShell() {
           <div role="status" className="flex items-start gap-2 border-b border-warning bg-warning-soft px-4 py-2 type-caption text-foreground">
             <TriangleAlert className="mt-px size-4 shrink-0 text-warning" aria-hidden />
             <span>
-              <b className="font-semibold">Sign-in is off.</b> Everyone who can reach YakHack acts as an admin and sees every team's podcasts. Start
+              <b className="font-semibold">Sign-in is off.</b> Everyone who can reach YakHack acts as an admin and sees every team's projects. Start
               the API with <code className="type-data">AUTH_MODE=oidc</code> to require sign-in.
             </span>
           </div>

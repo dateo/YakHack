@@ -59,7 +59,7 @@ describe("questionnaire views", () => {
     );
     expect(host.textContent).toContain("Feedback");
     expect([...host.querySelectorAll("li span")].map((s) => s.textContent)).toEqual(
-      expect.arrayContaining(["Newsroom Daily", "1 episode", "2 questions", "version 2", "1 answer"]),
+      expect.arrayContaining(["Newsroom Daily", "1 recording", "2 questions", "version 2", "1 answer"]),
     );
   });
 

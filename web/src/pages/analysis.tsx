@@ -73,20 +73,20 @@ export function AnalysisPage() {
       actions={
         can("editor") && (
           <Button variant="primary" onClick={() => setCreating(true)}>
-            <Plus aria-hidden /> New project
+            <Plus aria-hidden /> New analysis
           </Button>
         )
       }
     >
       <p className="max-w-prose text-muted-foreground">
-        A project codes episodes against a category system you own: definitions, anchor examples and coding rules.
+        An analysis codes recordings against a category system you own: definitions, anchor examples and coding rules.
         The AI applies the categories and proposes new ones; it never changes them on its own.
       </p>
       {projects.error && <Banner>{projects.error.message}</Banner>}
       {projects.slow && !projects.data && <Skeleton className="h-24" />}
       {projects.data && projects.data.length === 0 && (
-        <EmptyState icon={FlaskConical} title="No analysis projects yet">
-          Start one with a research question and the podcasts to analyse.
+        <EmptyState icon={FlaskConical} title="No analyses yet">
+          Start one with a research question and the projects to analyse.
         </EmptyState>
       )}
       <ul className="flex flex-col gap-2">
@@ -158,13 +158,13 @@ function NewProjectSheet({ open, onClose, onCreated }: { open: boolean; onClose:
     <SideSheet
       open={open}
       onClose={onClose}
-      title="New analysis project"
-      description="The codebook comes next, on the project page."
+      title="New analysis"
+      description="The codebook comes next, on the analysis page."
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" disabled={!ready || busy} onClick={() => void create()}>
-            Create project
+            Create analysis
           </Button>
         </>
       }
@@ -178,7 +178,7 @@ function NewProjectSheet({ open, onClose, onCreated }: { open: boolean; onClose:
           <Textarea id="ap-question" value={question} onChange={(e) => setQuestion(e.target.value)} />
         </Field>
         <fieldset className="flex flex-col gap-2">
-          <legend className="type-label">Podcasts in the corpus</legend>
+          <legend className="type-label">Projects in the corpus</legend>
           {podcasts.data?.map((pod) => (
             <Checkbox
               key={pod.podcast_name}
@@ -190,10 +190,10 @@ function NewProjectSheet({ open, onClose, onCreated }: { open: boolean; onClose:
               }
             />
           ))}
-          {podcasts.data?.length === 0 && <p className="text-muted-foreground">No podcasts you can see yet.</p>}
+          {podcasts.data?.length === 0 && <p className="text-muted-foreground">No projects you can see yet.</p>}
         </fieldset>
         <div className="grid grid-cols-2 gap-3">
-          <Field id="ap-from" label="Episodes from" help="Optional. Undated episodes then count as outside.">
+          <Field id="ap-from" label="Recordings from" help="Optional. Undated recordings then count as outside.">
             <Input id="ap-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
           </Field>
           <Field id="ap-to" label="to">
@@ -237,14 +237,14 @@ export function AnalysisProjectPage() {
 
   if (loaded.error) {
     return (
-      <Page title="Analysis project" breadcrumb={<Link to="/analysis">Analysis</Link>}>
+      <Page title="Analysis" breadcrumb={<Link to="/analysis">Analysis</Link>}>
         <Banner>{loaded.error.message}</Banner>
       </Page>
     );
   }
   if (!project) {
     return (
-      <Page title="Analysis project" breadcrumb={<Link to="/analysis">Analysis</Link>}>
+      <Page title="Analysis" breadcrumb={<Link to="/analysis">Analysis</Link>}>
         {loaded.slow && <Skeleton className="h-40" />}
       </Page>
     );
@@ -269,7 +269,7 @@ export function AnalysisProjectPage() {
         </div>
         <ProjectExports project={project} onChange={setProject} />
       </section>
-      <div role="tablist" aria-label="Project" className="flex gap-1 border-b border-border">
+      <div role="tablist" aria-label="Analysis" className="flex gap-1 border-b border-border">
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -331,7 +331,7 @@ function CodebookTab({ project, onChange, reload }: { project: Project; onChange
           {error}{" "}
           {error.includes("changed since") && (
             <Button variant="link" onClick={reload}>
-              Reload the project
+              Reload the analysis
             </Button>
           )}
         </Banner>
@@ -1461,7 +1461,7 @@ export function ReviewPage() {
       title="Review codings"
       breadcrumb={
         <>
-          <Link to="/analysis">Analysis</Link> / <Link to={`/analysis/${projectId}`}>{project.data?.title ?? "Project"}</Link>
+          <Link to="/analysis">Analysis</Link> / <Link to={`/analysis/${projectId}`}>{project.data?.title ?? "Analysis"}</Link>
         </>
       }
       wide
@@ -1503,7 +1503,7 @@ export function ReviewPage() {
             ))}
           </Select>
         </Field>
-        <Field id="rv-ep" label="Episode">
+        <Field id="rv-ep" label="Recording">
           <Select id="rv-ep" value={filter.episode_id ?? ""} onChange={(e) => set({ episode_id: e.target.value || undefined })}>
             <option value="">All</option>
             {q?.episodes.map((e) => (
@@ -1808,7 +1808,7 @@ function PromptsTab({ project, onChange }: { project: Project; onChange: (p: Pro
           <PromptPreview title={`Coding (${view.data.coding.prompt_version}), for each unit`} parts={view.data.coding.parts} />
           <PromptPreview title={`Suggested categories (${view.data.suggestions.prompt_version})`} parts={view.data.suggestions.parts} />
           <details>
-            <summary className="cursor-pointer type-label">Summary and fact check (per episode, read-only)</summary>
+            <summary className="cursor-pointer type-label">Summary and fact check (per recording, read-only)</summary>
             <p className="mt-1 type-caption text-muted-foreground">{view.data.read_only.note}</p>
             <pre className="mt-2 whitespace-pre-wrap rounded-md bg-muted px-3 py-2 type-caption">{view.data.read_only.summary.text}</pre>
             <pre className="mt-2 whitespace-pre-wrap rounded-md bg-muted px-3 py-2 type-caption">{view.data.read_only.support_check.text}</pre>
@@ -1822,7 +1822,7 @@ function PromptsTab({ project, onChange }: { project: Project; onChange: (p: Pro
 const partStyle: Record<PromptPart["kind"], { label: string; className: string }> = {
   fixed: { label: "fixed", className: "border-border bg-muted" },
   guidance: { label: "your guidance", className: "border-primary bg-primary-soft" },
-  material: { label: "from the project", className: "border-border bg-card" },
+  material: { label: "from the analysis", className: "border-border bg-card" },
 };
 
 export function PromptPreview({ title, parts }: { title: string; parts: PromptPart[] }) {
@@ -1882,8 +1882,8 @@ function ProjectExports({ project, onChange }: { project: Project; onChange: (p:
           disabled={!can("editor")}
           onChange={(e) => void setStyle(e.target.value as "apa" | "de")}
         >
-          <option value="apa">APA 7: (Podcast, 2019, 12:34)</option>
-          <option value="de">Deutsch: (Podcast 2019, Min. 12:34)</option>
+          <option value="apa">APA 7: (Project, 2019, 12:34)</option>
+          <option value="de">Deutsch: (Project 2019, Min. 12:34)</option>
         </Select>
       </Field>
       <ExportButtons
@@ -1945,7 +1945,7 @@ function HypothesesTab({ project }: { project: Project }) {
     <div className="flex flex-col gap-4">
       <p className="max-w-prose text-muted-foreground">
         Test a statement against the corpus. YakHack searches about 100 passages, judges each one (supports, contradicts,
-        neutral) with the words that show it, counts them per episode and speaker, and summarises both sides with the
+        neutral) with the words that show it, counts them per recording and speaker, and summarises both sides with the
         passages cited. It gives no verdict of its own: the passages are the result.
       </p>
       {error && <Banner>{error}</Banner>}
@@ -2042,7 +2042,7 @@ export function HypothesisResult({ check }: { check: HypothesisCheck }) {
       )}
       {check.counts && check.counts.episodes.length > 0 && (
         <div className="grid gap-3 md:grid-cols-2">
-          <SideTable title="Per episode" rows={check.counts.episodes.map((e) => ({ name: e.title ?? e.episode_id, ...e }))} />
+          <SideTable title="Per recording" rows={check.counts.episodes.map((e) => ({ name: e.title ?? e.episode_id, ...e }))} />
           <SideTable title="Per speaker" rows={check.counts.speakers.map((s) => ({ name: s.speaker, ...s }))} />
         </div>
       )}

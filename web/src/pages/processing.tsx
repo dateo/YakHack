@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 const services = [
   { key: "opensearch", label: "Search index", icon: Database, what: "OpenSearch stores transcripts and answers searches." },
   { key: "llm", label: "Language model", icon: Sparkles, what: "Writes summaries and answers questions." },
-  { key: "seaweedfs", label: "Audio storage", icon: HardDrive, what: "Keeps the episode audio (SeaweedFS or any S3 storage)." },
+  { key: "seaweedfs", label: "Audio storage", icon: HardDrive, what: "Keeps the recordings' audio (SeaweedFS or any S3 storage)." },
 ] as const;
 
 function tone(h?: Health) {
@@ -251,13 +251,13 @@ export function ProcessingPage() {
           </div>
         ) : jobs.length === 0 ? (
           <EmptyState icon={ListOrdered} title="Nothing queued">
-            Upload episodes from a podcast's page; they line up here and are transcribed one after another.
+            Upload recordings from a project's page; they line up here and are transcribed one after another.
           </EmptyState>
         ) : (
           <table className="w-full border-collapse">
             <thead>
               <tr>
-                {["Episode", "Podcast", "State", "Time", ""].map((h) => (
+                {["Recording", "Project", "State", "Time", ""].map((h) => (
                   <th key={h} className="h-9 border-b border-border px-3 text-left type-label text-muted-foreground">
                     {h}
                   </th>
@@ -285,7 +285,7 @@ export function ProcessingPage() {
                   <td className="border-b border-border px-3 py-2 text-right type-table">
                     {j.status === "done" && j.episode_id && (
                       <Link to={`/episodes/${encodeURIComponent(j.episode_id)}`} className="text-primary hover:underline">
-                        Open episode
+                        Open recording
                       </Link>
                     )}
                   </td>

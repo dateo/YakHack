@@ -12,15 +12,15 @@ Processing shows whether YakHack can work, and what it is working on.
   - Without the search index, nothing can be read or asked.
   - Without the language model, there are no summaries, Ask cannot answer, and analysis runs fail.
   - Without audio storage, uploads and processing fail; existing transcripts can still be read and asked about.
-- **Now**: whether an episode is being processed right now.
-- **Queue**: the uploads and re-processing jobs, newest first, with their state (**Queued**, **Processing**, **Done** or **Failed**) and how long they took. **Open episode** opens a finished one; a failed job says why.
+- **Now**: whether a recording is being processed right now.
+- **Queue**: the uploads and re-processing jobs, newest first, with their state (**Queued**, **Processing**, **Done** or **Failed**) and how long they took. **Open recording** opens a finished one; a failed job says why.
 - **Live log**: the server's log as it is written. **Pause** stops it scrolling while you read.
 
-Episodes are processed one after another, because a transcription uses the whole machine. The queue lives in memory: after a restart of YakHack, its history is gone, but the episodes stay.
+Recordings are processed one after another, because a transcription uses the whole machine. The queue lives in memory: after a restart of YakHack, its history is gone, but the recordings stay.
 
 ## Access log (admins)
 
-The access log lists every change, every refused request and every question asked, newest first: who, what, on which podcast or episode, whether it was allowed, and from which address.
+The access log lists every change, every refused request and every question asked, newest first: who, what, on which project or recording, whether it was allowed, and from which address.
 
 ![The Access log with the changes made in a session](images/access-log.png)
 
