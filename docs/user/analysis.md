@@ -44,7 +44,7 @@ The **Coding** tab shows the run's progress and how many units each category got
 
 ![A finished run: codes per category and the coded units with the words the AI took as evidence](images/analysis-coding.png)
 
-Then **review** ("Review codings"): accept codes that fit, reject the ones that do not (say why), and add categories the AI missed. "Least certain first" puts the doubtful ones on top. Every decision is kept with your name and the time.
+Then **review** ("Review codings"): accept codes that fit, reject the ones that do not (say why), and add categories the AI missed. "Lowest self-rating first" puts the codes the model rated lowest on top. Each AI code shows the model's rating of itself as **rated high, medium or low** (high from 0.8, medium from 0.6); the review card shows the number. It is not a probability and is not used to count anything: how far the codes can be trusted is measured by the agreement with people (step 6). Every decision is kept with your name and the time.
 
 ![Reviewing codings: accept or reject each code, or add a category the AI missed](images/analysis-review.png)
 

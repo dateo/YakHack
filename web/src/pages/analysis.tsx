@@ -44,6 +44,7 @@ import {
   type Unit,
 } from "@/lib/analysis";
 import { formatDate, formatTimestamp } from "@/lib/format";
+import { BAND_LIMITS, codeRatingText, selfRatingText } from "@/lib/evidence";
 import { SummaryStatements } from "@/pages/library";
 import { useAsync } from "@/lib/use-async";
 import { cn } from "@/lib/utils";
@@ -830,6 +831,24 @@ export function MarkedText({ text, quotes }: { text: string; quotes: string[] })
   return <>{parts}</>;
 }
 
+/** What "rated high" next to an AI code means (accuracy plan: self-ratings as bands). */
+export function CodingRatingLegend() {
+  return (
+    <details className="type-caption text-muted-foreground" data-testid="coding-legend">
+      <summary className="cursor-pointer text-subtle-foreground hover:text-foreground">How to read the codes</summary>
+      <ul className="mt-1 flex flex-col gap-1">
+        <li>
+          <b className="font-medium text-foreground">rated high, medium, low</b>: the coding model&apos;s rating of itself that the
+          category applies (high from {BAND_LIMITS.high}, medium from {BAND_LIMITS.medium}). It is not a probability: the model is not
+          calibrated. The number is shown when you review the unit.
+        </li>
+        <li>A code counts only with words from its unit as evidence (marked in the text); a crossed-out code had none and does not count.</li>
+        <li>How far the codes can be trusted is measured by the agreement with people (kappa per category), not by the rating.</li>
+      </ul>
+    </details>
+  );
+}
+
 function UnitList({ projectId, runId, categoryId }: { projectId: string; runId: string; categoryId: string | null }) {
   const [units, setUnits] = useState<CodedUnit[]>([]);
   const [offset, setOffset] = useState(0);
@@ -844,6 +863,7 @@ function UnitList({ projectId, runId, categoryId }: { projectId: string; runId: 
       <p className="type-caption text-muted-foreground">
         {total} {categoryId ? "units in this category" : "coded units"}, in transcript order
       </p>
+      <CodingRatingLegend />
       <ul className="flex flex-col gap-2">
         {units.map((u) => (
           <li key={u.unit_id} className="rounded-md border border-border bg-card px-3 py-2">
@@ -861,7 +881,7 @@ function UnitList({ projectId, runId, categoryId }: { projectId: string; runId: 
               {u.codes.map((c) => (
                 <Chip key={c.category_id} className="bg-primary-soft text-primary">
                   {c.category_name}
-                  {c.confidence != null && ` · ${Math.round(c.confidence * 100)} %`}
+                  {c.confidence != null && ` · ${codeRatingText(c.confidence)}`}
                 </Chip>
               ))}
               {u.rejected?.map((c) => (
@@ -1516,7 +1536,7 @@ export function ReviewPage() {
         </Field>
         <Checkbox
           id="rv-unsure"
-          label="Least certain first"
+          label="Lowest self-rating first"
           checked={filter.max_confidence != null}
           onChange={(e) => set({ max_confidence: e.target.checked ? 1 : undefined })}
         />
@@ -1527,6 +1547,7 @@ export function ReviewPage() {
           onChange={(e) => set({ include_uncoded: e.target.checked })}
         />
       </div>
+      <CodingRatingLegend />
       {q && q.total === 0 && <EmptyState title="Nothing to review here">Change the filters to see other units.</EmptyState>}
       <ul className="flex flex-col gap-3">
         {q?.units.map((item) => (
@@ -1621,7 +1642,12 @@ export function ReviewCard({
               <span>
                 <span className="type-label">{c.category_name}</span>{" "}
                 <span className="type-caption text-muted-foreground">
-                  {c.confidence != null && `${Math.round(c.confidence * 100)} % · `}“{c.quote}”
+                  {c.confidence != null && (
+                    <span data-rating title={selfRatingText(c.confidence, "coding model")}>
+                      {selfRatingText(c.confidence, "coding model").split(":")[0]} self-rating ·{" "}
+                    </span>
+                  )}
+                  “{c.quote}”
                 </span>
               </span>
               <span className="flex gap-1" role="group" aria-label={`Decision on ${c.category_name}`}>
