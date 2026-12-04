@@ -26,6 +26,8 @@ import {
   type Project,
   type Run,
   kappaText,
+  alphaText,
+  shareText,
   type Agreement,
   decisionsFrom,
   type Comparison,
@@ -1190,7 +1192,9 @@ export function AgreementTable({ agreement }: { agreement: Agreement }) {
     <div className="flex flex-col gap-2">
       <p className="type-caption text-muted-foreground">
         Coded so far: {coders.map(([name, n]) => `${name} ${n} of ${agreement.units}`).join(" · ")}. Kappa per category:
-        above 0.6 substantial, above 0.8 almost perfect agreement (Landis and Koch). Few units with a category make it unstable.
+        above 0.6 substantial, above 0.8 almost perfect agreement (Landis and Koch). The 95 % interval (bootstrap over the units)
+        shows how far kappa could move with another sample; a wide one means few units carry the category, and none is given when too
+        few do. Krippendorff&apos;s alpha is the same agreement measured the way many journals ask for.
       </p>
       {agreement.categories.some((c) => c.below_target) && (
         <Banner tone="warning">
@@ -1205,6 +1209,7 @@ export function AgreementTable({ agreement }: { agreement: Agreement }) {
               <th className="py-1 pr-3 font-medium">Category</th>
               <th className="py-1 pr-3 font-medium">Compared</th>
               <th className="py-1 pr-3 font-medium">Kappa</th>
+              <th className="py-1 pr-3 font-medium">Alpha</th>
               <th className="py-1 pr-3 font-medium">Units: both · only first · only second · neither</th>
             </tr>
           </thead>
@@ -1229,6 +1234,9 @@ export function AgreementTable({ agreement }: { agreement: Agreement }) {
                   </td>
                   <td className="py-1 pr-3 tabular" data-kappa={r.kappa ?? ""}>
                     {kappaText(r)}
+                  </td>
+                  <td className="py-1 pr-3 tabular" data-alpha={r.alpha ?? ""}>
+                    {alphaText(r)}
                   </td>
                   <td className="py-1 pr-3 tabular">
                     {r.both} · {r.only_a} · {r.only_b} · {r.neither}
@@ -2032,6 +2040,7 @@ export function HypothesisResult({ check }: { check: HypothesisCheck }) {
   const byId = Object.fromEntries(passages.map((p) => [p.segment_id, p]));
   const sides = (["supports", "contradicts", "neutral"] as const).map((v) => ({ v, items: passages.filter((p) => p.judgement.verdict === v) }));
   const dropped = passages.filter((p) => !["supports", "contradicts", "neutral"].includes(p.judgement.verdict)).length;
+  const relevant = check.counts ? check.counts.total.supports + check.counts.total.contradicts + check.counts.total.neutral : 0;
   return (
     <div className="mt-3 flex flex-col gap-3">
       {check.counts && (
@@ -2040,6 +2049,13 @@ export function HypothesisResult({ check }: { check: HypothesisCheck }) {
           <span className="type-caption text-muted-foreground">
             of {passages.length} passages found; {dropped} irrelevant or without evidence. Searched for: {check.queries?.join(" · ")}
           </span>
+        </p>
+      )}
+      {check.counts && relevant > 0 && (
+        <p className="type-caption text-muted-foreground" data-testid="side-shares">
+          Of the {relevant} relevant passages found: supports {shareText(check.counts.total.supports, relevant)}, contradicts{" "}
+          {shareText(check.counts.total.contradicts, relevant)}, neutral {shareText(check.counts.total.neutral, relevant)}. The intervals
+          (Wilson) only cover chance among the passages found, not what the search missed.
         </p>
       )}
       {check.counts && (

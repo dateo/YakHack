@@ -204,6 +204,11 @@ export interface Comparison {
   b: string;
   n: number;
   kappa: number | null;
+  /** 95 % percentile bootstrap interval over the units; null when too few units carry the category */
+  kappa_low?: number | null;
+  kappa_high?: number | null;
+  /** Krippendorff's alpha, nominal; null when every value is the same */
+  alpha?: number | null;
   observed: number | null;
   both: number;
   only_a: number;
@@ -528,11 +533,38 @@ export function fieldLabel(field: string): string {
   return field.replace(/_/g, " ");
 }
 
-/** "0.62 (substantial)" / "not defined (no unit coded this way)". */
+/** "0.62 (substantial), 95 % CI 0.41–0.80" / "not defined (agreement 100 %)". */
 export function kappaText(c: Comparison): string {
   if (c.n === 0) return "no units coded by both";
   if (c.kappa === null) return `not defined (agreement ${Math.round((c.observed ?? 0) * 100)} %)`;
-  return `${c.kappa.toFixed(2)} (${c.strength})`;
+  const ci = c.kappa_low != null && c.kappa_high != null ? `, 95 % CI ${c.kappa_low.toFixed(2)}–${c.kappa_high.toFixed(2)}` : "";
+  return `${c.kappa.toFixed(2)} (${c.strength})${ci}`;
+}
+
+/** Krippendorff's alpha, or a dash where it is not defined. */
+export function alphaText(c: Comparison): string {
+  return c.alpha == null ? "–" : c.alpha.toFixed(2);
+}
+
+/**
+ * Wilson score interval (95 %) for k of n: better than "share ± 2 SE" for small n
+ * and shares near 0 or 1. Returns [low, high] as shares, or null without passages.
+ */
+export function wilson(k: number, n: number, z = 1.96): [number, number] | null {
+  if (n <= 0) return null;
+  const p = k / n;
+  const denom = 1 + (z * z) / n;
+  const centre = (p + (z * z) / (2 * n)) / denom;
+  const half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / denom;
+  return [Math.max(0, centre - half), Math.min(1, centre + half)];
+}
+
+/** "12 of 40 (30 %, 95 % CI 18–45 %)" */
+export function shareText(k: number, n: number): string {
+  const ci = wilson(k, n);
+  if (!ci) return `${k} of ${n}`;
+  const pct = (x: number) => Math.round(x * 100);
+  return `${k} of ${n} (${pct(k / n)} %, 95 % CI ${pct(ci[0])}–${pct(ci[1])} %)`;
 }
 
 /** The decisions a review form produces: per AI code accepted/rejected, plus added categories. */

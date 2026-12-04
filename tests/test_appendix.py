@@ -17,7 +17,7 @@ RUN = {"run_id": "r1", "status": "done", "version": 1, "model": "gemma3:12b", "p
        "temperature": 0}
 AGREEMENT = {"sample": {"size": 20, "run_id": "r1", "seed": 7}, "result": {
     "coded_by": {"anna": 20}, "categories": [{"name": "Trust in the state", "below_target": True, "comparisons": [
-        {"a": "AI", "b": "anna", "n": 20, "kappa": 0.55, "both": 4, "only_a": 2, "only_b": 1, "neither": 13}]}]}}
+        {"a": "AI", "b": "anna", "n": 20, "kappa": 0.55, "kappa_low": 0.21, "kappa_high": 0.83, "alpha": 0.54, "both": 4, "only_a": 2, "only_b": 1, "neither": 13}]}]}}
 STABILITY = {"a": RUN, "identical": 0.95, "categories": [
     {"name": "Trust in the state", "in": "both", "kappa": 0.9, "below_target": False}]}
 
@@ -31,7 +31,7 @@ def test_the_appendix_states_models_versions_agreement_and_targets():
                  "| 1 / 0 |", "- Guidance for coding: Be strict.", "- Language of notes: Deutsch",
                  "| r1 (done) | 1 | gemma3:12b | coding-4 | 40 | 1 | 2026-12-02 | 1.4.0 |", "temperature 0",
                  "Run r1: 12 of 40 coded units reviewed.", "| Trust in the state | 9 | 2 | 1 |",
-                 "Sample of 20 units from run r1 (seed 7), coded by anna (20).", "| AI – anna | 20 | 0.55 | 4 / 2 / 1 / 13 |",
+                 "Sample of 20 units from run r1 (seed 7), coded by anna (20).", "| AI – anna | 20 | 0.55 [0.21, 0.83] | 0.54 | 4 / 2 / 1 / 13 |", "percentile bootstrap",
                  "95% of the units coded identically", "| Trust in the state | 0.90 |",
                  "| Agreement with people, kappa ≥ 0.7 per category | missed (below the target: Trust in the state) |",
                  "| Stability between runs, kappa ≥ 0.8 per category | met |", "Landis, J. R., & Koch",

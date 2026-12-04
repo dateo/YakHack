@@ -48,9 +48,11 @@ T = {
         "agreement": "Agreement between the AI and people",
         "agreement_text": ("Per category, Cohen's kappa over a random sample of units coded by people without seeing the "
                            "AI's codes (blind), as \"applies / does not apply\". Words after Landis and Koch (1977). "
-                           "Target: kappa ≥ {target} per category."),
+                           "Target: kappa ≥ {target} per category. In brackets the 95 % interval (percentile bootstrap "
+                           "over the units, 2,000 draws); none where too few units carry the category. Krippendorff's alpha "
+                           "(nominal) next to it."),
         "sample_line": "Sample of {size} units from run {run} (seed {seed}), coded by {coders}.",
-        "kappa_cols": "Category | Compared | n | Kappa | Both / only first / only second / neither",
+        "kappa_cols": "Category | Compared | n | Kappa [95 % CI] | Alpha | Both / only first / only second / neither",
         "no_agreement": "No sample coded by people yet.",
         "stability": "Stability between runs",
         "stability_text": "Two runs with the same settings (version {version}, {model}, {prompt}): {identical} of the units coded identically. Target: kappa ≥ {target} per category.",
@@ -114,9 +116,11 @@ T = {
         "agreement": "Übereinstimmung zwischen KI und Menschen",
         "agreement_text": ("Je Kategorie Cohens Kappa über eine Zufallsstichprobe von Einheiten, die Menschen ohne Kenntnis der "
                            "KI-Codes (blind) kodierten, als \"trifft zu / trifft nicht zu\". Bezeichnungen nach Landis und Koch "
-                           "(1977). Ziel: Kappa ≥ {target} je Kategorie."),
+                           "(1977). Ziel: Kappa ≥ {target} je Kategorie. In Klammern das 95-%-Intervall (Perzentil-Bootstrap "
+                           "über die Einheiten, 2.000 Ziehungen); keines, wo zu wenige Einheiten die Kategorie tragen. "
+                           "Daneben Krippendorffs Alpha (nominal)."),
         "sample_line": "Stichprobe von {size} Einheiten aus Lauf {run} (Seed {seed}), kodiert von {coders}.",
-        "kappa_cols": "Kategorie | Verglichen | n | Kappa | Beide / nur erste / nur zweite / keine",
+        "kappa_cols": "Kategorie | Verglichen | n | Kappa [95-%-KI] | Alpha | Beide / nur erste / nur zweite / keine",
         "no_agreement": "Noch keine von Menschen kodierte Stichprobe.",
         "stability": "Stabilität zwischen Läufen",
         "stability_text": "Zwei Läufe mit gleichen Einstellungen (Version {version}, {model}, {prompt}): {identical} der Einheiten gleich kodiert. Ziel: Kappa ≥ {target} je Kategorie.",
@@ -161,8 +165,12 @@ def _cell(text: Any) -> str:
     return " ".join(str(text if text is not None else "").split()).replace("|", "\\|")
 
 
-def _kappa(value: Optional[float], t: Dict[str, Any]) -> str:
-    return t["undefined"] if value is None else f"{value:.2f}"
+def _kappa(value: Optional[float], t: Dict[str, Any], row: Optional[Dict[str, Any]] = None) -> str:
+    """Kappa with its 95 % interval when the row has one: "0.55 [0.21, 0.83]"."""
+    if value is None:
+        return t["undefined"]
+    low, high = (row or {}).get("kappa_low"), (row or {}).get("kappa_high")
+    return f"{value:.2f}" + (f" [{low:.2f}, {high:.2f}]" if low is not None and high is not None else "")
 
 
 def method_appendix(project: Dict[str, Any], runs: Sequence[Dict[str, Any]], reviews: Dict[str, Dict[str, Any]],
@@ -244,11 +252,11 @@ def method_appendix(project: Dict[str, Any], runs: Sequence[Dict[str, Any]], rev
         sample, result = a["sample"], a["result"]
         coders = ", ".join(f"{name} ({n})" for name, n in result["coded_by"].items())
         out += [t["sample_line"].format(size=sample.get("size"), run=sample.get("run_id"), seed=sample.get("seed"),
-                                        coders=coders), "", f"| {t['kappa_cols']} |", "|---|---|---|---|---|"]
+                                        coders=coders), "", f"| {t['kappa_cols']} |", "|---|---|---|---|---|---|"]
         for c in result["categories"]:
             for i, r in enumerate(c["comparisons"]):
                 out.append(f"| {_cell(c['name']) if i == 0 else ''} | {r['a']} – {r['b']} | {r['n']} | "
-                           f"{_kappa(r['kappa'], t)} | {r['both']} / {r['only_a']} / {r['only_b']} / {r['neither']} |")
+                           f"{_kappa(r['kappa'], t, r)} | {_kappa(r.get('alpha'), t)} | {r['both']} / {r['only_a']} / {r['only_b']} / {r['neither']} |")
             if c.get("below_target"):
                 below_people.append(c["name"])
         out.append("")
@@ -263,7 +271,7 @@ def method_appendix(project: Dict[str, Any], runs: Sequence[Dict[str, Any]], rev
                 f"| {t['name']} | {t['kappa_cols'].split('|')[3].strip()} |", "|---|---|"]
         for c in stability["categories"]:
             if c.get("in") == "both":
-                out.append(f"| {_cell(c['name'])} | {_kappa(c.get('kappa'), t)} |")
+                out.append(f"| {_cell(c['name'])} | {_kappa(c.get('kappa'), t, c)} |")
                 if c.get("below_target"):
                     below_runs.append(c["name"])
         out.append("")

@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
-import { decisionsFrom, freezeProblems, kappaText, runProgress, showValue, type Comparison, type HistoryEntry, type Run } from "@/lib/analysis";
+import { alphaText, decisionsFrom, freezeProblems, kappaText, runProgress, shareText, showValue, wilson, type Comparison, type HistoryEntry, type Run } from "@/lib/analysis";
 import { AgreementTable, CategoryChanges, CodingRatingLegend, ComparisonView, HistoryList, HypothesisResult, MarkedText, PromptPreview, sidesText } from "@/pages/analysis";
 import { MemoryRouter } from "react-router-dom";
 
@@ -90,6 +90,16 @@ describe("agreement with people (#52 slice 5)", () => {
     expect(kappaText(row({}))).toBe("0.62 (substantial)");
     expect(kappaText(row({ kappa: null, observed: 1, strength: "not defined" }))).toBe("not defined (agreement 100 %)");
     expect(kappaText(row({ n: 0 }))).toBe("no units coded by both");
+    expect(kappaText(row({ kappa_low: 0.41, kappa_high: 0.8 }))).toBe("0.62 (substantial), 95 % CI 0.41–0.80");
+    expect([alphaText(row({ alpha: 0.6 })), alphaText(row({ alpha: null }))]).toEqual(["0.60", "–"]);
+  });
+
+  it("gives Wilson intervals for shares (the plan's example: 12 of 40)", () => {
+    expect(shareText(12, 40)).toBe("12 of 40 (30 %, 95 % CI 18–45 %)");
+    const [low, high] = wilson(0, 10)!;
+    expect(low).toBe(0);
+    expect(high).toBeCloseTo(0.2775, 3);
+    expect(wilson(0, 0)).toBeNull();
   });
 
   it("lists each category's comparisons with their counts", () => {
@@ -104,7 +114,7 @@ describe("agreement with people (#52 slice 5)", () => {
     );
     expect(host.textContent).toContain("anna 40 of 40 · ben 12 of 40");
     const cells = [...host.querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
-    expect(cells[0]).toEqual(["Trust", "AI – anna", "0.62 (substantial)", "8 · 2 · 2 · 28"]);
+    expect(cells[0]).toEqual(["Trust", "AI – anna", "0.62 (substantial)", "–", "8 · 2 · 2 · 28"]);
     expect(cells[1].slice(0, 3)).toEqual(["", "anna – ben", "0.40 (fair)"]);
   });
 
@@ -227,6 +237,7 @@ describe("hypothesis check (#54)", () => {
     expect(host.querySelector("[data-badge]")?.textContent).toBe("supported · high");
     expect(host.textContent).toContain("(gemma3:12b)");
     expect(host.querySelector('[data-testid="recall-note"]')?.textContent).toContain("Completeness not measured.");
+    expect(host.querySelector('[data-testid="side-shares"]')?.textContent).toContain("Of the 1 relevant passages found: supports 1 of 1 (100 %, 95 % CI 21–100 %)");
     expect(host.querySelector("mark")?.textContent).toBe("Das Vertrauen");
     expect(sidesText({ supports: 2, contradicts: 1, neutral: 0 })).toBe("2 support, 1 contradict, 0 neutral");
   });
