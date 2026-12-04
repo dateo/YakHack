@@ -104,7 +104,7 @@ def test_failure_is_recorded_and_next_job_still_runs():
         return "ep1"
 
     async def silent(job):
-        raise JobFailed("Processing finished without storing the episode; see the log.")
+        raise JobFailed("Processing finished without storing the recording; see the log.")
 
     queue, _ = make_queue({KIND_UPLOAD: flaky, KIND_REPROCESS: silent})
     bad = queue.enqueue(KIND_UPLOAD, "Pod", "Pod/bad.mp3")
@@ -119,7 +119,7 @@ def test_failure_is_recorded_and_next_job_still_runs():
     assert bad.status == "failed" and bad.error == "Processing failed: decoder exploded"
     assert good.status == "done" and good.error is None
     assert quiet.status == "failed"
-    assert quiet.error == "Processing finished without storing the episode; see the log."
+    assert quiet.error == "Processing finished without storing the recording; see the log."
     assert not queue.has_pending()
 
 

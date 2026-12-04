@@ -85,7 +85,7 @@ def validate_teams(raw: Any) -> List[str]:
                 f"{team!r} is not a valid team name: use letters, digits, spaces, dots, dashes or underscores (up to 63)."
             )
     if len(teams) > MAX_TEAMS:
-        raise TeamValidationError(f"A podcast can belong to at most {MAX_TEAMS} teams.")
+        raise TeamValidationError(f"A project can belong to at most {MAX_TEAMS} teams.")
     return teams
 
 
@@ -99,9 +99,9 @@ def teams_for_new_podcast(access: Access, requested: Any) -> List[str]:
     if access.everything:
         return teams
     if not access.teams:
-        raise TeamPermissionError("You are not in a team yet, so a podcast you create would be visible to nobody. Ask a YakHack admin to add you to a team.")
+        raise TeamPermissionError("You are not in a team yet, so a project you create would be visible to nobody. Ask a YakHack admin to add you to a team.")
     if not teams:
-        raise TeamValidationError("Choose at least one of your teams for the podcast.")
+        raise TeamValidationError("Choose at least one of your teams for the project.")
     foreign = [t for t in teams if t not in access.teams]
     if foreign:
         raise TeamPermissionError(f"You can only choose your own teams; you are not in {', '.join(foreign)}.")

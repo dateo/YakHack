@@ -27,7 +27,7 @@ import json
 import re
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
-HYPOTHESIS_PROMPT_VERSION = "hypothesis-2"  # no preamble in the summary
+HYPOTHESIS_PROMPT_VERSION = "hypothesis-3"  # transcripts of recordings, not podcasts
 MAX_CANDIDATES = 100
 PER_QUERY = 40
 MAX_QUERIES = 5
@@ -39,7 +39,7 @@ COUNTED = ("supports", "contradicts", "neutral")
 
 def queries_prompt(statement: str, research_question: str = "") -> str:
     return (
-        "You prepare a search in podcast transcripts. Write short search queries (a few words each) that find "
+        "You prepare a search in transcripts of recordings. Write short search queries (a few words each) that find "
         "passages relevant to the statement below: passages that would support it AND passages that would "
         "contradict it, using the words speakers would likely say. Write them in the transcripts' language "
         "(the language of the statement unless told otherwise).\n\n"

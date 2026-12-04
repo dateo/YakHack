@@ -95,10 +95,10 @@ def check_episode(questionnaire: Dict[str, Any], episode_id: Optional[str]) -> O
     allowed = questionnaire.get("episode_ids") or []
     episode_id = (episode_id or "").strip() or None
     if allowed and episode_id not in allowed:
-        raise QuestionnaireValidationError("Choose the episode you answer about." if not episode_id
-                                           else f"Episode {episode_id} is not one this questionnaire asks about.")
+        raise QuestionnaireValidationError("Choose the recording you answer about." if not episode_id
+                                           else f"Recording {episode_id} is not one this questionnaire asks about.")
     if not allowed and episode_id:
-        raise QuestionnaireValidationError("This questionnaire is about the whole podcast, not one episode.")
+        raise QuestionnaireValidationError("This questionnaire is about the whole project, not one recording.")
     return episode_id
 
 

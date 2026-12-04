@@ -192,7 +192,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="YakHack API",
-    description="AI-powered podcast transcription and analysis API",
+    description="AI-powered transcription and analysis of recordings for research and teaching",
     version="1.4.0",
     docs_url="/docs",
     redoc_url="/redoc",
@@ -1165,14 +1165,14 @@ async def _visible_podcasts(principal: Principal) -> Optional[set]:
     access = Access.for_principal(principal)
     if access.everything:
         return None
-    docs = await _admin_call(get_podcast_admin().podcast_definitions, unavailable="The podcasts could not be loaded.")
+    docs = await _admin_call(get_podcast_admin().podcast_definitions, unavailable="The projects could not be loaded.")
     return visible_podcasts(access, docs)
 
 
 def _podcast_or_404(podcast_name: Optional[str], visible: Optional[set]) -> None:
     """Other teams' podcasts answer exactly like unknown ones."""
     if not is_visible(podcast_name, visible):
-        raise HTTPException(status_code=404, detail=f"No podcast named {podcast_name}.")
+        raise HTTPException(status_code=404, detail=f"No project named {podcast_name}.")
 
 
 async def _episode_or_404(episode_id: str, visible: Optional[set]) -> None:
@@ -1182,10 +1182,10 @@ async def _episode_or_404(episode_id: str, visible: Optional[set]) -> None:
         podcast_name = await _admin_call(get_podcast_admin().episode_podcast, episode_id)
     except HTTPException as exc:
         if exc.status_code == 404:
-            raise HTTPException(status_code=404, detail=f"No episode with id {episode_id}.")
+            raise HTTPException(status_code=404, detail=f"No recording with id {episode_id}.")
         raise
     if not is_visible(podcast_name, visible):
-        raise HTTPException(status_code=404, detail=f"No episode with id {episode_id}.")
+        raise HTTPException(status_code=404, detail=f"No recording with id {episode_id}.")
 
 
 @app.get("/podcasts")
@@ -1217,7 +1217,7 @@ async def get_episode(episode_id: str, principal: Principal = require("viewer"))
     visible = await _visible_podcasts(principal)
     episode = await _read_library(get_library_service().get_episode, episode_id)
     if not is_visible(episode.get("podcast_name"), visible):
-        raise HTTPException(status_code=404, detail=f"No episode with id {episode_id}.")
+        raise HTTPException(status_code=404, detail=f"No recording with id {episode_id}.")
     if episode.get("summary_statements"):
         from runner.statement_review import attach, get_statement_reviews
 
@@ -1249,7 +1249,7 @@ async def review_statement(episode_id: str, index: int, request: StatementReview
     visible = await _visible_podcasts(principal)
     episode = await _read_library(get_library_service().get_episode, episode_id)
     if not is_visible(episode.get("podcast_name"), visible):
-        raise HTTPException(status_code=404, detail=f"No episode with id {episode_id}.")
+        raise HTTPException(status_code=404, detail=f"No recording with id {episode_id}.")
     statements = episode.get("summary_statements") or []
     if not 0 <= index < len(statements):
         raise HTTPException(status_code=404, detail=f"The summary has no statement {index}.")
@@ -1386,9 +1386,9 @@ async def _run_job(job, run_processing, *, since: Optional[str]) -> str:
                 get_podcast_admin().find_processed_episode, job.file_path, since
             )
         except Exception as exc:
-            raise JobFailed(f"Processing finished, but the stored episode could not be checked: {exc}")
+            raise JobFailed(f"Processing finished, but the stored recording could not be checked: {exc}")
         if not episode_id:
-            raise JobFailed("Processing finished without storing the episode; see the log.")
+            raise JobFailed("Processing finished without storing the recording; see the log.")
         processing_status["progress"]["processed_files"] = 1
         processing_status["progress"]["current_stage"] = "completed"
         return episode_id
@@ -1467,7 +1467,7 @@ def _status_body(visible: Optional[set] = None) -> Dict[str, Any]:
     }
     current = snapshot.get("current_file")
     if visible is not None and current and not is_visible(extract_podcast_name_from_path(str(current)), visible):
-        snapshot["current_file"] = "An episode of another team"
+        snapshot["current_file"] = "A recording of another team"
         snapshot["last_error"] = None
     return ProcessingStatusResponse(**snapshot).model_dump()
 
@@ -1495,7 +1495,7 @@ async def create_podcast(request: CreatePodcastRequest, principal: Principal = r
         teams,
         request.asr_engine,
         request.separate_speakers,
-        unavailable="The podcast could not be saved.",
+        unavailable="The project could not be saved.",
     )
 
 
@@ -1525,7 +1525,7 @@ async def update_podcast_settings(
     _podcast_or_404(podcast_name, await _visible_podcasts(principal))
     settings = request.model_dump(exclude_none=True)
     return await _admin_call(get_podcast_admin().update_podcast_settings, podcast_name, settings,
-                             unavailable="The podcast settings could not be saved.")
+                             unavailable="The project settings could not be saved.")
 
 
 @app.put("/podcasts/{podcast_name:path}/asr-engine")
@@ -1633,7 +1633,7 @@ async def reprocess_episode(episode_id: str, principal: Principal = require("edi
     await _episode_or_404(episode_id, await _visible_podcasts(principal))
     source = await _admin_call(get_podcast_admin().find_episode_source, episode_id)
     if job_queue.pending_for(file_path=source["source_file"], episode_id=episode_id):
-        raise HTTPException(status_code=409, detail="This episode is already queued for processing.")
+        raise HTTPException(status_code=409, detail="This recording is already queued for processing.")
     podcast_name = source["podcast_name"] or extract_podcast_name_from_path(source["source_file"])
     job = job_queue.enqueue(
         KIND_REPROCESS,
@@ -1665,7 +1665,7 @@ async def delete_podcast(podcast_name: str, delete_audio: bool = Query(False, de
     if busy:
         raise HTTPException(
             status_code=409,
-            detail=f"{len(busy)} episode(s) of this podcast are being processed or waiting. Delete the podcast once they have finished.",
+            detail=f"{len(busy)} recording(s) of this project are being processed or waiting. Delete the project once they have finished.",
         )
     return await _admin_call(get_podcast_admin().delete_podcast, podcast_name, delete_audio)
 
@@ -1692,7 +1692,7 @@ async def delete_episode(
     if job_queue.pending_for(file_path=source_file, episode_id=episode_id):
         raise HTTPException(
             status_code=409,
-            detail="This episode is being processed or waiting to be processed. Delete it once the job has finished.",
+            detail="This recording is being processed or waiting to be processed. Delete it once the job has finished.",
         )
     return await _admin_call(admin.delete_episode, episode_id, delete_audio)
 
@@ -2830,7 +2830,7 @@ async def root():
     return {
         "name": "YakHack API",
         "version": "1.4.0",
-        "description": "AI-powered podcast transcription and analysis",
+        "description": "AI-powered transcription and analysis of recordings for research and teaching",
         "status": "running",
         "timestamp": datetime.now().isoformat(),
         "endpoints": {
@@ -3314,7 +3314,7 @@ async def _project_and_run(project_id: str, run_id: str, principal: Principal):
     runs = await _admin_call(get_coding_runner().runs, project_id, unavailable="The coding runs could not be loaded.")
     run = next((r for r in runs if r["run_id"] == run_id), None)
     if run is None:
-        raise HTTPException(status_code=404, detail=f"No coding run {run_id} in this project.")
+        raise HTTPException(status_code=404, detail=f"No coding run {run_id} in this analysis.")
     return project, run
 
 
@@ -3873,8 +3873,8 @@ async def show_prompts(project_id: str, version: str = "draft", principal: Princ
                                                              "[1] <speaker>: <passage> …", "de", True)},
             "support_check": {"prompt_version": SUPPORT_PROMPT_VERSION,
                               "text": support_prompt("<a sentence of the summary>", "<its cited passages>")},
-            "note": "Summaries and their fact check run per episode, not per project; their prompts are shown here "
-                    "but set per podcast.",
+            "note": "Summaries and their fact check run per recording, not per analysis; their prompts are shown here "
+                    "but set per project.",
         },
     }
 
@@ -4140,7 +4140,7 @@ async def get_hypothesis(project_id: str, hypothesis_id: str, principal: Princip
     found = await _admin_call(get_coding_runner().store.get, _hypothesis_id(project_id, hypothesis_id),
                               unavailable="The check could not be loaded.")
     if not found or found.get("doc_type") != "hypothesis":
-        raise HTTPException(status_code=404, detail=f"No hypothesis check {hypothesis_id} in this project.")
+        raise HTTPException(status_code=404, detail=f"No hypothesis check {hypothesis_id} in this analysis.")
     return found
 
 
@@ -4168,13 +4168,13 @@ async def _episodes_of_podcast_or_400(episode_ids: Optional[List[str]], podcast_
     for episode_id in episode_ids or []:
         try:
             owner = await _admin_call(get_podcast_admin().episode_podcast, episode_id,
-                                      unavailable="The episodes could not be checked.")
+                                      unavailable="The recordings could not be checked.")
         except HTTPException as exc:
             if exc.status_code == 404:
-                raise HTTPException(status_code=400, detail=f"No episode with id {episode_id}.")
+                raise HTTPException(status_code=400, detail=f"No recording with id {episode_id}.")
             raise
         if owner.lower() != podcast_name.lower():
-            raise HTTPException(status_code=400, detail=f"Episode {episode_id} is not an episode of {podcast_name}.")
+            raise HTTPException(status_code=400, detail=f"Recording {episode_id} is not a recording of {podcast_name}.")
 
 
 @app.get("/questionnaires")
@@ -4219,7 +4219,7 @@ async def update_questionnaire(questionnaire_id: str, request: QuestionnaireRequ
     current = await _admin_call(get_questionnaires().get, questionnaire_id, visible,
                                 unavailable="The questionnaire could not be loaded.")
     if request.podcast_name and request.podcast_name.strip().lower() != current["podcast_name"].lower():
-        raise HTTPException(status_code=400, detail="A questionnaire cannot move to another podcast.")
+        raise HTTPException(status_code=400, detail="A questionnaire cannot move to another project.")
     await _episodes_of_podcast_or_400(request.episode_ids, current["podcast_name"])
     data = request.model_dump(exclude={"podcast_name", "revision"})
     return await _admin_call(get_questionnaires().update, questionnaire_id, data, _actor(principal),

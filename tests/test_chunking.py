@@ -166,3 +166,18 @@ def test_analysis_requests_run_at_temperature_zero(llm):
     llm.module.categorization_material(sentences(600))
     llm.module.summarize_speaker_opinion("Anna", sentences(30), "Die Folge.", language="deutsch")
     assert llm.temperatures and set(llm.temperatures) == {0.0}
+
+
+def test_check_cleans_each_reply_against_the_text_it_was_built_from():
+    seen = []
+
+    def check(source, reply):
+        seen.append(source)
+        return reply.replace("Ergebnis", "Geprüft")
+
+    text = sentences(600)
+    result = chunking.map_reduce(
+        text, single=lambda t: f"GANZ\n{t}", section=lambda t, i, n: f"TEIL {i}/{n}\n{t}",
+        combine=lambda parts: "ZUSAMMEN\n" + "\n".join(parts), ask=Recorder(), context=4096, check=check)
+    assert result.startswith("Geprüft")
+    assert seen[-1] == text and all(s in text for s in seen) and len(set(seen)) > 2  # sections, then the whole

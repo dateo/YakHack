@@ -458,7 +458,7 @@ class CodingRunner:
         if active:
             from runner.analysis import AnalysisConflictError
 
-            raise AnalysisConflictError(f"Run {active[0]['run_id']} of this project is still {active[0]['status']}.")
+            raise AnalysisConflictError(f"Run {active[0]['run_id']} of this analysis is still {active[0]['status']}.")
         from runner.provenance import yakhack_version
 
         run = {
@@ -482,7 +482,7 @@ class CodingRunner:
             raise AnalysisConflictError(f"Run {run['run_id']} is {run['status']}; only interrupted or failed runs resume.")
         active = [r for r in self.runs(project["project_id"]) if r["status"] in ACTIVE]
         if active:
-            raise AnalysisConflictError(f"Run {active[0]['run_id']} of this project is still {active[0]['status']}.")
+            raise AnalysisConflictError(f"Run {active[0]['run_id']} of this analysis is still {active[0]['status']}.")
         run = {**run, "status": "queued", "finished_at": None, "error": None}
         self.store.put(run["run_id"], run)
         self._live.add(run["run_id"])

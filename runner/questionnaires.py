@@ -134,9 +134,9 @@ def validate_episode_ids(raw: Any) -> List[str]:
     if raw is None:
         return []
     if not isinstance(raw, list) or not all(isinstance(e, str) and e.strip() for e in raw):
-        raise QuestionnaireValidationError("episode_ids must be a list of episode ids.")
+        raise QuestionnaireValidationError("episode_ids must be a list of recording ids.")
     if len(raw) > MAX_EPISODES:
-        raise QuestionnaireValidationError(f"A questionnaire names at most {MAX_EPISODES} episodes.")
+        raise QuestionnaireValidationError(f"A questionnaire names at most {MAX_EPISODES} recordings.")
     return sorted({e.strip() for e in raw})
 
 

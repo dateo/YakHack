@@ -293,7 +293,7 @@ def test_create_podcast_rejects_duplicate_ignoring_case():
     client = FakeOpenSearch(podcasts={"random-id": {"podcast_name": "Mein Podcast"}})
     admin = PodcastAdmin(lambda: client)
 
-    with pytest.raises(PodcastConflictError, match="A podcast named mein podcast already exists."):
+    with pytest.raises(PodcastConflictError, match="A project named mein podcast already exists."):
         admin.create_podcast("mein podcast")
     assert client.indexed == []
 
@@ -369,7 +369,7 @@ def test_find_episode_source_from_segment_episode_block():
 
 def test_find_episode_source_unknown_episode():
     admin = PodcastAdmin(lambda: FakeOpenSearch(transcripts=episode_docs()))
-    with pytest.raises(PodcastNotFoundError, match="No episode with id nope"):
+    with pytest.raises(PodcastNotFoundError, match="No recording with id nope"):
         admin.find_episode_source("nope")
 
 
@@ -470,7 +470,7 @@ def test_delete_podcast_keeps_audio_unless_asked():
 
 
 def test_delete_unknown_podcast_is_not_found():
-    with pytest.raises(PodcastNotFoundError, match="No podcast named Nope"):
+    with pytest.raises(PodcastNotFoundError, match="No project named Nope"):
         PodcastAdmin(lambda: _two_podcasts()).delete_podcast("Nope")
 
 
