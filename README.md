@@ -1365,6 +1365,12 @@ GET _plugins/_ml/tasks/r_JHTZsB8W25RqTDMSWP
 }
 ```
 
+## Reporting bugs and security problems
+
+- **Bugs**: open an issue with the [bug report template](https://github.com/dateo/YakHack/issues/new/choose).
+- **Security problems**: report them privately, see [SECURITY.md](SECURITY.md).
+- **Contributing**: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 YakHack is licensed under the [Apache License, Version 2.0](LICENSE).
