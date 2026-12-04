@@ -152,7 +152,7 @@ export function AskPage() {
                 </div>
               }
             >
-              Ask about what was said in the recordings. Every answer quotes the passages it rests on, with speaker and time.
+              Ask about what was said in the recordings. Every answer quotes the passages it rests on, with speaker and time. Questions and answers are saved, and everyone who may see the quoted projects can read them.
             </EmptyState>
           )}
           {turns.map((turn) => (

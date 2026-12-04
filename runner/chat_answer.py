@@ -221,6 +221,7 @@ class ChatService:
         podcast_names: Optional[Collection[str]] = None,
         questionnaire_ids: Optional[Collection[str]] = None,
         history: Any = None,
+        save: Optional[Callable[[Dict[str, Any]], Optional[str]]] = None,
     ) -> Dict[str, Any]:
         """
         Raises:
@@ -240,7 +241,15 @@ class ChatService:
             **_visibility(podcast_names, questionnaire_ids),
         )
         result = await asyncio.to_thread(self.answerer.answer, question, segments, turns)
-        return result.to_response()
+        response = result.to_response()
+        if save is not None and result.sources:
+            from runner.statements import judge_model
+
+            response["answer_id"] = await asyncio.to_thread(save, {
+                "question": question, "scope": scope, "podcast_name": podcast_name, "episode_id": episode_id,
+                "answer": result.answer, "sources": result.sources, "statements": result.statements,
+                "provenance": result.provenance, "judge": judge_model() or ""})
+        return response
 
 
     async def ask_stream(
@@ -255,12 +264,16 @@ class ChatService:
         questionnaire_ids: Optional[Collection[str]] = None,
         history: Any = None,
         follow_ups: bool = True,
+        save: Optional[Callable[[Dict[str, Any]], Optional[str]]] = None,
         surface_id: Optional[str] = None,
         clock: Callable[[], float] = time.monotonic,
         flush_seconds: float = 0.12,
     ) -> AsyncIterator[Dict[str, Any]]:
         """
         The same flow as ask(), as A2UI 1.0 messages for one answer surface.
+        With save, the checked answer is handed to it (runner/chat_answers.py) and
+        the id it returns goes to /answerId; an answer that could not be saved is
+        still shown.
 
         Validate the scope (resolve_scope) and the question before calling, so
         those errors can still be plain 400 responses. Everything after the
@@ -321,6 +334,14 @@ class ChatService:
 
         yield a2ui.update_data(sid, judge_model() or "", "/judge")
         yield a2ui.update_data(sid, checked, "/statements")
+        if save is not None:
+            answer_id = await asyncio.to_thread(save, {
+                "question": question, "scope": scope, "podcast_name": podcast_name, "episode_id": episode_id,
+                "answer": with_note(text, questionnaire_note(question, text, context.sources)),
+                "sources": context.sources, "statements": checked,
+                "provenance": self.answerer.provenance(context.sources), "judge": judge_model() or ""})
+            if answer_id:
+                yield a2ui.update_data(sid, answer_id, "/answerId")
         yield a2ui.update_data(
             sid, a2ui.step(f"Read {count} {noun} · {check_summary(checked)} · {clock() - started:.1f} s", a2ui.STEP_DONE), "/step"
         )

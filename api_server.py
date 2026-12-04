@@ -1101,6 +1101,31 @@ def get_chat_service():
     return _chat_service
 
 
+_chat_answers = None
+
+
+def get_chat_answers():
+    """Saved chat answers with their checked statements (#51); None when saving is off (CHAT_SAVE=off)."""
+    global _chat_answers
+    if (os.getenv("CHAT_SAVE") or "on").strip().lower() in ("off", "0", "false", "no"):
+        return None
+    if _chat_answers is None:
+        from runner.chat_answers import ChatAnswers
+
+        _chat_answers = ChatAnswers()
+    return _chat_answers
+
+
+def _answer_saver(principal: Principal):
+    """Saves a checked answer as the asker's; never fails the answer."""
+    from runner.chat_answers import answer_doc, save_quietly
+
+    store = get_chat_answers()
+    if store is None:
+        return None
+    return lambda record: save_quietly(store, answer_doc(owner=principal.subject, asked_by=_actor(principal), **record))
+
+
 async def _chat_questionnaires(principal: Principal, visible: Optional[set]) -> List[str]:
     """
     Questionnaires whose answers the chat may use for this person (#85, slice 4): the
@@ -1139,6 +1164,7 @@ async def chat(request: ChatRequest, principal: Principal = require("viewer")):
             podcast_names=visible,
             questionnaire_ids=await _chat_questionnaires(principal, visible),
             history=[turn.model_dump() for turn in request.history],
+            save=_answer_saver(principal),
         )
     except (ChatScopeError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -1716,6 +1742,57 @@ async def delete_episode(
     return await _admin_call(admin.delete_episode, episode_id, delete_audio)
 
 
+@app.get("/chat/answers")
+async def list_chat_answers(podcast_name: Optional[str] = None, mine: bool = False,
+                            principal: Principal = require("viewer")):
+    """
+    Saved chat answers with statements per check status (#51), newest first: every
+    answer whose projects this person may see, one project's (podcast_name), or
+    only their own (mine).
+    """
+    store = get_chat_answers()
+    if store is None:
+        return {"answers": [], "saving": False}
+    visible = await _visible_podcasts(principal)
+    answers = await _admin_call(store.list, visible, podcast_name, principal.subject if mine else None,
+                                unavailable="Saved answers could not be loaded.")
+    return {"answers": answers, "saving": True}
+
+
+@app.get("/chat/answers/{answer_id}")
+async def get_chat_answer(answer_id: str, principal: Principal = require("viewer")):
+    """One saved answer with its passages, checked statements, judge and provenance."""
+    from runner.chat_answers import ChatAnswerNotFoundError
+
+    store = get_chat_answers()
+    if store is None:
+        raise HTTPException(status_code=404, detail="Chat answers are not saved on this server.")
+    visible = await _visible_podcasts(principal)
+    try:
+        return await _admin_call(store.get, answer_id, visible, unavailable="The saved answer could not be loaded.")
+    except ChatAnswerNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.delete("/chat/answers/{answer_id}")
+async def delete_chat_answer(answer_id: str, principal: Principal = require("viewer")):
+    """The asker, or an editor of every project the answer quotes, deletes a saved answer."""
+    from runner.chat_answers import ChatAnswerNotFoundError
+
+    store = get_chat_answers()
+    if store is None:
+        raise HTTPException(status_code=404, detail="Chat answers are not saved on this server.")
+    visible = await _visible_podcasts(principal)
+    try:
+        await _admin_call(store.delete, answer_id, principal.subject, principal.has("editor"), visible,
+                          unavailable="The saved answer could not be deleted.")
+    except ChatAnswerNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    return {"deleted": answer_id}
+
+
 @app.post("/chat/stream")
 async def chat_stream(request: ChatRequest, principal: Principal = require("viewer")):
     """
@@ -1749,6 +1826,7 @@ async def chat_stream(request: ChatRequest, principal: Principal = require("view
             questionnaire_ids=await _chat_questionnaires(principal, visible),
             history=[turn.model_dump() for turn in request.history],
             follow_ups=request.follow_ups,
+            save=_answer_saver(principal),
         ):
             yield a2ui.sse(message)
 

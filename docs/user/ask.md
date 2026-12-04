@@ -35,4 +35,5 @@ Such a passage is headed **Questionnaire answer**, with the questionnaire and th
 
 - Ask finds passages by meaning, not only by exact words, so "Kosten" also finds "6,2 Millionen Euro".
 - You only get passages from projects your teams may see; admins see everything.
-- Questions are recorded in the [access log](processing-and-access-log.md) without their text.
+- **Answers are saved** with their question and the checked sentences, so they can be looked up and cited later like a summary. Everyone who may see every project an answer quotes can read it, together with who asked; the person who asked and the projects' editors can delete it. An admin can switch saving off for a server (`CHAT_SAVE=off`).
+- The [access log](processing-and-access-log.md) records that a question was asked, without its text; the saved answer above holds the text.
