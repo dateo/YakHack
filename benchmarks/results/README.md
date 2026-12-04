@@ -238,3 +238,19 @@ From the analysis end-to-end test (`YAKHACK_E2E_ANALYSIS=1 scripts/e2e.sh -k ana
 - **Version 2** (only a category added) coded 3 real questions and the complaint about updates and crashes as "Ärger über Technik"; it still missed "Wie viel sind die Dinger wert?". Too little material to say why the coding changed this much.
 - The test's "people" are scripted, so its kappa against the AI means nothing; it checks that the CSV round trip keeps the codings (the two coders agree fully).
 - **Prompt wording moves the 4B model a lot.** With prompt `coding-4` (the same rules, now after the editors' guidance and at the end of the prompt), version 1 coded "Frage" on 1 of 9 sentences instead of 7; three real questions were missed. Version 2, with the guidance "Nur eindeutige Fälle kodieren", coded no question at all, the complaint about updates correctly, and "Den beiden Helden wehte ein bestialischer Gestank entgegen" wrongly as "Alltag". The language setting worked: the AI's note came in German ("Alltagssituation mit Müllentsorgung."). Stability with unchanged settings stayed at 1.0. For real projects: compare runs before and after a prompt change (run comparison), and prefer the 12B judge model for coding.
+
+## Calibration of self-ratings (accuracy plan, slice 6), 2026-12-04
+
+Is a self-rating of 0.9 right 90 % of the time? `benchmarks/calibration.py` collects pairs of (self-rating, was the result right) from the negative control (run now with `--target`, or read from earlier reports with `--reports`) and from a project's exports with people's reviews (`--statements`, `--codings`). A rating may be shown as a probability only when, on at least 100 pairs, the expected calibration error (ECE) is at most 0.05 and every bin with 20 or more pairs has its mean rating inside the 95 % Wilson interval of its share right. Report: `2026-12-04-calibration.md`.
+
+First result, from the negative-control reports of 2026-12-01 (Swiss talk, AMI, Swiss talk through YakHack) and 2026-12-02 (AMI through YakHack, 20 words of context), 52 verdicts per judge:
+
+| Judge | Ratings 0.9 or higher | Right among them (95 % CI) | Mean rating there | Brier | ECE | Gate |
+|---|---|---|---|---|---|---|
+| Gemma 3 4B (NPU) | 42 of 52 | 32, 76 % (61–87 %) | 0.92 | 0.190 | 0.182 | too few pairs |
+| Gemma 3 12B (Ollama) | 51 of 52 | 49, 96 % (87–99 %) | 0.93 | 0.049 | 0.041 | too few pairs |
+
+- **The 4B judge is overconfident:** its 0.9 and higher verdicts are right about three times in four, and 0.92 is outside their interval. Its number must not be read as a probability.
+- **The 12B judge fits so far,** but 52 pairs are too few for the gate, and nearly all of its ratings are 0.9 or higher, so the rating barely separates good from bad verdicts.
+- **The planted set is too small for the gate on its own:** 26 statements on at most four transcripts give 52 pairs per judge, and the model is deterministic at temperature 0, so repeated runs add nothing. Reaching 100 pairs needs more planted statements or reviewed statements and codings from real projects.
+- Decision unchanged: self-ratings stay bands, never a probability.
