@@ -305,6 +305,29 @@ export interface AuditFilter {
   before?: string;
 }
 
+export interface SavedAnswerSummary {
+  answer_id: string;
+  asked_at: string;
+  asked_by: string | null;
+  mine: boolean;
+  question: string;
+  scope: Scope;
+  podcast_name: string | null;
+  episode_id: string | null;
+  podcasts: string[];
+  /** statements per check status */
+  statements: Partial<Record<StatementStatus, number>>;
+}
+
+export interface SavedAnswer extends Omit<SavedAnswerSummary, "statements"> {
+  answer: string;
+  statements: Statement[];
+  judge: string;
+  can_delete: boolean;
+  /** the chat's A2UI messages for this answer */
+  surface: unknown[];
+}
+
 export const api = {
   audit: (f: AuditFilter) => {
     const q = new URLSearchParams();
@@ -314,6 +337,14 @@ export const api = {
     return request<{ events: AuditEvent[]; next_before: string | null }>(`/audit?${q.toString()}`);
   },
   me: () => request<Me>("/auth/me"),
+  savedAnswers: (opts: { podcast?: string; mine?: boolean } = {}) => {
+    const q = new URLSearchParams();
+    if (opts.podcast) q.set("podcast_name", opts.podcast);
+    if (opts.mine) q.set("mine", "true");
+    return request<{ answers: SavedAnswerSummary[]; saving: boolean }>(`/chat/answers?${q.toString()}`);
+  },
+  savedAnswer: (id: string) => request<SavedAnswer>(`/chat/answers/${encodeURIComponent(id)}`),
+  deleteSavedAnswer: (id: string) => request<{ deleted: string }>(`/chat/answers/${encodeURIComponent(id)}`, { method: "DELETE" }),
   createPodcast: (body: NewPodcast) => request<NewPodcast>("/podcasts", { method: "POST", body: JSON.stringify(body) }),
   setPodcastTeams: (podcast: string, teams: string[]) =>
     request<{ podcast_name: string; teams: string[] }>(`/podcasts/${encodeURIComponent(podcast)}/teams`, {

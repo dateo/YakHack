@@ -75,11 +75,42 @@ def counts(statements: Sequence[Dict[str, Any]]) -> Dict[str, int]:
     return found
 
 
-def summary_of(doc: Dict[str, Any]) -> Dict[str, Any]:
+def summary_of(doc: Dict[str, Any], person: Optional[str] = None) -> Dict[str, Any]:
+    """What the list shows; mine: asked by this person (their subject)."""
     return {"answer_id": doc["answer_id"], "asked_at": doc.get("asked_at"), "asked_by": doc.get("asked_by"),
-            "question": doc.get("question", ""),
+            "mine": bool(person) and doc.get("owner") == person, "question": doc.get("question", ""),
             "scope": doc.get("scope"), "podcast_name": doc.get("podcast_name"), "episode_id": doc.get("episode_id"),
             "podcasts": doc.get("podcasts", []), "statements": counts(doc.get("statements") or [])}
+
+
+def shown(doc: Dict[str, Any], person: str, editor: bool, visible_podcasts: Optional[set]) -> Dict[str, Any]:
+    """One saved answer for a reader: without the asker's account id, with whether they may delete it,
+    and as the A2UI messages of the chat (surface), so the page draws it like a live answer."""
+    out = {k: v for k, v in doc.items() if k != "owner"}
+    out["mine"] = doc.get("owner") == person
+    out["can_delete"] = deletable(doc, person, editor, visible_podcasts)
+    out["surface"] = surface_messages(doc)
+    return out
+
+
+def surface_messages(doc: Dict[str, Any], surface_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    """The answer surface of runner/a2ui.py, filled with the saved answer, its passages and checked statements."""
+    from runner import a2ui
+    from runner.chat_answer import check_summary
+
+    sid = surface_id or f"saved-{doc['answer_id'][:12]}"
+    sources = doc.get("sources") or []
+    statements = doc.get("statements") or []
+    count = len(sources)
+    noun = "passage" if count == 1 else "passages"
+    step = f"Saved answer · read {count} {noun}" + (f" · {check_summary(statements)}" if statements else "")
+    data = {"answer": doc.get("answer", ""), "passages": a2ui.passages_value(sources), "passageCount": count,
+            "provenance": doc.get("provenance") or {}, "judge": doc.get("judge") or "", "statements": statements,
+            "answerId": doc["answer_id"]}
+    messages = a2ui.opening_messages(sid, step)
+    messages += [a2ui.update_data(sid, value, f"/{path}") for path, value in data.items()]
+    messages.append(a2ui.update_data(sid, a2ui.step(step, a2ui.STEP_DONE), "/step"))
+    return messages
 
 
 def readable(doc: Dict[str, Any], visible_podcasts: Optional[set]) -> bool:
@@ -126,7 +157,7 @@ class ChatAnswers:
         return doc
 
     def list(self, visible_podcasts: Optional[set] = None, podcast_name: Optional[str] = None,
-             mine: Optional[str] = None) -> List[Dict[str, Any]]:
+             mine: Optional[str] = None, person: Optional[str] = None) -> List[Dict[str, Any]]:
         """Answers this person may see, newest first; one project's, or only their own (mine = their subject)."""
         client = self._client()
         filters: List[Dict[str, Any]] = []
@@ -143,8 +174,8 @@ class ChatAnswers:
                 return []
             raise AdminUnavailableError(str(exc)) from exc
         docs = [h["_source"] for h in hits.get("hits", {}).get("hits", [])]
-        shown = [summary_of(d) for d in docs if readable(d, visible_podcasts)]
-        return sorted(shown, key=lambda d: d.get("asked_at") or "", reverse=True)
+        found = [summary_of(d, person or mine) for d in docs if readable(d, visible_podcasts)]
+        return sorted(found, key=lambda d: d.get("asked_at") or "", reverse=True)
 
     def get(self, answer_id: str, visible_podcasts: Optional[set] = None) -> Dict[str, Any]:
         client = self._client()
@@ -183,4 +214,4 @@ def save_quietly(store: Optional["ChatAnswers"], doc: Dict[str, Any]) -> Optiona
 
 
 __all__ = ["CHAT_ANSWERS_INDEX", "ChatAnswerNotFoundError", "ChatAnswers", "answer_doc", "counts", "deletable", "readable",
-           "save_quietly", "summary_of"]
+           "save_quietly", "shown", "summary_of", "surface_messages"]

@@ -1754,24 +1754,28 @@ async def list_chat_answers(podcast_name: Optional[str] = None, mine: bool = Fal
     if store is None:
         return {"answers": [], "saving": False}
     visible = await _visible_podcasts(principal)
-    answers = await _admin_call(store.list, visible, podcast_name, principal.subject if mine else None,
+    answers = await _admin_call(store.list, visible, podcast_name, principal.subject if mine else None, principal.subject,
                                 unavailable="Saved answers could not be loaded.")
     return {"answers": answers, "saving": True}
 
 
 @app.get("/chat/answers/{answer_id}")
 async def get_chat_answer(answer_id: str, principal: Principal = require("viewer")):
-    """One saved answer with its passages, checked statements, judge and provenance."""
-    from runner.chat_answers import ChatAnswerNotFoundError
+    """
+    One saved answer with its passages, checked statements, judge and provenance;
+    can_delete for this reader, and surface: the chat's A2UI messages for it.
+    """
+    from runner.chat_answers import ChatAnswerNotFoundError, shown
 
     store = get_chat_answers()
     if store is None:
         raise HTTPException(status_code=404, detail="Chat answers are not saved on this server.")
     visible = await _visible_podcasts(principal)
     try:
-        return await _admin_call(store.get, answer_id, visible, unavailable="The saved answer could not be loaded.")
+        doc = await _admin_call(store.get, answer_id, visible, unavailable="The saved answer could not be loaded.")
     except ChatAnswerNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+    return shown(doc, principal.subject, principal.has("editor"), visible)
 
 
 @app.delete("/chat/answers/{answer_id}")

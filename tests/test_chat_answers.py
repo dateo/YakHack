@@ -44,6 +44,30 @@ def test_whoever_sees_every_quoted_project_sees_the_answer():
     assert not ca.deletable(both, "sub-ben", True, {"Newsroom Daily"})
 
 
+def test_a_reader_sees_whether_they_may_delete_and_never_the_account_id():
+    d = doc()
+    mine = ca.shown(d, "sub-anna", False, {"Newsroom Daily"})
+    assert "owner" not in mine and mine["mine"] and mine["can_delete"] and mine["asked_by"] == "anna"
+    other = ca.shown(d, "sub-ben", False, {"Newsroom Daily"})
+    assert not other["mine"] and not other["can_delete"]
+    assert ca.shown(d, "sub-ben", True, {"Newsroom Daily"})["can_delete"]  # an editor of its project
+    assert ca.summary_of(d, "sub-anna")["mine"] and not ca.summary_of(d)["mine"]
+
+
+def test_a_saved_answer_is_drawn_with_the_chat_surface():
+    from runner import a2ui
+
+    messages = ca.surface_messages(doc())
+    assert all(a2ui.is_valid_message(m) for m in messages)
+    assert messages[0]["createSurface"]["surfaceId"] == "saved-a1"
+    data = {m["updateDataModel"]["path"]: m["updateDataModel"]["value"] for m in messages if "updateDataModel" in m}
+    assert data["/answer"] == "Weber hält das für überschätzt [1]." and data["/answerId"] == "a1"
+    assert data["/passageCount"] == 1 and data["/passages"][0]["text"] == "Ich halte das für überschätzt."
+    assert data["/statements"] == [STATEMENT] and data["/judge"] == "gemma3:12b"
+    assert data["/step"]["state"] == a2ui.STEP_DONE and data["/step"]["text"].startswith("Saved answer · read 1 passage ·")
+    assert ca.shown(doc(), "x", False, None)["surface"] == messages
+
+
 class FakeIndices:
     def exists(self, index):
         return True
@@ -161,6 +185,8 @@ def test_api_shows_answers_to_the_project_and_lets_asker_or_editor_delete(monkey
     assert api.get("/chat/answers?mine=true", headers=as_("news-viewer")).json()["answers"] == []
     full = api.get("/chat/answers/a1", headers=as_("news-viewer")).json()
     assert full["statements"][0]["status"] == "supported" and full["judge"] == "gemma3:12b"
+    assert full["can_delete"] is False and "owner" not in full and full["surface"][0]["createSurface"]
+    assert api.get("/chat/answers/a1", headers=as_("news-editor")).json()["can_delete"] is True
     assert api.get("/chat/answers/lab", headers=as_("news-viewer")).status_code == 404
     assert api.delete("/chat/answers/a1", headers=as_("news-viewer")).status_code == 403  # neither asker nor editor
     assert api.delete("/chat/answers/a1", headers=as_("lab-editor")).status_code == 404  # cannot see it
