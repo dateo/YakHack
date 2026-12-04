@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import type { Statement } from "@/lib/api";
-import { badgeText, band, evidenceDetails, selfRatingText } from "@/lib/evidence";
+import { badgeText, band, codeRatingText, evidenceDetails, selfRatingText } from "@/lib/evidence";
 import { SummaryStatements } from "@/pages/library";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -19,6 +19,8 @@ describe("evidence levels (accuracy and confidence, slice 1)", () => {
   it("puts self-ratings into bands and never calls them a probability", () => {
     expect([band(0.95), band(0.8), band(0.79), band(0.6), band(0.5)]).toEqual(["high", "high", "medium", "medium", "low"]);
     expect(selfRatingText(0.9)).toBe("0.90 (high): the checking model's rating of itself, not a probability");
+    expect(selfRatingText(0.65, "coding model")).toBe("0.65 (medium): the coding model's rating of itself, not a probability");
+    expect([codeRatingText(0.91), codeRatingText(0.6), codeRatingText(0.2), codeRatingText(null)]).toEqual(["rated high", "rated medium", "rated low", null]);
   });
 
   it("names the result in words, with the band where the check rated itself", () => {

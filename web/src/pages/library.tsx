@@ -10,7 +10,7 @@ import { SideSheet } from "@/components/ui/sheet";
 import { Banner, Chip, EmptyState, Skeleton } from "@/components/ui/status";
 import { api, type EpisodeDetail, type ProvenanceRecord, type Segment, type Statement, type TranscriptQuality } from "@/lib/api";
 import { formatCount, formatDate, formatDuration, formatTimestamp } from "@/lib/format";
-import { BAND_LIMITS, EVIDENCE, EVIDENCE_ORDER, badgeText, evidenceDetails } from "@/lib/evidence";
+import { BAND_LIMITS, EVIDENCE, EVIDENCE_ORDER, badgeText, band, evidenceDetails } from "@/lib/evidence";
 import { qualityParts, qualitySource, speakerNote } from "@/lib/transcript-quality";
 import { useAsync } from "@/lib/use-async";
 import { cn } from "@/lib/utils";
@@ -57,7 +57,7 @@ export function flagTitle(s: Statement): string | undefined {
   if (!flag) return undefined;
   const confidence = s.support?.confidence;
   return confidence != null && s.status !== "uncited" && s.status !== "quote_failed"
-    ? `${flag} (confidence ${Math.round(confidence * 100)} %). Check the sources before relying on it.`
+    ? `${flag} (check rated ${band(confidence)}). Check the sources before relying on it.`
     : s.status === "uncited"
       ? `${flag}: verify it before relying on it.`
       : `${flag}. Check the sources before relying on it.`;

@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
 import { decisionsFrom, freezeProblems, kappaText, runProgress, showValue, type Comparison, type HistoryEntry, type Run } from "@/lib/analysis";
-import { AgreementTable, CategoryChanges, ComparisonView, HistoryList, HypothesisResult, MarkedText, PromptPreview, sidesText } from "@/pages/analysis";
+import { AgreementTable, CategoryChanges, CodingRatingLegend, ComparisonView, HistoryList, HypothesisResult, MarkedText, PromptPreview, sidesText } from "@/pages/analysis";
 import { MemoryRouter } from "react-router-dom";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -186,6 +186,16 @@ describe("prompt templates (#53 slice 4)", () => {
     expect(items.map((li) => li.getAttribute("data-kind"))).toEqual(["fixed", "guidance", "material"]);
     expect(items[1].textContent).toContain("your guidance");
     expect(items[1].textContent).toContain("Be strict.");
+  });
+});
+
+describe("coding self-ratings (accuracy plan)", () => {
+  it("explains the bands and points to agreement as the measure", () => {
+    const host = render(<CodingRatingLegend />);
+    expect(host.querySelector("summary")?.textContent).toBe("How to read the codes");
+    expect(host.textContent).toContain("It is not a probability");
+    expect(host.textContent).toContain("high from 0.8, medium from 0.6");
+    expect(host.textContent).toContain("agreement with people (kappa per category)");
   });
 });
 

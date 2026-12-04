@@ -42,8 +42,13 @@ export function badgeText(s: Statement): string {
 }
 
 /** "0.90 (high): the checking model's rating of itself, not a probability" */
-export function selfRatingText(confidence: number): string {
-  return `${confidence.toFixed(2)} (${band(confidence)}): the checking model's rating of itself, not a probability`;
+export function selfRatingText(confidence: number, model = "checking model"): string {
+  return `${confidence.toFixed(2)} (${band(confidence)}): the ${model}'s rating of itself, not a probability`;
+}
+
+/** A code's self-rating where space is short: "rated high". The number belongs in the detail view. */
+export function codeRatingText(confidence: number | null | undefined): string | null {
+  return confidence == null ? null : `rated ${band(confidence)}`;
 }
 
 /** Everything known about a statement's evidence, one line each, for the detail view. */

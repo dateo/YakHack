@@ -97,10 +97,10 @@ describe("sources found nearby (#51)", () => {
 });
 
 describe("automatic check wording (#51)", () => {
-  it("names the confidence where the check gave one and asks to verify", () => {
+  it("names the check's rating as a band, not a percentage, and asks to verify", () => {
     const base = { text: "x", evidence: [], quote_check: { status: "none" as const, missing: [] } };
     expect(flagTitle({ ...base, status: "unsupported", support: { verdict: "not_addressed", confidence: 0.6 } })).toBe(
-      "Automatic check: probably not supported by its passages (confidence 60 %). Check the sources before relying on it.",
+      "Automatic check: probably not supported by its passages (check rated medium). Check the sources before relying on it.",
     );
     expect(flagTitle({ ...base, status: "supported" })).toBeUndefined();
     expect(flagTitle({ ...base, status: "uncited" })).toBe("No source given: verify it before relying on it.");
