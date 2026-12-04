@@ -39,7 +39,7 @@ import json
 import os
 import re
 import unicodedata
-from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 SUPPORT_PROMPT_VERSION = "support-4"  # context reaches SUPPORT_CONTEXT_WORDS words on each side of a citation
 SUPPORT_MAX_TOKENS = 80
@@ -100,6 +100,46 @@ def _numbers(spec: str) -> List[int]:
         elif part.strip().isdigit():
             numbers.append(int(part))
     return list(dict.fromkeys(numbers))
+
+
+PASSAGE_MARK = re.compile(r"(?:^|(?<=\s))\[(\d+)\](?= )")
+
+
+def passage_numbers(transcript: str) -> Set[int]:
+    """The passage numbers a numbered transcript (or a section of it) contains: the "[n] " marks."""
+    return {int(n) for n in PASSAGE_MARK.findall(transcript)}
+
+
+def fix_citations(reply: str, available: Set[int]) -> Tuple[str, int, int]:
+    """
+    Keep only citations of passages the model was shown. A number it was not shown is
+    repaired when exactly one shown number ends with its digits (a dropped leading digit:
+    41 for 541), and dropped otherwise. Returns the text and how many were repaired and dropped.
+    """
+    if not available:
+        return reply, 0, 0
+    repaired = dropped = 0
+
+    def fix(match: "re.Match[str]") -> str:
+        nonlocal repaired, dropped
+        kept: List[int] = []
+        for n in _numbers(match.group(1)):
+            if n in available:
+                kept.append(n)
+                continue
+            candidates = [a for a in available if str(a).endswith(str(n))]
+            if len(candidates) == 1:
+                kept.append(candidates[0])
+                repaired += 1
+            else:
+                dropped += 1
+        kept = list(dict.fromkeys(kept))
+        if not kept:
+            return ""
+        lead = match.group(0)[: match.start(1) - match.start(0) - 1]
+        return f"{lead}[{', '.join(str(n) for n in kept)}]"
+
+    return CITATION.sub(fix, reply), repaired, dropped
 
 
 def strip_citations(text: str) -> str:
@@ -429,6 +469,7 @@ def summary_counts(statements: Sequence[Dict[str, Any]]) -> Dict[str, int]:
 
 
 __all__ = [
-    "CITE_INSTRUCTION_DE", "KEEP_CITATIONS_DE", "SUPPORT_PROMPT_VERSION", "build_statements", "numbered_passages",
+    "CITE_INSTRUCTION_DE", "KEEP_CITATIONS_DE", "SUPPORT_PROMPT_VERSION", "build_statements", "fix_citations",
+    "numbered_passages", "passage_numbers",
     "parse_support", "quote_check", "split_statements", "strip_citations", "summary_counts", "support_enabled",
 ]

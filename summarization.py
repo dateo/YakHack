@@ -683,6 +683,7 @@ def summarize_episode_with_statements(
         combine=lambda parts: summary_combine_prompt(header, parts, language),
         ask=lambda prompt: _complete(prompt, model, "Summarization"),
         log=lambda message: logger.info(f" [SUMMARY] {message}"),
+        check=_checked_citations,
     )
     if not cited.strip():
         return "", []
@@ -691,6 +692,14 @@ def summarize_episode_with_statements(
                                             similarity=statements_mod.embedding_similarity)
     logger.info(f" [SUMMARY] {len(found)} statements: {statements_mod.summary_counts(found)}")
     return statements_mod.strip_citations(cited), found
+
+
+def _checked_citations(source: str, reply: str) -> str:
+    """Citations only of passages the model was shown; a dropped leading digit is repaired when unambiguous."""
+    fixed, repaired, dropped = statements_mod.fix_citations(reply, statements_mod.passage_numbers(source))
+    if repaired or dropped:
+        logger.info(f" [SUMMARY] citations outside the text shown: {repaired} repaired, {dropped} dropped")
+    return fixed
 
 
 def quotable_titles(podcast: PodcastEntry, metadata: Any) -> List[str]:

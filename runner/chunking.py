@@ -81,18 +81,22 @@ def map_reduce(
     ask: Callable[[str], str],
     context: Optional[int] = None,
     log: Callable[[str], None] = lambda message: None,
+    check: Optional[Callable[[str, str], str]] = None,
 ) -> str:
     """
     single(text) builds the one-request prompt; section(text, i, n) the prompt for
     section i of n; combine(results) the prompt that merges section results.
     ask(prompt) sends a prompt and returns the reply ("" on failure).
+    check(source, reply), if given, cleans every reply against the text it was built
+    from: a section's reply against that section, the others against the whole text.
     """
     context = context or context_tokens()
+    fix = check or (lambda source, reply: reply)
     if fits(text, single(""), context):
-        return ask(single(text))
+        return fix(text, ask(single(text)))
     parts = split(text, budget(section("", 1, 1), context))
     log(f"transcript of ~{estimate_tokens(text)} tokens split into {len(parts)} sections for a {context}-token context")
-    results = [r for r in (ask(section(part, i, len(parts))).strip() for i, part in enumerate(parts, 1)) if r]
+    results = [r for r in (fix(part, ask(section(part, i, len(parts)))).strip() for i, part in enumerate(parts, 1)) if r]
     if not results:
         return ""
     while len(results) > 1:
@@ -105,9 +109,9 @@ def map_reduce(
             current.append(result)
         groups.append(current)
         if len(groups) == 1:
-            return ask(combine(groups[0]))
+            return fix(text, ask(combine(groups[0])))
         log(f"combining {len(results)} section results in {len(groups)} groups first")
-        results = [r for r in (ask(combine(g)).strip() for g in groups) if r]
+        results = [r for r in (fix(text, ask(combine(g))).strip() for g in groups) if r]
         if not results:
             return ""
     return results[0]

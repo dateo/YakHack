@@ -322,3 +322,25 @@ def test_chat_passages_are_not_read_as_one_transcript(monkeypatch):
     ask, asked = run_with(["supports"])
     st.build_statements("They aim to make fifty million euro [3].", PARAKEET, ask, consecutive=False)
     assert "Fifte million euro." not in asked[0] and "Aiming to make" in asked[0]
+
+
+def test_passage_numbers_reads_the_marks_of_a_section_joined_into_one_line():
+    section = "[530] Erik: Die E-ID soll dezentral sein. [531] Kire: Wie in Island? [5xx] nein [532] Erik: Ja."
+    assert st.passage_numbers(section) == {530, 531, 532}
+    assert st.passage_numbers(st.numbered_passages(SEGMENTS)) == {1, 2, 4}
+
+
+def test_fix_citations_repairs_a_dropped_leading_digit_and_drops_the_rest():
+    shown = {530, 531, 532, 541}
+    text, repaired, dropped = st.fix_citations("Dezentral [32]. Island [531, 41]. Dank [58]. Ganz [530-532].", shown)
+    assert text == "Dezentral [532]. Island [531, 541]. Dank. Ganz [530, 531, 532]."
+    assert (repaired, dropped) == (2, 1)
+
+
+def test_fix_citations_drops_numbers_that_match_more_than_one_passage():
+    text, repaired, dropped = st.fix_citations("Etwas [31].", {131, 231})
+    assert (text, repaired, dropped) == ("Etwas.", 0, 1)
+
+
+def test_fix_citations_leaves_text_alone_without_known_passages():
+    assert st.fix_citations("Etwas [3].", set()) == ("Etwas [3].", 0, 0)
