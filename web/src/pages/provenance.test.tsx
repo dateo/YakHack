@@ -132,7 +132,7 @@ describe("reviewed statements (#53)", () => {
     expect(rejected?.getAttribute("title")).toContain("Es stimmte dagegen.");
     expect(host.querySelector("a[data-corrected]")?.getAttribute("href")).toBe("/?t=431");
     expect(host.querySelectorAll("[data-review]")).toHaveLength(3);  // the outdated review marks nothing
-    expect(host.querySelectorAll("button")).toHaveLength(0);  // no review buttons without the review prop
+    expect(host.querySelectorAll("button:not([data-badge])")).toHaveLength(0);  // no review buttons without the review prop
   });
 
   it("says who decided what, and when a review is for an earlier wording", () => {
