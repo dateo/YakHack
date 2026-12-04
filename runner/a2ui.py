@@ -85,7 +85,7 @@ def update_data(surface_id: str, value: Any, path: str = "/") -> Message:
 
 def initial_data(step_text: str) -> Dict[str, Any]:
     return {"step": {"text": step_text, "state": STEP_RUNNING}, "answer": "", "passages": [], "passageCount": 0,
-            "statements": [], "judge": "", "followUps": []}
+            "statements": [], "judge": "", "answerId": "", "followUps": []}
 
 
 def follow_ups_value(questions: Sequence[str]) -> List[Dict[str, str]]:
