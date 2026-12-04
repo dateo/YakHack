@@ -32,7 +32,7 @@ def test_citations_in_both_styles():
 UNIT = {"unit_id": "ep1:1", "episode_id": "ep1", "status": "coded", "start": 4.0, "speaker": "Ben",
         "text": "Das Vertrauen liegt beim Staat.", "category_ids": ["c1"],
         "codes": [{"category_id": "c1", "category_name": "Trust in the state", "quote": "Das Vertrauen", "confidence": 0.9}]}
-RUN = {"run_id": "r1", "version": 1, "model": "gemma3:12b", "prompt_version": "coding-4"}
+RUN = {"run_id": "r1", "version": 1, "model": "gemma3:12b", "prompt_version": "coding-4", "temperature": 0}
 
 
 def test_coding_rows_carry_review_and_citation():
@@ -48,6 +48,7 @@ def test_coding_rows_carry_review_and_citation():
     assert (first["quote"], first["time"], first["speaker"], first["codebook_version"], first["model"]) == (
         "Das Vertrauen", "0:04", "Ben", 1, "gemma3:12b")
     assert first["citation"] == "(Netzpolitik Podcast 2019, Min. 0:04)" and first["review_reason"] == "Only the survey."
+    assert (first["confidence_band"], first["temperature"], rows[1]["confidence_band"]) == ("high", 0, "")
     open_rows = coding_rows({"title": "E-ID"}, RUN, CATEGORIES, [UNIT], {}, {})
     assert open_rows[0]["review"] == "open" and open_rows[0]["citation"].endswith("n.d., 0:04)")
 
@@ -69,6 +70,23 @@ def test_statement_rows():
     assert (rows[0]["passages"], rows[0]["review"], rows[0]["review_outdated"], rows[0]["citation"]) == (
         "7:11", "rejected", "no", "(Netzpolitik Podcast, 2019, 7:11)")
     assert (rows[1]["review"], rows[1]["citation"], rows[1]["number"]) == ("open", "", 2)
+
+
+def test_statement_rows_show_how_sure_the_check_is():
+    episode = {**EPISODE, "episode_id": "ep1",
+               "provenance": {"support_check": {"model": "gemma3:4b", "prompt_version": "support-4"}},
+               "summary_statements": [
+                   {"text": "Sie nennen es \"Vertrauen\".", "status": "quote_failed", "support": {"confidence": 0.65},
+                    "quote_check": {"status": "failed", "missing": ["Vertrauen"]}, "invented_citations": [532],
+                    "evidence": [{"start": 4, "quote": "a"}, {"start": 70, "quote": "b", "snapped": True}]},
+                   {"text": "Ungeprüft.", "status": "uncited", "evidence": []}]}
+    first, second = statement_rows([episode], "apa")
+    assert (first["check_band"], first["quote_check"], first["invented_citations"], first["found_nearby"],
+            first["judge_model"], first["judge_prompt_version"], first["passages"]) == (
+        "medium", "failed", "[532]", "1:10", "gemma3:4b", "support-4", "0:04 | 1:10")
+    assert (second["check_band"], second["judge_model"], second["found_nearby"]) == ("", None, "")
+    from runner.export import band
+    assert [band(x) for x in (0.8, 0.79, 0.6, 0.59, None)] == ["high", "medium", "medium", "low", ""]
 
 
 def test_api_exports(monkeypatch, runner, api):  # noqa: F811

@@ -67,9 +67,9 @@ In the **Hypotheses** tab, enter a statement such as "Die Sprecher argumentieren
 ## 8. Take it into your thesis
 
 - **Codings as CSV** (under a run): one row per coding with quote, speaker, time, review and a citation. "(Excel ;)" for Excel with German settings.
-- **Summary statements as CSV** (analysis page): the AI summaries' statements with their checks and reviews.
+- **Summary statements as CSV** (analysis page): the AI summaries' statements with their checks and reviews, how sure the check is (band and number), which model checked them, and passages the check found nearby.
 - **For MAXQDA / ATLAS.ti (.qdpx):** the transcripts, codebook and codings after review, for further work in a QDA program.
-- **Method appendix** (English or German): models, prompt and codebook versions, runs, reviews, agreement figures and which quality targets were met. Paste it into your appendix or convert it: `pandoc method-appendix.md -o method-appendix.docx`.
+- **Method appendix** (English or German): models, prompt and codebook versions, runs, reviews, agreement figures, how reliable the automatic steps are as far as YakHack measured them (transcription error rates, how many false statements the checking model catches, what was not measured), and which quality targets were met. Paste it into your appendix or convert it: `pandoc method-appendix.md -o method-appendix.docx`.
 
 Check citation dates against the source's own listing: YakHack takes them from the audio file and may use the processing date instead.
 
@@ -79,3 +79,4 @@ Check citation dates against the source's own listing: YakHack takes them from t
 - That **people decided** every change to the codebook, and reviewed the codings (how many, with which results).
 - That the AI's codes needed **evidence from the unit** and were discarded otherwise.
 - The **agreement** between the AI and people per category (kappa), and how you handled categories below the target.
+- How accurate the **transcripts and checks** are, with the figures and their material from the appendix's reliability section, and what was not measured. A model's rating of itself is not a probability: don't report it as one.

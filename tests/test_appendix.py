@@ -1,9 +1,9 @@
 """The method appendix: everything YakHack recorded about how the results came about (#54, slice 2)."""
 import asyncio
 
-from runner.appendix import method_appendix, stable_pair
+from runner.appendix import method_appendix, reliability_facts, stable_pair
 from test_access import api, as_  # noqa: F401 - the signed-in API client fixture and its tokens
-from test_coding import CATEGORIES, PROJECT, runner  # noqa: F401 - the coding runner fixture
+from test_coding import CATEGORIES, PROJECT, FakeLibrary, runner  # noqa: F401 - the coding runner fixture
 
 DOC = {
     "title": "E-ID", "research_question": "Why a state e-ID?", "unit": "segment", "context_unit": 1,
@@ -13,7 +13,8 @@ DOC = {
                   "prompt": {"coding_guidance": "Be strict.", "suggestion_guidance": "", "language": "Deutsch"}}],
 }
 RUN = {"run_id": "r1", "status": "done", "version": 1, "model": "gemma3:12b", "prompt_version": "coding-4",
-       "total_units": 40, "failed_units": 1, "created_at": "2026-12-02T11:00:00", "yakhack_version": "1.4.0"}
+       "total_units": 40, "failed_units": 1, "created_at": "2026-12-02T11:00:00", "yakhack_version": "1.4.0",
+       "temperature": 0}
 AGREEMENT = {"sample": {"size": 20, "run_id": "r1", "seed": 7}, "result": {
     "coded_by": {"anna": 20}, "categories": [{"name": "Trust in the state", "below_target": True, "comparisons": [
         {"a": "AI", "b": "anna", "n": 20, "kappa": 0.55, "both": 4, "only_a": 2, "only_b": 1, "neither": 13}]}]}}
@@ -46,6 +47,49 @@ def test_in_german_and_with_nothing_measured_yet():
         assert part in text, part
 
 
+EPISODES = [
+    {"episode_id": "e1", "provenance": {"transcription": {"asr_engine": "whisper", "language": "de"},
+                                        "support_check": {"model": "gemma3:4b", "prompt_version": "support-4"}},
+     "summary_statements": [{"status": "supported"}, {"status": "supported"}, {"status": "unsupported"}]},
+    {"episode_id": "e2", "provenance": {"transcription": {"asr_engine": "whisper", "language": "de"}}},
+    {"episode_id": "e3", "provenance": {"transcription": {"asr_engine": "vosk", "language": "fr"},
+                                        "support_check": {"model": "qwen3:8b", "prompt_version": "support-4"}},
+     "summary_statements": [{"status": "uncited"}, {"status": "odd"}]},
+]
+HYPOTHESES = [{"status": "done", "model": "gemma3:12b", "prompt_version": "hypothesis-3"}, {"status": "failed"}]
+
+
+def test_reliability_names_what_was_used_and_what_was_measured():
+    facts = reliability_facts(EPISODES, HYPOTHESES)
+    assert facts["transcription"] == [{"engine": "vosk", "language": "fr", "recordings": 1},
+                                      {"engine": "whisper", "language": "de", "recordings": 2}]
+    assert facts["statements"]["counts"] == {"supported": 2, "unsupported": 1, "contradicted": 0, "quote_failed": 0,
+                                             "uncited": 1, "unchecked": 1}
+    assert facts["hypotheses"] == [{"model": "gemma3:12b", "prompt_version": "hypothesis-3"}]
+    text = method_appendix(DOC, [RUN], {}, [], None, reliability=facts)
+    assert text.index("## Reliability of the automatic steps") < text.index("## Quality targets")
+    for part in ["| whisper | de | 2 | 3.9 % (read German speech) | 15.1 % (36C3 talk, 3 speakers, 10 min) |",
+                 "| vosk | fr | 1 | not measured | not measured |",
+                 "99 % of the words given to the right speaker",
+                 "5 statements in 2 recording(s), checked automatically against their cited passages: 2 supported, "
+                 "1 probably not supported, 1 no source, 1 not checked.",
+                 "| gemma3:4b | support-4 | 17 / 17 | 17 / 23 (73.9 %) |", "| qwen3:8b | support-4 | not measured | not measured |",
+                 "not a calibrated probability", "1 check(s) with gemma3:12b, prompt hypothesis-3.",
+                 "(recall) was not measured", "### Limits", "All runs at temperature 0."]:
+        assert part in text, part
+    german = method_appendix(DOC, [RUN], {}, [], None, lang="de", reliability=facts)
+    for part in ["## Zuverlässigkeit der automatischen Schritte", "| whisper | de | 2 | 3,9 % (read German speech) |",
+                 "2 belegt, 1 wahrscheinlich nicht belegt", "17 / 23 (73,9 %)", "(Recall)"]:
+        assert part in german, part
+
+
+def test_reliability_with_nothing_recorded():
+    text = method_appendix(DOC, [{**RUN, "temperature": None}, {**RUN, "run_id": "r2"}], {}, [], None)
+    for part in ["No transcript information recorded for the corpus.", "No summary statements in the corpus.",
+                 "No hypothesis check.", "Temperature per run: r1 not recorded, r2 0."]:
+        assert part in text, part
+
+
 def test_stability_needs_two_runs_with_the_same_settings():
     base = {"status": "done", "version": 1, "model": "m", "prompt_version": "coding-4", "unit": "segment",
             "context_unit": 1, "prompt_settings": {}}
@@ -69,6 +113,10 @@ def test_api_appendix(monkeypatch, runner, api):  # noqa: F811
     monkeypatch.setattr(api_server, "get_analysis_projects", lambda: projects)
     monkeypatch.setattr(api_server, "get_coding_runner", lambda: runner)
     monkeypatch.setattr(api_server, "_launch", launched.append)
+    library = FakeLibrary()
+    library.get_episode = lambda episode_id: {"episode_id": episode_id, "provenance": {
+        "transcription": {"asr_engine": "parakeet", "language": "en"}}}
+    monkeypatch.setattr(api_server, "get_library_service", lambda: library)
     pid = projects.create({"title": "E-ID", "research_question": "Why?", "corpus": PROJECT["corpus"],
                            "categories": CATEGORIES}, "anna")["project_id"]
     projects.freeze(pid, "", "anna")
@@ -90,6 +138,7 @@ def test_api_appendix(monkeypatch, runner, api):  # noqa: F811
     assert "Sample of 3 units" in text and "100% of the units coded identically" in text
     assert "| Stability between runs, kappa ≥ 0.8 per category | met |" in text
     assert first in text
+    assert "| parakeet | en | 1 | 8.3 % (read English speech) |" in text  # ep2 lies outside the corpus period
     german = api.get(f"/analysis/projects/{pid}/appendix.md", params={"lang": "de"}, headers=as_("news-viewer")).text
     assert german.startswith("# Methodenanhang: E-ID")
     assert api.get(f"/analysis/projects/{pid}/appendix.md", params={"lang": "fr"}, headers=as_("news-viewer")).status_code == 400
