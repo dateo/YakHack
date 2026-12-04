@@ -262,7 +262,7 @@ Both judges on the two reference transcripts, 106 pairs each. Report: `2026-12-0
 
 | Judge | Right | Ratings 0.9 or higher: right (95 % CI), mean rating | Lower ratings: right | Brier | ECE | Gate |
 |---|---|---|---|---|---|---|
-| Gemma 3 4B (NPU) | 94 of 106 | 73 of 84, 87 % (78–93 %), 0.91 | 21 of 22 (mean 0.71) | 0.120 | 0.093 | not calibrated |
+| Gemma 3 4B (NPU) | 94 of 106 | 73 of 84, 87 % (78–93 %), 0.91 | 21 of 22 (mean 0.68) | 0.120 | 0.093 | not calibrated |
 | Gemma 3 12B (Ollama) | 104 of 106 | 103 of 104, 99 % (95–100 %), 0.92 | 1 of 2 (0.80) | 0.021 | 0.071 | not calibrated |
 
 - **Neither judge's rating is a probability.** Both fail the gate on 106 pairs, so self-ratings stay bands.
