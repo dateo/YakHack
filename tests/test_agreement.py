@@ -4,7 +4,8 @@ import json
 
 import pytest
 
-from runner.agreement import CsvError, agreement, cohens_kappa, draw_sample, export_csv, import_csv, strength
+from runner.agreement import (CsvError, agreement, cohens_kappa, draw_sample, export_csv, import_csv, kappa_interval,
+                              krippendorff_alpha, strength)
 from test_access import api, as_  # noqa: F401 - the signed-in API client fixture and its tokens
 from test_coding import CATEGORIES, PROJECT, runner  # noqa: F401 - the coding runner fixture
 
@@ -19,6 +20,39 @@ def test_kappa_with_its_counts():
     nobody = cohens_kappa([F, F, F], [F, F, F])
     assert nobody["kappa"] is None and nobody["observed"] == 1.0  # undefined, not perfect
     assert cohens_kappa([], [])["n"] == 0
+
+
+def _alpha_by_coincidences(pairs):
+    """Krippendorff's alpha the long way: coincidence matrix over all pairable values (nominal)."""
+    o = {(x, y): 0.0 for x in (0, 1) for y in (0, 1)}
+    for a, b in pairs:
+        o[(a, b)] += 1
+        o[(b, a)] += 1
+    n = sum(o.values())
+    n_c = {c: o[(c, 0)] + o[(c, 1)] for c in (0, 1)}
+    d_o = (o[(0, 1)] + o[(1, 0)]) / n
+    d_e = 2 * n_c[0] * n_c[1] / (n * (n - 1))
+    return 1 - d_o / d_e
+
+
+def test_alpha_matches_its_definition_and_kappa_has_an_interval():
+    import random
+
+    rng = random.Random(3)
+    for _ in range(20):
+        pairs = [(rng.random() < 0.4, rng.random() < 0.4) for _ in range(rng.randint(5, 60))]
+        k = cohens_kappa([a for a, _ in pairs], [b for _, b in pairs])
+        if k["alpha"] is not None:
+            assert abs(k["alpha"] - _alpha_by_coincidences([(int(a), int(b)) for a, b in pairs])) < 1e-3
+    assert krippendorff_alpha(1, 1, 0, 2) == 0.533 and krippendorff_alpha(0, 0, 0, 5) is None
+    k = cohens_kappa([T] * 12 + [F] * 30 + [T] * 4 + [F] * 4, [T] * 12 + [F] * 30 + [F] * 4 + [T] * 4)
+    assert k["kappa_low"] < k["kappa"] < k["kappa_high"] <= 1
+    assert cohens_kappa([T] * 10 + [F] * 10, [T] * 10 + [F] * 10)["kappa_high"] == 1.0
+    assert kappa_interval(12, 4, 4, 30) == kappa_interval(12, 4, 4, 30)  # fixed seed: the same interval again
+    rare = cohens_kappa([T] + [F] * 19, [T] + [F] * 19)  # one unit carries it: most draws undefined
+    assert rare["kappa"] == 1.0 and rare["kappa_low"] is None and rare["kappa_high"] is None
+    nobody = cohens_kappa([F, F, F], [F, F, F])
+    assert (nobody["kappa_low"], nobody["alpha"]) == (None, None)
 
 
 def test_kappa_words():

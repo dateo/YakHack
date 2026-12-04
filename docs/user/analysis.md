@@ -56,7 +56,7 @@ Under a finished run, **Suggest categories** reads what the AI noted as relevant
 
 ## 6. Measure agreement
 
-A thesis needs to show that the coding is reliable. Under a finished run, **draw a sample** (e.g. 50 units). Two people code it **without seeing the AI's codes**: in YakHack ("Code"), or in a spreadsheet ("Download CSV to fill in", mark with 1 or x, then import). YakHack shows **Cohen's kappa per category**, AI against each person and the people against each other, and flags categories below 0.7: sharpen their definition or rule, freeze a new version and code again.
+A thesis needs to show that the coding is reliable. Under a finished run, **draw a sample** (e.g. 50 units). Two people code it **without seeing the AI's codes**: in YakHack ("Code"), or in a spreadsheet ("Download CSV to fill in", mark with 1 or x, then import). YakHack shows **Cohen's kappa per category**, AI against each person and the people against each other, and flags categories below 0.7: sharpen their definition or rule, freeze a new version and code again. Each kappa comes with its **95 % interval**: how far it could move with another sample of the same size. A wide interval means few units carry the category; report it with the kappa. **Krippendorff's alpha** stands next to it, for journals that ask for alpha.
 
 **Compare two runs** in the Coding tab to see what a new codebook version or prompt changed, and how stable the coding is with the same settings.
 
