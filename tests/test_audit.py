@@ -60,7 +60,7 @@ def test_a_change_is_recorded_with_person_target_and_outcome(setup):
     client, records = setup
     client.delete("/episodes/ep-1", headers=bearer("editor"))
     (r,) = records
-    assert r["action"] == "episode.delete" and r["summary"] == "Deleted an episode"
+    assert r["action"] == "episode.delete" and r["summary"] == "Deleted a recording"
     assert r["outcome"] == "allowed" and r["status"] == 200
     assert r["actor"]["username"] == "editor" and r["actor"]["role"] == "editor"
     assert r["target"] == {"episode_id": "ep-1"} and r["route"] == "/episodes/{episode_id}"

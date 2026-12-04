@@ -20,7 +20,7 @@ def test_rules_for_each_verdict():
         (("rejected", " ", [], 3), "rejection needs a reason"),
         (("corrected", "", [0], 3), "correction needs a reason"),
         (("corrected", "r", [], 3), "names 1 to 10"),
-        (("corrected", "r", [3], 3), "outside this episode"),
+        (("corrected", "r", [3], 3), "outside this recording"),
         (("corrected", "r", ["x"], 3), "passage numbers"),
     ]:
         with pytest.raises(StatementReviewError, match=message):

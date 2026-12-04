@@ -60,7 +60,7 @@ describe("coded words and history", () => {
 
   it("lists changes newest first with before and after", () => {
     const entries: HistoryEntry[] = [
-      { at: "2026-12-02T10:00:00+00:00", actor: "anna", action: "project.create", summary: "Created the project E-ID.", changes: [] },
+      { at: "2026-12-02T10:00:00+00:00", actor: "anna", action: "project.create", summary: "Created the analysis E-ID.", changes: [] },
       {
         at: "2026-12-02T11:00:00+00:00", actor: "ben", action: "codebook.draft", summary: "Codebook draft: 1 changed.",
         changes: [{ category_id: "c1", name: "Trust in state institutions", change: "changed",

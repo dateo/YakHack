@@ -75,7 +75,7 @@ TRUST = {"name": "Trust in the state", "definition": "The speaker trusts state i
 def test_settings_need_a_question_and_a_corpus():
     with pytest.raises(AnalysisValidationError, match="research_question"):
         validate_settings({**PROJECT, "research_question": " "})
-    with pytest.raises(AnalysisValidationError, match="at least one podcast"):
+    with pytest.raises(AnalysisValidationError, match="at least one project"):
         validate_settings({**PROJECT, "corpus": {"podcasts": []}})
     with pytest.raises(AnalysisValidationError, match="after"):
         validate_settings({**PROJECT, "corpus": {"podcasts": ["A"], "from": "2021-01-01", "to": "2020-01-01"}})

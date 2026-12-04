@@ -99,10 +99,10 @@ def _text(data: Dict[str, Any], field: str, required: bool = False) -> str:
 def validate_corpus(corpus: Any) -> Dict[str, Any]:
     """Podcasts (at least one), optional episode ids, optional period (ISO dates)."""
     if not isinstance(corpus, dict):
-        raise AnalysisValidationError("corpus must name the podcasts to analyse.")
+        raise AnalysisValidationError("corpus must name the projects to analyse.")
     podcasts = [str(p).strip() for p in corpus.get("podcasts") or [] if str(p).strip()]
     if not podcasts:
-        raise AnalysisValidationError("The corpus needs at least one podcast.")
+        raise AnalysisValidationError("The corpus needs at least one project.")
     episodes = [str(e).strip() for e in corpus.get("episode_ids") or [] if str(e).strip()]
     period = {}
     for key in ("from", "to"):
@@ -357,17 +357,17 @@ class AnalysisProjects:
             doc = client.get(index=self.index, id=project_id)["_source"]
         except Exception as exc:
             if _is_missing(exc):
-                raise AnalysisNotFoundError(f"No analysis project {project_id}.")
+                raise AnalysisNotFoundError(f"No analysis {project_id}.")
             raise AdminUnavailableError(str(exc)) from exc
         if not project_visible(doc, visible_podcasts):
-            raise AnalysisNotFoundError(f"No analysis project {project_id}.")
+            raise AnalysisNotFoundError(f"No analysis {project_id}.")
         return doc
 
     def version(self, project_id: str, number: int, visible_podcasts: Optional[set] = None) -> Dict[str, Any]:
         for v in self.get(project_id, visible_podcasts).get("versions", []):
             if v["version"] == number:
                 return v
-        raise AnalysisNotFoundError(f"Project {project_id} has no codebook version {number}.")
+        raise AnalysisNotFoundError(f"Analysis {project_id} has no codebook version {number}.")
 
     def diff(self, project_id: str, before: str, after: str, visible_podcasts: Optional[set] = None) -> Dict[str, Any]:
         """Compare two codebook states: version numbers or "draft"."""
@@ -383,7 +383,7 @@ class AnalysisProjects:
             for v in project.get("versions", []):
                 if v["version"] == number:
                     return v["categories"]
-            raise AnalysisNotFoundError(f"Project {project_id} has no codebook version {number}.")
+            raise AnalysisNotFoundError(f"Analysis {project_id} has no codebook version {number}.")
 
         return {"before": before, "after": after, "changes": diff_categories(state(before), state(after))}
 
@@ -419,7 +419,7 @@ class AnalysisProjects:
         now = self.now()
         doc = {"project_id": f"p{uuid.uuid4().hex[:12]}", **settings, "created_at": now, "created_by": actor,
                "draft": {"categories": categories}, "versions": [], "history": [], "revision": 0}
-        self._record(doc, actor, "project.create", f"Created the project {settings['title']}.",
+        self._record(doc, actor, "project.create", f"Created the analysis {settings['title']}.",
                      diff_fields({}, settings, SETTINGS_FIELDS))
         if categories:
             doc["history"][-1]["changes"] += [{"field": "categories", "before": None, "after": diff_categories([], categories)}]

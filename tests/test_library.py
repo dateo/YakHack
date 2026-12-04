@@ -280,7 +280,7 @@ def test_list_episodes_for_defined_podcast_without_episodes_is_empty():
 def test_list_episodes_unknown_podcast_is_not_found():
     client = FakeOpenSearch(segments=[_segment("ep1", 0)], podcasts=[{"podcast_name": "Lage der Nation"}])
 
-    with pytest.raises(LibraryNotFoundError, match="No podcast named Gibt es nicht."):
+    with pytest.raises(LibraryNotFoundError, match="No project named Gibt es nicht."):
         _service(client).list_episodes("Gibt es nicht")
 
 
@@ -335,7 +335,7 @@ def test_get_episode_pages_through_all_segments(monkeypatch):
 def test_get_episode_unknown_id_is_not_found():
     client = FakeOpenSearch(segments=[_segment("ep1", 0)])
 
-    with pytest.raises(LibraryNotFoundError, match="No episode with id nope."):
+    with pytest.raises(LibraryNotFoundError, match="No recording with id nope."):
         _service(client).get_episode("nope")
 
 

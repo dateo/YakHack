@@ -86,9 +86,9 @@ def test_single_choice_and_empty_answers():
 def test_episodes():
     assert check_episode({"episode_ids": ["e1", "e2"]}, "e2") == "e2"
     assert check_episode({"episode_ids": []}, " ") is None
-    for q, ep, words in [({"episode_ids": ["e1"]}, None, "Choose the episode"),
+    for q, ep, words in [({"episode_ids": ["e1"]}, None, "Choose the recording"),
                          ({"episode_ids": ["e1"]}, "e3", "not one this questionnaire"),
-                         ({"episode_ids": []}, "e1", "whole podcast")]:
+                         ({"episode_ids": []}, "e1", "whole project")]:
         with pytest.raises(QuestionnaireValidationError, match=words):
             check_episode(q, ep)
 
