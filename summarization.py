@@ -19,9 +19,9 @@ SUMMARY_MAX_TOKENS = 1200
 CATEGORIES_MAX_TOKENS = 500
 
 # Prompt versions, recorded with every result (runner/provenance.py, #50): bump when a prompt's wording changes
-SUMMARY_PROMPT_VERSION = "summary-5"            # output language named and asked for in that language
-CATEGORIES_PROMPT_VERSION = "categories-2"      # public persons rule, whole episode (#47)
-SPEAKER_SUMMARY_PROMPT_VERSION = "speaker-summary-3"  # output language named and asked for in that language
+SUMMARY_PROMPT_VERSION = "summary-6"            # recordings and projects, not podcast episodes
+CATEGORIES_PROMPT_VERSION = "categories-3"      # transcripts of recordings, not podcasts
+SPEAKER_SUMMARY_PROMPT_VERSION = "speaker-summary-4"  # recordings, not episodes
 
 PERSONS_RULE = ("Only publicly known people mentioned by name (politicians, celebrities, researchers, authors, "
                 "public officials). Not the people taking part in the conversation (hosts, guests, meeting "
@@ -260,7 +260,7 @@ def build_enhanced_categorization_prompt(
     
     transcript_sample = transcript  # whole transcript, or section findings when it does not fit (#30 follow-up)
     
-    prompt = f"""You are a podcast classification system. Your task is to analyze the transcript and return ONLY valid JSON.
+    prompt = f"""You are a classification system for transcripts of recordings (interviews, lectures, discussions, podcasts). Your task is to analyze the transcript and return ONLY valid JSON.
 
 **CRITICAL: You must respond with valid JSON only. No explanations, no text before or after the JSON.**
 
@@ -301,7 +301,7 @@ def build_enhanced_categorization_prompt(
     
     if similar_episodes:
         prompt += f"""
-**Similar Episodes for Context:**
+**Similar Recordings for Context:**
 """
         for i, ep in enumerate(similar_episodes[:2], 1):  
             cat = ep["categorize"]
@@ -325,7 +325,7 @@ def build_enhanced_categorization_prompt(
     
     return prompt
 
-SECTION_FINDINGS_PROMPT = """Read this part ({index} of {count}) of a podcast transcript and return ONLY JSON:
+SECTION_FINDINGS_PROMPT = """Read this part ({index} of {count}) of the transcript of a recording and return ONLY JSON:
 {{"topics": ["2-5 main subjects of this part"], "public_persons": ["names"]}}
 public_persons: {rule}
 Use German terms if the transcript is German.
@@ -437,7 +437,7 @@ def categorize_podcast_enhanced(
         )
         logger.info(" [CATEGORIZATION] Using enhanced prompt with OpenSearch context")
     else:
-        prompt = f"""You are a podcast classifier. Analyze this transcript and respond with ONLY valid JSON.
+        prompt = f"""You classify transcripts of recordings (interviews, lectures, discussions, podcasts). Analyze this transcript and respond with ONLY valid JSON.
 
 **REQUIRED FORMAT (respond with ONLY this JSON structure):**
 {{
@@ -575,9 +575,9 @@ def build_podcast_summary_prompt(
 ) -> str:
     language, write_in = output_language(language)
     prompt = (
-        f"Erstelle eine prägnante und inhaltlich fundierte Zusammenfassung der folgenden Podcast-Episode auf {language}. "
-        f"Gehe auf die wichtigsten Themen, Argumente und Besonderheiten der Folge ein. "
-        f"Beziehe den Kontext des Podcasts sowie die Persönlichkeiten und Rollen der Sprecher mit ein, sofern diese ersichtlich sind.\n\n"
+        f"Erstelle eine prägnante und inhaltlich fundierte Zusammenfassung der folgenden Aufnahme auf {language}. "
+        f"Gehe auf die wichtigsten Themen, Argumente und Besonderheiten der Aufnahme ein. "
+        f"Beziehe den Kontext des Projekts sowie die Persönlichkeiten und Rollen der Sprecher mit ein, sofern diese ersichtlich sind.\n\n"
         f"{podcast_info}\n"
         f"{episode_info}\n"
     )
@@ -590,11 +590,11 @@ def build_podcast_summary_prompt(
     else:
         prompt += (
             "Das folgende Transkript enthält keine expliziten Sprecherzuordnungen. "
-            "Fasse die wichtigsten Inhalte und Themen der Episode zusammen.\n\n"
+            "Fasse die wichtigsten Inhalte und Themen der Aufnahme zusammen.\n\n"
         )
     prompt += (
-        f"Transkript der Episode, in nummerierten Passagen:\n{transcript}\n\n"
-        f"Gib eine zusammenhängende, verständliche und vollständige Zusammenfassung der Episode auf {language} aus. "
+        f"Transkript der Aufnahme, in nummerierten Passagen:\n{transcript}\n\n"
+        f"Gib eine zusammenhängende, verständliche und vollständige Zusammenfassung der Aufnahme auf {language} aus. "
         f"Gehe dabei auf die Kernaussagen, den Gesprächsverlauf und besondere Highlights ein. "
         f"{statements_mod.CITE_INSTRUCTION_DE} {SUMMARY_FORM}\n\n{write_in}"
     )
@@ -608,7 +608,7 @@ SUMMARY_FORM = ("Umfang: etwa 150 bis 300 Wörter. Antworte ausschließlich mit 
 
 def summary_section_prompt(header: str, text: str, index: int, count: int, language: str) -> str:
     language, write_in = output_language(language)
-    return (f"{header}\nDies ist Abschnitt {index} von {count} des Transkripts einer Podcast-Episode.\n\n"
+    return (f"{header}\nDies ist Abschnitt {index} von {count} des Transkripts einer Aufnahme.\n\n"
             f"Abschnitt, in nummerierten Passagen:\n{text}\n\n"
             f"Fasse diesen Abschnitt auf {language} in etwa 100 bis 200 Wörtern zusammen: Themen, "
             f"Kernaussagen, wer was vertritt. Antworte nur mit der Zusammenfassung des Abschnitts; "
@@ -618,9 +618,9 @@ def summary_section_prompt(header: str, text: str, index: int, count: int, langu
 def summary_combine_prompt(header: str, parts: List[str], language: str) -> str:
     language, write_in = output_language(language)
     joined = "\n\n".join(f"Abschnitt {i}:\n{p}" for i, p in enumerate(parts, 1))
-    return (f"{header}\nHier sind Zusammenfassungen aufeinanderfolgender Abschnitte derselben Podcast-Episode.\n\n"
+    return (f"{header}\nHier sind Zusammenfassungen aufeinanderfolgender Abschnitte derselben Aufnahme.\n\n"
             f"{joined}\n\n"
-            f"Fasse sie auf {language} zu einer zusammenhängenden Zusammenfassung der gesamten Episode "
+            f"Fasse sie auf {language} zu einer zusammenhängenden Zusammenfassung der gesamten Aufnahme "
             f"zusammen, in der Reihenfolge des Gesprächs. Erwähne keine Abschnitte oder Teile: die Zusammenfassung "
             f"soll sich lesen, als wäre sie aus dem ganzen Transkript entstanden. {statements_mod.KEEP_CITATIONS_DE} "
             f"{SUMMARY_FORM}\n\n{write_in}")
@@ -659,8 +659,8 @@ def summarize_episode_with_statements(
     transcript = statements_mod.numbered_passages(segments)
 
     podcast_info = (
-        f"Titel des Podcasts: {podcast.podcast_name}\n"
-        f"Podcast-Beschreibung: {podcast.description}\n"
+        f"Projekt: {podcast.podcast_name}\n"
+        f"Projektbeschreibung: {podcast.description}\n"
         f"Sprache: {podcast.language}\n"
         f"Sprecher:\n"
         + "\n".join(
@@ -672,7 +672,7 @@ def summarize_episode_with_statements(
     episode_info = ""
     if metadata:
         episode_info = (
-            f"Episoden-Metadaten: {metadata}\n"
+            f"Metadaten der Aufnahme: {metadata}\n"
         )
 
     header = f"{podcast_info}\n{episode_info}"
@@ -734,12 +734,12 @@ def summarize_speaker_opinion(
     task = (f"Fasse die Meinung und die wichtigsten Argumente von {speaker_name} in prägnanten Stichpunkten auf {language} zusammen "
             f"(höchstens 8 Stichpunkte). Konzentriere dich auf die Kernaussagen und die Haltung des Sprechers. "
             f"Antworte nur mit den Stichpunkten, ohne Rückfragen.\n\n{write_in}")
-    context = f"Hier ist eine Zusammenfassung der gesamten Episode:\n{episode_summary}\n\n"
+    context = f"Hier ist eine Zusammenfassung der gesamten Aufnahme:\n{episode_summary}\n\n"
     return chunking.map_reduce(
         speaker_transcript,
         single=lambda text: f"{context}Hier ist das Transkript von {speaker_name}:\n{text}\n\n{task}",
         section=lambda text, i, n: f"{context}Hier ist Teil {i} von {n} der Aussagen von {speaker_name}:\n{text}\n\n{task}",
-        combine=lambda parts: (f"{context}Hier sind Stichpunkte zu {speaker_name} aus aufeinanderfolgenden Teilen der Episode:\n\n"
+        combine=lambda parts: (f"{context}Hier sind Stichpunkte zu {speaker_name} aus aufeinanderfolgenden Teilen der Aufnahme:\n\n"
                                + "\n\n".join(parts) + f"\n\nFühre sie zusammen, ohne Wiederholungen. {task}"),
         ask=lambda prompt: _complete(prompt, model, f"Summarization for {speaker_name}"),
         log=lambda message: logger.info(f" [SPEAKER SUMMARY] {speaker_name}: {message}"),

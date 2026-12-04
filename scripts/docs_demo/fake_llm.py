@@ -95,7 +95,7 @@ def reply_for(messages: List[Dict[str, str]]) -> str:
         return "\n".join(FOLLOW_UPS[language])
     if "Zusammenfassung" in last and "nummerierten Passagen" in last:
         return summary_answer(last)
-    if any(m["role"] == "system" and "podcast episodes" in m["content"] for m in messages):
+    if any(m["role"] == "system" and "You answer questions about recordings" in m["content"] for m in messages):
         return chat_answer(messages)
     return "{}"
 

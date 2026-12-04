@@ -121,7 +121,7 @@ Two CSV files per project (`runner/export.py`), UTF-8 with a byte order mark; `d
 - **Codings of a run** (`…/runs/{run}/export.csv`, "Codings as CSV" under a run): one row per coding with category, quote, speaker, episode, time, confidence, review state and reason, reviewer, whether it counts after review, codebook version, model, prompt version, and a citation. Categories a reviewer added are rows of their own (`origin` reviewer). Codes without evidence in their unit are left out, as they never counted.
 - **Summary statements** (`…/statements.csv`, on the project page): one row per statement of the corpus' episodes, with its automatic check, cited passages and quotes, its review, and a citation.
 
-**Citations** follow the project's `citation_style` (`runner/citations.py`): APA 7 (default; the podcast as author: "(Netzpolitik Podcast, 2019, 12:34)", reference "Netzpolitik Podcast. (2019, December 28). Title [Audio podcast episode].") or a German author-date style ("(Netzpolitik Podcast 2019, Min. 12:34)", "Netzpolitik Podcast (28.12.2019): Title. Podcast-Episode."). Without a date: "n.d." or "o. J.". The date comes from the audio file's tags, or else the processing date, so check citations against the podcast's own listing before submission.
+**Citations** follow the project's `citation_style` (`runner/citations.py`): APA 7 (default; the project as author: "(Netzpolitik Podcast, 2019, 12:34)", reference "Netzpolitik Podcast. (2019, December 28). Title [Audio recording].") or a German author-date style ("(Netzpolitik Podcast 2019, Min. 12:34)", "Netzpolitik Podcast (28.12.2019): Title. Audioaufnahme."). Without a date: "n.d." or "o. J.". The date comes from the audio file's tags, or else the processing date, so check citations against the source's own listing before submission.
 
 ## REFI-QDA export
 
@@ -143,7 +143,7 @@ The Hypotheses tab tests a statement against the project's corpus (`runner/hypot
 3. **Count:** supports / contradicts / neutral in all, per episode and per speaker.
 4. **Summarise:** both sides, every sentence citing its passages; the sentences are checked against their passages like a summary's statements. **No verdict**: the counts and passages are the result.
 
-Checks run in the background with the coding model and server, at temperature 0, prompt `hypothesis-2`. #54's target: the search finds at least 80 % of the passages people marked as relevant; passages the search does not return cannot be judged.
+Checks run in the background with the coding model and server, at temperature 0, prompt `hypothesis-3`. #54's target: the search finds at least 80 % of the passages people marked as relevant; passages the search does not return cannot be judged.
 
 ## Method appendix
 

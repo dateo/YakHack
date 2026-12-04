@@ -15,18 +15,18 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence
 
 DEFAULT_MAX_CONTEXT_CHARS = 6000
-CHAT_PROMPT_VERSION = "chat-2"  # recorded with every answer (runner/provenance.py, #50); bump when the prompt changes
+CHAT_PROMPT_VERSION = "chat-3"  # recorded with every answer (runner/provenance.py, #50); bump when the prompt changes
 MAX_HISTORY_TURNS = 3
 MAX_HISTORY_CHARS = 1200  # per question or answer
 MAX_FOLLOW_UPS = 3
 
 SYSTEM_PROMPT = (
-    "You answer questions about podcast episodes. Use only the numbered transcript "
+    "You answer questions about recordings (such as interviews, lectures, discussions or podcasts). Use only the numbered transcript "
     "passages you are given. After each statement, cite the passages it rests on, "
     "for example [1] or [2][3]. If the passages do not contain the answer, say so "
     "plainly and do not guess. Answer in the language of the question. Be concise. "
     "Passages headed \"Questionnaire answer\" are what someone wrote in a questionnaire "
-    "about the podcast, not something said in it: when you use one, say so, for example "
+    "about the project, not something said in a recording: when you use one, say so, for example "
     "\"according to a questionnaire answer\"."
 )
 
@@ -171,11 +171,11 @@ def questionnaire_note(question: str, answer: str, sources: Sequence[Dict[str, A
     refs = [f"[{n}]" for n in cited]
     joined = refs[0] if len(refs) == 1 else ", ".join(refs[:-1]) + (" und " if german else " and ") + refs[-1]
     if german:
-        return (f"Hinweis: {joined} ist eine Antwort aus einem Fragebogen, nicht etwas, das im Podcast gesagt wurde."
+        return (f"Hinweis: {joined} ist eine Antwort aus einem Fragebogen, nicht etwas, das in einer Aufnahme gesagt wurde."
                 if len(cited) == 1 else
-                f"Hinweis: {joined} sind Antworten aus Fragebögen, nicht etwas, das im Podcast gesagt wurde.")
-    return (f"Note: {joined} is a questionnaire answer, not something said in the podcast." if len(cited) == 1 else
-            f"Note: {joined} are questionnaire answers, not something said in the podcast.")
+                f"Hinweis: {joined} sind Antworten aus Fragebögen, nicht etwas, das in einer Aufnahme gesagt wurde.")
+    return (f"Note: {joined} is a questionnaire answer, not something said in a recording." if len(cited) == 1 else
+            f"Note: {joined} are questionnaire answers, not something said in a recording.")
 
 
 def with_note(answer: str, note: str) -> str:
@@ -183,8 +183,8 @@ def with_note(answer: str, note: str) -> str:
 
 
 FOLLOW_UP_PROMPT = (
-    "Suggest up to {n} short follow-up questions a listener might ask next about these "
-    "podcast passages. Each must be answerable from the passages, must not repeat the "
+    "Suggest up to {n} short follow-up questions someone might ask next about these "
+    "transcript passages. Each must be answerable from the passages, must not repeat the "
     "question, and must be in the language of the question. Write one question per line, "
     "without numbers, bullets or anything else.\n\n"
     "Passages:\n{passages}\n\nQuestion: {question}\n\nAnswer: {answer}"
