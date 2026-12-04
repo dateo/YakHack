@@ -241,7 +241,7 @@ From the analysis end-to-end test (`YAKHACK_E2E_ANALYSIS=1 scripts/e2e.sh -k ana
 
 ## Calibration of self-ratings (accuracy plan, slice 6), 2026-12-04
 
-Is a self-rating of 0.9 right 90 % of the time? `benchmarks/calibration.py` collects pairs of (self-rating, was the result right) from the negative control (run now with `--target`, or read from earlier reports with `--reports`) and from a project's exports with people's reviews (`--statements`, `--codings`). A rating may be shown as a probability only when, on at least 100 pairs, the expected calibration error (ECE) is at most 0.05 and every bin with 20 or more pairs has its mean rating inside the 95 % Wilson interval of its share right. Reports: `2026-12-04-calibration-reports.md` (from earlier reports) and `2026-12-04-calibration-npu.md` (run now).
+Is a self-rating of 0.9 right 90 % of the time? `benchmarks/calibration.py` collects pairs of (self-rating, was the result right) from the negative control (run now with `--target`, or read from earlier reports with `--reports`) and from a project's exports with people's reviews (`--statements`, `--codings`). A rating may be shown as a probability only when, on at least 100 pairs, the expected calibration error (ECE) is at most 0.05 and every bin with 20 or more pairs has its mean rating inside the 95 % Wilson interval of its share right. Reports: `2026-12-04-calibration-reports.md` (from earlier reports) and `2026-12-04-calibration-npu.md`, `2026-12-04-calibration-12b.md` (run now on the reference transcripts).
 
 First result, from the negative-control reports of 2026-12-01 (Swiss talk, AMI, Swiss talk through YakHack) and 2026-12-02 (AMI through YakHack, 20 words of context), 52 verdicts per judge:
 
@@ -250,7 +250,7 @@ First result, from the negative-control reports of 2026-12-01 (Swiss talk, AMI, 
 | Gemma 3 4B (NPU) | 42 of 52 | 32, 76 % (61–87 %) | 0.92 | 0.190 | 0.182 | too few pairs |
 | Gemma 3 12B (Ollama) | 51 of 52 | 49, 96 % (87–99 %) | 0.93 | 0.049 | 0.041 | too few pairs |
 
-- **The 4B judge is overconfident:** its 0.9 and higher verdicts are right about three times in four, and 0.92 is outside their interval. Its number must not be read as a probability. A fresh run on the reference transcripts (26 planted statements) gave the same picture: 16 of 22 right at 0.9 or higher (73 %, 52–87 %), mean rating 0.92, ECE 0.219. The 12B judge was not running for that run.
-- **The 12B judge fits so far,** but 52 pairs are too few for the gate, and nearly all of its ratings are 0.9 or higher, so the rating barely separates good from bad verdicts.
+- **The 4B judge is overconfident:** its 0.9 and higher verdicts are right about three times in four, and 0.92 is outside their interval. Its number must not be read as a probability. A fresh run on the reference transcripts (26 planted statements) gave the same picture: 16 of 22 right at 0.9 or higher (73 %, 52–87 %), mean rating 0.92, ECE 0.219.
+- **The 12B judge fits so far,** but 52 pairs are too few for the gate, and nearly all of its ratings are 0.9 or higher, so the rating barely separates good from bad verdicts. The fresh run (26 planted statements): 25 of 25 right at 0.9 or higher (mean rating 0.94, 95 % CI 87–100 %), its one lower rating (0.80) wrong; ECE 0.092 comes from that one verdict and from rating a little below its hit rate.
 - **The planted set is too small for the gate on its own:** 26 statements on at most four transcripts give 52 pairs per judge, and the model is deterministic at temperature 0, so repeated runs add nothing. Reaching 100 pairs needs more planted statements or reviewed statements and codings from real projects.
 - Decision unchanged: self-ratings stay bands, never a probability.
