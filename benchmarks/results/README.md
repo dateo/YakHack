@@ -270,3 +270,19 @@ Both judges on the two reference transcripts, 106 pairs each. Report: `2026-12-0
 - **The 4B judge's high band fits on this larger set** (0.91 against 87 %), unlike on the first 26 statements (0.92 against 73 %), but its lower ratings say nothing: 21 of 22 verdicts rated below 0.9 were right, all 7 at 0.5 included. A low self-rating from the 4B judge is not a warning sign.
 - **The rating barely separates right from wrong:** 79 % (4B) and 98 % (12B) of all ratings are 0.9 or higher. What tells readers how far to trust a check is the judge's measured accuracy, which the legends and the method appendix already show.
 - Planted statements are not real ones; the same run on reviewed statements of a real project (`--statements`) would show whether this holds.
+
+### Negative control with 106 planted statements, 2026-12-04
+
+The same two judges on the reference transcripts with the 106 planted statements (55 true, 51 false). Report: `2026-12-04-judge-control.md`.
+
+| Judge | Case | True supported | False caught |
+|---|---|---|---|
+| Gemma 3 4B (NPU) | Swiss talk | 26 of 26 | 18 of 27 |
+| Gemma 3 4B (NPU) | AMI meeting | 29 of 29 | 21 of 24 |
+| Gemma 3 12B (Ollama) | Swiss talk | 25 of 26 | 26 of 27 |
+| Gemma 3 12B (Ollama) | AMI meeting | 29 of 29 | 24 of 24 |
+
+- **Gemma 3 4B:** all 55 true statements kept, 39 of 51 false ones caught (76 %, against 74 % on the first 23). Below #51's gate of 80 %.
+- **Gemma 3 12B:** 54 of 55 true kept, 50 of 51 false caught (98 %, against 91 %). It meets the gate; its price is one true statement rejected and about 4 to 7 times the time (449 s and 815 s against 123 s and 114 s).
+- These figures replace the 26-statement ones in `runner/quality.py` (method appendix, setup wizard); the older ones stay listed there with their date.
+

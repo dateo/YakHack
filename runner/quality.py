@@ -55,8 +55,12 @@ DIARIZATION: List[Dict[str, Any]] = [
 ]
 
 # The support check of summary statements (negative control, benchmarks/judge_control.py):
-# true statements kept as supported, and planted false statements caught.
+# true statements kept as supported, and planted false statements caught. judge() quotes the newest.
 JUDGE: List[Dict[str, Any]] = [
+    {"model": "gemma3:4b", "true_supported": (55, 55), "false_caught": (39, 51),
+     "material": "36C3 talk and AMI meeting, 106 planted statements", "date": "2026-12-04", "report": REPORTS},
+    {"model": "gemma3:12b", "true_supported": (54, 55), "false_caught": (50, 51),
+     "material": "36C3 talk and AMI meeting, 106 planted statements", "date": "2026-12-04", "report": REPORTS},
     {"model": "gemma3:4b", "true_supported": (17, 17), "false_caught": (17, 23),
      "material": "36C3 talk and AMI meeting, planted errors", "date": "2026-12-01", "report": REPORTS},
     {"model": "gemma3:12b", "true_supported": (17, 17), "false_caught": (21, 23),
@@ -79,9 +83,10 @@ def wer(engine: Optional[str], language: Optional[str]) -> List[Dict[str, Any]]:
 
 
 def judge(model: Optional[str]) -> Optional[Dict[str, Any]]:
-    """The negative control of a judge model, or None when it was not measured."""
+    """The newest negative control of a judge model, or None when it was not measured."""
     wanted = _base(model)
-    return next((f for f in JUDGE if _base(f["model"]) == wanted), None)
+    found = [f for f in JUDGE if _base(f["model"]) == wanted]
+    return max(found, key=lambda f: f["date"]) if found else None
 
 
 __all__ = ["DIARIZATION", "JUDGE", "WER", "judge", "wer"]

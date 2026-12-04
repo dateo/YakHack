@@ -216,7 +216,7 @@ def test_the_judge_is_gemma3_12b_where_memory_allows():
     npu = make_plan(machine(npu=READY_NPU), flm=flm_options())  # 30 GB
     assert (npu.judge, npu.judge_on_ollama) == ("gemma3:12b", True)
     assert uses_ollama(npu) and ollama_models(npu) == ["gemma3:12b"]
-    assert "91 %" in npu.judge_why
+    assert "98 %" in npu.judge_why
 
     docker = make_plan(machine(npu=READY_NPU), mode="docker", flm=flm_options())
     assert docker.env["SUPPORT_CHECK_URL"] == "http://ollama:11434/v1"
