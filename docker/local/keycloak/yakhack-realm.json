@@ -39,7 +39,7 @@
         },
         {
           "name": "editor",
-          "description": "Create podcasts, upload, re-run and delete episodes, see processing"
+          "description": "Create projects, upload, re-run and delete recordings, see processing"
         },
         {
           "name": "admin",

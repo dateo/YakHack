@@ -2,26 +2,31 @@
 
 ## Pipeline Stages
 
-YakHack processes audio through a fixed sequence:
+An upload is processed by `main.process`; a re-run ("Process again") by `process_file_force` in `api_server.py`, which keeps the recording's id and overwrites it. Both run these steps:
 
-1. Preprocessing
-2. Transcription
-3. Segmentation
-4. Embedding
-5. Indexing
+1. **Download**: read the audio from storage into a temporary folder, and extract its metadata (title, date, project from the folder name). `main.process` skips a recording that is already indexed.
+2. **Transcription**: the project's engine (`runner/asr_engines.py`): WhisperX, Parakeet, or Whisper on the NPU through FastFlowLM. With `auto`, the language decides. Speakers are separated (pyannote diarization) unless the project has **Several speakers** off.
+3. **Speaker naming**: voices are matched to the regular speakers' voice samples (`main.speaker_identities`). Everyone else is a guest. Without naming, speakers are labelled Speaker 1, Speaker 2 and so on.
+4. **Post-processing**: cleanup and merging of segments and speaker labels.
+5. **Categorisation and summary** (for uploads when **Write a summary** is on; re-runs always write one): genre and topics, the summary with its statements, and a summary per speaker. Each statement is checked against its cited passages (`runner/statements.py`; `SUPPORT_CHECK=off` turns this off).
+6. **Provenance**: model, prompt version and settings of each result (`runner/provenance.py`).
+7. **Indexing**: the episode document is stored in `yakhack_index`; then the segments are embedded and indexed as segment documents (`runner/segment_index.py`).
 
 ## Flow
 
 ```mermaid
 flowchart LR
     Upload --> API
-    API --> SeaweedFS
+    API --> Storage[Audio storage]
     API --> Queue[Job queue in memory]
-    Queue --> Runner
-    Runner --> Preprocessing
-    Preprocessing --> Transcription
-    Transcription --> Segmentation
-    Segmentation --> Embedding
+    Queue --> Process[main.process]
+    Storage --> Process
+    Process --> Transcription
+    Transcription --> Speakers[Speaker naming]
+    Speakers --> Summary[Categorisation, summary, check]
+    Summary --> Provenance
+    Provenance --> Episode[Episode document]
+    Episode --> Embedding[Segment embeddings]
     Embedding --> OpenSearch
 ```
 
@@ -29,9 +34,10 @@ flowchart LR
 
 - `text_current` is the source for embeddings
 - Embeddings are stored per segment
-- Embeddings must be recomputed after transcript edits
-- Embeddings should be generated in batches
+- Embeddings are made when a recording is processed or processed again; transcripts cannot be edited yet
+- Embeddings are generated in batches
 - Model loading should happen once per process where possible
+- If the segments fail to index, the job still succeeds: the episode document is stored, and `migrations/002_backfill_segment_documents.py` adds the segments later
 
 ## Processing States
 
@@ -46,6 +52,6 @@ The queue lives in memory: queued jobs and their history are lost when the API r
 
 ## Implementation Notes
 
-The pipeline should be modular and reusable.
+`runner/pipeline.py` holds an older modular pipeline (transcription, embedding, indexing, schema file). The API and `main.py` do not use it.
 
 Transcription, segmentation, embedding, and indexing should remain separate concerns to reduce duplicate logic and allow isolated testing.

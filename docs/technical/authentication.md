@@ -46,9 +46,9 @@ The role comes from the client roles of `yakhack-api` (`resource_access.yakhack-
 
 | Role | Can |
 |---|---|
-| viewer | read podcasts, episodes and transcripts; ask questions |
+| viewer | read projects, recordings and transcripts; ask questions; read the saved answers whose quoted projects they may see, and delete their own |
 | reviewer | viewer, plus: review summary statements; code agreement samples and import their CSV; decide in the coding review queue; see questionnaire results before they are published, every answer and the answers CSV |
-| editor | create podcasts, upload, re-run and delete episodes, see Processing; create and change analysis projects, codebooks, coding runs, samples and hypothesis checks; create, change and delete questionnaires |
+| editor | create projects, upload, re-run and delete recordings, see Processing; create and change analysis projects, codebooks, coding runs, samples and hypothesis checks; create, change and delete questionnaires; delete saved answers that quote only projects they may see |
 | admin | everything in every team: delete podcasts, change teams, speakers, logs, scans, `/config`, debug endpoints |
 
 A higher role includes every lower one. Assign roles to Keycloak groups (`yakhack-admins`, `yakhack-editors`, `yakhack-reviewers`, `yakhack-viewers`) and add people to groups. A signed-in person without a role sees a "You don't have access yet" screen.
@@ -72,8 +72,8 @@ With `AUTH_MODE=off`, every page shows a warning bar: "Sign-in is off. Everyone 
 ### Access log and sessions (#12)
 
 **Access log** (`runner/audit.py`):
-- **What is recorded:** one middleware records every change (POST, PUT, PATCH, DELETE), every refusal (401, 403) and every question. Each record holds the person and role, the action in words, its target (podcast or episode), the outcome (allowed, denied, failed), the status and the client address.
-- **What is not recorded:** successful reads, and the text of questions.
+- **What is recorded:** one middleware records every change (POST, PUT, PATCH, DELETE), every refusal (401, 403) and every question. Each record holds the person and role, the action in words ("Created a project", "Uploaded a recording", "Asked a question"), its target (project or recording), the outcome (allowed, denied, failed), the status and the client address.
+- **What is not recorded:** successful reads, and the text of questions. The question texts are kept elsewhere: with `CHAT_SAVE` on (the default), every answer is saved with its question in `yakhack-chat-answers` (see [architecture.md](architecture.md) and the user guide's [Saved answers](../user/ask.md#saved-answers)).
 - **Where:** records go to the OpenSearch index `yakhack-audit` in the background. A failed write is logged and never affects the request.
 - **Reading it:** admins use the Access log page (`GET /audit`, filters: person, outcome, action; cursor paging).
 
@@ -117,7 +117,7 @@ Roles say what someone may do; teams say on which podcasts (`runner/access.py`).
 - The `yakhack-web` client needs a *Group Membership* mapper: claim `groups`, full group path on, added to the access token.
 - Each podcast lists its teams (`groups` in `yakhack-podcasts`). People see a podcast only if they share a team with it. That covers its episodes, transcripts, jobs and the passages answers are built from.
 - Admins, services and `AUTH_MODE=off` see every podcast.
-- Podcasts without a team are visible to admins only. That includes podcasts created before teams existed and podcasts found only in transcripts. An admin gives them a team (podcast page → Teams, or `PUT /podcasts/{name}/teams`).
+- Podcasts without a team are visible to admins only. That includes podcasts created before teams existed and podcasts found only in transcripts. An admin gives them a team (project page → Teams, or `PUT /podcasts/{name}/teams`).
 - Creating a podcast: editors pick one or more of their own teams. Admins may pick any team, or none.
 - Another team's podcast or episode answers 404, exactly like one that does not exist, so names don't leak.
 - Chat filters by team inside the OpenSearch query: passages of other teams' podcasts are never retrieved.

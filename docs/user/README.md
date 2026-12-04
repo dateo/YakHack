@@ -5,7 +5,7 @@ How to use YakHack: reading and asking about recordings, analysing them, and col
 ## Documents
 
 - [getting-started.md](./getting-started.md): pages, roles and a first round
-- [ask.md](./ask.md): questions over the transcripts, answered with their passages
+- [ask.md](./ask.md): questions over the transcripts, answered with their passages, and the saved answers
 - [projects-and-recordings.md](./projects-and-recordings.md): projects, teams, uploads, the recording page and summary review
 - [analysis.md](./analysis.md): analysing recordings for a thesis (codebook, AI coding, review, agreement, hypotheses, exports)
 - [analysis-pilot.md](./analysis-pilot.md): what the student pilot needs to deliver

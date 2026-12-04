@@ -276,7 +276,7 @@ export function PodcastTeamsAction({ podcast }: { podcast: string }) {
   );
 }
 
-// --- Create podcast -------------------------------------------------------
+// --- Create project -------------------------------------------------------
 
 export function CreatePodcastSheet({
   open,
@@ -425,7 +425,7 @@ export function CreatePodcastSheet({
   );
 }
 
-// --- Upload episodes --------------------------------------------------------
+// --- Upload recordings ------------------------------------------------------
 
 interface UploadItem {
   file: File;

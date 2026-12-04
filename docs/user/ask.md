@@ -33,7 +33,21 @@ Such a passage is headed **Questionnaire answer**, with the questionnaire and th
 
 ## Good to know
 
-- Ask finds passages by meaning, not only by exact words, so "Kosten" also finds "6,2 Millionen Euro".
+- Ask finds passages by meaning, not by matching exact words, so "Kosten" also finds "6,2 Millionen Euro". A name or a rare term is found when the passage says it in similar words; there is no exact-word search.
 - You only get passages from projects your teams may see; admins see everything.
-- **Answers are saved** with their question and the checked sentences, so they can be looked up and cited later like a summary: **Saved answers** on the Ask page lists them, newest first, by project or only your own, and opens each with its passages and checks as it was answered. Everyone who may see every project an answer quotes can read it, together with who asked; the person who asked and the projects' editors can delete it. An admin can switch saving off for a server (`CHAT_SAVE=off`).
+- **Answers are saved** with their question and the checked sentences; see [Saved answers](#saved-answers) below.
 - The [access log](processing-and-access-log.md) records that a question was asked, without its text; the saved answer above holds the text.
+
+## Saved answers
+
+Every answer is kept with its question, its passages and its checked sentences, so it can be looked up and cited later like a summary. **Saved answers** at the top of the Ask page lists them, newest first. Choose a project, or tick **Only my questions**; each row shows who asked, when, about what, and how its sentences were checked.
+
+![Saved answers: two questions about Stadtfunk with their checks](images/saved-answers.png)
+
+Click one to open it as it was answered: the answer, the checked sentences and the passages.
+
+![A saved answer opened, with its checks and passages](images/saved-answer.png)
+
+- Everyone who may see every project an answer quotes can read it, together with who asked. Losing access to one of those projects hides the answer.
+- The person who asked and the editors of those projects can **Delete** it; it then disappears for everyone.
+- An admin can switch saving off for a server (`CHAT_SAVE=off`); the page then says so.

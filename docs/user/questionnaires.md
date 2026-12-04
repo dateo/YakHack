@@ -23,6 +23,10 @@ A questionnaire asks the people who work with a project about the project, or ab
 5. **Try it:** the questionnaire as respondents see it. Nothing you enter there is saved.
 6. **Create:** a summary. **Create questionnaire** makes it available at once to everyone who may see the project.
 
+| Step 3, Start from | Step 5, Try it |
+|---|---|
+| ![The wizard's Start from step: blank, a starter template or a copy of an existing questionnaire](images/questionnaire-wizard-start.png) | ![The wizard's Try it step: the questionnaire as respondents see it](images/questionnaire-wizard-try.png) |
+
 Questions come in four kinds:
 
 - **Free text:** any answer in words.
@@ -72,4 +76,4 @@ Each version has its own results; choose the version at the top. For a questionn
 
 Ask also searches free-text answers to questionnaires about the projects you may see. It uses only questionnaires whose results you may see: for reviewers, editors and admins, every questionnaire; for viewers, only those with published results. The scope applies too: asked about one recording, Ask uses only answers about that recording.
 
-A passage from a questionnaire is shown as **Questionnaire answer**, with the questionnaire and the question, and without a name. It links to the questionnaires of the project, not into the audio. The model is told to say so when it uses one, but small models often do not; so when the answer cites a questionnaire answer, YakHack adds a note under it, for example "Note: [2] is a questionnaire answer, not something said in the project." (in German for a German question). Choices and scales are not used in Ask; see them under Results. See [Ask](ask.md#answers-from-questionnaires) for a picture.
+A passage from a questionnaire is shown as **Questionnaire answer**, with the questionnaire and the question, and without a name. It links to the questionnaires of the project, not into the audio. The model is told to say so when it uses one, but small models often do not; so when the answer cites a questionnaire answer, YakHack adds a note under it, for example "Note: [2] is a questionnaire answer, not something said in a recording." (in German for a German question). Choices and scales are not used in Ask; see them under Results. See [Ask](ask.md#answers-from-questionnaires) for a picture.

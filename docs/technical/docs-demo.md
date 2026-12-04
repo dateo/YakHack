@@ -30,19 +30,28 @@ It needs the API's Python packages (the `venv`) and uvicorn. `DEMO_SITE` adds fu
 
 ## Retake the screenshots
 
-The screenshots are 1440 × 900, taken with Playwright in a browser that can reach the demo. Before each one, hide the yellow "Sign-in is off" banner (it belongs to the demo, not to the page being shown) and move the mouse out of the way.
+`scripts/docs_demo/screenshots.py` takes every screenshot with Playwright, at 1440 × 900, from a fresh demo, and writes them into `docs/user/images`. It hides the yellow "Sign-in is off" banner (it belongs to the demo, not to the page being shown) and moves the mouse out of the way.
+
+```
+pip install playwright && playwright install chromium
+python scripts/docs_demo/screenshots.py                  # all steps; --base, --out, or step names to limit it
+```
+
+The steps change the demo's data (two questions asked, an answer replaced, codebook version 1 frozen and coded), so start each full run from a freshly started demo. The access log is taken last, so it shows those steps.
 
 | Image | Page and state |
 |---|---|
+| `projects-list.png`, `project-create.png` | Projects; Create project filled in (Wirtschaft vor Ort, team newsroom), not saved |
+| `project-recordings.png`, `upload-recordings.png`, `project-settings.png`, `project-teams.png` | Stadtfunk's page and its three forms |
+| `recording-page.png`, `statement-review.png`, `how-this-was-made.png` | Folge 12 with How to read the checks opened; review of the fourth statement; How this was made opened |
 | `ask-answer.png` | Ask, about Stadtfunk: "Was kosten die neuen Radwege, und was fällt dafür weg?" |
 | `ask-questionnaire-answer.png` | Ask, about Stadtfunk, new conversation: "Über welche Themen sollen wir mehr Folgen machen?" |
-| `podcasts-list.png`, `podcast-create.png` | Podcasts; Create podcast filled in (Wirtschaft vor Ort, team newsroom), not saved |
-| `podcast-episodes.png`, `upload-episodes.png`, `podcast-settings.png`, `podcast-teams.png` | Stadtfunk's page and its three forms |
-| `episode-page.png`, `statement-review.png`, `how-this-was-made.png` | Folge 12; review of the fourth statement; How this was made opened |
-| `processing.png`, `access-log.png` | Processing after start; Access log after the steps above and below |
-| `questionnaires-list.png`, `questionnaire-questions.png` | Questionnaires; the questionnaire opened, scrolled to question 1 |
+| `saved-answers.png`, `saved-answer.png` | Saved answers after the two questions; the first question opened |
+| `questionnaires-list.png`, `questionnaire-questions.png` | Questionnaires; the questionnaire opened for editing |
 | `questionnaire-answer.png`, `questionnaire-results.png` | the local admin's seeded answer withdrawn, the form filled anew; then Send answer and Results |
-| `analysis-projects.png`, `analysis-codebook.png` | Analysis; the project's codebook |
-| `analysis-coding.png`, `analysis-review.png` | after Freeze version 1 and Code the corpus; Review codings |
+| `questionnaire-wizard-start.png`, `questionnaire-wizard-try.png` | New questionnaire for Stadtfunk ("Nach dem Interview"): step Start from; step Try it with the session feedback template |
+| `analysis-projects.png`, `analysis-codebook.png` | Analysis; the analysis's codebook |
+| `analysis-coding.png`, `analysis-review.png` | after Freeze version 1 with Code the corpus ticked: the Coding tab; Review codings |
+| `processing.png`, `access-log.png` | Processing; Access log after all the steps above |
 
 The bag-of-words embedding finds passages by shared words, so a question finds what it shares words with: keep the questions above, or add an entry to `CHAT_ANSWERS` in `demo_data.py` for a new one.

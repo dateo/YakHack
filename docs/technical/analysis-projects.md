@@ -78,7 +78,7 @@ People decide on the AI's codings (`runner/review.py`; "Review codings" under a 
 - **rejected:** it is wrong; a reason is required (why the category does not fit);
 - **added:** the AI missed a category that applies; a reason helps.
 
-A correction to another category is one rejection plus one addition. Each decision is stored with who made it and when. A new decision on the same unit replaces it, and the earlier one stays in the unit's review history. The unit's final categories are the AI's minus the rejected plus the added ones. The queue filters by category, episode and state (not reviewed, reviewed, accepted, corrected, rejected). "Least certain first" sorts by the lowest code confidence, and "also units without codes" shows units where a category may have been missed. Reviewers and editors decide; viewers see the decisions. Accepted codes and rejections with their reasons feed the next codebook version (see below).
+A correction to another category is one rejection plus one addition. Each decision is stored with who made it and when. A new decision on the same unit replaces it, and the earlier one stays in the unit's review history. The unit's final categories are the AI's minus the rejected plus the added ones. The queue filters by category, episode and state (not reviewed, reviewed, accepted, corrected, rejected). "Lowest self-rating first" sorts by the lowest code confidence, and "also units without codes" shows units where a category may have been missed. Reviewers and editors decide; viewers see the decisions. Accepted codes and rejections with their reasons feed the next codebook version (see below). The web app shows each code's confidence as the model's self-rating with a band ("0.80 (high) self-rating"; high from 0.8, medium from 0.6), never as a percentage.
 
 ## Learning from decisions
 
@@ -189,7 +189,7 @@ Paste it into the thesis or convert it, e.g. `pandoc method-appendix.md -o metho
 | `PUT …/samples/{m}/codings/{unit}` | reviewer | Your coding of one unit: `{"category_ids": […]}` |
 | `GET …/samples/{m}/export.csv` | viewer | The sample to fill in, with your codings |
 | `POST …/samples/{m}/import` | reviewer | A filled-in CSV (`file`; `coder` for someone else's, editor) |
-| `GET …/samples/{m}/agreement` | viewer | Kappa per category, person against AI and people against each other |
+| `GET …/samples/{m}/agreement` | viewer | Kappa per category with its 95 % interval (`kappa_low`, `kappa_high`) and Krippendorff's alpha (`alpha`), person against AI and people against each other |
 | `GET …/runs/{run}/review?category_id=&episode_id=&state=&max_confidence=&include_uncoded=` | viewer | The review queue with decisions and a summary |
 | `PUT …/runs/{run}/review/{unit}` | reviewer | Decide: `{"decisions": [{"category_id", "verdict": "accepted"/"rejected"/"added", "reason"}]}` |
 | `POST …/runs/{run}/review/{unit}/learn` | editor | `{"category_id", "kind": "example"/"counter_example"}` into the draft |
