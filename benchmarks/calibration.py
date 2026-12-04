@@ -25,7 +25,8 @@ pairs has its mean rating inside its interval.
     venv/bin/python benchmarks/calibration.py --reports benchmarks/results/*judge-control*.md
     venv/bin/python benchmarks/calibration.py --target npu-gemma3=http://127.0.0.1:52625/v1,gemma3:4b \\
         --target ollama-gemma3-12b=http://localhost:11434/v1,gemma3:12b
-    venv/bin/python benchmarks/calibration.py --statements statements.csv --codings codings.csv
+    venv/bin/python benchmarks/calibration.py --statements ~/Downloads/statements-<project>.csv \\
+        --codings ~/Downloads/codings-<run>.csv
 
 Report: benchmarks/results/<date>-calibration.md
 """
@@ -35,6 +36,7 @@ from __future__ import annotations
 import argparse
 import csv
 import importlib.util
+import io
 import math
 import re
 import sys
@@ -140,7 +142,7 @@ def pairs_from_report(text: str) -> Dict[str, List[Pair]]:
 
 def _rating(value: str) -> Optional[float]:
     try:
-        rating = float(value)
+        rating = float(str(value).strip().replace(",", "."))  # "0,9" after a German spreadsheet
     except (TypeError, ValueError):
         return None
     return rating if 0.0 <= rating <= 1.0 else None
@@ -175,9 +177,26 @@ def pairs_from_codings(rows: Iterable[Dict[str, str]]) -> Dict[str, List[Pair]]:
     return dict(found)
 
 
+def read_csv(text: str) -> List[Dict[str, str]]:
+    """Rows of a YakHack CSV export, comma or semicolon separated (the export offers both)."""
+    text = text.lstrip("\ufeff")
+    header = text.split("\n", 1)[0]
+    delimiter = ";" if header.count(";") > header.count(",") else ","
+    return list(csv.DictReader(io.StringIO(text, newline=""), delimiter=delimiter))
+
+
 def _read_csv(path: Path) -> List[Dict[str, str]]:
-    with path.open(encoding="utf-8-sig", newline="") as f:
-        return list(csv.DictReader(f))
+    return read_csv(path.read_text(encoding="utf-8-sig"))
+
+
+def free_path(path: Path) -> Path:
+    """The path, or with -2, -3 … before the suffix when a report of that name exists already."""
+    n = 2
+    candidate = path
+    while candidate.exists():
+        candidate = path.with_name(f"{path.stem}-{n}{path.suffix}")
+        n += 1
+    return candidate
 
 
 def pairs_from_controls(spec: str, only: Optional[Sequence[str]], timeout: float) -> Optional[List[Pair]]:
@@ -257,12 +276,19 @@ def main() -> int:
     parser.add_argument("--only", nargs="+", help="negative-control case names")
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--reports", nargs="+", type=Path, default=[], help="judge_control.py reports")
-    parser.add_argument("--statements", type=Path, help="a project's statements CSV with reviews")
-    parser.add_argument("--codings", type=Path, help="a project's codings CSV with reviews")
-    parser.add_argument("--out", type=Path, default=ROOT / "benchmarks" / "results" / f"{date.today()}-calibration.md")
+    parser.add_argument("--statements", type=Path,
+                        help="a project's statements CSV with reviews (Analysis → project → \"Summary statements as CSV\")")
+    parser.add_argument("--codings", type=Path,
+                        help="a run's codings CSV with reviews (Analysis → project → run → \"Codings as CSV\")")
+    parser.add_argument("--out", type=Path, help="report file (default: benchmarks/results/<date>-calibration.md, "
+                                                 "never overwriting an earlier report)")
     args = parser.parse_args()
     if not (args.target or args.reports or args.statements or args.codings):
         parser.error("give at least one of --target, --reports, --statements, --codings")
+    missing = [str(p) for p in [*args.reports, args.statements, args.codings] if p is not None and not p.is_file()]
+    if missing:
+        parser.error("file not found: " + ", ".join(missing))
+    args.out = args.out or free_path(ROOT / "benchmarks" / "results" / f"{date.today()}-calibration.md")
 
     sources, sections = [], []
     if args.reports:

@@ -109,3 +109,19 @@ def test_report_section_names_the_gate(cal):
     assert "**too few pairs (4 of 100).**" in text
     assert "| 0.9–1.0 | 4 | 0.92 | 3 | 75 % (30 %–95 %) | yes |" in text
     assert cal.section("empty", [])[-2] == "No pairs."
+
+
+def test_reads_both_export_delimiters_and_quoted_newlines(cal):
+    comma = '﻿check,check_confidence,review,judge_model\nsupported,0.9,accepted,gemma3:4b\n'
+    semicolon = 'check;check_confidence;review;judge_model\n"supported";"0,9";accepted;gemma3:4b\n'
+    assert cal.read_csv(comma) == [{"check": "supported", "check_confidence": "0.9", "review": "accepted", "judge_model": "gemma3:4b"}]
+    assert cal.pairs_from_statements(cal.read_csv(semicolon)) == {"gemma3:4b": [(0.9, True)]}
+    quoted = 'quote,confidence,review,model\n"line one\nline two",0.8,rejected,m\n'
+    assert cal.pairs_from_codings(cal.read_csv(quoted)) == {"m": [(0.8, False)]}
+
+
+def test_reports_are_never_overwritten(cal, tmp_path):
+    out = tmp_path / "2026-12-04-calibration.md"
+    assert cal.free_path(out) == out
+    out.write_text("earlier")
+    assert cal.free_path(out).name == "2026-12-04-calibration-2.md"
