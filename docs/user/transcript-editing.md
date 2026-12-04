@@ -1,6 +1,6 @@
 # Transcript Editing
 
-> **Planned, not available yet.** Transcripts cannot be edited in YakHack today: the episode page shows them read-only. The storage already keeps an original and a current text per segment, so edits can follow. This page describes the plan.
+> **Planned, not available yet.** Transcripts cannot be edited in YakHack today: the recording page shows them read-only. The storage already keeps an original and a current text per segment, so edits can follow. This page describes the plan.
 
 ## Purpose
 

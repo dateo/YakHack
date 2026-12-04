@@ -31,7 +31,7 @@ interface Turn {
 }
 
 const EXAMPLES = [
-  "What were the main arguments in the latest episode?",
+  "What were the main arguments in the latest recording?",
   "When did the hosts talk about artificial intelligence?",
   "Which guests disagreed with the hosts, and on what?",
 ];
@@ -42,7 +42,7 @@ export function AskPage() {
   const episodeId = params.get("episode") ?? "";
   const episodeTitle = params.get("title") ?? "";
   const scope: Scope = episodeId ? "episode" : podcast ? "podcast" : "global";
-  const scopeLabel = episodeId ? episodeTitle || "this episode" : podcast || "all podcasts";
+  const scopeLabel = episodeId ? episodeTitle || "this recording" : podcast || "all projects";
 
   const podcasts = useAsync(() => api.podcasts(), []);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -152,7 +152,7 @@ export function AskPage() {
                 </div>
               }
             >
-              Ask about what was said in the episodes. Every answer quotes the passages it rests on, with speaker and time.
+              Ask about what was said in the recordings. Every answer quotes the passages it rests on, with speaker and time.
             </EmptyState>
           )}
           {turns.map((turn) => (
@@ -165,7 +165,7 @@ export function AskPage() {
               {turn.stopped && <p className="type-caption text-muted-foreground">Stopped{turn.surfaceId ? "" : " before an answer"}.</p>}
               {turn.error && (
                 <Banner>
-                  {turn.error} Ask again, or narrow the question to one podcast.
+                  {turn.error} Ask again, or narrow the question to one project.
                 </Banner>
               )}
               {!turn.surfaceId && !turn.error && !turn.stopped && slow && <Spinner label="Searching the transcripts…" />}
@@ -183,7 +183,7 @@ export function AskPage() {
               {episodeId ? (
                 <span className="inline-flex items-center gap-1 rounded-sm bg-primary-soft px-2 py-0.5 type-caption text-primary">
                   {scopeLabel}
-                  <button type="button" aria-label="Ask about the whole podcast instead" onClick={() => setPodcast(podcast)}>
+                  <button type="button" aria-label="Ask about the whole project instead" onClick={() => setPodcast(podcast)}>
                     <X className="size-3.5" aria-hidden />
                   </button>
                 </span>
@@ -194,7 +194,7 @@ export function AskPage() {
                   onChange={(e) => setPodcast(e.target.value)}
                   className="h-[var(--control-h-sm)] rounded-md border border-input bg-card px-2 type-table"
                 >
-                  <option value="">All podcasts</option>
+                  <option value="">All projects</option>
                   {(podcasts.data ?? []).map((p) => (
                     <option key={p.podcast_name} value={p.podcast_name}>
                       {p.podcast_name}

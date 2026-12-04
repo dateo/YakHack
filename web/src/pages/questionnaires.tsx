@@ -29,6 +29,7 @@ import {
   type QuestionResult,
 } from "@/lib/questionnaires";
 import { useAsync } from "@/lib/use-async";
+import { QuestionnaireWizard } from "@/pages/questionnaire-wizard";
 
 /*
  * Questionnaires per podcast (#85, slice 1): editors create and edit them; everyone
@@ -44,32 +45,33 @@ export function QuestionnairesPage() {
   const [open, setOpen] = useState<string | "new" | null>(null);
   const [answering, setAnswering] = useState<string | null>(null);
   const [showing, setShowing] = useState<string | null>(null);
+  const [wizard, setWizard] = useState(false);
 
   return (
     <Page
       title="Questionnaires"
-      breadcrumb="Listener feedback"
+      breadcrumb="Feedback"
       actions={
         can("editor") && (
-          <Button variant="primary" onClick={() => setOpen("new")}>
+          <Button variant="primary" onClick={() => setWizard(true)}>
             <Plus aria-hidden /> New questionnaire
           </Button>
         )
       }
     >
       <p className="max-w-prose text-muted-foreground">
-        A questionnaire asks about one podcast, or some of its episodes. Everyone who may see the podcast can answer;
+        A questionnaire asks about one project, or some of its recordings. Everyone who may see the project can answer;
         answering again replaces your answer. Questions can be changed freely until the first answer arrives; after that
         a change starts a new version, so every answer keeps the questions it answered.
       </p>
       <div className="max-w-xs">
-        <Field id="q-filter" label="Podcast">
+        <Field id="q-filter" label="Project">
           <Select
             id="q-filter"
             value={podcast}
             onChange={(e) => setParams(e.target.value ? { podcast: e.target.value } : {})}
           >
-            <option value="">All podcasts</option>
+            <option value="">All projects</option>
             {podcasts.data?.map((p) => (
               <option key={p.podcast_name} value={p.podcast_name}>
                 {p.podcast_name}
@@ -82,7 +84,7 @@ export function QuestionnairesPage() {
       {list.slow && !list.data && <Skeleton className="h-24" />}
       {list.data && list.data.length === 0 && (
         <EmptyState icon={ClipboardList} title="No questionnaires yet">
-          {can("editor") ? "Create one to ask listeners about a podcast." : "Editors can create one for a podcast."}
+          {can("editor") ? "Create one to ask participants about a project." : "Editors can create one for a project."}
         </EmptyState>
       )}
       <QuestionnaireList
@@ -93,6 +95,13 @@ export function QuestionnairesPage() {
       />
       <ResultsSheet id={showing} onClose={() => setShowing(null)} onChanged={() => list.reload()} />
       <AnswerSheet id={answering} onClose={() => setAnswering(null)} onChanged={() => list.reload()} />
+      <QuestionnaireWizard
+        open={wizard}
+        podcastChoices={podcasts.data?.map((p) => p.podcast_name) ?? []}
+        initialPodcast={podcast}
+        onClose={() => setWizard(false)}
+        onCreated={() => list.reload()}
+      />
       <QuestionnaireSheet
         id={open}
         podcastChoices={podcasts.data?.map((p) => p.podcast_name) ?? []}
@@ -133,7 +142,7 @@ export function QuestionnaireList({
             {q.description && <p className="mt-1 line-clamp-2 text-muted-foreground">{q.description}</p>}
             <div className="mt-2 flex flex-wrap gap-1">
               <Chip>{q.podcast_name}</Chip>
-              {q.episode_ids.length > 0 && <Chip>{q.episode_ids.length === 1 ? "1 episode" : `${q.episode_ids.length} episodes`}</Chip>}
+              {q.episode_ids.length > 0 && <Chip>{q.episode_ids.length === 1 ? "1 recording" : `${q.episode_ids.length} recordings`}</Chip>}
               <Chip>{q.questions === 1 ? "1 question" : `${q.questions} questions`}</Chip>
               <Chip>version {q.version}</Chip>
               <Chip>{q.answers === 1 ? "1 answer" : `${q.answers} answers`}</Chip>
@@ -268,9 +277,9 @@ function QuestionnaireSheet({
       {editable && (isNew || current) && (
         <div className="flex flex-col gap-4">
           {isNew ? (
-            <Field id="q-podcast" label="Podcast">
+            <Field id="q-podcast" label="Project">
               <Select id="q-podcast" value={podcast} onChange={(e) => { setPodcast(e.target.value); setFields((f) => ({ ...f, episode_ids: [] })); }}>
-                <option value="">Choose a podcast</option>
+                <option value="">Choose a project</option>
                 {podcastChoices.map((name) => (
                   <option key={name} value={name}>
                     {name}
@@ -287,8 +296,8 @@ function QuestionnaireSheet({
           </Field>
           {podcast && (episodes.data?.length ?? 0) > 0 && (
             <fieldset className="flex flex-col gap-1">
-              <legend className="type-label">Episodes</legend>
-              <p className="type-caption text-muted-foreground">None ticked: the questionnaire is about the whole podcast.</p>
+              <legend className="type-label">Recordings</legend>
+              <p className="type-caption text-muted-foreground">None ticked: the questionnaire is about the whole project.</p>
               <div className="flex max-h-40 flex-col gap-1 overflow-y-auto">
                 {episodes.data?.map((ep) => (
                   <Checkbox
@@ -355,7 +364,7 @@ function QuestionnaireSheet({
   );
 }
 
-function QuestionEditor({
+export function QuestionEditor({
   index,
   question,
   count,
@@ -624,9 +633,9 @@ export function AnswerForm({
     <div className="flex flex-col gap-4">
       {questionnaire.description && <p className="whitespace-pre-line">{questionnaire.description}</p>}
       {needsEpisode && (
-        <Field id="a-episode" label="Episode" help="This questionnaire asks about single episodes: answer for one at a time.">
+        <Field id="a-episode" label="Recording" help="This questionnaire asks about single recordings: answer for one at a time.">
           <Select id="a-episode" value={episode} onChange={(e) => onEpisode(e.target.value)}>
-            <option value="">Choose an episode</option>
+            <option value="">Choose a recording</option>
             {questionnaire.episode_ids.map((eid) => (
               <option key={eid} value={eid}>
                 {episodes.find((e) => e.id === eid)?.title ?? eid}
@@ -780,9 +789,9 @@ function ResultsSheet({ id, onClose, onChanged }: { id: string | null; onClose: 
               </Field>
             )}
             {q.episode_ids.length > 1 && (
-              <Field id="r-episode" label="Episode">
+              <Field id="r-episode" label="Recording">
                 <Select id="r-episode" value={episode} onChange={(e) => setEpisode(e.target.value)}>
-                  <option value="">All episodes</option>
+                  <option value="">All recordings</option>
                   {q.episode_ids.map((eid) => (
                     <option key={eid} value={eid}>
                       {eid}

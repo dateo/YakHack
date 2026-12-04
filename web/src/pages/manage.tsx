@@ -37,8 +37,8 @@ function AsrEngineField({ value, onChange, language }: { value: AsrEngine; onCha
       id="podcast-asr-engine"
       label="Speech recognition"
       help={
-        (resolved ? `By language means ${resolved} for this podcast. ` : "") +
-        "Whisper is more accurate for German, Parakeet for English and three to four times faster. Whisper on the NPU needs a FastFlowLM server and falls back to Whisper on the CPU without one. Applies to episodes transcribed from now on."
+        (resolved ? `By language means ${resolved} for this project. ` : "") +
+        "Whisper is more accurate for German, Parakeet for English and three to four times faster. Whisper on the NPU needs a FastFlowLM server and falls back to Whisper on the CPU without one. Applies to recordings transcribed from now on."
       }
     >
       <Select id="podcast-asr-engine" value={value} onChange={(e) => onChange(e.target.value as AsrEngine)}>
@@ -58,7 +58,7 @@ function SeparateSpeakersField({ value, onChange }: { value: boolean; onChange: 
     <Checkbox
       id="podcast-separate-speakers"
       label="Several speakers"
-      help="Tells the voices apart in each episode. Turn off for shows with a single speaker: processing is faster and the whole episode is one speaker."
+      help="Tells the voices apart in each recording. Turn off for recordings with a single speaker: processing is faster and the whole recording is one speaker."
       checked={value}
       onChange={(e) => onChange(e.target.checked)}
     />
@@ -112,7 +112,7 @@ export function PodcastSettingsAction({ podcast }: { podcast: string }) {
         open={open}
         onClose={() => setOpen(false)}
         title={`Settings of ${podcast}`}
-        description="Apply to episodes processed from now on. Episodes already transcribed keep their transcript; process one again to use the new settings."
+        description="Apply to recordings processed from now on. Recordings already transcribed keep their transcript; process one again to use the new settings."
         footer={
           <>
             <Button onClick={() => setOpen(false)} disabled={busy}>
@@ -172,7 +172,7 @@ export function TeamPicker({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="type-label">Teams</legend>
-      <p className="type-caption text-muted-foreground">Only members of these teams see the podcast, its transcripts and its passages in answers. Admins see everything.</p>
+      <p className="type-caption text-muted-foreground">Only members of these teams see the project, its transcripts and its passages in answers. Admins see everything.</p>
       {all.length === 0 && !allowOther && <p className="type-caption text-muted-foreground">No teams yet.</p>}
       {all.map((team) => (
         <Checkbox key={team} id={`team-${team}`} label={team} checked={value.includes(team)} onChange={(e) => toggle(team, e.target.checked)} />
@@ -205,7 +205,7 @@ export function TeamPicker({
           <p className="type-caption text-muted-foreground">Use the name of the Keycloak group below /teams/.</p>
         </div>
       )}
-      {allowOther && value.length === 0 && <p className="type-caption text-warning">No team chosen: only admins will see this podcast.</p>}
+      {allowOther && value.length === 0 && <p className="type-caption text-warning">No team chosen: only admins will see this project.</p>}
     </fieldset>
   );
 }
@@ -255,7 +255,7 @@ export function PodcastTeamsAction({ podcast }: { podcast: string }) {
         open={open}
         onClose={() => setOpen(false)}
         title={`Teams of ${podcast}`}
-        description="Changes apply at once: people outside these teams no longer see the podcast."
+        description="Changes apply at once: people outside these teams no longer see the project."
         footer={
           <>
             <Button onClick={() => setOpen(false)} disabled={busy}>
@@ -304,7 +304,7 @@ export function CreatePodcastSheet({
   const [busy, setBusy] = useState(false);
 
   const trimmed = name.trim();
-  const nameError = trimmed.includes("/") ? "A podcast name cannot contain “/”." : undefined;
+  const nameError = trimmed.includes("/") ? "A project name cannot contain “/”." : undefined;
   const speakerNames = speakers.map((s) => s.trim()).filter(Boolean);
   const duplicate = speakerNames.find((s, i) => speakerNames.findIndex((t) => t.toLowerCase() === s.toLowerCase()) !== i);
   const noTeamYet = !isAdmin && me.teams.length === 0;
@@ -349,15 +349,15 @@ export function CreatePodcastSheet({
     <SideSheet
       open={open}
       onClose={onClose}
-      title="Create podcast"
-      description="Episodes are uploaded into a podcast. The regular speakers help YakHack name voices."
+      title="Create project"
+      description="Recordings are uploaded into a project. The regular speakers help YakHack name voices."
       footer={
         <>
           <Button onClick={onClose} disabled={busy}>
             Cancel
           </Button>
           <Button variant="primary" type="submit" form="create-podcast" disabled={busy || !trimmed || !!nameError || !!duplicate || teamMissing}>
-            Create podcast
+            Create project
           </Button>
         </>
       }
@@ -365,12 +365,12 @@ export function CreatePodcastSheet({
       <form id="create-podcast" onSubmit={submit} className="flex flex-col gap-4">
         {error && <Banner>{error}</Banner>}
         {noTeamYet && (
-          <Banner tone="warning">You are not in a team yet, so nobody could see a podcast you create. Ask a YakHack admin to add you to a team.</Banner>
+          <Banner tone="warning">You are not in a team yet, so nobody could see a project you create. Ask a YakHack admin to add you to a team.</Banner>
         )}
         <Field id="podcast-name" label="Name" error={nameError}>
           <Input id="podcast-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required autoFocus aria-invalid={!!nameError} />
         </Field>
-        <Field id="podcast-language" label="Language" help="The language most episodes are spoken in; transcription uses it.">
+        <Field id="podcast-language" label="Language" help="The language most recordings are spoken in; transcription uses it.">
           <Select id="podcast-language" value={language} onChange={(e) => setLanguage(e.target.value)}>
             {LANGUAGES.map((l) => (
               <option key={l.value} value={l.value}>
@@ -388,7 +388,7 @@ export function CreatePodcastSheet({
         <fieldset className="flex flex-col gap-2">
           <legend className="type-label">Regular speakers</legend>
           <p className="type-caption text-muted-foreground">
-            Hosts who appear in most episodes. Anyone else is marked as a guest. Voice samples can be added later.
+            People who speak in most recordings. Anyone else is marked as a guest. Voice samples can be added later.
           </p>
           {speakers.map((s, i) => (
             <div key={i} className="flex gap-2">
@@ -490,7 +490,7 @@ export function UploadSheet({ podcast, open, onClose }: { podcast: string; open:
     <SideSheet
       open={open}
       onClose={onClose}
-      title="Upload episodes"
+      title="Upload recordings"
       description={`Into ${podcast}. Each file is stored, then transcribed in turn; Processing shows the progress.`}
       footer={
         <>
@@ -578,7 +578,7 @@ export function UploadSheet({ podcast, open, onClose }: { podcast: string; open:
           <Checkbox
             id="opt-speakers"
             label="Name speakers from the regular speakers"
-            help="Matches voices to the podcast's regular speakers and marks everyone else as a guest. Off: speakers are still told apart, as Speaker 1, Speaker 2 and so on."
+            help="Matches voices to the project's regular speakers and marks everyone else as a guest. Off: speakers are still told apart, as Speaker 1, Speaker 2 and so on."
             checked={nameSpeakers}
             onChange={(e) => setNameSpeakers(e.target.checked)}
           />
@@ -642,7 +642,7 @@ export function EpisodeActions({ episodeId, podcast, title }: { episodeId: strin
       )}
       <ConfirmDialog
         open={confirm === "reprocess"}
-        title="Process this episode again?"
+        title="Process this recording again?"
         confirmLabel="Process again"
         busy={busy}
         onConfirm={() => void run()}
@@ -652,8 +652,8 @@ export function EpisodeActions({ episodeId, podcast, title }: { episodeId: strin
       </ConfirmDialog>
       <ConfirmDialog
         open={confirm === "delete"}
-        title="Delete this episode?"
-        confirmLabel="Delete episode"
+        title="Delete this recording?"
+        confirmLabel="Delete recording"
         danger
         busy={busy}
         onConfirm={() => void run()}
@@ -692,11 +692,11 @@ export function DeletePodcastAction({ podcast, episodeCount }: { podcast: string
     }
   }
 
-  const episodes = episodeCount === undefined ? "all its episodes" : episodeCount === 1 ? "its 1 episode" : `its ${episodeCount} episodes`;
+  const episodes = episodeCount === undefined ? "all its recordings" : episodeCount === 1 ? "its 1 recording" : `its ${episodeCount} recordings`;
   return (
     <>
       <Button variant="danger-outline" onClick={() => setOpen(true)}>
-        <Trash2 aria-hidden /> Delete podcast
+        <Trash2 aria-hidden /> Delete project
       </Button>
       {error && (
         <div className="basis-full">
@@ -706,13 +706,13 @@ export function DeletePodcastAction({ podcast, episodeCount }: { podcast: string
       <ConfirmDialog
         open={open}
         title={`Delete ${podcast}?`}
-        confirmLabel="Delete podcast"
+        confirmLabel="Delete project"
         danger
         busy={busy}
         onConfirm={() => void run()}
         onCancel={() => setOpen(false)}
       >
-        <p>The podcast, {episodes}, their transcripts and summaries are removed from YakHack. This cannot be undone.</p>
+        <p>The project, {episodes}, their transcripts and summaries are removed from YakHack. This cannot be undone.</p>
         <div className="mt-3">
           <Checkbox id="delete-podcast-audio" label="Also delete the audio files" checked={deleteAudio} onChange={(e) => setDeleteAudio(e.target.checked)} />
         </div>
