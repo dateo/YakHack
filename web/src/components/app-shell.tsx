@@ -3,6 +3,7 @@ import { NavLink, Outlet } from "react-router-dom";
 import { Activity, ClipboardList, FlaskConical, FolderOpen, LogOut, MessageSquareText, Monitor, Moon, ScrollText, Sun, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/components/auth";
 import type { Role } from "@/lib/auth";
+import { followTheme, storedTheme, storeTheme, type Theme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 /*
@@ -61,28 +62,15 @@ function Account() {
   );
 }
 
-type Theme = "system" | "light" | "dark";
 const themeIcons = { system: Monitor, light: Sun, dark: Moon } as const;
 const themeNext: Record<Theme, Theme> = { system: "light", light: "dark", dark: "system" };
 const themeLabel: Record<Theme, string> = { system: "Theme: system", light: "Theme: light", dark: "Theme: dark" };
 
 function useTheme(): [Theme, () => void] {
-  const [theme, setTheme] = useState<Theme>(() => {
-    try {
-      return (localStorage.getItem("yakhack-theme") as Theme) || "system";
-    } catch {
-      return "system";
-    }
-  });
+  const [theme, setTheme] = useState<Theme>(storedTheme);
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === "system") root.removeAttribute("data-theme");
-    else root.setAttribute("data-theme", theme);
-    try {
-      localStorage.setItem("yakhack-theme", theme);
-    } catch {
-      /* storage unavailable: theme lasts for this visit */
-    }
+    storeTheme(theme);
+    return followTheme(theme);
   }, [theme]);
   return [theme, () => setTheme((t) => themeNext[t])];
 }

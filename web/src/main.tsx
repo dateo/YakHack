@@ -13,14 +13,10 @@ import { ProcessingPage } from "@/pages/processing";
 import { AccessLogPage } from "@/pages/access-log";
 import { AnalysisPage, AnalysisProjectPage, ReviewPage } from "@/pages/analysis";
 import { QuestionnairesPage } from "@/pages/questionnaires";
+import { applyTheme, storedTheme } from "@/lib/theme";
 
 // The theme is applied before React renders so the first frame is right.
-try {
-  const theme = localStorage.getItem("yakhack-theme");
-  if (theme === "light" || theme === "dark") document.documentElement.setAttribute("data-theme", theme);
-} catch {
-  /* storage unavailable */
-}
+applyTheme(storedTheme());
 
 const router = createBrowserRouter([
   {
