@@ -1,11 +1,8 @@
-// The colour theme. The dateo tokens switch only on data-theme on <html>, so
-// "system" is resolved here from the browser's preference and kept up to date.
+// The colour theme, as data-theme on <html>. "system" sets none: the dateo tokens
+// then follow the browser's light or dark preference themselves.
 export type Theme = "system" | "light" | "dark";
 
 const KEY = "yakhack-theme";
-
-const darkQuery = (): MediaQueryList | undefined =>
-  typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)") : undefined;
 
 export function storedTheme(): Theme {
   try {
@@ -25,16 +22,6 @@ export function storeTheme(theme: Theme): void {
 }
 
 export function applyTheme(theme: Theme): void {
-  const dark = theme === "dark" || (theme === "system" && darkQuery()?.matches === true);
-  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-}
-
-/** Applies the theme and, for "system", follows changes of the browser's preference. Returns the cleanup. */
-export function followTheme(theme: Theme): () => void {
-  applyTheme(theme);
-  const q = theme === "system" ? darkQuery() : undefined;
-  if (!q) return () => {};
-  const onChange = () => applyTheme("system");
-  q.addEventListener("change", onChange);
-  return () => q.removeEventListener("change", onChange);
+  if (theme === "system") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", theme);
 }

@@ -14,7 +14,7 @@
   "dependencies": {
     "@a2ui/react": "0.15.0",
     "@a2ui/web_core": "0.15.0",
-    "@dateo/tokens": "0.1.1",
+    "@dateo/tokens": "0.1.2",
     "@radix-ui/react-slot": "1.5.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",

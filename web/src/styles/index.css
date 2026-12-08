@@ -2,10 +2,6 @@
 /* The dateo tokens and IBM Plex, from the @dateo/tokens package. */
 @import "@dateo/tokens/tokens.css";
 
-/* Form controls and scrollbars follow the theme (guide: every theme sets color-scheme). */
-:root { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
-
 /* shadcn/ui's colour names, themed only by dateo tokens (from @dateo/tokens). */
 @theme inline {
   --color-background: var(--bg-page);

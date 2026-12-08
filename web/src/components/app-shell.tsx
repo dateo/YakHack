@@ -3,7 +3,7 @@ import { NavLink, Outlet } from "react-router-dom";
 import { Activity, ClipboardList, FlaskConical, FolderOpen, LogOut, MessageSquareText, Monitor, Moon, ScrollText, Sun, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/components/auth";
 import type { Role } from "@/lib/auth";
-import { followTheme, storedTheme, storeTheme, type Theme } from "@/lib/theme";
+import { applyTheme, storedTheme, storeTheme, type Theme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 /*
@@ -70,7 +70,7 @@ function useTheme(): [Theme, () => void] {
   const [theme, setTheme] = useState<Theme>(storedTheme);
   useEffect(() => {
     storeTheme(theme);
-    return followTheme(theme);
+    applyTheme(theme);
   }, [theme]);
   return [theme, () => setTheme((t) => themeNext[t])];
 }
