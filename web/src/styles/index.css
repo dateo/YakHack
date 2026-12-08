@@ -1,11 +1,12 @@
-@import "@fontsource-variable/ibm-plex-sans/wght.css";
-@import "@fontsource-variable/ibm-plex-sans/wght-italic.css";
-@import "@fontsource/ibm-plex-mono/400.css";
-@import "@fontsource/ibm-plex-mono/500.css";
 @import "tailwindcss";
-@import "./tokens.css";
+/* The dateo tokens and IBM Plex, from the @dateo/tokens package. */
+@import "@dateo/tokens/tokens.css";
 
-/* shadcn/ui's colour names, themed only by dateo tokens (see design/dateo-tokens.json). */
+/* Form controls and scrollbars follow the theme (guide: every theme sets color-scheme). */
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* shadcn/ui's colour names, themed only by dateo tokens (from @dateo/tokens). */
 @theme inline {
   --color-background: var(--bg-page);
   --color-foreground: var(--fg);

@@ -5,9 +5,8 @@
   "type": "module",
   "description": "YakHack web app: the dateo interface for podcasts, transcripts and questions",
   "scripts": {
-    "tokens": "node scripts/gen-tokens.mjs design/dateo-tokens.json src/styles/tokens.css",
-    "dev": "npm run tokens && vite",
-    "build": "npm run tokens && tsc -b && vite build",
+    "dev": "vite",
+    "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b"
@@ -15,8 +14,7 @@
   "dependencies": {
     "@a2ui/react": "0.15.0",
     "@a2ui/web_core": "0.15.0",
-    "@fontsource-variable/ibm-plex-sans": "5.3.0",
-    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@dateo/tokens": "0.1.1",
     "@radix-ui/react-slot": "1.5.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
