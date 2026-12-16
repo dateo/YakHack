@@ -142,11 +142,11 @@ def test_runtranscribe_uses_parakeet_for_english(monkeypatch, tmp_path):
 
     assert result["asr_engine"] == "parakeet"
     assert [s["text"] for s in result["segments"]] == ["Hi there."]
-    assert loaded["model"] == "nemo-parakeet-tdt-0.6b-v3"
+    assert loaded["model"] == result["asr_model"] == "istupakov/parakeet-tdt-0.6b-v3-onnx"
     assert loaded["quantization"] == "int8"
     assert loaded["providers"] == ["CPUExecutionProvider"]
     assert loaded["vad"] == "vad:silero"
-    assert manager.keys == ["parakeet:nemo-parakeet-tdt-0.6b-v3:int8"]
+    assert manager.keys == ["parakeet:istupakov/parakeet-tdt-0.6b-v3-onnx:int8"]
 
 
 def test_parakeet_runs_on_cpu_so_diarization_does_too(monkeypatch):

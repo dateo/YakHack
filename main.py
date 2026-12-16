@@ -638,11 +638,11 @@ if __name__ == "__main__":
     if LLM_USES_OLLAMA:
         logger.info(f"\n Testing Ollama connection at {OLLAMA_ENDPOINT}...")
         if not ensure_ollama_ready(max_retries=10, retry_delay=3):
-            logger.info(" Cannot connect to Ollama. Please check:")
+            logger.info(" Ollama is not ready. Please check:")
             logger.info(f"   1. Ollama is running at {OLLAMA_ENDPOINT}")
             logger.info("   2. Network connectivity to Ollama service")
             logger.info("   3. OLLAMA_ENDPOINT environment variable is correct")
-            logger.info("   4. Required models can be pulled from Ollama")
+            logger.info("   4. The models are there: python scripts/models.py")
             exit(1)
     else:
         logger.info(f"\n Testing language model server at {LLM_BASE_URL}...")

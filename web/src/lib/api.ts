@@ -125,6 +125,8 @@ export interface SpeakerIdentification {
 
 export interface TranscriptQuality {
   engine: string | null;
+  /** the speech model's id or folder; missing for transcripts made before it was recorded */
+  model?: string | null;
   language: string | null;
   /** YakHack's own measurements for this engine and language; empty when not measured */
   wer: { condition: "read" | "spontaneous"; value: number; material: string; date: string }[];

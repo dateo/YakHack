@@ -16,6 +16,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+import model_catalog
+
 REPORTS = "benchmarks/results/README.md"
 
 # Word error rate of the speech recognition engines, by YakHack's engine name.
@@ -75,8 +77,17 @@ def _base(model: Optional[str]) -> str:
     return f"{family}:{size.split('-')[0]}" if size else family
 
 
-def wer(engine: Optional[str], language: Optional[str]) -> List[Dict[str, Any]]:
-    """The measured word error rates of an engine in a language, read speech first; empty when not measured."""
+# the models behind the whisper and parakeet figures; a transcript made with another one has no figures
+MEASURED_MODELS = {"whisper": model_catalog.WHISPER, "parakeet": model_catalog.PARAKEET}
+
+
+def wer(engine: Optional[str], language: Optional[str], model: Optional[str] = None) -> List[Dict[str, Any]]:
+    """
+    The measured word error rates of an engine in a language, read speech first; empty when not
+    measured. model: what the transcript records; older ones record none and used the measured one.
+    """
+    if model and model != MEASURED_MODELS.get(str(engine), model):
+        return []
     lang = str(language or "").lower()[:2]
     found = [f for f in WER if f["engine"] == engine and f["language"] == lang]
     return sorted(found, key=lambda f: f["condition"] != "read")

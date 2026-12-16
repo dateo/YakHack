@@ -5,8 +5,8 @@ import os
 from datetime import datetime
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
+import model_catalog
 from config import (
-    HUGGING_FACE_TOKEN,
     OPENSEARCH_HOST,
     OPENSEARCH_INITIAL_ADMIN_PASSWORD,
     OPENSEARCH_PORT_NUMBER,
@@ -48,17 +48,14 @@ class OpenSearchService:
         )
 
     def _load_model(self):  # type: ignore[no-untyped-def]
-        from sentence_transformers import SentenceTransformer
+        def load():
+            name = model_catalog.embedding_model()
+            model_catalog.require(name)
+            from sentence_transformers import SentenceTransformer
 
-        if HUGGING_FACE_TOKEN:
-            return hardware_manager.get_or_load(
-                "opensearch:embedding-model",
-                lambda: SentenceTransformer("all-MiniLM-L6-v2", token=HUGGING_FACE_TOKEN),
-            )
-        return hardware_manager.get_or_load(
-            "opensearch:embedding-model",
-            lambda: SentenceTransformer("all-MiniLM-L6-v2"),
-        )
+            return SentenceTransformer(name)
+
+        return hardware_manager.get_or_load("opensearch:embedding-model", load)
 
     def init(self) -> Tuple[Any, Any, str, Dict[str, Any]]:
         client = self._load_client()

@@ -169,9 +169,10 @@ def test_one_model_for_all_languages_but_each_call_gets_its_language(monkeypatch
     monkeypatch.undo()
     monkeypatch.setattr(transcription_service, "hardware_manager", FakeHardwareManager())
     monkeypatch.setattr(transcription_service, "_load_whisperx", lambda: None)
+    monkeypatch.setattr(transcription_service.model_catalog, "installed", lambda model: True)
     transcription_service._load_alignment_model("en", "cpu")
     transcription_service._load_alignment_model("de", "cpu")
-    assert keys == ["whisperx:align:en:cpu", "whisperx:align:de:cpu"]
+    assert keys == ["whisperx:align:facebook/wav2vec2-base-960h:cpu", "whisperx:align:jonatasgrosman/wav2vec2-large-xlsr-53-german:cpu"]
 
 
 def test_normalize_language_maps_names_and_regions_to_codes():
@@ -282,7 +283,7 @@ def test_model_candidates_never_offer_devices_ctranslate2_cannot_use():
     assert [c.compute_type for c in cpu] == ["int8", "float32"]
 
 
-def test_diarization_pipeline_gets_the_token_the_whisperx_3_8_way(monkeypatch):
+def test_diarization_uses_the_configured_model_without_a_token(monkeypatch):
     import sys
     import types
 
@@ -294,52 +295,11 @@ def test_diarization_pipeline_gets_the_token_the_whisperx_3_8_way(monkeypatch):
         def __init__(self, **kwargs):
             seen.update(kwargs)
 
+    monkeypatch.setenv("DIARIZATION_MODEL", "pyannote/speaker-diarization-3.1")
     monkeypatch.setitem(sys.modules, "whisperx.diarize", types.SimpleNamespace(DiarizationPipeline=FakePipeline))
     monkeypatch.setattr(ts.hardware_manager, "get_or_load", lambda key, loader: loader())
-    monkeypatch.setattr(ts, "HUGGING_FACE_TOKEN", "hf_x")
     ts._load_diarization_pipeline("cpu")
-    assert seen == {"model_name": ts.DIARIZATION_MODEL, "token": "hf_x", "device": "cpu"}
-
-
-def test_a_gated_diarization_model_says_what_to_do(monkeypatch):
-    import sys
-    import types
-
-    import pytest
-
-    import runner.transcription_service as ts
-
-    class Gated:
-        def __init__(self, **kwargs):
-            raise OSError("403 Client Error: gated repo, you are not in the authorized list")
-
-    monkeypatch.setitem(sys.modules, "whisperx.diarize", types.SimpleNamespace(DiarizationPipeline=Gated))
-    monkeypatch.setattr(ts.hardware_manager, "get_or_load", lambda key, loader: loader())
-    monkeypatch.setattr(ts, "HUGGING_FACE_TOKEN", "hf_x")
-    with pytest.raises(RuntimeError, match="Accept its terms at https://huggingface.co/"):
-        ts._load_diarization_pipeline("cpu")
-    monkeypatch.setattr(ts, "HUGGING_FACE_TOKEN", None)
-    with pytest.raises(RuntimeError, match="HUGGING_FACE_TOKEN is not set"):
-        ts._load_diarization_pipeline("cpu")
-
-
-def test_a_rejected_token_is_told_apart_from_missing_access(monkeypatch):
-    import sys
-    import types
-
-    import pytest
-
-    import runner.transcription_service as ts
-
-    class Unauthenticated:
-        def __init__(self, **kwargs):
-            raise OSError("401 Client Error. Cannot access gated repo ... Please log in.")
-
-    monkeypatch.setitem(sys.modules, "whisperx.diarize", types.SimpleNamespace(DiarizationPipeline=Unauthenticated))
-    monkeypatch.setattr(ts.hardware_manager, "get_or_load", lambda key, loader: loader())
-    monkeypatch.setattr(ts, "HUGGING_FACE_TOKEN", "hf_revoked")
-    with pytest.raises(RuntimeError, match="did not accept HUGGING_FACE_TOKEN"):
-        ts._load_diarization_pipeline("cpu")
+    assert seen == {"model_name": "pyannote/speaker-diarization-3.1", "device": "cpu"}
 
 
 def test_one_transcription_model_serves_every_language(monkeypatch):
@@ -363,4 +323,4 @@ def test_one_transcription_model_serves_every_language(monkeypatch):
     config = HardwareConfig(device="cpu", batch_size=4, compute_type="int8")
     first = ts._load_transcription_model(config, "de")
     second = ts._load_transcription_model(config, "en")
-    assert first is second and loads == [("large-v2", "cpu", "int8")]
+    assert first is second and loads == [("Systran/faster-whisper-large-v2", "cpu", "int8")]

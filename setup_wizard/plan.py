@@ -161,7 +161,7 @@ def fixes(hw: Hardware, plan: Plan) -> None:
             "Hugging Face token", "Speaker separation uses pyannote's gated model; without a token every episode "
             "is one speaker.", ["Accept https://huggingface.co/pyannote/speaker-diarization-community-1",
                                 "Create a Read token at https://huggingface.co/settings/tokens",
-                                "Add HUGGING_FACE_TOKEN=<token> to .env"]))
+                                "Add HUGGING_FACE_TOKEN=<token> to .env (only scripts/models.py uses it, to download)"]))
     if plan.image == "gpu" and not t.nvidia_container:
         plan.fixes.append(Fix("NVIDIA Container Toolkit", "Containers need it to use the NVIDIA GPU.",
                               ["https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html"],

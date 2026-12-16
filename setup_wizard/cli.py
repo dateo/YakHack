@@ -109,6 +109,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--detect", action="store_true", help="only show findings and the recommendation")
     parser.add_argument("--mode", choices=["host", "docker"], help="run mode (default: recommended)")
     parser.add_argument("--yes", action="store_true", help="take every recommendation without asking")
+    parser.add_argument("--accept-licenses", action="store_true",
+                        help="download models whose license allows commercial use without asking (--yes does not)")
+    parser.add_argument("--accept", action="append", default=[], metavar="MODEL", help="accept this model's license")
     parser.add_argument("--no-start", action="store_true", help="write the settings, start nothing")
     parser.add_argument("--no-llmfit", action="store_true", help="do not ask llmfit for language models")
     parser.add_argument("--no-web", action="store_true", help="do not build the web app (the API then runs alone)")
@@ -156,4 +159,5 @@ def main(argv: Optional[List[str]] = None) -> int:
     web = not args.no_web and bool(hw.tools.node)
     if not hw.tools.node and not args.no_web:
         print("The web app is not built: npm is not installed (Node.js 22+). The API runs alone.")
-    return applier.start(plan, web)
+    consent = applier.Consent(args.accept_licenses, args.accept, input if sys.stdin.isatty() else None)
+    return applier.start(plan, web, consent)

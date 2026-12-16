@@ -164,15 +164,12 @@ async def lifespan(app: FastAPI):
         from config import LLM_BASE_URL, LLM_USES_OLLAMA
         if LLM_USES_OLLAMA:
             logger.info(f" Waiting for Ollama service at {OLLAMA_ENDPOINT}...")
-            try:
-                from setup_ollama import ensure_ollama_ready
+            from setup_ollama import ensure_ollama_ready
 
-                if ensure_ollama_ready(max_retries=20, retry_delay=3):
-                    logger.info(" Ollama service is ready and required models are installed")
-                else:
-                    logger.warning(" Ollama service or required models unavailable - some features may not work")
-            except ImportError:
-                logger.warning(" Ollama setup module not available")
+            if ensure_ollama_ready(max_retries=20, retry_delay=3):
+                logger.info(" Ollama is ready and has the models the settings name")
+            else:
+                logger.warning(" Ollama or a model is missing - summaries and questions may not work")
         else:
             from runner.llm import check_llm_connection
             reachable, message = check_llm_connection()
@@ -181,6 +178,12 @@ async def lifespan(app: FastAPI):
             else:
                 logger.warning(f" {message} - summaries and questions will not work")
         
+        import model_catalog
+        try:
+            model_catalog.require(model_catalog.whisper_model(), model_catalog.diarization_model(), model_catalog.embedding_model())
+        except model_catalog.ModelNotInstalled as exc:
+            logger.warning(f" {exc}")
+
         job_queue.start()
         logger.info(" YakHack API Server ready!")
         
@@ -1001,7 +1004,7 @@ async def health_ollama():
     try:
         from hardware import test_ollama_connection, get_ollama_client
         from config import OLLAMA_ENDPOINT
-        from setup_ollama import REQUIRED_MODELS, get_installed_model_names
+        from setup_ollama import missing_models, required_models
         
         is_healthy, message = test_ollama_connection()
         
@@ -1015,19 +1018,13 @@ async def health_ollama():
                 client = get_ollama_client()
                 models_response = client.list()
                 models = models_response.get("models", [])
-                installed_models = get_installed_model_names()
-                required_models = [item["name"] for item in REQUIRED_MODELS]
-                missing_models = [
-                    model_name for model_name in required_models
-                    if model_name not in installed_models and model_name.split(":")[0] not in installed_models
-                ]
                 
                 details.update({
-                    "available_models": [model.get("name") for model in models],
+                    "available_models": [model.get("model") for model in models],
                     "model_count": len(models),
                     "connection_method": "Custom endpoint" if OLLAMA_ENDPOINT != "http://localhost:11434" else "Default localhost",
-                    "required_models": required_models,
-                    "missing_models": missing_models,
+                    "required_models": [item["name"] for item in required_models()],
+                    "missing_models": missing_models(),
                 })
             except Exception as e:
                 details["models_error"] = str(e)

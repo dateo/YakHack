@@ -23,10 +23,10 @@ RUN pip install --no-cache-dir --upgrade pip && pip install --no-cache-dir -r re
 
 COPY . .
 
-# Run as an ordinary user. Downloaded models (speech, alignment, diarization,
-# embeddings) go to /models: mount a volume there so they survive new containers.
+# Run as an ordinary user. The image holds no models: you provide them in /models (a
+# volume), e.g. with  docker run -it -v yakhack-models:/models <image> python scripts/models.py download
 RUN useradd --create-home --uid 10001 app \
- && mkdir -p /models /app/logs /app/output /app/input \
+ && mkdir -p /models/nltk /app/logs /app/output /app/input \
  && chown -R app:app /models /app
 USER app
 # recorded with every AI result (runner/provenance.py, #50): docker build --build-arg YAKHACK_VERSION=$(git describe --always)
@@ -34,6 +34,7 @@ ARG YAKHACK_VERSION=unknown
 ENV YAKHACK_VERSION=$YAKHACK_VERSION
 ENV HF_HOME=/models/huggingface \
     TORCH_HOME=/models/torch \
+    NLTK_DATA=/models/nltk \
     XDG_CACHE_HOME=/models/cache \
     PYTHONUNBUFFERED=1
 

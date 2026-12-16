@@ -4,6 +4,10 @@ from logger import logger
 
 load_dotenv()
 
+# YakHack downloads no models by itself (model_catalog.py): the Hugging Face libraries only
+# read what is on this machine. scripts/models.py downloads, after showing the license.
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+
 HUGGING_FACE_TOKEN = os.getenv("HUGGING_FACE_TOKEN")
 
 # OpenSearch Configuration
@@ -60,7 +64,7 @@ S3_ADDRESSING_STYLE = (os.getenv("S3_ADDRESSING_STYLE") or "path").strip().lower
 S3_VERIFY_TLS = (os.getenv("S3_VERIFY_TLS") or "true").strip().lower() not in ("0", "false", "no", "off")
 S3_CA_BUNDLE = os.getenv("S3_CA_BUNDLE") or None  # CA certificate file, e.g. for a NAS's own certificate
 
-# Ollama Configuration (model management in setup_ollama.py only)
+# Ollama Configuration (which models it must have: setup_ollama.py)
 OLLAMA_ENDPOINT = os.getenv("OLLAMA_ENDPOINT", "http://ollama:11434")
 
 # Language model: any OpenAI-compatible server (Ollama, vLLM, llama.cpp, hosted)
@@ -68,8 +72,8 @@ LLM_BASE_URL = os.getenv("LLM_BASE_URL", f"{OLLAMA_ENDPOINT.rstrip('/')}/v1")
 LLM_MODEL = os.getenv("LLM_MODEL", "mistral")
 LLM_API_KEY = os.getenv("LLM_API_KEY") or None
 LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "120"))
-# True when the language model is served by the configured Ollama, so model
-# pulling at startup applies; any other server is only checked for reachability.
+# True when the language model is served by the configured Ollama, so startup checks
+# that it has the model; any other server is only checked for reachability.
 LLM_USES_OLLAMA = LLM_BASE_URL.rstrip("/").startswith(OLLAMA_ENDPOINT.rstrip("/"))
 
 # Hardware Override Configuration
