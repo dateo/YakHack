@@ -1763,6 +1763,7 @@ async def get_chat_answer(answer_id: str, principal: Principal = require("viewer
     can_delete for this reader, and surface: the chat's A2UI messages for it.
     """
     from runner.chat_answers import ChatAnswerNotFoundError, shown
+    from runner.current_quotes import mark_answer
 
     store = get_chat_answers()
     if store is None:
@@ -1772,7 +1773,16 @@ async def get_chat_answer(answer_id: str, principal: Principal = require("viewer
         doc = await _admin_call(store.get, answer_id, visible, unavailable="The saved answer could not be loaded.")
     except ChatAnswerNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
-    return shown(doc, principal.subject, principal.has("editor"), visible)
+    transcripts = {}
+    for episode_id in {str(s["episode_id"]) for s in doc.get("sources") or [] if s.get("episode_id") and not s.get("kind")}:
+        try:
+            transcripts[episode_id] = (await _read_library(get_library_service().get_episode, episode_id)).get("segments") or []
+        except HTTPException as exc:
+            if exc.status_code == 404:  # the recording was deleted, and its words with it
+                transcripts[episode_id] = []
+            else:  # the answer is still worth showing, without the marks
+                logger.warning(f" [CHAT] Transcript of {episode_id} not loaded: {exc.detail}")
+    return shown(mark_answer(doc, transcripts), principal.subject, principal.has("editor"), visible)
 
 
 @app.delete("/chat/answers/{answer_id}")
@@ -4024,7 +4034,10 @@ async def export_codings(project_id: str, run_id: str, delimiter: str = "comma",
     units = await _admin_call(store.all_units, run_id, unavailable="The codings could not be loaded.")
     reviews = await _admin_call(store.reviews, run_id, unavailable="The reviews could not be loaded.")
     episodes = {e["episode_id"]: e for e in await _read_library(_corpus_episodes, project)}
-    text = codings_csv(project, run, version["categories"], units, reviews, episodes, delimiter=sep)
+    transcripts = {}
+    for episode_id in {u.get("episode_id") for u in units if u.get("status") == "coded"} & set(episodes):
+        transcripts[episode_id] = (await _read_library(get_library_service().get_episode, episode_id)).get("segments") or []
+    text = codings_csv(project, run, version["categories"], units, reviews, episodes, transcripts, delimiter=sep)
     return _csv_response(text, f"codings-{project_id}-{run_id}.csv")
 
 

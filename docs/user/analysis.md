@@ -75,6 +75,8 @@ The summary of both sides carries the same badges as a recording's summary (see 
 - **For MAXQDA / ATLAS.ti (.qdpx):** the transcripts, codebook and codings after review, for further work in a QDA program.
 - **Method appendix** (English or German): models, prompt and codebook versions, runs, reviews, agreement figures, how reliable the automatic steps are as far as YakHack measured them (transcription error rates, how many false statements the checking model catches, what was not measured), and which quality targets were met. Paste it into your appendix or convert it: `pandoc method-appendix.md -o method-appendix.docx`.
 
+Transcribing a recording again after coding can change the words a coding rests on. The CSV files mark such rows (`quote_current`, `quotes_current`: no), and the `.qdpx` export leaves them out and says how many.
+
 Check citation dates against the source's own listing: YakHack takes them from the audio file and may use the processing date instead.
 
 ## What to write in the method chapter

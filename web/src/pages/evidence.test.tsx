@@ -30,6 +30,17 @@ describe("evidence levels (accuracy and confidence, slice 1)", () => {
     expect(badgeText(statement({ status: "quote_failed" }))).toBe("quote not found");
   });
 
+  it("marks a source the transcript no longer has", async () => {
+    const s = statement({ evidence: [evidence(), evidence({ segment_id: "ep:2", changed: true })] });
+    expect(evidenceDetails(s)).toContain("1 source is no longer in the transcript with these words (transcribed again or deleted since).");
+    expect(evidenceDetails(statement({})).join()).not.toContain("no longer");
+    const host = document.createElement("div");
+    await act(async () => createRoot(host).render(<MemoryRouter><SummaryStatements statements={[s]} /></MemoryRouter>));
+    const marked = host.querySelectorAll("[data-changed]");
+    expect(marked).toHaveLength(1);
+    expect(marked[0].getAttribute("title")).toContain("no longer in the transcript");
+  });
+
   it("lists everything known about the evidence", () => {
     const s = statement({
       status: "quote_failed", quote_check: { status: "failed", missing: ["mehr als 90 Prozent"] }, invented_citations: [612],

@@ -10,7 +10,7 @@ import { SideSheet } from "@/components/ui/sheet";
 import { Banner, Chip, EmptyState, Skeleton } from "@/components/ui/status";
 import { api, type EpisodeDetail, type ProvenanceRecord, type Segment, type Statement, type TranscriptQuality } from "@/lib/api";
 import { formatCount, formatDate, formatDuration, formatTimestamp } from "@/lib/format";
-import { BAND_LIMITS, EVIDENCE, EVIDENCE_ORDER, badgeText, band, evidenceDetails } from "@/lib/evidence";
+import { BAND_LIMITS, CHANGED, EVIDENCE, EVIDENCE_ORDER, badgeText, band, evidenceDetails } from "@/lib/evidence";
 import { qualityParts, qualitySource, speakerNote } from "@/lib/transcript-quality";
 import { useAsync } from "@/lib/use-async";
 import { cn } from "@/lib/utils";
@@ -252,9 +252,11 @@ export function SummaryStatements({
                   className={cn(
                     "ml-1 rounded-sm bg-muted px-1 align-baseline type-caption tabular text-foreground hover:underline",
                     e.snapped && "border border-dashed border-border",
+                    e.changed && "text-warning line-through",
                   )}
                   data-snapped={e.snapped || undefined}
-                  title={`${e.snapped ? "Found nearby (not cited by the model). " : ""}${e.speaker || "Unknown speaker"}: \u201c${e.quote}\u201d`}
+                  data-changed={e.changed || undefined}
+                  title={`${e.changed ? `This passage is ${CHANGED}. ` : ""}${e.snapped ? "Found nearby (not cited by the model). " : ""}${e.speaker || "Unknown speaker"}: \u201c${e.quote}\u201d`}
                 >
                   {formatTimestamp(e.start)}
                 </Link>

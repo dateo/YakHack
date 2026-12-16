@@ -28,6 +28,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from xml.sax.saxutils import escape, quoteattr
 
 from runner.citations import clock
+from runner.current_quotes import find_quote
 
 NAMESPACE = "urn:QDA-XML:project:1.0"
 _NS = uuid.UUID("6f1c4b2e-8a1d-4c7e-9b3a-2d5e7f9a0c41")  # YakHack's namespace for derived GUIDs
@@ -92,7 +93,7 @@ def project_xml(project: Dict[str, Any], run: Dict[str, Any], categories: Sequen
             users.setdefault(guid(pid, "user", review["reviewer"]), review["reviewer"])
     code_guid = {c["id"]: guid(pid, "code", c["id"]) for c in categories}
 
-    sources, files = [], {}
+    sources, files, left_out = [], {}, 0
     by_episode: Dict[str, List[Dict[str, Any]]] = {}
     for unit in units:
         if unit.get("status") == "coded":
@@ -108,9 +109,14 @@ def project_xml(project: Dict[str, Any], run: Dict[str, Any], categories: Sequen
         for unit in sorted(episode_units, key=lambda u: u.get("start") or 0):
             review = reviews.get(unit["unit_id"])
             codes = [(cid, who) for cid, who in final_codes(unit, review) if cid in code_guid]
-            placed = [spans[s] for s in unit.get("segment_ids") or [] if s in spans]
-            if not codes or not placed:
+            if not codes:
                 continue
+            # by its words, not its segment ids: after a new transcription an id names other words
+            found = find_quote(unit.get("text", ""), episode.get("segments") or [], unit.get("start"), unit.get("end"))
+            if not found:
+                left_out += 1
+                continue
+            placed = [spans[s.get("segment_id")] for s in found]
             start, end = placed[0][0], placed[-1][1]
             quotes = "; ".join(f"{c.get('category_name')}: \"{c.get('quote')}\""
                                + (f" ({c['confidence']})" if c.get("confidence") is not None else "")
@@ -143,6 +149,9 @@ def project_xml(project: Dict[str, Any], run: Dict[str, Any], categories: Sequen
     about = (f"Research question: {project.get('research_question')}\n"
              f"Codebook version {run.get('version')}, coding run {run['run_id']}, model {run.get('model')}, "
              f"prompt {run.get('prompt_version')}. Codings after review by people. Exported from YakHack.")
+    if left_out:
+        about += (f"\nLeft out: {left_out} coded passage(s) whose words the transcript no longer has, because the "
+                  "recording was transcribed again after the coding run.")
     xml = (
         '<?xml version="1.0" encoding="utf-8"?>\n'
         f'<Project xmlns="{NAMESPACE}" name={quoteattr(str(project.get("title") or pid))} '

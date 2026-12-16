@@ -53,6 +53,20 @@ def test_coding_rows_carry_review_and_citation():
     assert open_rows[0]["review"] == "open" and open_rows[0]["citation"].endswith("n.d., 0:04)")
 
 
+def test_rows_say_whether_the_quote_is_still_in_the_transcript():
+    def current(text):
+        segments = [{"segment_id": "ep1:7", "start": 5.0, "end": 8.0, "text": text}]
+        return coding_rows({"title": "E-ID"}, RUN, CATEGORIES, [UNIT], {}, {}, {"ep1": segments})[0]["quote_current"]
+
+    assert (current("Ja. Das Vertrauen liegt beim Staat."), current("Das Vertrauen liegt beim Start.")) == ("yes", "no")
+    assert coding_rows({"title": "E-ID"}, RUN, CATEGORIES, [UNIT], {}, {})[0]["quote_current"] == ""  # not looked up
+    episode = {**EPISODE, "summary_statements": [
+        {"text": "A.", "status": "supported", "evidence": [{"start": 1, "quote": "a"}, {"start": 2, "quote": "b", "changed": True}]},
+        {"text": "B.", "status": "supported", "evidence": [{"start": 1, "quote": "a"}]},
+        {"text": "C.", "status": "uncited", "evidence": []}]}
+    assert [r["quotes_current"] for r in statement_rows([episode], "apa")] == ["no", "yes", ""]
+
+
 def test_csv_opens_in_a_spreadsheet():
     text = codings_csv({"title": "E-ID"}, RUN, CATEGORIES, [UNIT], {}, {"ep1": EPISODE}, delimiter=";")
     assert text.startswith("﻿project;run_id;")

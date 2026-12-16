@@ -25,15 +25,16 @@ import io
 from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 from runner.citations import cite, clock
+from runner.current_quotes import find_quote
 
 CODING_COLUMNS = [
     "project", "run_id", "codebook_version", "unit_id", "podcast", "episode_id", "episode", "published", "start_seconds",
-    "time", "speaker", "category_id", "category", "origin", "quote", "confidence", "confidence_band", "review", "review_reason",
+    "time", "speaker", "category_id", "category", "origin", "quote", "quote_current", "confidence", "confidence_band", "review", "review_reason",
     "reviewer", "reviewed_at", "counts_after_review", "model", "prompt_version", "temperature", "citation", "reference",
 ]
 STATEMENT_COLUMNS = [
     "podcast", "episode_id", "episode", "published", "number", "statement", "check", "check_confidence",
-    "check_band", "quote_check", "invented_citations", "found_nearby", "judge_model", "judge_prompt_version", "passages", "quotes", "review", "review_reason", "reviewer", "reviewed_at", "review_outdated", "citation", "reference",
+    "check_band", "quote_check", "invented_citations", "found_nearby", "judge_model", "judge_prompt_version", "passages", "quotes", "quotes_current", "review", "review_reason", "reviewer", "reviewed_at", "review_outdated", "citation", "reference",
 ]
 
 
@@ -58,7 +59,9 @@ def _csv(columns: Sequence[str], rows: Iterable[Dict[str, Any]], delimiter: str 
 
 def coding_rows(project: Dict[str, Any], run: Dict[str, Any], categories: Sequence[Dict[str, Any]],
                 units: Sequence[Dict[str, Any]], reviews: Dict[str, Dict[str, Any]],
-                episodes: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
+                episodes: Dict[str, Dict[str, Any]],
+                transcripts: Optional[Dict[str, Sequence[Dict[str, Any]]]] = None) -> List[Dict[str, Any]]:
+    """transcripts: the current segments per episode, to say whether a coded unit's words are still there."""
     names = {c["id"]: c["name"] for c in categories}
     style = project.get("citation_style") or "apa"
     rows = []
@@ -70,7 +73,10 @@ def coding_rows(project: Dict[str, Any], run: Dict[str, Any], categories: Sequen
         episode = episodes.get(unit.get("episode_id")) or {"podcast_name": unit.get("podcast_name"),
                                                              "title": unit.get("episode_title")}
         citation = cite(style, episode, unit.get("start"))
+        segments = (transcripts or {}).get(unit.get("episode_id"))
         base = {
+            "quote_current": "" if segments is None else (
+                "yes" if find_quote(unit.get("text", ""), segments, unit.get("start"), unit.get("end")) else "no"),
             "project": project.get("title"), "run_id": run["run_id"], "codebook_version": run.get("version"),
             "unit_id": unit["unit_id"], "podcast": episode.get("podcast_name"), "episode_id": unit.get("episode_id"),
             "episode": episode.get("title") or unit.get("episode_title"), "published": episode.get("published_at"),
@@ -126,6 +132,7 @@ def statement_rows(episodes: Sequence[Dict[str, Any]], style: str) -> List[Dict[
                 "judge_prompt_version": judge.get("prompt_version") if support else None,
                 "passages": " | ".join(clock(e.get("start")) for e in evidence),
                 "quotes": " | ".join(str(e.get("quote") or "") for e in evidence),
+                "quotes_current": "" if not evidence else ("no" if any(e.get("changed") for e in evidence) else "yes"),
                 "review": review.get("verdict") or "open", "review_reason": review.get("reason"),
                 "reviewer": review.get("reviewer"), "reviewed_at": review.get("reviewed_at"),
                 "review_outdated": "yes" if review.get("outdated") else ("no" if review else ""),
