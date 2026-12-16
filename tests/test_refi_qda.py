@@ -18,11 +18,12 @@ RUN = {"run_id": "r1", "version": 1, "model": "gemma3:12b", "prompt_version": "c
 EPISODE = {"episode_id": "ep1", "podcast_name": "Newsroom Daily", "title": "Folge <1>", "published_at": "2019-05-01",
            "segments": SEGMENTS}
 UNITS = [
-    {"unit_id": "ep1:1", "episode_id": "ep1", "segment_ids": ["ep1:1", "ep1:2"], "status": "coded", "start": 4.0,
+    {"unit_id": "ep1:1", "episode_id": "ep1", "segment_ids": ["ep1:1", "ep1:2"], "status": "coded", "start": 4.0, "end": 12.0,
+     "text": "Das Vertrauen liegt beim Staat. Nicht bei Konzernen.",
      "speaker": "Ben", "created_at": "2026-12-02T10:00:00+00:00", "category_ids": ["c1"],
      "codes": [{"category_id": "c1", "category_name": "Trust in the state", "quote": "Das Vertrauen liegt beim Staat",
                 "confidence": 0.9}]},
-    {"unit_id": "ep1:4", "episode_id": "ep1", "segment_ids": ["ep1:4"], "status": "coded", "start": 15.0,
+    {"unit_id": "ep1:4", "episode_id": "ep1", "segment_ids": ["ep1:4"], "status": "coded", "start": 15.0, "text": "Was kostet das?",
      "speaker": "Anna", "created_at": "2026-12-02T10:00:00+00:00", "category_ids": ["c1"],
      "codes": [{"category_id": "c1", "category_name": "Trust in the state", "quote": "Was kostet das?", "confidence": 0.4}]},
     {"unit_id": "ep1:0", "episode_id": "ep1", "segment_ids": ["ep1:0"], "status": "coded", "start": 0.0, "category_ids": [],
@@ -71,6 +72,24 @@ def test_codes_users_and_selections_on_the_right_words():
                for c in selections[0].findall("q:Coding", NS)]
     assert codings == [("Trust in the state", "YakHack AI (gemma3:12b)"), ("Distrust of companies", "anna")]
     assert 'Trust in the state: "Das Vertrauen liegt beim Staat" (0.9)' in selections[0].find("q:Description", NS).text
+
+
+def selected_texts(segments):
+    xml, files = project_xml(DOC, RUN, CATEGORIES, UNITS[:1], {}, {"ep1": {**EPISODE, "segments": segments}})
+    source = ET.fromstring(xml).find("q:Sources/q:TextSource", NS)
+    text = next(iter(files.values()))
+    return [text[int(s.get("startPosition")):int(s.get("endPosition"))] for s in source.findall("q:PlainTextSelection", NS)], xml
+
+
+def test_after_a_new_transcription_codes_stay_on_their_words_or_are_left_out():
+    # one more segment at the start: every id now names the segment before
+    moved = [{"segment_id": "ep1:0", "speaker": "Anna", "start": 0.0, "end": 1.0, "text": "Hallo."}] + [
+        {**s, "segment_id": f"ep1:{i + 1}"} for i, s in enumerate(SEGMENTS)]
+    texts, xml = selected_texts(moved)
+    assert len(texts) == 1 and texts[0].startswith("Das Vertrauen") and texts[0].endswith("Nicht bei Konzernen.")
+    assert "Left out" not in xml
+    texts, xml = selected_texts([{**s, "text": s["text"].replace("Staat", "Start")} for s in SEGMENTS])
+    assert texts == [] and "Left out: 1 coded passage(s)" in xml
 
 
 def test_guids_are_stable_and_the_zip_holds_everything():

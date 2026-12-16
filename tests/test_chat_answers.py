@@ -178,6 +178,8 @@ def test_api_shows_answers_to_the_project_and_lets_asker_or_editor_delete(monkey
     store = MemoryAnswers()
     monkeypatch.setattr(api_server, "get_chat_answers", lambda: store)
     store.save(doc(owner="someone-else"))
+    library = type("L", (), {"get_episode": staticmethod(lambda e: {"episode_id": e, "segments": SEGMENTS})})()
+    monkeypatch.setattr(api_server, "get_library_service", lambda: library)
     store.save(doc(answer_id="lab", sources=[{"podcast_name": "Lab Notes", "text": "x"}]))
 
     listed = api.get("/chat/answers", headers=as_("news-viewer")).json()

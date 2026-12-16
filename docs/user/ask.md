@@ -49,5 +49,6 @@ Click one to open it as it was answered: the answer, the checked sentences and t
 ![A saved answer opened, with its checks and passages](images/saved-answer.png)
 
 - Everyone who may see every project an answer quotes can read it, together with who asked. Losing access to one of those projects hides the answer.
+- A struck-through source, or a note above a passage, means that the recording was transcribed again or deleted since, and the transcript no longer has these words.
 - The person who asked and the editors of those projects can **Delete** it; it then disappears for everyone.
 - An admin can switch saving off for a server (`CHAT_SAVE=off`); the page then says so.

@@ -11,6 +11,7 @@ import { z } from "zod";
 import { CircleCheckBig, ClipboardList, CornerDownRight, Loader2, Quote, TriangleAlert } from "lucide-react";
 import { createComponentImplementation, useA2uiSurface } from "@a2ui/react";
 import { ActionSchema, Catalog, ChildListSchema, DynamicNumberSchema, DynamicStringSchema, DynamicValueSchema } from "@a2ui/web_core/v1_0";
+import { CHANGED } from "@/lib/evidence";
 import type { Statement } from "@/lib/api";
 import { formatTimestamp, splitCitations } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -128,10 +129,12 @@ const AnswerCheck = createComponentImplementation(
               type="button"
               onClick={() => jumpToPassage(surface?.id, e.passage ?? 0)}
               aria-label={`Passage ${e.passage}`}
-              title={`${e.snapped ? "Found nearby (not cited by the model). " : ""}${e.speaker || "Unknown speaker"}: \u201c${e.quote}\u201d`}
+              data-changed={e.changed || undefined}
+              title={`${e.changed ? `This passage is ${CHANGED}. ` : ""}${e.snapped ? "Found nearby (not cited by the model). " : ""}${e.speaker || "Unknown speaker"}: \u201c${e.quote}\u201d`}
               className={cn(
                 "ml-1 rounded-sm bg-primary-soft px-1 align-baseline type-caption font-medium text-primary hover:bg-selected",
                 e.snapped && "border border-dashed border-primary",
+                e.changed && "text-warning line-through",
               )}
             >
               {e.passage}
@@ -172,6 +175,8 @@ const Passage = createComponentImplementation(
       kind: DynamicStringSchema.optional(),
       question: DynamicStringSchema.optional(),
       questionnaireTitle: DynamicStringSchema.optional(),
+      /** "yes": a saved answer's passage the current transcript no longer has */
+      changed: DynamicStringSchema.optional(),
     }),
   },
   ({ props }) => {
@@ -205,6 +210,7 @@ const Passage = createComponentImplementation(
             {props.podcastName ? <span>{String(props.podcastName)}</span> : null}
           </div>
         )}
+        {props.changed === "yes" && <p className="type-caption text-warning">This passage is {CHANGED}.</p>}
         <p className="mt-0.5 type-table text-muted-foreground">
           {long && !open ? `${text.slice(0, 280).trimEnd()}…` : text}
           {long && (

@@ -23,6 +23,9 @@ export const EVIDENCE: Record<StatementStatus, { label: string; tone: Tone; mean
 
 export const EVIDENCE_ORDER: StatementStatus[] = ["supported", "unsupported", "contradicted", "quote_failed", "uncited", "unchecked"];
 
+/** For a passage whose words the current transcript no longer has. */
+export const CHANGED = "no longer in the transcript with these words (transcribed again or deleted since)";
+
 export function band(confidence: number): Band {
   if (confidence >= BAND_LIMITS.high) return "high";
   if (confidence >= BAND_LIMITS.medium) return "medium";
@@ -62,6 +65,8 @@ export function evidenceDetails(s: Statement): string[] {
     lines.push(`Cited passage numbers that do not exist: ${s.invented_citations.join(", ")} (left out).`);
   const nearby = s.evidence.filter((e) => e.snapped).length;
   if (nearby) lines.push(`${nearby === 1 ? "1 passage" : `${nearby} passages`} found next to the cited ones, not cited by the model.`);
+  const changed = s.evidence.filter((e) => e.changed).length;
+  if (changed) lines.push(`${changed === 1 ? "1 source is" : `${changed} sources are`} ${CHANGED}.`);
   const sources = s.evidence.length;
   lines.push(sources ? `${sources === 1 ? "1 source" : `${sources} sources`}: click one to go to it.` : "No source to go to.");
   return lines;

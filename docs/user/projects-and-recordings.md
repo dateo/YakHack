@@ -74,7 +74,7 @@ After every statement, a badge says what the automatic check found:
 | **no source** | No passage cited, so it cannot be checked. |
 | **not checked** | The check did not run for it. |
 
-**high**, **medium** or **low** after the word is the checking model's rating of itself: high from 0.8, medium from 0.6, low below. It is **not a probability**: the model is not calibrated, so a "high" can still be wrong. Click a badge for the details: the exact rating, quoted words that are missing, cited passage numbers that do not exist, and passages found next to the cited ones. **How to read the checks** under the count explains the badges on the page.
+**high**, **medium** or **low** after the word is the checking model's rating of itself: high from 0.8, medium from 0.6, low below. It is **not a probability**: the model is not calibrated, so a "high" can still be wrong. A struck-through source is no longer in the transcript with these words, because the recording was transcribed again. Click a badge for the details: the exact rating, quoted words that are missing, cited passage numbers that do not exist, and passages found next to the cited ones. **How to read the checks** under the count explains the badges on the page.
 
 The check is made by a language model and can be wrong itself. Listen to the sources before you quote a statement in your work. A reviewer's decision (✓, rejected, corrected) outranks the automatic check.
 

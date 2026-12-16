@@ -425,12 +425,15 @@ def build_episode_detail(
         "segments": ordered,
         "provenance": _episode_block(header).get("provenance") or None,
         "transcript_quality": transcript_quality(_episode_block(header).get("provenance"), ordered),
-        "summary_statements": summary_statements(episode_id, header),
+        "summary_statements": summary_statements(episode_id, header, ordered),
     }
 
 
-def summary_statements(episode_id: str, header: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """The summary's statements with their evidence, each passage addressed by its segment id (#51)."""
+def summary_statements(episode_id: str, header: Dict[str, Any], segments: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The summary's statements with their evidence, each passage addressed by its segment id (#51);
+    passages the current transcript no longer has are marked changed."""
+    from runner.current_quotes import mark_changed
+
     summary = header.get("summary")
     found = summary.get("statements") if isinstance(summary, dict) else None
     result = []
@@ -439,7 +442,7 @@ def summary_statements(episode_id: str, header: Dict[str, Any]) -> List[Dict[str
             {**item, "segment_id": f"{episode_id}:{item.get('segment_index')}"}
             for item in statement.get("evidence") or []
         ]
-        result.append({**statement, "evidence": evidence})
+        result.append({**statement, "evidence": mark_changed(evidence, segments)})
     return result
 
 

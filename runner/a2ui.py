@@ -66,6 +66,7 @@ def answer_layout(surface_id: str) -> Message:
                     "kind": {"@path": "kind"},
                     "question": {"@path": "question"},
                     "questionnaireTitle": {"@path": "questionnaireTitle"},
+                    "changed": {"@path": "changed"},
                 },
                 {"id": "followUps", "component": "FollowUpList", "children": {"path": "/followUps", "componentId": "followUp"}},
                 {
@@ -112,6 +113,8 @@ def passages_value(sources: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
             "kind": str(s.get("kind") or "transcript"),
             "question": str(s.get("question") or ""),
             "questionnaireTitle": str(s.get("questionnaire_title") or ""),
+            # saved answers: the transcript no longer has these words here (runner/current_quotes.py)
+            "changed": "yes" if s.get("changed") else "",
         }
         for i, s in enumerate(sources)
     ]
