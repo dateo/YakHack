@@ -73,7 +73,13 @@ for i in {1..30}; do
     sleep 2
 done
 
-# Install Mistral model
+# Install Mistral model, after a yes to its license
+echo " Mistral is licensed under the Apache License 2.0 (commercial use allowed): https://ollama.com/library/mistral"
+read -r -p " Accept and download (about 4 GB)? [y/N] " answer || answer=""
+if [[ ! "$answer" =~ ^[Yy] ]]; then
+    echo " Not downloaded. Ollama runs; pull the model you want and set LLM_MODEL."
+    exit 0
+fi
 echo " Installing Mistral model (this may take several minutes)..."
 docker exec ollama ollama pull mistral
 

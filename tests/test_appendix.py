@@ -61,8 +61,8 @@ HYPOTHESES = [{"status": "done", "model": "gemma3:12b", "prompt_version": "hypot
 
 def test_reliability_names_what_was_used_and_what_was_measured():
     facts = reliability_facts(EPISODES, HYPOTHESES)
-    assert facts["transcription"] == [{"engine": "vosk", "language": "fr", "recordings": 1},
-                                      {"engine": "whisper", "language": "de", "recordings": 2}]
+    assert facts["transcription"] == [{"engine": "vosk", "language": "fr", "model": "", "recordings": 1},
+                                      {"engine": "whisper", "language": "de", "model": "", "recordings": 2}]
     assert facts["statements"]["counts"] == {"supported": 2, "unsupported": 1, "contradicted": 0, "quote_failed": 0,
                                              "uncited": 1, "unchecked": 1}
     assert facts["hypotheses"] == [{"model": "gemma3:12b", "prompt_version": "hypothesis-3"}]

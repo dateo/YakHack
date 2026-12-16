@@ -75,3 +75,10 @@ def test_the_newest_negative_control_is_quoted():
     assert quality.judge("gemma3:12b")["date"] == "2026-12-04"
     assert len([f for f in quality.JUDGE if f["model"] == "gemma3:4b"]) == 2  # the older figure stays listed
     assert quality.judge("qwen3:8b") is None
+
+
+def test_figures_belong_to_the_measured_model_only():
+    from runner import quality
+
+    assert quality.wer("whisper", "de", "Systran/faster-whisper-large-v2") == quality.wer("whisper", "de") != []
+    assert quality.wer("whisper", "de", "Systran/faster-whisper-small") == []

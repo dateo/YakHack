@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any, Dict, Optional, Tuple
 
 from audio_utils import audio_to_wav
-from config import HUGGING_FACE_TOKEN
+import model_catalog
 from logger import logger
 from runner.asr_engines import parakeet_result, resolve_engine
 from runner.hardware_manager import hardware_manager
@@ -121,17 +121,19 @@ def _is_cuda_runtime_mismatch(exc: Exception) -> bool:
 
 def _load_transcription_model(config: HardwareConfig, language: str):
     """
-    One large-v2 model per device and compute type, for every language: the
+    One Whisper model per device and compute type, for every language: the
     language is passed to each transcribe() call (whisperx 3.8 swaps only the
     tokenizer). Caching one model per language kept a second ~3 GB copy in
     memory as soon as a podcast in another language was processed.
     """
     del language  # chosen per call in transcribe()
     whisperx = _load_whisperx()
-    key = f"whisperx:model:large-v2:{config.device}:{config.compute_type}"
+    name = model_catalog.whisper_model()
+    model_catalog.require(name)
+    key = f"whisperx:model:{name}:{config.device}:{config.compute_type}"
     return hardware_manager.get_or_load(
         key,
-        lambda: whisperx.load_model("large-v2", config.device, compute_type=config.compute_type),
+        lambda: whisperx.load_model(name, config.device, compute_type=config.compute_type),
     )
 
 
@@ -150,70 +152,44 @@ def _free_other_engines(engine: str) -> None:
 
 
 def _load_alignment_model(language: str, device: str):
+    """The word-time model for a language. Always named: WhisperX's own choice may be non-commercial."""
+    name = model_catalog.alignment_model(language)
+    model_catalog.require(name, model_catalog.PUNKT)
     whisperx = _load_whisperx()
-    key = f"whisperx:align:{language}:{device}"
+    key = f"whisperx:align:{name}:{device}"
     hardware_manager.release("whisperx:align:", keep=key)  # one alignment model at a time (about 1 GB each)
     return hardware_manager.get_or_load(
         key,
-        lambda: whisperx.load_align_model(language_code=language, device=device),
+        lambda: whisperx.load_align_model(language_code=language, device=device, model_name=name),
     )
 
 
-# pyannote.audio 4 model used by whisperx 3.8. It is gated: the Hugging Face
-# account behind HUGGING_FACE_TOKEN must accept its terms once at
-# https://huggingface.co/pyannote/speaker-diarization-community-1
-DIARIZATION_MODEL = os.getenv("DIARIZATION_MODEL", "pyannote/speaker-diarization-community-1")
-
-
 def _load_diarization_pipeline(device: str):
+    name = model_catalog.diarization_model()
+    model_catalog.require(name)
     from whisperx.diarize import DiarizationPipeline
 
-    key = f"whisperx:diarization:{DIARIZATION_MODEL}:{device}"
-
-    def load():
-        if not HUGGING_FACE_TOKEN:
-            raise RuntimeError(
-                f"HUGGING_FACE_TOKEN is not set, so the speaker diarization model {DIARIZATION_MODEL} cannot be "
-                "downloaded. Put it in .env (next to api_server.py) or export it before starting the API."
-            )
-        try:
-            # whisperx 3.8 / pyannote.audio 4: "token"; whisperx 3.3 called it "use_auth_token"
-            return DiarizationPipeline(model_name=DIARIZATION_MODEL, token=HUGGING_FACE_TOKEN, device=device)
-        except Exception as exc:
-            text = str(exc)
-            if "401" in text:
-                raise RuntimeError(
-                    f"Hugging Face did not accept HUGGING_FACE_TOKEN (401), so the speaker diarization model "
-                    f"{DIARIZATION_MODEL} cannot be downloaded. The token is probably revoked, expired or mistyped: "
-                    "create a Read token at https://huggingface.co/settings/tokens and put it in .env. "
-                    f"({text.splitlines()[0]})"
-                ) from exc
-            if "gated" in text.lower() or "403" in text:
-                raise RuntimeError(
-                    f"The speaker diarization model {DIARIZATION_MODEL} could not be downloaded. Accept its terms at "
-                    f"https://huggingface.co/{DIARIZATION_MODEL} with the account of HUGGING_FACE_TOKEN. ({exc})"
-                ) from exc
-            raise
-
-    return hardware_manager.get_or_load(key, load)
-
-
-PARAKEET_MODEL = "nemo-parakeet-tdt-0.6b-v3"
+    return hardware_manager.get_or_load(
+        f"whisperx:diarization:{name}:{device}", lambda: DiarizationPipeline(model_name=name, device=device)
+    )
 
 
 def _load_parakeet():
-    """Parakeet v3 with Silero voice activity detection, on the CPU; loaded once per process."""
+    """Parakeet with Silero voice activity detection, on the CPU; loaded once per process."""
+    name = model_catalog.parakeet_model()
+    model_catalog.require(name, model_catalog.SILERO_VAD)
     quantization = (os.getenv("PARAKEET_QUANTIZATION") or "int8").strip().lower()
     quantization = None if quantization in ("", "fp32", "none") else quantization
 
     def load():
         import onnx_asr
 
-        model = onnx_asr.load_model(PARAKEET_MODEL, quantization=quantization, providers=["CPUExecutionProvider"])
+        source = ("nemo-conformer-tdt", name) if os.path.isdir(name) else (name,)
+        model = onnx_asr.load_model(*source, quantization=quantization, providers=["CPUExecutionProvider"])
         vad = onnx_asr.load_vad("silero", providers=["CPUExecutionProvider"])
         return model.with_vad(vad).with_timestamps()
 
-    engine = hardware_manager.get_or_load(f"parakeet:{PARAKEET_MODEL}:{quantization or 'fp32'}", load)
+    engine = hardware_manager.get_or_load(f"parakeet:{name}:{quantization or 'fp32'}", load)
     return engine, quantization or "fp32"
 
 
@@ -227,7 +203,9 @@ def _transcribe_parakeet(audio_file: str, language: str) -> Tuple[Any, Dict[str,
     result = parakeet_result(engine.recognize(audio), language)
     update_transcription_progress("cleanup", 85, "Finalizing transcript segments")
     # Parakeet already gives word timestamps, so there is no separate alignment step.
-    return audio, apply_final_transcript_cleanup(result), HardwareConfig(device="cpu", batch_size=1, compute_type=quantization)
+    result = apply_final_transcript_cleanup(result)
+    result["asr_model"] = model_catalog.parakeet_model()
+    return audio, result, HardwareConfig(device="cpu", batch_size=1, compute_type=quantization)
 
 
 def _select_transcription_model(hw: HardwareConfig, language: str):
@@ -248,6 +226,8 @@ def _select_transcription_model(hw: HardwareConfig, language: str):
                 config.batch_size,
             )
             break
+        except model_catalog.ModelNotInstalled:
+            raise
         except Exception as exc:
             if config.device == "cuda" and _is_cuda_runtime_mismatch(exc):
                 logger.warning(
@@ -275,6 +255,16 @@ def _select_transcription_model(hw: HardwareConfig, language: str):
     return model, selected_config
 
 
+def _require_speech_models(engine: str, language: str) -> None:
+    """Fail before the long work, not after it, when a model is missing."""
+    if engine == "parakeet":
+        model_catalog.require(model_catalog.parakeet_model(), model_catalog.SILERO_VAD)
+        return
+    models = [model_catalog.whisper_model()] if engine == "whisper" else []
+    align = model_catalog.alignment_model(language)
+    model_catalog.require(*models, *([align, model_catalog.PUNKT] if align else []))
+
+
 def transcribe(
     audio_file: str,
     hw: HardwareConfig,
@@ -282,6 +272,7 @@ def transcribe(
     engine: str = "whisper",
 ) -> Tuple[Any, Dict[str, Any], HardwareConfig]:
     language = normalize_language(language)
+    _require_speech_models(engine, language)
     if engine == "parakeet":
         _free_other_engines("parakeet")
         return _transcribe_parakeet(audio_file, language)
@@ -307,6 +298,8 @@ def transcribe(
         result = model.transcribe(audio, batch_size=selected_config.batch_size, language=language)
 
     try:
+        if not model_catalog.alignment_model(language):
+            raise ValueError(f"no word-time model is set for {language} (ALIGN_MODEL_{language.upper()})")
         update_transcription_progress("aligning", 70, "Aligning transcript segments")
         model_a, metadata = _load_alignment_model(language, selected_config.device)
         result = whisperx.align(
@@ -323,6 +316,8 @@ def transcribe(
     update_transcription_progress("cleanup", 85, "Finalizing transcript segments")
     result = apply_final_transcript_cleanup(result)
     result["asr_engine"] = engine_used
+    if engine_used == "whisper":
+        result["asr_model"] = model_catalog.whisper_model()
     return audio, result, selected_config
 
 
@@ -346,6 +341,7 @@ def transcribeWithSpeakerAssignment(
     language: str = DEFAULT_LANGUAGE,
     engine: str = "whisper",
 ) -> Dict[str, Any]:
+    model_catalog.require(model_catalog.diarization_model())
     whisperx = _load_whisperx()
     audio_preview = whisperx.load_audio(audio_file)
     logger.info("Audio duration for diarization: %s", format_seconds(len(audio_preview) / 16000))

@@ -15,7 +15,11 @@ const LANGUAGES: Record<string, string> = { de: "German", en: "English", fr: "Fr
 
 const percent = (x: number) => `${(Math.round(x * 1000) / 10).toLocaleString("en", { maximumFractionDigits: 1 })} %`;
 
-export function engineName(engine: string | null): string {
+/** the models ENGINES names; with another one set, its id is shown instead */
+const DEFAULT_MODELS = ["Systran/faster-whisper-large-v2", "istupakov/parakeet-tdt-0.6b-v3-onnx"];
+
+export function engineName(engine: string | null, model?: string | null): string {
+  if (engine && model && !DEFAULT_MODELS.includes(model)) return model.split("/").filter(Boolean).pop() ?? engine;
   return engine ? (ENGINES[engine] ?? engine) : "engine not recorded";
 }
 
@@ -44,7 +48,7 @@ export function uncertainText(q: TranscriptQuality): string {
 
 /** The parts of the "Transcript quality" line. */
 export function qualityParts(q: TranscriptQuality): string[] {
-  return [`${engineName(q.engine)}, ${languageName(q.language)}`, werText(q), uncertainText(q)];
+  return [`${engineName(q.engine, q.model)}, ${languageName(q.language)}`, werText(q), uncertainText(q)];
 }
 
 /** Where the measured figures come from: what the line's "measured" means. */

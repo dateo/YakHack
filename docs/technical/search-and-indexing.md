@@ -49,7 +49,7 @@ Chat retrieval (`runner/chat_retrieval.py`) returns 5 passages by default. It al
 
 ## Vector Rules
 
-- Model: `all-MiniLM-L6-v2` (sentence-transformers), run locally (`runner/embedding.py`)
+- Model: `EMBEDDING_MODEL`, default `sentence-transformers/all-MiniLM-L6-v2`, run locally (`runner/embedding.py`). After a change, recreate the index and process every recording again
 - Vectors are L2-normalised, so the inner product equals cosine similarity
 - One embedding per segment, from its current text (`text_current`)
 - Questions are embedded with the same model

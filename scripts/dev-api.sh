@@ -44,12 +44,15 @@ if [ -n "${FLM_SERVE_ARGS:-}" ] && [ -n "$flm_url" ] && ! curl -fs -m 3 "$flm_ur
   if ! command -v flm >/dev/null 2>&1; then
     echo "FastFlowLM is configured (docker/setup.env) but the flm program is not installed; the NPU is not used." >&2
   else
+    # flm serve would download missing models by itself: show their licenses and ask first
+    # shellcheck disable=SC2086
+    python3 -m setup_wizard.flm_models $FLM_SERVE_ARGS || exit 1
     mkdir -p logs
     echo "Starting FastFlowLM: flm serve $FLM_SERVE_ARGS (log: logs/flm.log)"
     # shellcheck disable=SC2086  # the arguments are meant to be split
     flm serve $FLM_SERVE_ARGS >> logs/flm.log 2>&1 &
     flm_pid=$!
-    for i in $(seq 1 900); do  # up to 30 minutes: the first start downloads the models
+    for i in $(seq 1 900); do  # up to 30 minutes: loading large models takes time
       curl -fs -m 3 "$flm_url/models" >/dev/null 2>&1 && break
       if ! kill -0 "$flm_pid" 2>/dev/null; then
         echo "FastFlowLM stopped while starting; last lines of logs/flm.log:" >&2

@@ -118,6 +118,7 @@ def episode_provenance(
     block: Dict[str, Any] = {
         "transcription": {
             "asr_engine": transcript.get("asr_engine") or "unknown",
+            "asr_model": transcript.get("asr_model"),
             "language": transcript.get("language"),
             "segments": len(segments),
             "transcript_version": version,

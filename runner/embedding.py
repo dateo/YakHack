@@ -1,29 +1,26 @@
 from __future__ import annotations
 
 import asyncio
-from typing import List, Sequence
+from typing import List, Optional, Sequence
 
-from config import HUGGING_FACE_TOKEN
+import config  # noqa: F401  (first: sets the Hugging Face libraries to offline)
+import model_catalog
 from runner.hardware_manager import hardware_manager
 from runner.models import TranscriptSegment, utc_now_iso
 
 
 class EmbeddingService:
-    def __init__(self, model_name: str = "all-MiniLM-L6-v2") -> None:
-        self.model_name = model_name
+    def __init__(self, model_name: Optional[str] = None) -> None:
+        self.model_name = model_name or model_catalog.embedding_model()
 
     def _load_model(self):  # type: ignore[no-untyped-def]
-        from sentence_transformers import SentenceTransformer
+        def load():
+            model_catalog.require(self.model_name)
+            from sentence_transformers import SentenceTransformer
 
-        if HUGGING_FACE_TOKEN:
-            return hardware_manager.get_or_load(
-                f"embedding:{self.model_name}",
-                lambda: SentenceTransformer(self.model_name, token=HUGGING_FACE_TOKEN),
-            )
-        return hardware_manager.get_or_load(
-            f"embedding:{self.model_name}",
-            lambda: SentenceTransformer(self.model_name),
-        )
+            return SentenceTransformer(self.model_name)
+
+        return hardware_manager.get_or_load(f"embedding:{self.model_name}", load)
 
     async def embed_texts(self, texts: Sequence[str], batch_size: int = 16) -> List[List[float]]:
         """

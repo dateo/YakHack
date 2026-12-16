@@ -51,14 +51,15 @@ Soft failures may be reported through degraded health endpoints when the system 
 
 **3. Apply and start:**
 - **Settings:** writes `docker/setup.env`, which `scripts/dev-api.sh` loads after `docker/local.env`, and, for Docker or Ollama on an NVIDIA GPU, `docker/setup.compose.yml`. Both are git-ignored and rewritten on every run, and a re-run lists what changed. `.env` with its secrets is never touched.
-- **Order:** starts the stack, downloads the Ollama model if chosen, then FastFlowLM, the API and the web app, and waits until each answers.
+- **Order:** starts the stack, shows the license of each missing model and downloads it after a yes (Ollama, FastFlowLM, then speech and search), then starts the API and the web app, and waits until each answers.
 - **While it runs:** the wizard stays in the foreground. Ctrl-C stops FastFlowLM, the host API and the web app. Containers keep running.
-- **Later starts without the wizard:** `docker/setup.env` also records FastFlowLM's arguments (`FLM_SERVE_ARGS`). `scripts/dev-api.sh`, and with it `scripts/e2e.sh`, starts FastFlowLM when it does not answer, shows its progress (the first start downloads the models), and stops it together with the API. A FastFlowLM that already runs is used as it is and left running. In Docker mode, the wizard has to start it, because a container cannot start programs on the host.
+- **Later starts without the wizard:** `docker/setup.env` also records FastFlowLM's arguments (`FLM_SERVE_ARGS`). `scripts/dev-api.sh`, and with it `scripts/e2e.sh`, starts FastFlowLM when it does not answer, asks about the license of a model FastFlowLM does not have yet, and stops it together with the API. A FastFlowLM that already runs is used as it is and left running. In Docker mode, the wizard has to start it, because a container cannot start programs on the host.
 - **FastFlowLM in Docker mode:** it has no authentication, so it listens only on the Docker bridge (`docker0`). Containers reach it as `host.docker.internal`; the local network can't.
 
 **Options:**
 - `--detect`: show findings and the recommendation only.
-- `--yes`: take every recommendation without asking.
+- `--yes`: take every recommendation without asking. Model licenses are not included.
+- `--accept-licenses`, `--accept MODEL`: accept model licenses, as in `scripts/models.py` (see Models).
 - `--mode host|docker`: choose the run mode.
 - `--no-start`: write the settings, start nothing.
 - `--no-llmfit`, `--no-web`: skip the language model search, or the web app.
@@ -93,7 +94,7 @@ For work on a laptop, `docker/docker-compose.local.yml` runs only what the API n
 ```
 docker compose -f docker/docker-compose.local.yml up -d                  # OpenSearch, SeaweedFS, Keycloak
 docker compose -f docker/docker-compose.local.yml --profile llm up -d    # also Ollama
-docker exec yakhack-ollama ollama pull mistral                           # once, if you use the profile
+docker exec yakhack-ollama ollama pull mistral                           # once, if you use the profile (Apache-2.0)
 
 scripts/dev-api.sh                       # API on :8000; loads .env, docker/local.env, docker/setup.env, docker/storage.env (each overrides the one before)
 # roughly the same by hand: set -a; . .env; . docker/local.env; . docker/setup.env; . docker/storage.env; set +a; venv/bin/python api_server.py
@@ -151,6 +152,39 @@ scripts/dev-api.sh
 **Large downloads (Common Voice test data)** don't go through YakHack's storage. Mount a share of the NAS (SMB or NFS), download the archives there, and point the build script at the mounted file: `--archive /mnt/nas/…/cv-corpus-…-en.tar.gz`. Use `--work /mnt/nas/…` too if the clips should stay on the NAS.
 
 
+## Models: you provide them
+
+YakHack ships no AI models and downloads none by itself. Whoever runs YakHack chooses the models and accepts their licenses. If you host YakHack for customers, that is you.
+
+```
+venv/bin/python scripts/models.py                            # what is needed, what is there
+venv/bin/python scripts/models.py download                   # shows each license, downloads after a yes
+venv/bin/python scripts/models.py download --languages de,fr # for recordings in these languages (default de,en)
+```
+
+In a container: `docker compose -f docker/docker-compose.local.yml --profile api run --rm --no-deps api python scripts/models.py download`. The models go to the `/models` volume.
+
+- **Without a terminal:** `--accept-licenses` accepts licenses that allow commercial use (Apache-2.0, MIT, BSD, CC0, CC BY 4.0). Anything else, such as a non-commercial license, Gemma's terms or no stated license, needs `--accept <model>`.
+- **At run time:** the Hugging Face libraries are offline (`HF_HUB_OFFLINE=1`, set in `config.py`). A missing model stops the job before the work starts and names the command that gets it.
+- **Upgrading:** models already in the cache are used. German, French, Spanish and Italian need a new word-time model: run `scripts/models.py download --languages de` once.
+
+| Setting | Used for | Suggested model | License |
+|---|---|---|---|
+| `WHISPER_MODEL` | speech | `Systran/faster-whisper-large-v2` | MIT |
+| `PARAKEET_MODEL` | speech, English | `istupakov/parakeet-tdt-0.6b-v3-onnx` | CC BY 4.0 |
+| `ALIGN_MODEL_<LANG>` | word times | `jonatasgrosman/wav2vec2-large-xlsr-53-german` and others | Apache-2.0 for most |
+| `DIARIZATION_MODEL` | speakers | `pyannote/speaker-diarization-community-1` | CC BY 4.0, gated |
+| `EMBEDDING_MODEL` | search | `sentence-transformers/all-MiniLM-L6-v2` | Apache-2.0 |
+| `LLM_MODEL` | summaries, chat | `mistral` (Ollama) | Apache-2.0 |
+| `SUPPORT_CHECK_MODEL` | checking statements | `gemma3:4b` (Ollama) | Gemma Terms of Use |
+
+Each of the first five takes a Hugging Face id or a folder with the model's files. `scripts/models.py` shows the license the model's page states today, which counts over this table.
+
+- **Word times:** WhisperX's own models for German, French, Spanish and Italian (VoxPopuli) are CC BY-NC 4.0, so YakHack never uses them by default. Hebrew, Hindi, Croatian, Galician and Danish have no suggested model, because WhisperX's choices state no license or their own terms. Their transcripts get times per segment only, unless you set `ALIGN_MODEL_<LANG>`.
+- **`punkt_tab`:** NLTK's sentence splitter, needed for word times. NLTK states no license for it.
+- **Error rates:** the figures shown next to transcripts were measured with the suggested speech models. With another model, YakHack shows "not measured".
+- **`EMBEDDING_MODEL`:** vectors of two models cannot be compared. After a change, recreate the index and process every recording again.
+
 ## Speech recognition engines
 
 Two engines transcribe episodes. Each podcast chooses one under **Settings** on the podcast page (editors), or with `PATCH /podcasts/{name}` and `{"asr_engine": "auto" | "whisper" | "parakeet"}`. The older `PUT /podcasts/{name}/asr-engine` still works. The same settings have **Several speakers** (`separate_speakers`): turn it off for single-speaker shows. Speaker separation is then skipped, which saves time. The whole episode is one speaker: the podcast's regular speaker when exactly one is defined and naming is on, otherwise "Speaker 1". The choice applies to episodes transcribed afterwards; process an episode again to switch its transcript.
@@ -166,7 +200,7 @@ Two engines transcribe episodes. Each podcast chooses one under **Settings** on 
 - **NPU stack:** Linux 7.0+ (built-in `amdxdna`), NPU firmware 1.1.0.0+, `libxrt-npu2` (Ubuntu: `ppa:lemonade-team/stable`), memlock unlimited.
 - **FastFlowLM:** the `.deb` from https://github.com/ROCm/FastFlowLM/releases; `flm validate` must find the NPU. Runtime MIT; NPU binaries free for commercial use, redistributed unmodified.
 - **Server:** `flm serve --asr whisper-v3:turbo` (port 52625), then `FLM_URL=http://127.0.0.1:52625/v1` for the API. From the Docker API, use the host's address instead of 127.0.0.1.
-- `FLM_ASR_MODEL` (default `whisper-v3`) and `FLM_TIMEOUT` (seconds per episode, default 3600) are optional. Parakeet runs on the CPU with int8 weights (`PARAKEET_QUANTIZATION=fp32` for full precision); speaker diarization then runs on the CPU too. `ASR_ENGINE=whisper` or `parakeet` overrides every podcast, for example while testing. Each transcript records the engine used in `asr_engine`. The Parakeet model (about 700 MB) is downloaded from Hugging Face on first use.
+- `FLM_ASR_MODEL` (default `whisper-v3`) and `FLM_TIMEOUT` (seconds per episode, default 3600) are optional. Parakeet runs on the CPU with int8 weights (`PARAKEET_QUANTIZATION=fp32` for full precision); speaker diarization then runs on the CPU too. `ASR_ENGINE=whisper` or `parakeet` overrides every podcast, for example while testing. Each transcript records the engine used in `asr_engine`. The Parakeet model is about 700 MB (see Models).
 - **Memory:** each engine frees the models the others loaded before it runs: Parakeet frees Whisper and its alignment model, Whisper frees Parakeet, and only the current language's alignment model stays. Keeping them all got a 10-minute English recording killed after a German one on a 30 GB machine (#59); Parakeet alone peaks at about 2.5 GB on 10 minutes. Switching engines then costs a reload (seconds from the local model cache). `ASR_KEEP_MODELS=on` keeps every loaded model where memory is plentiful.
 
 ## Long episodes and the language model's context
@@ -218,7 +252,7 @@ The check uses the configured language model. A larger model, or a stronger mach
 ## Troubleshooting transcription
 
 - **"cannot enable executable stack as shared object requires: Invalid argument"** (`libctranslate2-….so.4.4.0`): an environment still on the old requirements (whisperx 3.3.4 with CTranslate2 4.4.0) on glibc 2.41 or newer. Reinstall from the current `requirements.txt`; CTranslate2 4.6 and later load normally.
-- **Speaker diarization fails with a 401, 403 or "gated" error:** pyannote's `speaker-diarization-community-1` model is gated. Accept its terms once at https://huggingface.co/pyannote/speaker-diarization-community-1, with the Hugging Face account whose token is in `HUGGING_FACE_TOKEN`. `DIARIZATION_MODEL` selects another pyannote pipeline.
+- **Speaker diarization fails with a 401, 403 or "gated" error:** pyannote's `speaker-diarization-community-1` model is gated. Accept its terms once at https://huggingface.co/pyannote/speaker-diarization-community-1, with the Hugging Face account whose token is in `HUGGING_FACE_TOKEN`. Then run `scripts/models.py download`; only that script uses the token. `DIARIZATION_MODEL` selects another pyannote pipeline.
 - **"Processing finished without storing the episode" with `[FILER] Failed to read file: 404`:** fixed in #35. Before it, an API started while SeaweedFS was still booting stayed on the filer API and looked for audio in `/<bucket>/` instead of `/buckets/<bucket>/`, where S3 keeps it. The storage now retries S3 every 30 s and reads both folders. `SEAWEED_BUCKETS_FOLDER` (default `/buckets`) must match the filer's `buckets_folder` if that was changed.
 - **"torchcodec is not installed correctly … libavutil.so.59: cannot open shared object file":** harmless, and YakHack hides it (`runner/third_party_noise.py`, together with pyannote's "std(): degrees of freedom", webrtcvad's "pkg_resources is deprecated" and Lightning's checkpoint upgrade note). torchcodec supports FFmpeg 4–7 and would only be used to decode audio *files*. YakHack hands pyannote the audio in memory, already decoded by the `ffmpeg` program, so nothing more needs installing. The Docker images ship FFmpeg 6 anyway.
 - **NPU or other accelerators:** faster-whisper runs only on NVIDIA CUDA or the CPU. On other hardware, transcription, alignment and speaker diarization run on the CPU: `int8` first, then `float32`.
@@ -249,7 +283,7 @@ docker build -f docker/Dockerfile.gpu -t yakhack-api:gpu .      # host driver mu
 ```
 
 - **User:** the API runs as an ordinary user (`app`, uid 10001).
-- **Model cache:** downloaded models go to `/models`. Mount a volume there, or every new container downloads several GB again.
+- **Models:** the image holds none. They go to `/models`: mount a volume there and fill it once (see Models).
 - **Health check:** `HEALTHCHECK` asks `/health`.
 
 To check the CPU image against the local stack (sign-in off):

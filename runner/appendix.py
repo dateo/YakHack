@@ -328,7 +328,7 @@ def reliability_facts(episodes: Sequence[Dict[str, Any]], hypotheses: Sequence[D
     for episode in episodes:
         provenance = episode.get("provenance") or {}
         tr = provenance.get("transcription") or {}
-        key = (tr.get("asr_engine") or "unknown", tr.get("language") or episode.get("language") or "")
+        key = (tr.get("asr_engine") or "unknown", tr.get("language") or episode.get("language") or "", tr.get("asr_model") or "")
         transcription[key] = transcription.get(key, 0) + 1
         statements = episode.get("summary_statements") or []
         if statements:
@@ -342,7 +342,7 @@ def reliability_facts(episodes: Sequence[Dict[str, Any]], hypotheses: Sequence[D
             counts[status] += 1
     done = [h for h in hypotheses if h.get("status") == "done"]
     return {
-        "transcription": [{"engine": e, "language": lang, "recordings": n} for (e, lang), n in sorted(transcription.items())],
+        "transcription": [{"engine": e, "language": lang, "model": m, "recordings": n} for (e, lang, m), n in sorted(transcription.items())],
         "statements": {"recordings": with_statements, "counts": counts,
                        "judges": [{"model": m, "prompt_version": p, "recordings": n} for (m, p), n in sorted(judges.items())]},
         "hypotheses": [{"model": h.get("model"), "prompt_version": h.get("prompt_version")} for h in done],
@@ -358,8 +358,9 @@ def _reliability(facts: Dict[str, Any], lang: str, t: Dict[str, Any]) -> List[st
         out += [f"| {t['transcription_cols']} |", "|---|---|---|---|---|"]
         for row in rows:
             figures = {f["condition"]: t["pct"].format(value=_percent(f["value"], lang), material=f["material"])
-                       for f in quality.wer(row["engine"], row["language"])}
-            out.append(f"| {_cell(row['engine'])} | {_cell(row['language']) or '?'} | {row['recordings']} | "
+                       for f in quality.wer(row["engine"], row["language"], row.get("model"))}
+            engine = f"{row['engine']} ({row['model']})" if row.get("model") else row["engine"]
+            out.append(f"| {_cell(engine)} | {_cell(row['language']) or '?'} | {row['recordings']} | "
                        f"{figures.get('read', t['not_measured'])} | {figures.get('spontaneous', t['not_measured'])} |")
         d = quality.DIARIZATION[-1]
         out += ["", t["speakers"].format(value=_percent(d["value"], lang), material=d["material"]), ""]

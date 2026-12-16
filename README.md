@@ -219,7 +219,7 @@ Before using YakHack, ensure you have:
 - [Ollama](https://ollama.com) installed and running
 - [OpenSearch](https://opensearch.org) cluster running
 - [SeaweedFS](https://github.com/seaweedfs/seaweedfs) cluster for file storage
-- Hugging Face account with access to [pyannote/speaker-diarization-3.1](https://huggingface.co/pyannote/speaker-diarization-3.1)
+- Hugging Face account with access to [pyannote/speaker-diarization-community-1](https://huggingface.co/pyannote/speaker-diarization-community-1)
 
 ## Installation
 
@@ -271,7 +271,13 @@ Before using YakHack, ensure you have:
    sudo systemctl restart docker
    ```
 
-5. Set up and start YakHack (see [Start YakHack](#start-yakhack)):
+5. Provide the AI models. YakHack ships none and downloads none by itself; this shows each license and downloads after a yes (see [Models](docs/technical/deployment.md#models-you-provide-them)):
+
+   ```bash
+   python scripts/models.py download
+   ```
+
+6. Set up and start YakHack (see [Start YakHack](#start-yakhack)):
 
    ```bash
    python3 scripts/setup.py              # once: detects the hardware and writes the settings
@@ -1286,3 +1292,4 @@ YakHack is licensed under the [Apache License, Version 2.0](LICENSE).
 Copyright 2025-2026 Noah Zeumer; see [NOTICE](NOTICE).
 
 Third-party dependencies (see `requirements.txt`, `web/package.json` and the Docker images) keep their own licences.
+AI models are not part of YakHack: whoever runs it provides them and accepts their licences.

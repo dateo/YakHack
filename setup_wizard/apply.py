@@ -20,10 +20,14 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, List, Optional
 
-from setup_wizard.detect import ROOT
+from model_catalog import agree, ollama_license
+from setup_wizard.detect import ROOT, run_command
+from setup_wizard.flm_models import provide, served_models
+from setup_wizard.llm_choice import flm_installed_models
 from setup_wizard.plan import FLM_PORT, Plan, ollama_models, uses_ollama
 
 SETUP_ENV = ROOT / "docker" / "setup.env"
@@ -149,10 +153,21 @@ class Supervisor:
         self.children.clear()
 
 
-def start(plan: Plan, web: bool, say: Callable[[str], None] = print) -> int:
+@dataclass
+class Consent:
+    """Who agrees to model licenses: the person at the terminal, or the command line."""
+    accept_licenses: bool = False  # all that allow commercial use
+    accept: List[str] = field(default_factory=list)  # these models, whatever their license says
+    ask: Optional[Callable[[str], str]] = None  # None: nobody to ask
+
+    def arguments(self) -> List[str]:
+        return (["--accept-licenses"] if self.accept_licenses else []) + [x for m in self.accept for x in ("--accept", m)]
+
+
+def start(plan: Plan, web: bool, consent: Consent, say: Callable[[str], None] = print) -> int:
     sup = Supervisor()
     try:
-        return _start(plan, web, sup, say)
+        return _start(plan, web, sup, consent, say)
     except KeyboardInterrupt:
         say("")
         return 0
@@ -160,7 +175,7 @@ def start(plan: Plan, web: bool, say: Callable[[str], None] = print) -> int:
         sup.stop(say)
 
 
-def _start(plan: Plan, web: bool, sup: Supervisor, say: Callable[[str], None]) -> int:
+def _start(plan: Plan, web: bool, sup: Supervisor, consent: Consent, say: Callable[[str], None]) -> int:
     ollama = uses_ollama(plan)
     profiles = ["--profile", "llm"] if ollama else []
 
@@ -176,15 +191,23 @@ def _start(plan: Plan, web: bool, sup: Supervisor, say: Callable[[str], None]) -
         if not wait_for("http://localhost:11434", "Ollama", 120, say=say):
             return 1
         for model in ollama_models(plan):  # the summary model and the judge (#51), where they run on Ollama
-            say(f"  downloading {model} once (several GB the first time) …")
-            if not run(["docker", "exec", "yakhack-ollama", "ollama", "pull", model], say):
+            if run_command(["docker", "exec", "yakhack-ollama", "ollama", "show", model], 30).code == 0:
+                continue
+            if not agree(model, ollama_license(model), purpose="Ollama", accept_open=consent.accept_licenses,
+                         accepted=model in consent.accept, ask=consent.ask, say=say):
+                say(f"  Continuing without {model}; what needs it will not work.")
+            elif not run(["docker", "exec", "yakhack-ollama", "ollama", "pull", model], say):
                 return 1
 
     if plan.flm_command:
         say("\n2. FastFlowLM on the NPU (stops when you stop this wizard)")
+        flm_program = plan.flm_command[0]
+        if not provide(served_models(plan.flm_command[2:]), flm_installed_models(run_command, flm_program),
+                       flm=flm_program, accept_open=consent.accept_licenses, accept=consent.accept, ask=consent.ask, say=say):
+            say("  Not started: FastFlowLM would download the missing models by itself.")
+            return 1
         say(f"  $ {' '.join(plan.flm_command)}   (log: logs/flm.log)")
         flm = sup.start("FastFlowLM", plan.flm_command, LOGS / "flm.log")
-        # the first start downloads the models
         if not wait_for(f"http://{plan.flm_host}:{FLM_PORT}/v1/models", "FastFlowLM", 1800, flm, LOGS / "flm.log", say):
             return 1
 
@@ -194,7 +217,18 @@ def _start(plan: Plan, web: bool, sup: Supervisor, say: Callable[[str], None]) -
         if run(["scripts/build-web.sh"], say) and (ROOT / "web" / "dist" / "index.html").is_file():
             web_url = "http://localhost:8000"
 
-    say(f"\n4. YakHack API ({plan.mode})")
+    say("\n4. Models for speech, speakers and search (each license is shown before a download)")
+    models = ["scripts/models.py", "download", *consent.arguments()]
+    if plan.mode == "host":
+        complete = run(["venv/bin/python", *models], say)
+    else:
+        if not run(compose(plan) + profiles + ["--profile", "api", "build", "api"], say):
+            return 1
+        complete = run(compose(plan) + profiles + ["--profile", "api", "run", "--rm", "--no-deps", "api", "python", *models], say)
+    if not complete:
+        say("  Some models are missing: YakHack starts, and what needs them says so.")
+
+    say(f"\n5. YakHack API ({plan.mode})")
     if plan.mode == "host":
         say("  $ scripts/dev-api.sh AUTH_MODE=off   (log: logs/api.log)")
         api = sup.start("the API", ["scripts/dev-api.sh", "AUTH_MODE=off"], LOGS / "api.log")

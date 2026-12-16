@@ -380,13 +380,15 @@ def transcript_quality(provenance: Optional[Dict[str, Any]], segments: List[Dict
     transcription = (provenance or {}).get("transcription") or {}
     engine = transcription.get("asr_engine") or None
     language = transcription.get("language") or None
+    model = transcription.get("asr_model") or None
     scored = [s for s in segments if s.get("min_word_score") is not None and not s.get("updated")]
     words = sum(len(str(s.get("text") or "").split()) for s in scored)
     uncertain = sum(len(s.get("uncertain_words") or []) for s in scored)
     return {
         "engine": None if engine == "unknown" else engine,
+        "model": model,
         "language": language,
-        "wer": [{k: f[k] for k in ("condition", "value", "material", "date")} for f in quality.wer(engine, language)],
+        "wer": [{k: f[k] for k in ("condition", "value", "material", "date")} for f in quality.wer(engine, language, model)],
         "word_scores": bool(scored),
         "words": words,
         "uncertain_words": uncertain,

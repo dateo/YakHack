@@ -57,12 +57,13 @@ def _environment(port: int) -> None:
 
 def _stand_ins():
     from fake_opensearch import FakeEmbeddingModel, FakeOpenSearch
+    import model_catalog
     from runner.hardware_manager import hardware_manager
 
     client, model = FakeOpenSearch(), FakeEmbeddingModel()
     hardware_manager.get_or_load("opensearch:client", lambda: client)
     hardware_manager.get_or_load("opensearch:embedding-model", lambda: model)
-    hardware_manager.get_or_load("embedding:all-MiniLM-L6-v2", lambda: model)
+    hardware_manager.get_or_load(f"embedding:{model_catalog.embedding_model()}", lambda: model)
 
     from runner.opensearch_service import OpenSearchService
 
